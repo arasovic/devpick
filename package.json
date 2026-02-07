@@ -8,7 +8,12 @@
     "preview": "astro preview",
     "astro": "astro",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "seed": "tsx scripts/seed.ts",
+    "collect:npm": "tsx scripts/collect-npm-data.ts",
+    "collect:github": "tsx scripts/collect-github-data.ts",
+    "collect:bundle": "tsx scripts/collect-bundle-data.ts",
+    "collect:all": "pnpm collect:npm && pnpm collect:github && pnpm collect:bundle"
   },
   "dependencies": {
     "@astrojs/react": "^4.4.2",
@@ -30,6 +35,7 @@
   },
   "devDependencies": {
     "dotenv": "^17.2.4",
-    "drizzle-kit": "^0.31.8"
+    "drizzle-kit": "^0.31.8",
+    "tsx": "^4.21.0"
   }
 }

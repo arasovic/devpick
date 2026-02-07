@@ -1,0 +1,71 @@
+export function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export function encodePackageName(name: string): string {
+  return name.replace("/", "%2f");
+}
+
+export function parseGithubUrl(
+  repoUrl: string | null | undefined,
+): { owner: string; repo: string } | null {
+  if (!repoUrl) return null;
+  const match = repoUrl.match(/github\.com\/([^/]+)\/([^/#]+?)(?:\.git)?$/);
+  if (!match) return null;
+  return { owner: match[1], repo: match[2] };
+}
+
+export async function fetchWithRetry(
+  url: string,
+  options: RequestInit = {},
+  retries = 3,
+): Promise<Response> {
+  let lastResponse: Response | null = null;
+
+  for (let attempt = 0; attempt < retries; attempt++) {
+    try {
+      const response = await fetch(url, options);
+      if (response.ok) return response;
+
+      lastResponse = response;
+
+      if (response.status === 429 || response.status >= 500) {
+        const backoff = Math.pow(2, attempt) * 1000;
+        console.warn(
+          `Retry ${attempt + 1}/${retries} for ${url} (${response.status}), waiting ${backoff}ms`,
+        );
+        await delay(backoff);
+        continue;
+      }
+
+      return response;
+    } catch (error) {
+      if (attempt === retries - 1) {
+        if (lastResponse) return lastResponse;
+        throw error;
+      }
+      const backoff = Math.pow(2, attempt) * 1000;
+      console.warn(
+        `Retry ${attempt + 1}/${retries} for ${url} (network error), waiting ${backoff}ms`,
+      );
+      await delay(backoff);
+    }
+  }
+
+  if (lastResponse) return lastResponse;
+  throw new Error(`Failed after ${retries} retries: ${url}`);
+}
+
+export function parseSize(sizeStr: string): number | null {
+  const match = sizeStr.match(/([\d.]+)\s*(kB|MB|GB|B)/i);
+  if (!match) return null;
+  const value = parseFloat(match[1]);
+  const unit = match[2].toLowerCase();
+  const multipliers: Record<string, number> = {
+    b: 1,
+    kb: 1000,
+    mb: 1_000_000,
+    gb: 1_000_000_000,
+  };
+  return Math.round(value * (multipliers[unit] ?? 1));
+}

@@ -1,0 +1,406 @@
+{
+  "categories": [
+    {
+      "slug": "state-management",
+      "name": "State Management",
+      "packages": [
+        "zustand",
+        "redux",
+        "@reduxjs/toolkit",
+        "jotai",
+        "valtio",
+        "mobx",
+        "recoil",
+        "xstate",
+        "nanostores"
+      ]
+    },
+    {
+      "slug": "css-framework",
+      "name": "CSS Framework",
+      "packages": [
+        "tailwindcss",
+        "bootstrap",
+        "bulma",
+        "sass",
+        "styled-components",
+        "@emotion/react",
+        "@pandacss/dev"
+      ]
+    },
+    {
+      "slug": "testing",
+      "name": "Testing",
+      "packages": [
+        "vitest",
+        "jest",
+        "playwright",
+        "cypress",
+        "@testing-library/react",
+        "mocha",
+        "ava"
+      ]
+    },
+    {
+      "slug": "http-client",
+      "name": "HTTP Client",
+      "packages": [
+        "axios",
+        "ky",
+        "got",
+        "node-fetch",
+        "undici",
+        "ofetch",
+        "superagent"
+      ]
+    },
+    {
+      "slug": "orm-database",
+      "name": "ORM & Database",
+      "packages": [
+        "prisma",
+        "drizzle-orm",
+        "typeorm",
+        "sequelize",
+        "knex",
+        "kysely",
+        "mongoose"
+      ]
+    },
+    {
+      "slug": "validation",
+      "name": "Validation",
+      "packages": [
+        "zod",
+        "yup",
+        "joi",
+        "valibot",
+        "ajv",
+        "superstruct",
+        "@sinclair/typebox"
+      ]
+    },
+    {
+      "slug": "ui-components",
+      "name": "UI Components",
+      "packages": [
+        "@radix-ui/themes",
+        "@headlessui/react",
+        "@ark-ui/react",
+        "@mantine/core",
+        "antd",
+        "@mui/material",
+        "@chakra-ui/react"
+      ]
+    },
+    {
+      "slug": "meta-framework",
+      "name": "Meta Framework",
+      "packages": [
+        "next",
+        "@remix-run/react",
+        "nuxt",
+        "astro",
+        "svelte",
+        "solid-js",
+        "@builder.io/qwik"
+      ]
+    },
+    {
+      "slug": "bundler",
+      "name": "Bundler",
+      "packages": [
+        "vite",
+        "webpack",
+        "esbuild",
+        "rollup",
+        "@rspack/core",
+        "parcel"
+      ]
+    },
+    {
+      "slug": "date-time",
+      "name": "Date & Time",
+      "packages": [
+        "dayjs",
+        "date-fns",
+        "luxon",
+        "moment",
+        "@formkit/tempo"
+      ]
+    },
+    {
+      "slug": "animation",
+      "name": "Animation",
+      "packages": [
+        "framer-motion",
+        "gsap",
+        "motion",
+        "@formkit/auto-animate",
+        "animejs"
+      ]
+    },
+    {
+      "slug": "form",
+      "name": "Form",
+      "packages": [
+        "react-hook-form",
+        "formik",
+        "@tanstack/react-form",
+        "final-form"
+      ]
+    },
+    {
+      "slug": "routing",
+      "name": "Routing",
+      "packages": [
+        "react-router",
+        "@tanstack/react-router",
+        "wouter"
+      ]
+    },
+    {
+      "slug": "auth",
+      "name": "Authentication",
+      "packages": [
+        "next-auth",
+        "lucia",
+        "@clerk/nextjs",
+        "@supabase/supabase-js"
+      ]
+    },
+    {
+      "slug": "package-manager",
+      "name": "Package Manager",
+      "packages": [
+        "pnpm",
+        "yarn",
+        "npm"
+      ]
+    },
+    {
+      "slug": "linting",
+      "name": "Linting & Formatting",
+      "packages": [
+        "eslint",
+        "@biomejs/biome",
+        "oxlint",
+        "prettier"
+      ]
+    },
+    {
+      "slug": "monorepo",
+      "name": "Monorepo",
+      "packages": [
+        "turbo",
+        "nx",
+        "lerna"
+      ]
+    },
+    {
+      "slug": "api",
+      "name": "API",
+      "packages": [
+        "@trpc/server",
+        "graphql",
+        "openapi-typescript"
+      ]
+    },
+    {
+      "slug": "file-upload",
+      "name": "File Upload",
+      "packages": [
+        "multer",
+        "formidable",
+        "busboy",
+        "uploadthing"
+      ]
+    },
+    {
+      "slug": "email",
+      "name": "Email",
+      "packages": [
+        "nodemailer",
+        "resend",
+        "@react-email/components",
+        "@sendgrid/mail"
+      ]
+    },
+    {
+      "slug": "pdf",
+      "name": "PDF",
+      "packages": [
+        "puppeteer",
+        "jspdf",
+        "pdfkit",
+        "@react-pdf/renderer"
+      ]
+    },
+    {
+      "slug": "icons",
+      "name": "Icons",
+      "packages": [
+        "lucide-react",
+        "@heroicons/react",
+        "@phosphor-icons/react",
+        "@tabler/icons-react"
+      ]
+    },
+    {
+      "slug": "markdown",
+      "name": "Markdown",
+      "packages": [
+        "@mdx-js/react",
+        "remark",
+        "rehype",
+        "marked",
+        "shiki"
+      ]
+    },
+    {
+      "slug": "websocket",
+      "name": "WebSocket",
+      "packages": [
+        "socket.io",
+        "ws",
+        "pusher",
+        "ably"
+      ]
+    },
+    {
+      "slug": "image",
+      "name": "Image Processing",
+      "packages": [
+        "sharp",
+        "jimp",
+        "cloudinary"
+      ]
+    },
+    {
+      "slug": "logging",
+      "name": "Logging",
+      "packages": [
+        "winston",
+        "pino",
+        "consola"
+      ]
+    },
+    {
+      "slug": "cli",
+      "name": "CLI",
+      "packages": [
+        "commander",
+        "yargs",
+        "citty",
+        "cac"
+      ]
+    },
+    {
+      "slug": "i18n",
+      "name": "Internationalization",
+      "packages": [
+        "next-intl",
+        "i18next",
+        "@lingui/core",
+        "@formatjs/intl"
+      ]
+    },
+    {
+      "slug": "charts",
+      "name": "Charts",
+      "packages": [
+        "recharts",
+        "chart.js",
+        "d3",
+        "@visx/visx",
+        "@nivo/core",
+        "echarts"
+      ]
+    },
+    {
+      "slug": "table",
+      "name": "Table",
+      "packages": [
+        "@tanstack/react-table",
+        "ag-grid-community",
+        "react-virtualized"
+      ]
+    },
+    {
+      "slug": "rich-text-editor",
+      "name": "Rich Text Editor",
+      "packages": [
+        "@tiptap/core",
+        "prosemirror-state",
+        "slate",
+        "quill",
+        "lexical"
+      ]
+    },
+    {
+      "slug": "drag-drop",
+      "name": "Drag & Drop",
+      "packages": [
+        "@dnd-kit/core",
+        "react-beautiful-dnd",
+        "@atlaskit/pragmatic-drag-and-drop"
+      ]
+    },
+    {
+      "slug": "toast-notification",
+      "name": "Toast & Notification",
+      "packages": [
+        "sonner",
+        "react-hot-toast",
+        "react-toastify",
+        "notistack"
+      ]
+    },
+    {
+      "slug": "modal-dialog",
+      "name": "Modal & Dialog",
+      "packages": [
+        "@radix-ui/react-dialog",
+        "@headlessui/react",
+        "@ariakit/react"
+      ]
+    },
+    {
+      "slug": "search",
+      "name": "Search",
+      "packages": [
+        "fuse.js",
+        "minisearch",
+        "flexsearch",
+        "meilisearch"
+      ]
+    },
+    {
+      "slug": "caching",
+      "name": "Caching",
+      "packages": [
+        "ioredis",
+        "keyv",
+        "unstorage"
+      ]
+    },
+    {
+      "slug": "queue",
+      "name": "Queue",
+      "packages": [
+        "bullmq",
+        "bee-queue",
+        "agenda"
+      ]
+    },
+    {
+      "slug": "data-fetching",
+      "name": "Data Fetching",
+      "packages": [
+        "@tanstack/react-query",
+        "swr",
+        "apollo-client"
+      ]
+    }
+  ]
+}

@@ -34,11 +34,12 @@ export const packages = pgTable(
     displayName: varchar("display_name", { length: 255 }),
     description: text("description"),
     latestVersion: varchar("latest_version", { length: 100 }),
-    license: varchar("license", { length: 50 }),
+    license: varchar("license", { length: 255 }),
     homepage: varchar("homepage", { length: 500 }),
     repositoryUrl: varchar("repository_url", { length: 500 }),
     githubOwner: varchar("github_owner", { length: 255 }),
     githubRepo: varchar("github_repo", { length: 255 }),
+    unpackedSize: integer("unpacked_size"),
     registryKeywords: text("registry_keywords").array(),
     firstPublished: timestamp("first_published"),
     lastPublished: timestamp("last_published"),
@@ -76,6 +77,7 @@ export const bundleStats = pgTable("bundle_stats", {
   gzipSizeBytes: integer("gzip_size_bytes"),
   installSizeBytes: integer("install_size_bytes"),
   dependencyCount: integer("dependency_count"),
+  source: varchar("source", { length: 20 }),
   fetchedAt: timestamp("fetched_at").defaultNow(),
 });
 

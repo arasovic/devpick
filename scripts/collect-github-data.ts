@@ -1,0 +1,103 @@
+import "dotenv/config";
+import { db } from "./lib/db";
+import { packages, githubStats } from "../src/lib/schema";
+import { and, isNotNull } from "drizzle-orm";
+import { delay, fetchWithRetry } from "./lib/api";
+
+const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
+
+if (!GITHUB_TOKEN) {
+  console.error("GITHUB_TOKEN is required");
+  process.exit(1);
+}
+
+const headers: HeadersInit = {
+  Accept: "application/vnd.github.v3+json",
+  Authorization: `Bearer ${GITHUB_TOKEN}`,
+};
+
+async function main() {
+  const githubPackages = await db
+    .select()
+    .from(packages)
+    .where(
+      and(isNotNull(packages.githubOwner), isNotNull(packages.githubRepo)),
+    );
+
+  console.log(
+    `Collecting GitHub data for ${githubPackages.length} packages...`,
+  );
+
+  let success = 0;
+  let errors = 0;
+
+  for (const pkg of githubPackages) {
+    try {
+      const url = `https://api.github.com/repos/${pkg.githubOwner}/${pkg.githubRepo}`;
+      const res = await fetchWithRetry(url, { headers });
+
+      const remaining = parseInt(
+        res.headers.get("x-ratelimit-remaining") ?? "5000",
+      );
+      if (remaining < 100) {
+        const resetAt =
+          parseInt(res.headers.get("x-ratelimit-reset") ?? "0") * 1000;
+        const waitMs = Math.max(resetAt - Date.now(), 0) + 1000;
+        console.warn(`Rate limit low (${remaining}), waiting ${waitMs}ms`);
+        await delay(waitMs);
+      }
+
+      if (!res.ok) {
+        errors++;
+        console.error(
+          `  [${success + errors}/${githubPackages.length}] ${pkg.name} ✗ (${res.status})`,
+        );
+        await delay(100);
+        continue;
+      }
+
+      const data = await res.json();
+
+      await db.insert(githubStats).values({
+        packageId: pkg.id,
+        stars: data.stargazers_count ?? null,
+        forks: data.forks_count ?? null,
+        openIssues: data.open_issues_count ?? null,
+        subscribers: data.subscribers_count ?? null,
+        lastPush: data.pushed_at ? new Date(data.pushed_at) : null,
+        language: data.language ?? null,
+        topics: data.topics ?? null,
+        archived: data.archived ?? false,
+      });
+
+      success++;
+      console.log(
+        `  [${success + errors}/${githubPackages.length}] ${pkg.name} ✓ (★ ${data.stargazers_count})`,
+      );
+    } catch (err) {
+      errors++;
+      console.error(
+        `  [${success + errors}/${githubPackages.length}] ${pkg.name} ✗`,
+        err,
+      );
+    }
+
+    await delay(100);
+  }
+
+  const total = success + errors;
+  const errorRate = total > 0 ? errors / total : 0;
+  console.log(
+    `\nDone: ${success} success, ${errors} errors (error rate: ${(errorRate * 100).toFixed(1)}%)`,
+  );
+
+  if (errorRate > 0.2) {
+    console.error("Error rate exceeded 20%, exiting with failure");
+    process.exit(1);
+  }
+}
+
+main().catch((err) => {
+  console.error("collect-github-data failed:", err);
+  process.exit(1);
+});

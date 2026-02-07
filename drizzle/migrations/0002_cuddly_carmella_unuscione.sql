@@ -1,0 +1,1 @@
+ALTER TABLE "bundle_stats" ADD COLUMN "source" varchar(20);

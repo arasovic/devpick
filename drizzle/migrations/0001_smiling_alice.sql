@@ -1,0 +1,1 @@
+ALTER TABLE "packages" ALTER COLUMN "license" SET DATA TYPE varchar(255);

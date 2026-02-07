@@ -1,0 +1,164 @@
+import { db } from "./lib/db";
+import { packages, dailyDownloads, monthlyDownloads } from "../src/lib/schema";
+import { eq, sql } from "drizzle-orm";
+import {
+  delay,
+  encodePackageName,
+  parseGithubUrl,
+  fetchWithRetry,
+} from "./lib/api";
+
+async function fetchRegistryData(name: string) {
+  const url = `https://registry.npmjs.org/${encodePackageName(name)}/latest`;
+  const res = await fetchWithRetry(url);
+  if (!res.ok) return null;
+  return res.json();
+}
+
+async function fetchDownloads(
+  name: string,
+): Promise<{ day: string; downloads: number }[]> {
+  const url = `https://api.npmjs.org/downloads/range/last-year/${encodePackageName(name)}`;
+  const res = await fetchWithRetry(url);
+  if (!res.ok) return [];
+  const data = await res.json();
+  return data.downloads ?? [];
+}
+
+function aggregateMonthly(
+  daily: { day: string; downloads: number }[],
+): { month: string; downloads: number }[] {
+  const monthMap = new Map<string, number>();
+  for (const d of daily) {
+    const month = d.day.substring(0, 7) + "-01";
+    monthMap.set(month, (monthMap.get(month) ?? 0) + d.downloads);
+  }
+  return Array.from(monthMap.entries()).map(([month, downloads]) => ({
+    month,
+    downloads,
+  }));
+}
+
+async function main() {
+  const allPackages = await db.select().from(packages);
+  console.log(`Collecting npm data for ${allPackages.length} packages...`);
+
+  let success = 0;
+  let errors = 0;
+  let versionChanges = 0;
+
+  for (const pkg of allPackages) {
+    try {
+      const registry = await fetchRegistryData(pkg.name);
+
+      if (registry) {
+        const repoUrl =
+          typeof registry.repository === "string"
+            ? registry.repository
+            : registry.repository?.url ?? null;
+
+        const github = parseGithubUrl(repoUrl);
+
+        const timeData = registry.time ?? {};
+        const firstPublished = timeData.created
+          ? new Date(timeData.created)
+          : null;
+        const lastPublished = timeData.modified
+          ? new Date(timeData.modified)
+          : null;
+
+        if (pkg.latestVersion && pkg.latestVersion !== registry.version) {
+          console.log(
+            `  Version change: ${pkg.name} ${pkg.latestVersion} → ${registry.version}`,
+          );
+          versionChanges++;
+        }
+
+        await db
+          .update(packages)
+          .set({
+            description: registry.description ?? null,
+            latestVersion: registry.version ?? null,
+            license: (
+              typeof registry.license === "string"
+                ? registry.license
+                : registry.license?.type ?? null
+            )?.slice(0, 255) ?? null,
+            homepage: registry.homepage ?? null,
+            repositoryUrl: repoUrl?.replace(/^git\+/, "").replace(/\.git$/, "") ?? null,
+            githubOwner: github?.owner ?? null,
+            githubRepo: github?.repo ?? null,
+            unpackedSize: registry.dist?.unpackedSize ?? null,
+            registryKeywords: registry.keywords ?? null,
+            firstPublished,
+            lastPublished,
+            updatedAt: new Date(),
+          })
+          .where(eq(packages.id, pkg.id));
+      }
+
+      const daily = await fetchDownloads(pkg.name);
+
+      if (daily.length > 0) {
+        const batchSize = 100;
+        for (let i = 0; i < daily.length; i += batchSize) {
+          const batch = daily.slice(i, i + batchSize);
+          await db
+            .insert(dailyDownloads)
+            .values(
+              batch.map((d) => ({
+                packageId: pkg.id,
+                day: d.day,
+                downloads: d.downloads,
+              })),
+            )
+            .onConflictDoUpdate({
+              target: [dailyDownloads.packageId, dailyDownloads.day],
+              set: { downloads: sql`excluded.downloads` },
+            });
+        }
+
+        const monthly = aggregateMonthly(daily);
+        await db
+          .insert(monthlyDownloads)
+          .values(
+            monthly.map((m) => ({
+              packageId: pkg.id,
+              month: m.month,
+              downloads: m.downloads,
+            })),
+          )
+          .onConflictDoUpdate({
+            target: [monthlyDownloads.packageId, monthlyDownloads.month],
+            set: { downloads: sql`excluded.downloads` },
+          });
+      }
+
+      success++;
+      console.log(
+        `  [${success + errors}/${allPackages.length}] ${pkg.name} ✓ (${daily.length} days)`,
+      );
+    } catch (err) {
+      errors++;
+      console.error(`  [${success + errors}/${allPackages.length}] ${pkg.name} ✗`, err);
+    }
+
+    await delay(100);
+  }
+
+  const total = success + errors;
+  const errorRate = total > 0 ? errors / total : 0;
+  console.log(
+    `\nDone: ${success} success, ${errors} errors, ${versionChanges} version changes (error rate: ${(errorRate * 100).toFixed(1)}%)`,
+  );
+
+  if (errorRate > 0.2) {
+    console.error("Error rate exceeded 20%, exiting with failure");
+    process.exit(1);
+  }
+}
+
+main().catch((err) => {
+  console.error("collect-npm-data failed:", err);
+  process.exit(1);
+});
