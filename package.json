@@ -13,7 +13,9 @@
     "collect:npm": "tsx scripts/collect-npm-data.ts",
     "collect:github": "tsx scripts/collect-github-data.ts",
     "collect:bundle": "tsx scripts/collect-bundle-data.ts",
-    "collect:all": "pnpm collect:npm && pnpm collect:github && pnpm collect:bundle"
+    "collect:all": "pnpm collect:npm && pnpm collect:github && pnpm collect:bundle",
+    "generate:ai": "tsx scripts/generate-ai-content.ts",
+    "generate:ai:dry-run": "tsx scripts/generate-ai-content.ts --dry-run"
   },
   "dependencies": {
     "@astrojs/react": "^4.4.2",
@@ -23,6 +25,7 @@
     "@types/react-dom": "^19.2.3",
     "astro": "^5.17.1",
     "drizzle-orm": "^0.45.1",
+    "openai": "^6.18.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "tailwindcss": "^4.1.18"

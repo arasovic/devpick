@@ -154,6 +154,8 @@ export const categories = pgTable("categories", {
   slug: varchar("slug", { length: 255 }).unique().notNull(),
   name: varchar("name", { length: 255 }).notNull(),
   description: text("description"),
+  aiModel: varchar("ai_model", { length: 100 }),
+  generatedAt: timestamp("generated_at"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
