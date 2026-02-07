@@ -1,0 +1,182 @@
+import {
+  pgTable,
+  serial,
+  varchar,
+  text,
+  integer,
+  boolean,
+  timestamp,
+  date,
+  jsonb,
+  uniqueIndex,
+  index,
+  primaryKey,
+} from "drizzle-orm/pg-core";
+
+export const ecosystems = pgTable("ecosystems", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 50 }).unique().notNull(),
+  name: varchar("name", { length: 100 }).notNull(),
+  registryUrl: varchar("registry_url", { length: 500 }),
+  icon: varchar("icon", { length: 50 }),
+  enabled: boolean("enabled").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const packages = pgTable(
+  "packages",
+  {
+    id: serial("id").primaryKey(),
+    ecosystemId: integer("ecosystem_id")
+      .references(() => ecosystems.id)
+      .notNull(),
+    name: varchar("name", { length: 255 }).notNull(),
+    displayName: varchar("display_name", { length: 255 }),
+    description: text("description"),
+    latestVersion: varchar("latest_version", { length: 100 }),
+    license: varchar("license", { length: 50 }),
+    homepage: varchar("homepage", { length: 500 }),
+    repositoryUrl: varchar("repository_url", { length: 500 }),
+    githubOwner: varchar("github_owner", { length: 255 }),
+    githubRepo: varchar("github_repo", { length: 255 }),
+    registryKeywords: text("registry_keywords").array(),
+    firstPublished: timestamp("first_published"),
+    lastPublished: timestamp("last_published"),
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at").defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("uq_packages_ecosystem_name").on(
+      table.ecosystemId,
+      table.name,
+    ),
+    index("idx_packages_name").on(table.name),
+  ],
+);
+
+export const githubStats = pgTable("github_stats", {
+  id: serial("id").primaryKey(),
+  packageId: integer("package_id").references(() => packages.id),
+  stars: integer("stars"),
+  forks: integer("forks"),
+  openIssues: integer("open_issues"),
+  subscribers: integer("subscribers"),
+  lastPush: timestamp("last_push"),
+  language: varchar("language", { length: 50 }),
+  topics: text("topics").array(),
+  archived: boolean("archived"),
+  fetchedAt: timestamp("fetched_at").defaultNow(),
+});
+
+export const bundleStats = pgTable("bundle_stats", {
+  id: serial("id").primaryKey(),
+  packageId: integer("package_id").references(() => packages.id),
+  version: varchar("version", { length: 100 }),
+  minSizeBytes: integer("min_size_bytes"),
+  gzipSizeBytes: integer("gzip_size_bytes"),
+  installSizeBytes: integer("install_size_bytes"),
+  dependencyCount: integer("dependency_count"),
+  fetchedAt: timestamp("fetched_at").defaultNow(),
+});
+
+export const dailyDownloads = pgTable(
+  "daily_downloads",
+  {
+    id: serial("id").primaryKey(),
+    packageId: integer("package_id").references(() => packages.id),
+    day: date("day").notNull(),
+    downloads: integer("downloads").notNull(),
+  },
+  (table) => [
+    uniqueIndex("uq_daily_downloads_pkg_day").on(table.packageId, table.day),
+    index("idx_daily_downloads_pkg_day").on(table.packageId, table.day),
+  ],
+);
+
+export const monthlyDownloads = pgTable(
+  "monthly_downloads",
+  {
+    id: serial("id").primaryKey(),
+    packageId: integer("package_id").references(() => packages.id),
+    month: date("month").notNull(),
+    downloads: integer("downloads").notNull(),
+  },
+  (table) => [
+    uniqueIndex("uq_monthly_downloads_pkg_month").on(
+      table.packageId,
+      table.month,
+    ),
+  ],
+);
+
+export const comparisons = pgTable(
+  "comparisons",
+  {
+    id: serial("id").primaryKey(),
+    packageAId: integer("package_a_id").references(() => packages.id),
+    packageBId: integer("package_b_id").references(() => packages.id),
+    slug: varchar("slug", { length: 500 }).unique().notNull(),
+    verdictText: text("verdict_text"),
+    comparisonData: jsonb("comparison_data"),
+    versionA: varchar("version_a", { length: 100 }),
+    versionB: varchar("version_b", { length: 100 }),
+    aiModel: varchar("ai_model", { length: 100 }),
+    generatedAt: timestamp("generated_at"),
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at").defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("uq_comparisons_packages").on(
+      table.packageAId,
+      table.packageBId,
+    ),
+    index("idx_comparisons_slug").on(table.slug),
+  ],
+);
+
+export const packageAiContent = pgTable("package_ai_content", {
+  id: serial("id").primaryKey(),
+  packageId: integer("package_id")
+    .references(() => packages.id)
+    .unique(),
+  whenToUse: text("when_to_use"),
+  whenNotToUse: text("when_not_to_use"),
+  summary: text("summary"),
+  versionWhenGenerated: varchar("version_when_generated", { length: 100 }),
+  aiModel: varchar("ai_model", { length: 100 }),
+  generatedAt: timestamp("generated_at"),
+});
+
+export const categories = pgTable("categories", {
+  id: serial("id").primaryKey(),
+  slug: varchar("slug", { length: 255 }).unique().notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const packageCategories = pgTable(
+  "package_categories",
+  {
+    packageId: integer("package_id")
+      .references(() => packages.id)
+      .notNull(),
+    categoryId: integer("category_id")
+      .references(() => categories.id)
+      .notNull(),
+    rank: integer("rank"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.packageId, table.categoryId] }),
+  ],
+);
+
+export const feedback = pgTable("feedback", {
+  id: serial("id").primaryKey(),
+  pageSlug: varchar("page_slug", { length: 500 }).notNull(),
+  pageType: varchar("page_type", { length: 50 }).notNull(),
+  message: text("message").notNull(),
+  reporterEmail: varchar("reporter_email", { length: 255 }),
+  status: varchar("status", { length: 20 }).default("new"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
