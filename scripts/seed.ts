@@ -5,7 +5,6 @@ import {
   packages,
   packageCategories,
 } from "../src/lib/schema";
-import { eq } from "drizzle-orm";
 import seedData from "../data/seed-packages.json";
 
 async function main() {

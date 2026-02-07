@@ -5,3 +5,20 @@ import * as schema from "./schema";
 const sql = neon(import.meta.env.DATABASE_URL);
 
 export const db = drizzle(sql, { schema });
+
+let warmedUp = false;
+
+export async function warmupDb(): Promise<void> {
+  if (warmedUp) return;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      await sql`SELECT 1`;
+      warmedUp = true;
+      return;
+    } catch {
+      if (attempt < 3) await new Promise((r) => setTimeout(r, 2000 * attempt));
+    }
+  }
+  await sql`SELECT 1`;
+  warmedUp = true;
+}

@@ -1,0 +1,46 @@
+---
+import Base from "../layouts/Base.astro";
+import SearchBar from "../components/SearchBar.tsx";
+import { getHomePageData } from "../lib/queries";
+
+const data = await getHomePageData();
+const topComparisons = data.popularComparisons.slice(0, 6);
+---
+
+<Base
+  title="Page Not Found | devpick"
+  description="The page you're looking for doesn't exist. Search for npm packages, comparisons, and categories."
+>
+  <meta slot="head" name="robots" content="noindex, nofollow" />
+
+  <section class="flex flex-col items-center gap-6 py-16 text-center">
+    <div class="font-mono text-6xl font-bold text-stone-200 dark:text-zinc-800">404</div>
+    <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">
+      Page not found
+    </h1>
+    <p class="max-w-md text-stone-500 dark:text-zinc-400">
+      The page you're looking for doesn't exist. Try searching for what you need.
+    </p>
+    <SearchBar client:load />
+  </section>
+
+  {topComparisons.length > 0 && (
+    <section class="mx-auto max-w-2xl">
+      <h2 class="mb-4 text-center text-lg font-bold">Popular Comparisons</h2>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {topComparisons.map((comp) => (
+          <a
+            href={`/${comp.slug}`}
+            class="group rounded-xl border border-stone-200 px-4 py-3 font-mono text-sm transition-colors hover:border-accent-500/50 dark:border-zinc-800 dark:hover:border-accent-400/50"
+          >
+            <span class="group-hover:text-accent-500 dark:group-hover:text-accent-400">
+              {comp.packageAName}
+              <span class="mx-1.5 text-stone-400 dark:text-zinc-600">vs</span>
+              {comp.packageBName}
+            </span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+</Base>

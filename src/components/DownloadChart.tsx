@@ -1,0 +1,246 @@
+import { useState } from "react";
+
+interface DataPoint {
+  month: string;
+  downloads: number;
+}
+
+interface Series {
+  name: string;
+  color: string;
+  data: DataPoint[];
+}
+
+interface Props {
+  series: Series[];
+}
+
+function fmtNum(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return String(n);
+}
+
+function fmtMonth(month: string): string {
+  const d = new Date(month + "T00:00:00");
+  return d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+}
+
+const W = 800;
+const H = 300;
+const PAD = { top: 20, right: 20, bottom: 40, left: 60 };
+const CW = W - PAD.left - PAD.right;
+const CH = H - PAD.top - PAD.bottom;
+
+export default function DownloadChart({ series }: Props) {
+  const [hovered, setHovered] = useState<number | null>(null);
+
+  const months = series[0]?.data.map((d) => d.month) ?? [];
+  if (months.length < 2) return null;
+
+  const maxVal = Math.max(
+    ...series.flatMap((s) => s.data.map((d) => d.downloads)),
+    1,
+  );
+
+  const x = (i: number) => PAD.left + (i / (months.length - 1)) * CW;
+  const y = (v: number) => PAD.top + CH - (v / maxVal) * CH;
+
+  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((f) => ({
+    value: Math.round(maxVal * f),
+    y: y(maxVal * f),
+  }));
+
+  const labelStep = Math.ceil(months.length / 6);
+
+  const calcIndex = (clientX: number, svg: SVGSVGElement) => {
+    const rect = svg.getBoundingClientRect();
+    const svgX = ((clientX - rect.left) / rect.width) * W;
+    return Math.max(
+      0,
+      Math.min(
+        months.length - 1,
+        Math.round(((svgX - PAD.left) / CW) * (months.length - 1)),
+      ),
+    );
+  };
+
+  const tooltipLeft = hovered !== null ? (x(hovered) / W) * 100 : 0;
+  const tooltipTransform =
+    tooltipLeft < 15
+      ? "translateX(0)"
+      : tooltipLeft > 85
+        ? "translateX(-100%)"
+        : "translateX(-50%)";
+
+  return (
+    <div className="relative">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="w-full"
+        preserveAspectRatio="xMidYMid meet"
+      >
+        <defs>
+          {series.map((s, i) => (
+            <linearGradient
+              key={i}
+              id={`area-${i}`}
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="1"
+            >
+              <stop offset="0%" stopColor={s.color} stopOpacity={0.15} />
+              <stop offset="100%" stopColor={s.color} stopOpacity={0} />
+            </linearGradient>
+          ))}
+        </defs>
+
+        {yTicks.map((t) => (
+          <g key={t.value}>
+            <line
+              x1={PAD.left}
+              y1={t.y}
+              x2={W - PAD.right}
+              y2={t.y}
+              stroke="currentColor"
+              strokeOpacity={0.08}
+            />
+            <text
+              x={PAD.left - 8}
+              y={t.y + 4}
+              textAnchor="end"
+              fill="currentColor"
+              fillOpacity={0.4}
+              fontSize={11}
+              fontFamily="var(--font-mono)"
+            >
+              {fmtNum(t.value)}
+            </text>
+          </g>
+        ))}
+
+        {months.map((m, i) =>
+          i % labelStep === 0 || i === months.length - 1 ? (
+            <text
+              key={m}
+              x={x(i)}
+              y={H - 8}
+              textAnchor="middle"
+              fill="currentColor"
+              fillOpacity={0.4}
+              fontSize={11}
+              fontFamily="var(--font-mono)"
+            >
+              {fmtMonth(m)}
+            </text>
+          ) : null,
+        )}
+
+        {series.map((s, si) => {
+          const pts = s.data.map((d, i) => `${x(i)},${y(d.downloads)}`);
+          return (
+            <g key={s.name}>
+              <path
+                d={`M${x(0)},${PAD.top + CH} L${pts.join(" L")} L${x(months.length - 1)},${PAD.top + CH} Z`}
+                fill={`url(#area-${si})`}
+              />
+              <path
+                d={`M${pts.join(" L")}`}
+                fill="none"
+                stroke={s.color}
+                strokeWidth={2.5}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+            </g>
+          );
+        })}
+
+        {hovered !== null && (
+          <>
+            <line
+              x1={x(hovered)}
+              y1={PAD.top}
+              x2={x(hovered)}
+              y2={PAD.top + CH}
+              stroke="currentColor"
+              strokeOpacity={0.15}
+              strokeDasharray="4,4"
+            />
+            {series.map((s) => (
+              <circle
+                key={s.name}
+                cx={x(hovered)}
+                cy={y(s.data[hovered]?.downloads ?? 0)}
+                r={5}
+                fill={s.color}
+              />
+            ))}
+          </>
+        )}
+
+        <rect
+          x={PAD.left}
+          y={PAD.top}
+          width={CW}
+          height={CH}
+          fill="transparent"
+          onMouseMove={(e) => {
+            const svg = e.currentTarget.ownerSVGElement;
+            if (svg) setHovered(calcIndex(e.clientX, svg));
+          }}
+          onMouseLeave={() => setHovered(null)}
+          onTouchStart={(e) => {
+            const svg = e.currentTarget.ownerSVGElement;
+            if (svg) setHovered(calcIndex(e.touches[0].clientX, svg));
+          }}
+          onTouchMove={(e) => {
+            const svg = e.currentTarget.ownerSVGElement;
+            if (svg) setHovered(calcIndex(e.touches[0].clientX, svg));
+          }}
+          onTouchEnd={() => setHovered(null)}
+        />
+      </svg>
+
+      {hovered !== null && (
+        <div
+          className="pointer-events-none absolute rounded-lg border border-stone-200 bg-white px-3 py-2 font-mono text-xs shadow-lg dark:border-zinc-700 dark:bg-surface-800"
+          style={{
+            left: `${tooltipLeft}%`,
+            top: "0",
+            transform: tooltipTransform,
+          }}
+        >
+          <div className="mb-1 opacity-50">{fmtMonth(months[hovered])}</div>
+          {series.map((s) => (
+            <div key={s.name} className="flex items-center gap-2">
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: s.color }}
+              />
+              <span className="opacity-60">{s.name}:</span>
+              <span className="font-semibold">
+                {fmtNum(s.data[hovered]?.downloads ?? 0)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-3 flex items-center justify-center gap-5">
+        {series.map((s) => (
+          <div key={s.name} className="flex items-center gap-1.5 text-sm">
+            <span
+              className="h-2.5 w-2.5 rounded-full"
+              style={{ backgroundColor: s.color }}
+            />
+            <span className="font-mono text-stone-500 dark:text-zinc-400">
+              {s.name}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,343 @@
+---
+import Base from "../layouts/Base.astro";
+import DownloadChart from "../components/DownloadChart.tsx";
+import { getAllComparisonsWithData, getMonthlyDownloads } from "../lib/queries";
+import { formatBytes, formatNumber, timeAgo } from "../lib/format";
+import type { ComparisonPageData, MonthlyDownloadPoint } from "../lib/types";
+
+export async function getStaticPaths() {
+  const [allComparisons, allDownloads] = await Promise.all([
+    getAllComparisonsWithData(),
+    getMonthlyDownloads(),
+  ]);
+
+  const compsByPkg = new Map<string, { slug: string; aName: string; bName: string }[]>();
+  for (const comp of allComparisons) {
+    for (const name of [comp.packageA.name, comp.packageB.name]) {
+      const list = compsByPkg.get(name) ?? [];
+      list.push({ slug: comp.slug, aName: comp.packageA.name, bName: comp.packageB.name });
+      compsByPkg.set(name, list);
+    }
+  }
+
+  return allComparisons.map((comp) => {
+    const related = new Map<string, { slug: string; aName: string; bName: string }>();
+    for (const name of [comp.packageA.name, comp.packageB.name]) {
+      for (const c of compsByPkg.get(name) ?? []) {
+        if (c.slug !== comp.slug) related.set(c.slug, c);
+      }
+    }
+
+    return {
+      params: { comparison: comp.slug },
+      props: {
+        comparison: comp,
+        downloadsA: allDownloads.get(comp.packageA.id) ?? [],
+        downloadsB: allDownloads.get(comp.packageB.id) ?? [],
+        relatedComparisons: [...related.values()].slice(0, 8),
+      },
+    };
+  });
+}
+
+interface Props {
+  comparison: ComparisonPageData;
+  downloadsA: MonthlyDownloadPoint[];
+  downloadsB: MonthlyDownloadPoint[];
+  relatedComparisons: { slug: string; aName: string; bName: string }[];
+}
+
+const { comparison, downloadsA, downloadsB, relatedComparisons } = Astro.props;
+const { packageA: pkgA, packageB: pkgB, verdictText, criteria } = comparison;
+
+const hasChart = downloadsA.length > 1 || downloadsB.length > 1;
+const chartSeries = hasChart
+  ? [
+      { name: pkgA.name, color: "#f59e0b", data: downloadsA },
+      { name: pkgB.name, color: "#3b82f6", data: downloadsB },
+    ]
+  : [];
+
+type CompareMode = "higher" | "lower";
+function winner(a: number | null | undefined, b: number | null | undefined, mode: CompareMode): "a" | "b" | null {
+  if (a == null || b == null) return null;
+  if (a === b) return null;
+  if (mode === "higher") return a > b ? "a" : "b";
+  return a < b ? "a" : "b";
+}
+
+interface StatRow {
+  label: string;
+  a: string | null;
+  b: string | null;
+  winner: "a" | "b" | null;
+}
+
+const stats: StatRow[] = [];
+
+if (pkgA.weeklyDownloads != null || pkgB.weeklyDownloads != null) {
+  stats.push({
+    label: "Weekly Downloads",
+    a: pkgA.weeklyDownloads != null ? formatNumber(pkgA.weeklyDownloads) : null,
+    b: pkgB.weeklyDownloads != null ? formatNumber(pkgB.weeklyDownloads) : null,
+    winner: winner(pkgA.weeklyDownloads, pkgB.weeklyDownloads, "higher"),
+  });
+}
+
+if (pkgA.github?.stars != null || pkgB.github?.stars != null) {
+  stats.push({
+    label: "Stars",
+    a: pkgA.github?.stars != null ? formatNumber(pkgA.github.stars) : null,
+    b: pkgB.github?.stars != null ? formatNumber(pkgB.github.stars) : null,
+    winner: winner(pkgA.github?.stars, pkgB.github?.stars, "higher"),
+  });
+}
+
+if (pkgA.bundle?.gzipSizeBytes != null || pkgB.bundle?.gzipSizeBytes != null) {
+  stats.push({
+    label: "Gzip Size",
+    a: pkgA.bundle?.gzipSizeBytes != null ? formatBytes(pkgA.bundle.gzipSizeBytes) : null,
+    b: pkgB.bundle?.gzipSizeBytes != null ? formatBytes(pkgB.bundle.gzipSizeBytes) : null,
+    winner: winner(pkgA.bundle?.gzipSizeBytes, pkgB.bundle?.gzipSizeBytes, "lower"),
+  });
+}
+
+if (pkgA.license || pkgB.license) {
+  stats.push({ label: "License", a: pkgA.license, b: pkgB.license, winner: null });
+}
+
+const lastA = pkgA.lastPublished ?? pkgA.github?.lastPush;
+const lastB = pkgB.lastPublished ?? pkgB.github?.lastPush;
+if (lastA != null || lastB != null) {
+  stats.push({
+    label: "Last Updated",
+    a: lastA != null ? timeAgo(lastA) : null,
+    b: lastB != null ? timeAgo(lastB) : null,
+    winner: winner(
+      lastA != null ? new Date(lastA).getTime() : null,
+      lastB != null ? new Date(lastB).getTime() : null,
+      "higher",
+    ),
+  });
+}
+
+if (pkgA.github?.openIssues != null || pkgB.github?.openIssues != null) {
+  stats.push({
+    label: "Open Issues",
+    a: pkgA.github?.openIssues != null ? formatNumber(pkgA.github.openIssues) : null,
+    b: pkgB.github?.openIssues != null ? formatNumber(pkgB.github.openIssues) : null,
+    winner: winner(pkgA.github?.openIssues, pkgB.github?.openIssues, "lower"),
+  });
+}
+
+if (pkgA.github?.forks != null || pkgB.github?.forks != null) {
+  stats.push({
+    label: "Forks",
+    a: pkgA.github?.forks != null ? formatNumber(pkgA.github.forks) : null,
+    b: pkgB.github?.forks != null ? formatNumber(pkgB.github.forks) : null,
+    winner: winner(pkgA.github?.forks, pkgB.github?.forks, "higher"),
+  });
+}
+
+if (pkgA.unpackedSize != null || pkgB.unpackedSize != null) {
+  stats.push({
+    label: "Unpacked Size",
+    a: pkgA.unpackedSize != null ? formatBytes(pkgA.unpackedSize) : null,
+    b: pkgB.unpackedSize != null ? formatBytes(pkgB.unpackedSize) : null,
+    winner: winner(pkgA.unpackedSize, pkgB.unpackedSize, "lower"),
+  });
+}
+
+if (pkgA.bundle?.dependencyCount != null || pkgB.bundle?.dependencyCount != null) {
+  stats.push({
+    label: "Dependencies",
+    a: pkgA.bundle?.dependencyCount != null ? String(pkgA.bundle.dependencyCount) : null,
+    b: pkgB.bundle?.dependencyCount != null ? String(pkgB.bundle.dependencyCount) : null,
+    winner: winner(pkgA.bundle?.dependencyCount, pkgB.bundle?.dependencyCount, "lower"),
+  });
+}
+
+const criteriaEntries = criteria ? Object.entries(criteria) : [];
+
+const jsonLd = verdictText
+  ? JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: [
+        {
+          "@type": "Question",
+          name: `Which is better, ${pkgA.name} or ${pkgB.name}?`,
+          acceptedAnswer: { "@type": "Answer", text: verdictText },
+        },
+        ...criteriaEntries.slice(0, 3).map(([name, c]) => ({
+          "@type": "Question",
+          name: `${pkgA.name} vs ${pkgB.name}: which is better for ${name.toLowerCase()}?`,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text:
+              c.winner === "tie"
+                ? `${pkgA.name} and ${pkgB.name} are comparable in ${name.toLowerCase()}.`
+                : `${c.winner === "a" ? pkgA.name : pkgB.name} is better for ${name.toLowerCase()}.`,
+          },
+        })),
+      ],
+    })
+  : null;
+
+const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
+const pageUrl = `${siteUrl}/${comparison.slug}`;
+
+const breadcrumbLd = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
+    { "@type": "ListItem", position: 2, name: `${pkgA.name} vs ${pkgB.name}`, item: pageUrl },
+  ],
+});
+
+const title = `${pkgA.name} vs ${pkgB.name} (2026) | devpick`;
+const description = `Compare ${pkgA.name} and ${pkgB.name} side by side. See which npm package wins on bundle size, weekly downloads, GitHub stars, dependencies, and community activity.`;
+---
+
+<Base title={title} description={description} ogImage={`/og/${comparison.slug}.png`}>
+  <Fragment set:html={`<script type="application/ld+json">${breadcrumbLd}</script>`} />
+  {jsonLd && <Fragment set:html={`<script type="application/ld+json">${jsonLd}</script>`} />}
+
+  <nav class="mb-6 text-sm text-stone-500 dark:text-zinc-400">
+    <a href="/" class="hover:text-accent-500 dark:hover:text-accent-400">Home</a>
+    <span class="mx-1.5">/</span>
+    <span class="text-stone-900 dark:text-zinc-100">{pkgA.name} vs {pkgB.name}</span>
+  </nav>
+
+  <section class="mb-10">
+    <h1 class="text-3xl font-extrabold tracking-tight sm:text-4xl">
+      <a href={`/pkg/${pkgA.name}`} class="font-mono hover:text-accent-500 dark:hover:text-accent-400">{pkgA.name}</a>
+      <span class="mx-2 text-stone-400 dark:text-zinc-600">vs</span>
+      <a href={`/pkg/${pkgB.name}`} class="font-mono hover:text-accent-500 dark:hover:text-accent-400">{pkgB.name}</a>
+    </h1>
+    <p class="mt-2 text-stone-500 dark:text-zinc-400">
+      Side-by-side comparison of {pkgA.name} and {pkgB.name}
+    </p>
+  </section>
+
+  <section class="mb-10">
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <div class="rounded-xl border border-stone-200 p-5 dark:border-zinc-800">
+        <div class="mb-4 flex flex-wrap items-baseline gap-3">
+          <a href={`/pkg/${pkgA.name}`} class="font-mono text-lg font-bold hover:text-accent-500 dark:hover:text-accent-400">{pkgA.name}</a>
+          {pkgA.latestVersion && (
+            <span class="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-xs text-stone-500 dark:bg-zinc-800 dark:text-zinc-400">
+              v{pkgA.latestVersion}
+            </span>
+          )}
+          {pkgA.license && (
+            <span class="rounded bg-stone-100 px-1.5 py-0.5 text-xs text-stone-500 dark:bg-zinc-800 dark:text-zinc-400">
+              {pkgA.license}
+            </span>
+          )}
+        </div>
+        <dl class="space-y-3">
+          {stats.map((row) => (
+            <div class="flex items-center justify-between">
+              <dt class="text-sm text-stone-500 dark:text-zinc-400">{row.label}</dt>
+              <dd class={`font-mono text-sm font-semibold ${row.winner === "a" ? "text-emerald-600 dark:text-emerald-400" : ""}`}>
+                {row.a ?? "—"}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <div class="rounded-xl border border-stone-200 p-5 dark:border-zinc-800">
+        <div class="mb-4 flex flex-wrap items-baseline gap-3">
+          <a href={`/pkg/${pkgB.name}`} class="font-mono text-lg font-bold hover:text-accent-500 dark:hover:text-accent-400">{pkgB.name}</a>
+          {pkgB.latestVersion && (
+            <span class="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-xs text-stone-500 dark:bg-zinc-800 dark:text-zinc-400">
+              v{pkgB.latestVersion}
+            </span>
+          )}
+          {pkgB.license && (
+            <span class="rounded bg-stone-100 px-1.5 py-0.5 text-xs text-stone-500 dark:bg-zinc-800 dark:text-zinc-400">
+              {pkgB.license}
+            </span>
+          )}
+        </div>
+        <dl class="space-y-3">
+          {stats.map((row) => (
+            <div class="flex items-center justify-between">
+              <dt class="text-sm text-stone-500 dark:text-zinc-400">{row.label}</dt>
+              <dd class={`font-mono text-sm font-semibold ${row.winner === "b" ? "text-emerald-600 dark:text-emerald-400" : ""}`}>
+                {row.b ?? "—"}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  {hasChart && (
+    <section class="mb-10">
+      <h2 class="mb-4 text-xl font-bold">Download Trends</h2>
+      <div class="rounded-xl border border-stone-200 p-4 dark:border-zinc-800">
+        <DownloadChart client:visible series={chartSeries} />
+      </div>
+    </section>
+  )}
+
+  {verdictText && (
+    <section class="mb-10">
+      <h2 class="mb-4 text-xl font-bold">Verdict</h2>
+      <div class="rounded-xl border-l-4 border-accent-500 bg-stone-50 p-5 dark:bg-zinc-900/50">
+        <p class="text-stone-700 dark:text-zinc-300">{verdictText}</p>
+      </div>
+    </section>
+  )}
+
+  {criteriaEntries.length > 0 && (
+    <section class="mb-10">
+      <h2 class="mb-4 text-xl font-bold">Detailed Comparison</h2>
+      <div class="overflow-x-auto rounded-xl border border-stone-200 dark:border-zinc-800">
+        <table class="w-full min-w-[500px] text-sm">
+          <thead>
+            <tr class="border-b border-stone-200 dark:border-zinc-800">
+              <th class="px-4 py-3 text-left font-semibold text-stone-500 dark:text-zinc-400">Criteria</th>
+              <th class="px-4 py-3 text-left font-mono font-semibold">{pkgA.name}</th>
+              <th class="px-4 py-3 text-left font-mono font-semibold">{pkgB.name}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {criteriaEntries.map(([name, c]) => (
+              <tr class="border-b border-stone-100 last:border-0 dark:border-zinc-800/50">
+                <td class="px-4 py-3 font-medium">{name}</td>
+                <td class={`px-4 py-3 ${c.winner === "a" ? "text-emerald-600 dark:text-emerald-400" : "text-stone-600 dark:text-zinc-400"}`}>
+                  {c.winner === "a" && <span class="mr-1">✓</span>}{c.a}
+                </td>
+                <td class={`px-4 py-3 ${c.winner === "b" ? "text-emerald-600 dark:text-emerald-400" : "text-stone-600 dark:text-zinc-400"}`}>
+                  {c.winner === "b" && <span class="mr-1">✓</span>}{c.b}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+
+  {relatedComparisons.length > 0 && (
+    <section>
+      <h2 class="mb-4 text-xl font-bold">Related Comparisons</h2>
+      <div class="flex flex-wrap gap-2">
+        {relatedComparisons.map((rc) => (
+          <a
+            href={`/${rc.slug}`}
+            class="rounded-full border border-stone-200 px-4 py-2 font-mono text-sm transition-colors hover:border-accent-500 hover:text-accent-500 dark:border-zinc-700 dark:hover:border-accent-400 dark:hover:text-accent-400"
+          >
+            {rc.aName} vs {rc.bName}
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+</Base>

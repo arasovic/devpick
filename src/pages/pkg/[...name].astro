@@ -1,0 +1,187 @@
+---
+import Base from "../../layouts/Base.astro";
+import DownloadChart from "../../components/DownloadChart.tsx";
+import { getAllPackagesWithData, getMonthlyDownloads } from "../../lib/queries";
+import { formatBytes, formatNumber, timeAgo } from "../../lib/format";
+import type { PackagePageData, MonthlyDownloadPoint } from "../../lib/types";
+
+export async function getStaticPaths() {
+  const [allPackages, allDownloads] = await Promise.all([
+    getAllPackagesWithData(),
+    getMonthlyDownloads(),
+  ]);
+
+  return allPackages.map((pkg) => ({
+    params: { name: pkg.name },
+    props: {
+      pkg,
+      downloads: allDownloads.get(pkg.id) ?? [],
+    },
+  }));
+}
+
+interface Props {
+  pkg: PackagePageData;
+  downloads: MonthlyDownloadPoint[];
+}
+
+const { pkg, downloads } = Astro.props;
+
+const hasChart = downloads.length > 1;
+const chartSeries = hasChart
+  ? [{ name: pkg.name, color: "#f59e0b", data: downloads }]
+  : [];
+
+const jsonLdObj: Record<string, unknown> = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: pkg.name,
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Any",
+  downloadUrl: `https://www.npmjs.com/package/${pkg.name}`,
+};
+if (pkg.description) jsonLdObj.description = pkg.description;
+if (pkg.latestVersion) jsonLdObj.softwareVersion = pkg.latestVersion;
+if (pkg.license) jsonLdObj.license = pkg.license;
+const jsonLd = JSON.stringify(jsonLdObj);
+
+const statItems: { label: string; value: string }[] = [];
+if (pkg.weeklyDownloads != null)
+  statItems.push({ label: "Weekly Downloads", value: formatNumber(pkg.weeklyDownloads) });
+if (pkg.github?.stars != null)
+  statItems.push({ label: "Stars", value: formatNumber(pkg.github.stars) });
+if (pkg.github?.forks != null)
+  statItems.push({ label: "Forks", value: formatNumber(pkg.github.forks) });
+if (pkg.github?.openIssues != null)
+  statItems.push({ label: "Open Issues", value: formatNumber(pkg.github.openIssues) });
+if (pkg.bundle?.gzipSizeBytes != null)
+  statItems.push({ label: "Gzip Size", value: formatBytes(pkg.bundle.gzipSizeBytes) });
+if (pkg.unpackedSize != null)
+  statItems.push({ label: "Unpacked Size", value: formatBytes(pkg.unpackedSize) });
+if (pkg.bundle?.dependencyCount != null)
+  statItems.push({ label: "Dependencies", value: String(pkg.bundle.dependencyCount) });
+if (pkg.lastPublished != null)
+  statItems.push({ label: "Last Updated", value: timeAgo(pkg.lastPublished) });
+
+const title = `${pkg.name} — npm Package Stats | devpick`;
+const fallbackDesc = `${pkg.name} npm package: weekly downloads, bundle size, GitHub stars, alternatives, and AI-powered insights. Find the best package for your project.`;
+const description = pkg.description && pkg.description.length >= 100 ? pkg.description : fallbackDesc;
+---
+
+<Base title={title} description={description} ogImage={`/og/pkg/${pkg.name}.png`}>
+  <Fragment set:html={`<script type="application/ld+json">${jsonLd}</script>`} />
+
+  <section class="mb-8">
+    <div class="flex flex-wrap items-baseline gap-3">
+      <h1 class="font-mono text-2xl font-bold sm:text-3xl">{pkg.name}</h1>
+      {pkg.latestVersion && (
+        <span class="rounded bg-stone-100 px-2 py-0.5 font-mono text-xs text-stone-500 dark:bg-zinc-800 dark:text-zinc-400">
+          v{pkg.latestVersion}
+        </span>
+      )}
+      {pkg.license && (
+        <span class="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-500 dark:bg-zinc-800 dark:text-zinc-400">
+          {pkg.license}
+        </span>
+      )}
+    </div>
+    {pkg.description && (
+      <p class="mt-2 text-stone-600 dark:text-zinc-400">{pkg.description}</p>
+    )}
+    <div class="mt-3 flex gap-3 text-sm">
+      <a
+        href={`https://www.npmjs.com/package/${pkg.name}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-accent-500 hover:underline"
+      >npm</a>
+      {pkg.repositoryUrl && (
+        <a href={pkg.repositoryUrl} target="_blank" rel="noopener noreferrer" class="text-accent-500 hover:underline">
+          GitHub
+        </a>
+      )}
+      {pkg.homepage && pkg.homepage !== pkg.repositoryUrl && (
+        <a href={pkg.homepage} target="_blank" rel="noopener noreferrer" class="text-accent-500 hover:underline">
+          Website
+        </a>
+      )}
+    </div>
+  </section>
+
+  {statItems.length > 0 && (
+    <section class="mb-8">
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {statItems.map((stat) => (
+          <div class="rounded-lg border border-stone-200 p-3 dark:border-zinc-800">
+            <dt class="text-xs text-stone-500 dark:text-zinc-400">{stat.label}</dt>
+            <dd class="mt-1 font-mono text-lg font-semibold">{stat.value}</dd>
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {hasChart && (
+    <section class="mb-8">
+      <h2 class="mb-4 text-xl font-bold">Download Trends</h2>
+      <div class="rounded-xl border border-stone-200 p-4 dark:border-zinc-800">
+        <DownloadChart client:visible series={chartSeries} />
+      </div>
+    </section>
+  )}
+
+  {(pkg.ai?.summary || pkg.ai?.whenToUse || pkg.ai?.whenNotToUse) && (
+    <section class="mb-8">
+      <h2 class="mb-4 text-xl font-bold">AI Insights</h2>
+      {pkg.ai?.summary && (
+        <p class="mb-4 text-stone-600 dark:text-zinc-400">{pkg.ai.summary}</p>
+      )}
+      <div class="grid gap-4 md:grid-cols-2">
+        {pkg.ai?.whenToUse && (
+          <div class="rounded-xl border-l-4 border-emerald-500 bg-emerald-50/50 p-4 dark:bg-emerald-950/20">
+            <h3 class="mb-2 font-semibold text-emerald-700 dark:text-emerald-400">When to use</h3>
+            <p class="text-sm text-stone-600 dark:text-zinc-400">{pkg.ai.whenToUse}</p>
+          </div>
+        )}
+        {pkg.ai?.whenNotToUse && (
+          <div class="rounded-xl border-l-4 border-red-500 bg-red-50/50 p-4 dark:bg-red-950/20">
+            <h3 class="mb-2 font-semibold text-red-700 dark:text-red-400">When NOT to use</h3>
+            <p class="text-sm text-stone-600 dark:text-zinc-400">{pkg.ai.whenNotToUse}</p>
+          </div>
+        )}
+      </div>
+    </section>
+  )}
+
+  {pkg.relatedComparisons.length > 0 && (
+    <section class="mb-8">
+      <h2 class="mb-4 text-xl font-bold">Alternatives</h2>
+      <div class="flex flex-wrap gap-2">
+        {pkg.relatedComparisons.map((rc) => (
+          <a
+            href={`/${rc.slug}`}
+            class="rounded-full border border-stone-200 px-4 py-2 font-mono text-sm transition-colors hover:border-accent-500 hover:text-accent-500 dark:border-zinc-700 dark:hover:border-accent-400 dark:hover:text-accent-400"
+          >
+            vs {rc.otherPackageName}
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {pkg.categories.length > 0 && (
+    <section>
+      <h2 class="mb-4 text-xl font-bold">Categories</h2>
+      <div class="flex flex-wrap gap-2">
+        {pkg.categories.map((cat) => (
+          <a
+            href={`/best/${cat.slug}`}
+            class="rounded-full bg-accent-500/10 px-4 py-2 text-sm font-medium text-accent-500 transition-colors hover:bg-accent-500/20"
+          >
+            {cat.name}
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+</Base>

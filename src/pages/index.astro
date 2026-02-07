@@ -1,17 +1,106 @@
 ---
 import Base from "../layouts/Base.astro";
+import SearchBar from "../components/SearchBar.tsx";
+import { getHomePageData } from "../lib/queries";
+import { formatNumber } from "../lib/format";
+
+const data = await getHomePageData();
+const topComparisons = data.popularComparisons.slice(0, 12);
+
+const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
+
+const jsonLd = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "devpick",
+  url: siteUrl,
+  description: "Data-driven npm package comparisons. Real stats, no guesswork.",
+  potentialAction: {
+    "@type": "SearchAction",
+    target: {
+      "@type": "EntryPoint",
+      urlTemplate: `${siteUrl}/?q={search_term_string}`,
+    },
+    "query-input": "required name=search_term_string",
+  },
+});
+
+const title = "devpick — Data-Driven npm Package Comparisons";
+const description = "Compare npm packages side by side with real data: downloads, bundle size, GitHub stars, and AI-powered recommendations. Find the right package for your project.";
 ---
 
-<Base
-  title="devpick — Find the Right npm Package"
-  description="Compare npm packages side by side with real data: downloads, bundle size, GitHub stars, and AI-powered recommendations."
->
-  <div class="flex flex-col items-center gap-6 py-16 text-center">
+<Base title={title} description={description}>
+  <Fragment set:html={`<script type="application/ld+json">${jsonLd}</script>`} />
+
+  <section class="flex flex-col items-center gap-6 pb-16 pt-12 text-center sm:pt-20">
     <h1 class="text-4xl font-extrabold tracking-tight sm:text-5xl">
       Which package should you use?
     </h1>
     <p class="max-w-lg text-lg text-stone-500 dark:text-zinc-400">
       Data-driven npm package comparisons. Real stats, no guesswork.
     </p>
-  </div>
+    <SearchBar client:load />
+  </section>
+
+  <section class="mb-14">
+    <div class="mb-6 flex items-baseline justify-between">
+      <h2 class="text-xl font-bold">Popular Comparisons</h2>
+    </div>
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {topComparisons.map((comp) => (
+        <a
+          href={`/${comp.slug}`}
+          class="group flex items-center justify-between rounded-xl border border-stone-200 px-5 py-4 transition-colors hover:border-accent-500/50 dark:border-zinc-800 dark:hover:border-accent-400/50"
+        >
+          <span class="font-mono text-sm font-medium group-hover:text-accent-500 dark:group-hover:text-accent-400">
+            {comp.packageAName}
+            <span class="mx-1.5 text-stone-400 dark:text-zinc-600">vs</span>
+            {comp.packageBName}
+          </span>
+          <span class="ml-3 shrink-0 font-mono text-xs text-stone-400 dark:text-zinc-500">
+            {formatNumber(comp.totalDownloads)}/wk
+          </span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="mb-14">
+    <div class="mb-6 flex items-baseline justify-between">
+      <h2 class="text-xl font-bold">Categories</h2>
+      <span class="text-sm text-stone-400 dark:text-zinc-500">{data.categories.length} categories</span>
+    </div>
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {data.categories.map((cat) => (
+        <a
+          href={`/best/${cat.slug}`}
+          class="group rounded-xl border border-stone-200 px-4 py-3.5 transition-colors hover:border-accent-500/50 dark:border-zinc-800 dark:hover:border-accent-400/50"
+        >
+          <div class="text-sm font-semibold group-hover:text-accent-500 dark:group-hover:text-accent-400">
+            {cat.name}
+          </div>
+          <div class="mt-1 font-mono text-xs text-stone-400 dark:text-zinc-500">
+            {cat.packageCount} packages
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="mb-8">
+    <div class="grid grid-cols-3 gap-4 rounded-xl border border-stone-200 px-6 py-5 dark:border-zinc-800">
+      <div class="text-center">
+        <div class="font-mono text-2xl font-bold text-accent-500">{formatNumber(data.stats.packageCount)}</div>
+        <div class="mt-1 text-sm text-stone-500 dark:text-zinc-400">Packages</div>
+      </div>
+      <div class="text-center">
+        <div class="font-mono text-2xl font-bold text-accent-500">{formatNumber(data.stats.comparisonCount)}</div>
+        <div class="mt-1 text-sm text-stone-500 dark:text-zinc-400">Comparisons</div>
+      </div>
+      <div class="text-center">
+        <div class="font-mono text-2xl font-bold text-accent-500">{formatNumber(data.stats.categoryCount)}</div>
+        <div class="mt-1 text-sm text-stone-500 dark:text-zinc-400">Categories</div>
+      </div>
+    </div>
+  </section>
 </Base>

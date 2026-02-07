@@ -19,26 +19,33 @@
   },
   "dependencies": {
     "@astrojs/react": "^4.4.2",
+    "@astrojs/sitemap": "^3.7.0",
     "@neondatabase/serverless": "^1.0.2",
+    "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.1.18",
     "@types/react": "^19.2.13",
     "@types/react-dom": "^19.2.3",
     "astro": "^5.17.1",
     "drizzle-orm": "^0.45.1",
+    "fuse.js": "^7.1.0",
     "openai": "^6.18.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
+    "satori": "^0.19.1",
     "tailwindcss": "^4.1.18"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
+      "@resvg/resvg-js",
       "esbuild",
       "sharp"
     ]
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.6",
     "dotenv": "^17.2.4",
     "drizzle-kit": "^0.31.8",
-    "tsx": "^4.21.0"
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
   }
 }

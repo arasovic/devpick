@@ -9,7 +9,7 @@ import {
   bundleStats,
   dailyDownloads,
 } from "../src/lib/schema";
-import { eq, sql, isNull, or, and, desc } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 import {
   generateJSON,
   validateModel,
