@@ -37,6 +37,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GH_PAT_TOKEN }}
 
       - name: Collect bundle size data
+        continue-on-error: true
         run: pnpm collect:bundle
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
