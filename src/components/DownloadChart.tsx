@@ -213,7 +213,9 @@ export default function DownloadChart({ series }: Props) {
           }}
         >
           <div className="mb-1 opacity-50">{fmtMonth(months[hovered])}</div>
-          {series.map((s) => (
+          {[...series]
+            .sort((a, b) => (b.data[hovered]?.downloads ?? 0) - (a.data[hovered]?.downloads ?? 0))
+            .map((s) => (
             <div key={s.name} className="flex items-center gap-2">
               <span
                 className="h-2 w-2 rounded-full"

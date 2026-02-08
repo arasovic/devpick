@@ -2,7 +2,7 @@
 import Base from "../../layouts/Base.astro";
 import DownloadChart from "../../components/DownloadChart.tsx";
 import { getAllPackagesWithData, getMonthlyDownloads } from "../../lib/queries";
-import { formatBytes, formatNumber, timeAgo } from "../../lib/format";
+import { formatBytes, formatNumber, timeAgo, formatBulletList } from "../../lib/format";
 import type { PackagePageData, MonthlyDownloadPoint } from "../../lib/types";
 
 export async function getStaticPaths() {
@@ -140,13 +140,13 @@ const description = pkg.description && pkg.description.length >= 100 ? pkg.descr
         {pkg.ai?.whenToUse && (
           <div class="rounded-xl border-l-4 border-emerald-500 bg-emerald-50/50 p-4 dark:bg-emerald-950/20">
             <h3 class="mb-2 font-semibold text-emerald-700 dark:text-emerald-400">When to use</h3>
-            <p class="text-sm text-stone-600 dark:text-zinc-400">{pkg.ai.whenToUse}</p>
+            <div class="text-sm text-stone-600 dark:text-zinc-400 [&>ul]:list-disc [&>ul]:space-y-1 [&>ul]:pl-5" set:html={formatBulletList(pkg.ai.whenToUse)} />
           </div>
         )}
         {pkg.ai?.whenNotToUse && (
           <div class="rounded-xl border-l-4 border-red-500 bg-red-50/50 p-4 dark:bg-red-950/20">
             <h3 class="mb-2 font-semibold text-red-700 dark:text-red-400">When NOT to use</h3>
-            <p class="text-sm text-stone-600 dark:text-zinc-400">{pkg.ai.whenNotToUse}</p>
+            <div class="text-sm text-stone-600 dark:text-zinc-400 [&>ul]:list-disc [&>ul]:space-y-1 [&>ul]:pl-5" set:html={formatBulletList(pkg.ai.whenNotToUse)} />
           </div>
         )}
       </div>

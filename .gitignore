@@ -16,3 +16,6 @@ pnpm-debug.log*
 .vscode/
 
 drizzle/meta/
+
+public/og/
+.og-cache/

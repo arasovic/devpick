@@ -1,0 +1,284 @@
+import "dotenv/config";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { sql } from "drizzle-orm";
+import { db } from "./lib/db";
+import * as s from "../src/lib/schema";
+import { renderOgImage } from "../src/lib/og";
+import { comparisonOg, packageOg, categoryOg, defaultOg } from "../src/lib/og-templates";
+import { formatNumber, formatBytes } from "../src/lib/format";
+
+const ROOT = process.cwd();
+const OG_DIR = join(ROOT, "public/og");
+const CACHE_DIR = join(ROOT, ".og-cache");
+const MANIFEST_PATH = join(CACHE_DIR, "manifest.json");
+const TEMPLATE_FILES = [
+  join(ROOT, "src/lib/og-templates.tsx"),
+  join(ROOT, "src/lib/og.ts"),
+];
+
+const isDryRun = process.argv.includes("--dry-run");
+const isForce = process.argv.includes("--force");
+
+interface Manifest {
+  templateHash: string;
+  entries: Record<string, string>;
+}
+
+interface OgTask {
+  path: string;
+  dataHash: string;
+  render: () => Promise<Buffer>;
+}
+
+function sha256(input: string): string {
+  return createHash("sha256").update(input).digest("hex");
+}
+
+function computeTemplateHash(): string {
+  const combined = TEMPLATE_FILES.map((f) => readFileSync(f, "utf-8")).join("\n");
+  return sha256(combined);
+}
+
+function computeDataHash(templateVersion: string, props: Record<string, unknown>): string {
+  return sha256(JSON.stringify({ templateVersion, ...props })).slice(0, 16);
+}
+
+function loadManifest(): Manifest | null {
+  try {
+    if (!existsSync(MANIFEST_PATH)) return null;
+    return JSON.parse(readFileSync(MANIFEST_PATH, "utf-8"));
+  } catch {
+    return null;
+  }
+}
+
+function saveManifest(manifest: Manifest): void {
+  mkdirSync(CACHE_DIR, { recursive: true });
+  writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2));
+}
+
+function shouldRegenerate(
+  manifest: Manifest | null,
+  templateHash: string,
+  path: string,
+  dataHash: string,
+): boolean {
+  if (isForce) return true;
+  if (!manifest) return true;
+  if (manifest.templateHash !== templateHash) return true;
+  if (manifest.entries[path] !== dataHash) return true;
+  if (!existsSync(join(ROOT, "public", path))) return true;
+  return false;
+}
+
+type StatEntry = { label: string; value: string };
+
+function buildComparisonStats(
+  weeklyDownloads: number | null,
+  stars: number | null,
+  gzipSizeBytes: number | null,
+): StatEntry[] {
+  const out: StatEntry[] = [];
+  if (weeklyDownloads != null) out.push({ label: "Downloads/wk", value: formatNumber(weeklyDownloads) });
+  if (stars != null) out.push({ label: "Stars", value: formatNumber(stars) });
+  if (gzipSizeBytes != null) out.push({ label: "Gzip", value: formatBytes(gzipSizeBytes) });
+  return out.slice(0, 3);
+}
+
+function buildPackageStats(
+  weeklyDownloads: number | null,
+  stars: number | null,
+  gzipSizeBytes: number | null,
+  forks: number | null,
+): StatEntry[] {
+  const out: StatEntry[] = [];
+  if (weeklyDownloads != null) out.push({ label: "Downloads/wk", value: formatNumber(weeklyDownloads) });
+  if (stars != null) out.push({ label: "Stars", value: formatNumber(stars) });
+  if (gzipSizeBytes != null) out.push({ label: "Gzip", value: formatBytes(gzipSizeBytes) });
+  if (forks != null) out.push({ label: "Forks", value: formatNumber(forks) });
+  return out.slice(0, 4);
+}
+
+async function fetchOgData() {
+  const [packages, githubRows, bundleRows, weeklyRows, comparisons, cats, pkgCats] = await Promise.all([
+    db.select({ id: s.packages.id, name: s.packages.name, description: s.packages.description }).from(s.packages),
+    db.select({ packageId: s.githubStats.packageId, stars: s.githubStats.stars, forks: s.githubStats.forks }).from(s.githubStats),
+    db.select({ packageId: s.bundleStats.packageId, gzipSizeBytes: s.bundleStats.gzipSizeBytes }).from(s.bundleStats),
+    db
+      .select({
+        packageId: s.dailyDownloads.packageId,
+        total: sql<number>`cast(sum(${s.dailyDownloads.downloads}) as integer)`,
+      })
+      .from(s.dailyDownloads)
+      .where(sql`${s.dailyDownloads.day} >= current_date - 7`)
+      .groupBy(s.dailyDownloads.packageId),
+    db.select({ id: s.comparisons.id, slug: s.comparisons.slug, packageAId: s.comparisons.packageAId, packageBId: s.comparisons.packageBId }).from(s.comparisons),
+    db.select({ id: s.categories.id, slug: s.categories.slug, name: s.categories.name }).from(s.categories),
+    db.select({ packageId: s.packageCategories.packageId, categoryId: s.packageCategories.categoryId }).from(s.packageCategories),
+  ]);
+
+  const pkgMap = new Map(packages.map((p) => [p.id, p]));
+  const github = new Map(githubRows.filter((r) => r.packageId != null).map((r) => [r.packageId!, r]));
+  const bundle = new Map(bundleRows.filter((r) => r.packageId != null).map((r) => [r.packageId!, r]));
+  const weekly = new Map(weeklyRows.filter((r) => r.packageId != null).map((r) => [r.packageId!, r.total]));
+
+  const catPkgIds = new Map<number, number[]>();
+  for (const pc of pkgCats) {
+    const list = catPkgIds.get(pc.categoryId) ?? [];
+    list.push(pc.packageId);
+    catPkgIds.set(pc.categoryId, list);
+  }
+
+  return { packages, pkgMap, github, bundle, weekly, comparisons, cats, catPkgIds };
+}
+
+async function main() {
+  console.log("OG Image Generator — Hash Cache");
+  console.log(isDryRun ? "Mode: dry-run (no rendering)" : isForce ? "Mode: force (ignore cache)" : "Mode: normal (cache-aware)");
+  console.log();
+
+  const templateHash = computeTemplateHash();
+  const manifest = loadManifest();
+  const newManifest: Manifest = { templateHash, entries: {} };
+
+  if (manifest && manifest.templateHash !== templateHash) {
+    console.log("Template files changed — full rebuild required");
+    console.log();
+  }
+
+  console.log("Fetching data from database...");
+  const data = await fetchOgData();
+  console.log(`  ${data.packages.length} packages, ${data.comparisons.length} comparisons, ${data.cats.length} categories`);
+  console.log();
+
+  const tasks: OgTask[] = [];
+
+  for (const comp of data.comparisons) {
+    if (comp.packageAId == null || comp.packageBId == null) continue;
+    const pkgA = data.pkgMap.get(comp.packageAId);
+    const pkgB = data.pkgMap.get(comp.packageBId);
+    if (!pkgA || !pkgB) continue;
+
+    const statsA = buildComparisonStats(
+      data.weekly.get(comp.packageAId) ?? null,
+      data.github.get(comp.packageAId)?.stars ?? null,
+      data.bundle.get(comp.packageAId)?.gzipSizeBytes ?? null,
+    );
+    const statsB = buildComparisonStats(
+      data.weekly.get(comp.packageBId) ?? null,
+      data.github.get(comp.packageBId)?.stars ?? null,
+      data.bundle.get(comp.packageBId)?.gzipSizeBytes ?? null,
+    );
+
+    const props = { pkgAName: pkgA.name, pkgBName: pkgB.name, statsA, statsB };
+    const path = `og/${comp.slug}.png`;
+
+    tasks.push({
+      path,
+      dataHash: computeDataHash(templateHash, props),
+      render: () => renderOgImage(comparisonOg(props)),
+    });
+  }
+
+  for (const pkg of data.packages) {
+    const gh = data.github.get(pkg.id);
+    const bu = data.bundle.get(pkg.id);
+    const stats = buildPackageStats(
+      data.weekly.get(pkg.id) ?? null,
+      gh?.stars ?? null,
+      bu?.gzipSizeBytes ?? null,
+      gh?.forks ?? null,
+    );
+    const description = pkg.description
+      ? pkg.description.length > 120
+        ? pkg.description.slice(0, 117) + "..."
+        : pkg.description
+      : null;
+
+    const props = { name: pkg.name, description, stats };
+    const path = `og/pkg/${pkg.name}.png`;
+
+    tasks.push({
+      path,
+      dataHash: computeDataHash(templateHash, props),
+      render: () => renderOgImage(packageOg(props)),
+    });
+  }
+
+  for (const cat of data.cats) {
+    const pkgIds = data.catPkgIds.get(cat.id) ?? [];
+    const sorted = pkgIds
+      .map((id) => ({ id, downloads: data.weekly.get(id) ?? 0 }))
+      .sort((a, b) => b.downloads - a.downloads);
+    const topNames = sorted.slice(0, 4).map((p) => data.pkgMap.get(p.id)?.name).filter((n): n is string => n != null);
+
+    const props = { name: cat.name, packageCount: pkgIds.length, topPackageNames: topNames };
+    const path = `og/best/${cat.slug}.png`;
+
+    tasks.push({
+      path,
+      dataHash: computeDataHash(templateHash, props),
+      render: () => renderOgImage(categoryOg(props)),
+    });
+  }
+
+  {
+    const props = { totalPackages: data.packages.length, totalComparisons: data.comparisons.length };
+    tasks.push({
+      path: "og/default.png",
+      dataHash: computeDataHash(templateHash, props),
+      render: () => renderOgImage(defaultOg(props)),
+    });
+  }
+
+  let hits = 0;
+  let misses = 0;
+  let errors = 0;
+
+  for (let i = 0; i < tasks.length; i++) {
+    const task = tasks[i];
+    const needsRegen = shouldRegenerate(manifest, templateHash, task.path, task.dataHash);
+
+    newManifest.entries[task.path] = task.dataHash;
+
+    if (!needsRegen) {
+      hits++;
+      if (isDryRun) process.stdout.write(`  [${i + 1}/${tasks.length}] ${task.path} ⚡cached\n`);
+      continue;
+    }
+
+    misses++;
+
+    if (isDryRun) {
+      process.stdout.write(`  [${i + 1}/${tasks.length}] ${task.path} → miss\n`);
+      continue;
+    }
+
+    try {
+      const png = await task.render();
+      const fullPath = join(ROOT, "public", task.path);
+      mkdirSync(dirname(fullPath), { recursive: true });
+      writeFileSync(fullPath, png);
+      process.stdout.write(`  [${i + 1}/${tasks.length}] ${task.path} ✓\n`);
+    } catch (err) {
+      errors++;
+      process.stdout.write(`  [${i + 1}/${tasks.length}] ${task.path} ✗ ${err instanceof Error ? err.message : err}\n`);
+    }
+  }
+
+  if (!isDryRun) {
+    saveManifest(newManifest);
+  }
+
+  console.log();
+  console.log(`Done: ${tasks.length} total, ${hits} cached, ${misses} generated${errors > 0 ? `, ${errors} errors` : ""}`);
+
+  if (errors > 0) process.exit(1);
+}
+
+main().catch((err) => {
+  console.error("Fatal error:", err);
+  process.exit(1);
+});

@@ -1,7 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import { getAllCategoriesWithData } from "../../lib/queries";
-import { formatNumber, formatBytes } from "../../lib/format";
+import { formatNumber, formatBytes, formatProse } from "../../lib/format";
 import type { CategoryPageData, PackageWithStats } from "../../lib/types";
 
 export async function getStaticPaths() {
@@ -91,9 +91,7 @@ function pkgStat(pkg: PackageWithStats): string {
       Best {category.name} Libraries
     </h1>
     {category.description && (
-      <p class="mt-3 max-w-3xl text-stone-600 leading-relaxed dark:text-zinc-400">
-        {category.description}
-      </p>
+      <div class="mt-3 max-w-3xl leading-relaxed [&>p]:text-stone-600 dark:[&>p]:text-zinc-400 [&>p+p]:mt-3" set:html={formatProse(category.description)} />
     )}
   </section>
 

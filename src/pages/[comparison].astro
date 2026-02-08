@@ -2,7 +2,7 @@
 import Base from "../layouts/Base.astro";
 import DownloadChart from "../components/DownloadChart.tsx";
 import { getAllComparisonsWithData, getMonthlyDownloads } from "../lib/queries";
-import { formatBytes, formatNumber, timeAgo } from "../lib/format";
+import { formatBytes, formatNumber, timeAgo, formatProse } from "../lib/format";
 import type { ComparisonPageData, MonthlyDownloadPoint } from "../lib/types";
 
 export async function getStaticPaths() {
@@ -289,9 +289,7 @@ const description = `Compare ${pkgA.name} and ${pkgB.name} side by side. See whi
   {verdictText && (
     <section class="mb-10">
       <h2 class="mb-4 text-xl font-bold">Verdict</h2>
-      <div class="rounded-xl border-l-4 border-accent-500 bg-stone-50 p-5 dark:bg-zinc-900/50">
-        <p class="text-stone-700 dark:text-zinc-300">{verdictText}</p>
-      </div>
+      <div class="rounded-xl border-l-4 border-accent-500 bg-stone-50 p-5 dark:bg-zinc-900/50 [&>p]:text-stone-700 dark:[&>p]:text-zinc-300 [&>p+p]:mt-3" set:html={formatProse(verdictText)} />
     </section>
   )}
 

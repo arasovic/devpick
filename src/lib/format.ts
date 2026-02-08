@@ -39,3 +39,25 @@ export function timeAgo(date: Date | string): string {
   const years = Math.floor(months / 12);
   return `${years}y ago`;
 }
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+export function formatProse(text: string): string {
+  const escaped = escapeHtml(text);
+  const paragraphs = escaped.split(/\n\n+/).filter((p) => p.trim());
+  if (paragraphs.length <= 1) return `<p>${escaped}</p>`;
+  return paragraphs.map((p) => `<p>${p.trim()}</p>`).join("");
+}
+
+export function formatBulletList(text: string): string {
+  const escaped = escapeHtml(text);
+  const items = escaped.split("\n").filter((s) => s.trim());
+  if (items.length <= 1) return `<p>${escaped}</p>`;
+  return "<ul>" + items.map((item) => `<li>${item.replace(/^[-•*]\s*/, "").trim()}</li>`).join("") + "</ul>";
+}

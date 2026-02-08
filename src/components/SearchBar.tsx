@@ -29,6 +29,7 @@ export default function SearchBar() {
   const [activeIndex, setActiveIndex] = useState(-1);
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [navigatingUrl, setNavigatingUrl] = useState<string | null>(null);
 
   const fuseRef = useRef<Fuse<SearchItem> | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -71,8 +72,7 @@ export default function SearchBar() {
   };
 
   const navigate = (url: string) => {
-    setIsOpen(false);
-    setQuery("");
+    setNavigatingUrl(url);
     window.location.href = url;
   };
 
@@ -171,9 +171,11 @@ export default function SearchBar() {
               role="option"
               aria-selected={i === activeIndex}
               className={`flex cursor-pointer items-center gap-3 px-4 py-3 transition-colors ${
-                i === activeIndex
-                  ? "bg-stone-100 dark:bg-zinc-800"
-                  : "hover:bg-stone-50 dark:hover:bg-zinc-800/50"
+                navigatingUrl === item.url
+                  ? "bg-accent-500/10 opacity-70"
+                  : i === activeIndex
+                    ? "bg-stone-100 dark:bg-zinc-800"
+                    : "hover:bg-stone-50 dark:hover:bg-zinc-800/50"
               }`}
               onMouseEnter={() => setActiveIndex(i)}
               onMouseDown={(e) => {
