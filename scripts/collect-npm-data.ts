@@ -143,7 +143,7 @@ async function main() {
       console.error(`  [${success + errors}/${allPackages.length}] ${pkg.name} ✗`, err);
     }
 
-    await delay(100);
+    await delay(500);
   }
 
   const total = success + errors;
