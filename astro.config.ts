@@ -12,6 +12,7 @@ export default defineConfig({
       filter: (page) =>
         !page.includes("/404") &&
         !page.includes("/search-index.json") &&
+        !page.includes("/health.json") &&
         !page.includes("/og/"),
     }),
   ],

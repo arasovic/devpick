@@ -130,5 +130,7 @@ const ogImageUrl = ogImage ? `${siteUrl}${ogImage}` : `${siteUrl}/og/default.png
         localStorage.setItem("theme", isDark ? "dark" : "light");
       });
     </script>
+    <script is:inline defer src='https://static.cloudflareinsights.com/beacon.min.js'
+      data-cf-beacon='{"token": "CLOUDFLARE_ANALYTICS_TOKEN"}'></script>
   </body>
 </html>
