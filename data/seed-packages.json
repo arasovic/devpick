@@ -309,12 +309,12 @@
       "slug": "charts",
       "name": "Charts",
       "packages": [
-        "recharts",
+        "@nivo/core",
+        "@visx/visx",
         "chart.js",
         "d3",
-        "@visx/visx",
-        "@nivo/core",
-        "echarts"
+        "echarts",
+        "recharts"
       ]
     },
     {

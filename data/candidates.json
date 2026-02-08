@@ -1,0 +1,47 @@
+{
+  "generatedAt": "2026-02-08T22:42:14.556Z",
+  "batch": "2026-W07",
+  "stats": {
+    "totalCandidates": 3,
+    "existingPackages": 174,
+    "projectedNewComparisons": 21
+  },
+  "candidates": [
+    {
+      "name": "jasmine-core",
+      "description": "Simple JavaScript testing framework for browsers and node.js",
+      "suggestedCategory": "testing",
+      "weeklyDownloads": 5304038,
+      "stars": 15845,
+      "npmPopularity": 100,
+      "npmQuality": 100,
+      "discoverySource": "npm_search",
+      "repositoryUrl": "https://github.com/jasmine/jasmine",
+      "decision": "pending"
+    },
+    {
+      "name": "jest-cli",
+      "description": "Delightful JavaScript Testing.",
+      "suggestedCategory": "testing",
+      "weeklyDownloads": 37463549,
+      "stars": 45286,
+      "npmPopularity": 100,
+      "npmQuality": 100,
+      "discoverySource": "npm_search",
+      "repositoryUrl": "https://github.com/jestjs/jest",
+      "decision": "pending"
+    },
+    {
+      "name": "allure-js-commons",
+      "description": "Allure JS Commons",
+      "suggestedCategory": "testing",
+      "weeklyDownloads": 1659750,
+      "stars": 271,
+      "npmPopularity": 100,
+      "npmQuality": 100,
+      "discoverySource": "npm_search",
+      "repositoryUrl": "https://github.com/allure-framework/allure-js",
+      "decision": "pending"
+    }
+  ]
+}

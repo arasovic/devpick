@@ -1,0 +1,373 @@
+import "dotenv/config";
+import { db } from "./lib/db";
+import { candidates } from "../src/lib/schema";
+import { eq } from "drizzle-orm";
+import { readFileSync, writeFileSync, existsSync } from "fs";
+import { resolve } from "path";
+import { execSync } from "child_process";
+
+interface CandidateEntry {
+  name: string;
+  description: string;
+  suggestedCategory: string;
+  weeklyDownloads: number;
+  stars: number | null;
+  npmPopularity: number;
+  npmQuality: number;
+  discoverySource: string;
+  repositoryUrl: string | null;
+  decision: string;
+  categoryOverride?: string;
+}
+
+interface CandidatesReport {
+  generatedAt: string;
+  batch: string;
+  stats: {
+    totalCandidates: number;
+    existingPackages: number;
+    projectedNewComparisons: number;
+  };
+  candidates: CandidateEntry[];
+}
+
+interface SeedCategory {
+  slug: string;
+  name: string;
+  packages: string[];
+}
+
+interface SeedData {
+  categories: SeedCategory[];
+}
+
+const CATEGORY_NAME_MAP: Record<string, string> = {
+  "state-management": "State Management",
+  "css-framework": "CSS Framework",
+  testing: "Testing",
+  "http-client": "HTTP Client",
+  "orm-database": "ORM & Database",
+  validation: "Validation",
+  "ui-components": "UI Components",
+  "meta-framework": "Meta Framework",
+  bundler: "Bundler",
+  "date-time": "Date & Time",
+  animation: "Animation",
+  form: "Form",
+  routing: "Routing",
+  auth: "Authentication",
+  "package-manager": "Package Manager",
+  linting: "Linting & Formatting",
+  monorepo: "Monorepo",
+  api: "API",
+  "file-upload": "File Upload",
+  email: "Email",
+  pdf: "PDF",
+  icons: "Icons",
+  markdown: "Markdown",
+  websocket: "WebSocket",
+  image: "Image Processing",
+  logging: "Logging",
+  cli: "CLI",
+  i18n: "Internationalization",
+  charts: "Charts",
+  table: "Table",
+  "rich-text-editor": "Rich Text Editor",
+  "drag-drop": "Drag & Drop",
+  "toast-notification": "Toast & Notification",
+  "modal-dialog": "Modal & Dialog",
+  search: "Search",
+  caching: "Caching",
+  queue: "Queue",
+  "data-fetching": "Data Fetching",
+};
+
+function loadCandidates(): CandidatesReport | null {
+  const path = resolve("data/candidates.json");
+  if (!existsSync(path)) {
+    console.error("[ERROR] data/candidates.json not found");
+    console.error("Run 'pnpm discover' first to generate candidates");
+    return null;
+  }
+  try {
+    return JSON.parse(readFileSync(path, "utf-8"));
+  } catch (err) {
+    console.error(`[ERROR] Failed to parse data/candidates.json: ${(err as Error).message}`);
+    return null;
+  }
+}
+
+function loadSeedPackages(): SeedData | null {
+  const path = resolve("data/seed-packages.json");
+  if (!existsSync(path)) {
+    console.error("[ERROR] data/seed-packages.json not found");
+    return null;
+  }
+  try {
+    return JSON.parse(readFileSync(path, "utf-8"));
+  } catch (err) {
+    console.error(`[ERROR] Failed to parse data/seed-packages.json: ${(err as Error).message}`);
+    return null;
+  }
+}
+
+function loadBlocklist(): { packages: string[] } {
+  const path = resolve("data/blocklist.json");
+  if (!existsSync(path)) {
+    console.warn("[WARN] data/blocklist.json not found, creating empty blocklist");
+    return { packages: [] };
+  }
+  try {
+    return JSON.parse(readFileSync(path, "utf-8"));
+  } catch (err) {
+    console.error(`[ERROR] Failed to parse data/blocklist.json: ${(err as Error).message}`);
+    return { packages: [] };
+  }
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const dryRun = args.includes("--dry-run");
+  const autoCollect = args.includes("--auto-collect");
+
+  console.log("=== Package Approval ===");
+  console.log(`Mode: ${dryRun ? "DRY RUN" : "LIVE"}`);
+  if (autoCollect) console.log("Auto-collect: enabled");
+  console.log();
+
+  const report = loadCandidates();
+  if (!report) {
+    process.exit(1);
+  }
+
+  console.log(`Batch: ${report.batch} (generated ${report.generatedAt})`);
+
+  if (!report.candidates || report.candidates.length === 0) {
+    console.log("No candidates to process. Run 'pnpm discover' first.");
+    return;
+  }
+
+  console.log(`Total candidates: ${report.candidates.length}\n`);
+
+  const approved: CandidateEntry[] = [];
+  const rejected: CandidateEntry[] = [];
+  const blocklisted: CandidateEntry[] = [];
+  const pending: CandidateEntry[] = [];
+  const invalid: CandidateEntry[] = [];
+
+  const validDecisions = new Set(["approve", "reject", "blocklist", "pending"]);
+
+  for (const c of report.candidates) {
+    if (!validDecisions.has(c.decision)) {
+      invalid.push(c);
+      console.warn(`  [WARN] "${c.name}" has invalid decision "${c.decision}" — skipping`);
+      continue;
+    }
+    switch (c.decision) {
+      case "approve":
+        approved.push(c);
+        break;
+      case "reject":
+        rejected.push(c);
+        break;
+      case "blocklist":
+        blocklisted.push(c);
+        break;
+      default:
+        pending.push(c);
+    }
+  }
+
+  console.log("Decisions:");
+  console.log(`  approve:   ${approved.length}`);
+  console.log(`  reject:    ${rejected.length}`);
+  console.log(`  blocklist: ${blocklisted.length}`);
+  console.log(`  pending:   ${pending.length} (skipped)`);
+  if (invalid.length > 0) console.log(`  invalid:   ${invalid.length} (skipped)`);
+
+  if (pending.length > 0) {
+    console.log(`\n[INFO] ${pending.length} pending candidates will not be processed`);
+    for (const c of pending) {
+      console.log(`  - ${c.name} (${c.suggestedCategory})`);
+    }
+  }
+
+  if (approved.length === 0 && rejected.length === 0 && blocklisted.length === 0) {
+    console.log("\nNothing to process. Set decisions in data/candidates.json first.");
+    return;
+  }
+
+  if (approved.length > 0) {
+    console.log("\n--- Approved packages ---");
+    const seedData = loadSeedPackages();
+    if (!seedData) {
+      process.exit(1);
+    }
+
+    for (const c of approved) {
+      const categorySlug = c.categoryOverride ?? c.suggestedCategory;
+      let category = seedData.categories.find((cat) => cat.slug === categorySlug);
+
+      if (!category) {
+        const categoryName =
+          CATEGORY_NAME_MAP[categorySlug] ??
+          categorySlug
+            .split("-")
+            .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+            .join(" ");
+
+        category = { slug: categorySlug, name: categoryName, packages: [] };
+        seedData.categories.push(category);
+        console.log(`  [NEW CATEGORY] ${categorySlug} ("${categoryName}")`);
+      }
+
+      if (!category.packages.includes(c.name)) {
+        category.packages.push(c.name);
+        category.packages.sort();
+        console.log(`  ✓ ${c.name} → ${categorySlug} (${category.packages.length} packages)`);
+      } else {
+        console.log(`  ⊘ ${c.name} already in ${categorySlug}`);
+      }
+    }
+
+    if (!dryRun) {
+      const seedPath = resolve("data/seed-packages.json");
+      writeFileSync(seedPath, JSON.stringify(seedData, null, 2) + "\n");
+      console.log(`\nUpdated: data/seed-packages.json`);
+    }
+  }
+
+  if (rejected.length > 0) {
+    console.log("\n--- Rejected packages ---");
+    for (const c of rejected) {
+      console.log(`  ✗ ${c.name} (${c.suggestedCategory})`);
+    }
+  }
+
+  if (blocklisted.length > 0) {
+    console.log("\n--- Blocklisted packages ---");
+    for (const c of blocklisted) {
+      console.log(`  ⊘ ${c.name} (permanently excluded)`);
+    }
+  }
+
+  if (!dryRun) {
+    console.log("\n--- Updating database ---");
+    const now = new Date();
+    let dbErrors = 0;
+
+    for (const c of approved) {
+      try {
+        await db
+          .update(candidates)
+          .set({ status: "approved", reviewedAt: now })
+          .where(eq(candidates.name, c.name));
+      } catch (err) {
+        dbErrors++;
+        console.error(`  [ERROR] DB update ${c.name} → ${(err as Error).message}`);
+      }
+    }
+
+    for (const c of rejected) {
+      try {
+        await db
+          .update(candidates)
+          .set({
+            status: "rejected",
+            reviewedAt: now,
+            rejectReason: "manual_reject",
+          })
+          .where(eq(candidates.name, c.name));
+      } catch (err) {
+        dbErrors++;
+        console.error(`  [ERROR] DB update ${c.name} → ${(err as Error).message}`);
+      }
+    }
+
+    for (const c of blocklisted) {
+      try {
+        await db
+          .update(candidates)
+          .set({
+            status: "blocklisted",
+            reviewedAt: now,
+            rejectReason: "blocklisted",
+          })
+          .where(eq(candidates.name, c.name));
+      } catch (err) {
+        dbErrors++;
+        console.error(`  [ERROR] DB update ${c.name} → ${(err as Error).message}`);
+      }
+    }
+
+    if (dbErrors > 0) {
+      console.warn(`[WARN] ${dbErrors} DB update errors`);
+    } else {
+      console.log(`DB: ${approved.length + rejected.length + blocklisted.length} statuses updated`);
+    }
+
+    const blocklist = loadBlocklist();
+    for (const c of blocklisted) {
+      if (!blocklist.packages.includes(c.name)) {
+        blocklist.packages.push(c.name);
+      }
+    }
+    blocklist.packages.sort();
+    const blocklistPath = resolve("data/blocklist.json");
+    writeFileSync(blocklistPath, JSON.stringify(blocklist, null, 2) + "\n");
+    if (blocklisted.length > 0) {
+      console.log(`Blocklist: ${blocklist.packages.length} total entries`);
+    }
+
+    if (approved.length > 0) {
+      console.log("\n--- Running seed ---");
+      try {
+        execSync("pnpm seed", { stdio: "inherit" });
+      } catch (err) {
+        console.error(`[ERROR] Seed failed: ${(err as Error).message}`);
+        console.error("You may need to run 'pnpm seed' manually");
+      }
+    }
+
+    const emptyReport: CandidatesReport = {
+      generatedAt: new Date().toISOString(),
+      batch: report.batch,
+      stats: { totalCandidates: 0, existingPackages: 0, projectedNewComparisons: 0 },
+      candidates: [],
+    };
+    const reportPath = resolve("data/candidates.json");
+    writeFileSync(reportPath, JSON.stringify(emptyReport, null, 2) + "\n");
+    console.log("Cleared: data/candidates.json");
+
+    if (autoCollect && approved.length > 0) {
+      console.log("\n--- Auto-collecting data ---");
+      try {
+        execSync("pnpm collect:npm && pnpm collect:github", { stdio: "inherit" });
+      } catch (err) {
+        console.error(`[ERROR] Auto-collect failed: ${(err as Error).message}`);
+        console.error("You can run 'pnpm collect:npm && pnpm collect:github' manually");
+      }
+    }
+  }
+
+  console.log(
+    `\n=== Summary ===\n${approved.length} approved, ${rejected.length} rejected, ${blocklisted.length} blocklisted`,
+  );
+
+  if (dryRun) {
+    console.log("\nDRY RUN — no changes applied");
+    console.log("Remove --dry-run to apply these changes");
+  } else if (approved.length > 0) {
+    console.log("\nNext steps:");
+    console.log("  1. git add data/");
+    console.log('  2. git commit -m "approve: add new packages"');
+    console.log("  3. git push");
+    console.log("  4. Nightly build will generate AI content + deploy");
+  }
+}
+
+main().catch((err) => {
+  console.error(`\n[FATAL] Approval failed: ${err.message}`);
+  if (err.stack) console.error(err.stack);
+  process.exit(1);
+});

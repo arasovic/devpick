@@ -1,3 +1,39 @@
+export function buildCategoryClassificationPrompt(
+  packageName: string,
+  packageDescription: string,
+  packageKeywords: string[],
+  existingCategories: { slug: string; name: string }[],
+): { system: string; user: string; maxTokens: number } {
+  const system = `You are a package classification system for devpick.co. Given an npm package, classify it into the most appropriate existing category. Respond in English only. Output valid JSON.`;
+
+  const categoryList = existingCategories
+    .map((c) => `  - ${c.slug}: ${c.name}`)
+    .join("\n");
+
+  const user = `Classify this npm package into one of the existing categories.
+
+Package: ${packageName}
+Description: ${packageDescription || "N/A"}
+Keywords: ${packageKeywords.length > 0 ? packageKeywords.join(", ") : "N/A"}
+
+Available categories:
+${categoryList}
+
+Return JSON in this exact structure:
+{
+  "category": "slug-of-best-matching-category-or-none",
+  "confidence": "high" | "medium" | "low"
+}
+
+Rules:
+- Pick the single best matching category slug from the list above.
+- If no category fits well, return "none" as the category.
+- "high" = obvious fit, "medium" = reasonable fit, "low" = weak/uncertain fit.
+- Only return "none" if the package truly does not belong to any listed category.`;
+
+  return { system, user, maxTokens: 50 };
+}
+
 interface PackageData {
   name: string;
   description?: string | null;

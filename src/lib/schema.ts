@@ -181,6 +181,31 @@ export const packageCategories = pgTable(
   ],
 );
 
+export const candidates = pgTable(
+  "candidates",
+  {
+    id: serial("id").primaryKey(),
+    name: varchar("name", { length: 255 }).notNull(),
+    description: text("description"),
+    discoverySource: varchar("discovery_source", { length: 50 }).notNull(),
+    suggestedCategory: varchar("suggested_category", { length: 255 }),
+    npmPopularity: integer("npm_popularity"),
+    npmQuality: integer("npm_quality"),
+    weeklyDownloads: integer("weekly_downloads"),
+    stars: integer("stars"),
+    repositoryUrl: varchar("repository_url", { length: 500 }),
+    status: varchar("status", { length: 20 }).default("pending").notNull(),
+    discoveredAt: timestamp("discovered_at").defaultNow(),
+    reviewedAt: timestamp("reviewed_at"),
+    batchId: varchar("batch_id", { length: 50 }),
+    rejectReason: varchar("reject_reason", { length: 255 }),
+  },
+  (table) => [
+    uniqueIndex("uq_candidates_name").on(table.name),
+    index("idx_candidates_status").on(table.status),
+  ],
+);
+
 export const feedback = pgTable("feedback", {
   id: serial("id").primaryKey(),
   pageSlug: varchar("page_slug", { length: 500 }).notNull(),

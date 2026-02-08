@@ -19,6 +19,10 @@
     "generate:og": "tsx scripts/generate-og.ts",
     "generate:og:dry-run": "tsx scripts/generate-og.ts --dry-run",
     "generate:og:force": "tsx scripts/generate-og.ts --force",
+    "discover": "tsx scripts/discover-packages.ts",
+    "discover:dry-run": "tsx scripts/discover-packages.ts --dry-run",
+    "approve": "tsx scripts/approve-packages.ts",
+    "approve:dry-run": "tsx scripts/approve-packages.ts --dry-run",
     "build": "pnpm generate:og && astro build"
   },
   "dependencies": {

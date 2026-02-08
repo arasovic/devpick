@@ -1,0 +1,661 @@
+import "dotenv/config";
+import { db } from "./lib/db";
+import {
+  packages,
+  categories,
+  candidates,
+  packageCategories,
+} from "../src/lib/schema";
+import { eq, inArray, sql } from "drizzle-orm";
+import { fetchWithRetry, delay, parseGithubUrl } from "./lib/api";
+import { buildCategoryClassificationPrompt } from "./lib/prompts";
+import { generateJSON, getUsageStats } from "./lib/openai";
+import { readFileSync, writeFileSync, existsSync } from "fs";
+import { resolve } from "path";
+
+const MAX_PACKAGES_PER_CATEGORY = 12;
+const DEFAULT_MAX_CANDIDATES = 30;
+const NPM_SEARCH_DELAY_MS = 300;
+const NPM_REGISTRY_DELAY_MS = 500;
+
+const CATEGORY_SEARCH_TERMS: Record<string, string[]> = {
+  "state-management": ["state management react", "state store javascript"],
+  "css-framework": ["css framework", "css-in-js"],
+  testing: ["testing framework javascript", "test runner node"],
+  "http-client": ["http client javascript", "fetch wrapper node"],
+  "orm-database": ["orm typescript", "database client node"],
+  validation: ["schema validation typescript", "data validation javascript"],
+  "ui-components": ["react component library", "ui kit react"],
+  "meta-framework": ["javascript framework ssr", "fullstack framework react"],
+  bundler: ["javascript bundler", "module bundler"],
+  "date-time": ["date library javascript", "date formatting"],
+  animation: ["animation library react", "javascript animation"],
+  form: ["form library react", "form validation react"],
+  routing: ["router react", "client-side routing"],
+  auth: ["authentication library node", "auth session jwt"],
+  "package-manager": ["package manager node", "javascript package manager"],
+  linting: ["linter javascript", "code formatter"],
+  monorepo: ["monorepo tool", "workspace manager javascript"],
+  api: ["api framework typescript", "rest api builder node"],
+  "file-upload": ["file upload node", "multipart upload"],
+  email: ["email sending node", "email template react"],
+  pdf: ["pdf generation node", "pdf renderer javascript"],
+  icons: ["icon library react", "svg icons react"],
+  markdown: ["markdown parser javascript", "mdx react"],
+  websocket: ["websocket library node", "realtime communication"],
+  image: ["image processing node", "image manipulation"],
+  logging: ["logging library node", "logger javascript"],
+  cli: ["cli framework node", "command line parser"],
+  i18n: ["internationalization react", "i18n library javascript"],
+  charts: ["chart library react", "data visualization javascript"],
+  table: ["table component react", "data grid react"],
+  "rich-text-editor": ["rich text editor react", "wysiwyg editor javascript"],
+  "drag-drop": ["drag and drop react", "dnd library"],
+  "toast-notification": ["toast notification react", "snackbar react"],
+  "modal-dialog": ["modal dialog react", "dialog component accessible"],
+  search: ["search library javascript", "full text search client"],
+  caching: ["caching library node", "key value store"],
+  queue: ["job queue node", "task queue redis"],
+  "data-fetching": ["data fetching react", "react query hook"],
+};
+
+interface NpmSearchResult {
+  package: {
+    name: string;
+    description?: string;
+    keywords?: string[];
+    links?: { repository?: string };
+  };
+  score: {
+    detail: {
+      quality: number;
+      popularity: number;
+      maintenance: number;
+    };
+  };
+}
+
+interface CandidateEntry {
+  name: string;
+  description: string;
+  suggestedCategory: string;
+  weeklyDownloads: number;
+  stars: number | null;
+  npmPopularity: number;
+  npmQuality: number;
+  discoverySource: string;
+  repositoryUrl: string | null;
+  decision: string;
+}
+
+interface FilterStats {
+  typesPackage: number;
+  lowPopularity: number;
+  lowQuality: number;
+  alreadyExists: number;
+  alreadyCandidate: number;
+  blocked: number;
+  registryFailed: number;
+  deprecated: number;
+  lowDownloads: number;
+  stalePackage: number;
+  passed: number;
+}
+
+function getWeekId(): string {
+  const now = new Date();
+  const jan1 = new Date(now.getFullYear(), 0, 1);
+  const dayOfYear = Math.floor(
+    (now.getTime() - jan1.getTime()) / 86_400_000,
+  );
+  const weekNum = Math.ceil((dayOfYear + jan1.getDay() + 1) / 7);
+  return `${now.getFullYear()}-W${String(weekNum).padStart(2, "0")}`;
+}
+
+async function searchNpm(query: string): Promise<NpmSearchResult[]> {
+  const url = `https://registry.npmjs.org/-/v1/search?text=${encodeURIComponent(query)}&size=20`;
+  try {
+    const res = await fetchWithRetry(url);
+    if (!res.ok) {
+      console.error(`  [ERROR] npm search "${query}" → HTTP ${res.status} ${res.statusText}`);
+      return [];
+    }
+    const data = await res.json();
+    return data.objects ?? [];
+  } catch (err) {
+    console.error(`  [ERROR] npm search "${query}" → ${(err as Error).message}`);
+    return [];
+  }
+}
+
+async function fetchPackageDetails(
+  name: string,
+): Promise<{
+  deprecated?: string;
+  weeklyDownloads: number;
+  lastPublish: Date | null;
+  repositoryUrl: string | null;
+} | null> {
+  const encodedName = name.replaceAll("/", "%2f");
+
+  try {
+    const [registryRes, downloadsRes] = await Promise.all([
+      fetchWithRetry(`https://registry.npmjs.org/${encodedName}/latest`),
+      fetchWithRetry(
+        `https://api.npmjs.org/downloads/point/last-week/${encodedName}`,
+      ),
+    ]);
+
+    if (!registryRes.ok) {
+      console.error(`  [ERROR] registry ${name} → HTTP ${registryRes.status} ${registryRes.statusText}`);
+      return null;
+    }
+
+    const registry = await registryRes.json();
+    const downloads = downloadsRes.ok ? await downloadsRes.json() : null;
+
+    if (!downloadsRes.ok) {
+      console.warn(`  [WARN] downloads ${name} → HTTP ${downloadsRes.status} (using 0)`);
+    }
+
+    const repoUrl =
+      typeof registry.repository === "string"
+        ? registry.repository
+        : registry.repository?.url ?? null;
+
+    let lastPublish: Date | null = null;
+    if (registry.time?.modified) {
+      lastPublish = new Date(registry.time.modified);
+    }
+
+    return {
+      deprecated: registry.deprecated,
+      weeklyDownloads: downloads?.downloads ?? 0,
+      lastPublish,
+      repositoryUrl: parseGithubUrl(repoUrl)
+        ? `https://github.com/${parseGithubUrl(repoUrl)!.owner}/${parseGithubUrl(repoUrl)!.repo}`
+        : null,
+    };
+  } catch (err) {
+    console.error(`  [ERROR] fetchPackageDetails ${name} → ${(err as Error).message}`);
+    return null;
+  }
+}
+
+async function fetchGithubStars(repoUrl: string): Promise<number | null> {
+  const parsed = parseGithubUrl(repoUrl);
+  if (!parsed) return null;
+
+  const token = process.env.GITHUB_TOKEN || process.env.GH_PAT_TOKEN;
+  const headers: Record<string, string> = {
+    Accept: "application/vnd.github.v3+json",
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  try {
+    const res = await fetchWithRetry(
+      `https://api.github.com/repos/${parsed.owner}/${parsed.repo}`,
+      { headers },
+    );
+
+    if (!res.ok) {
+      console.warn(`  [WARN] GitHub stars ${parsed.owner}/${parsed.repo} → HTTP ${res.status}`);
+      return null;
+    }
+    const data = await res.json();
+    return data.stargazers_count ?? null;
+  } catch (err) {
+    console.warn(`  [WARN] GitHub stars ${parsed.owner}/${parsed.repo} → ${(err as Error).message}`);
+    return null;
+  }
+}
+
+function loadBlocklist(): Set<string> {
+  const blocklistPath = resolve("data/blocklist.json");
+  if (!existsSync(blocklistPath)) {
+    console.warn("[WARN] data/blocklist.json not found, using empty blocklist");
+    return new Set();
+  }
+  try {
+    const data = JSON.parse(readFileSync(blocklistPath, "utf-8"));
+    const set = new Set<string>(data.packages ?? []);
+    if (set.size > 0) console.log(`Blocklist: ${set.size} packages loaded`);
+    return set;
+  } catch (err) {
+    console.error(`[ERROR] Failed to parse blocklist.json: ${(err as Error).message}`);
+    return new Set();
+  }
+}
+
+function printFilterStats(stats: FilterStats) {
+  console.log("\nFilter breakdown:");
+  if (stats.typesPackage > 0) console.log(`  @types/* package:        ${stats.typesPackage}`);
+  if (stats.lowPopularity > 0) console.log(`  Low popularity (<0.3):   ${stats.lowPopularity}`);
+  if (stats.lowQuality > 0) console.log(`  Low quality (<0.3):      ${stats.lowQuality}`);
+  if (stats.alreadyExists > 0) console.log(`  Already in packages:     ${stats.alreadyExists}`);
+  if (stats.alreadyCandidate > 0) console.log(`  Already a candidate:     ${stats.alreadyCandidate}`);
+  if (stats.blocked > 0) console.log(`  Blocklisted/rejected:    ${stats.blocked}`);
+  if (stats.registryFailed > 0) console.log(`  Registry fetch failed:   ${stats.registryFailed}`);
+  if (stats.deprecated > 0) console.log(`  Deprecated:              ${stats.deprecated}`);
+  if (stats.lowDownloads > 0) console.log(`  Low downloads (<10K/wk): ${stats.lowDownloads}`);
+  if (stats.stalePackage > 0) console.log(`  Stale (>2yr no publish): ${stats.stalePackage}`);
+  console.log(`  Passed all filters:      ${stats.passed}`);
+}
+
+async function main() {
+  const startTime = Date.now();
+  const args = process.argv.slice(2);
+  const dryRun = args.includes("--dry-run");
+  const maxIdx = args.indexOf("--max");
+  const maxCandidates =
+    maxIdx !== -1 ? parseInt(args[maxIdx + 1], 10) : DEFAULT_MAX_CANDIDATES;
+  const catIdx = args.indexOf("--category");
+  const singleCategory = catIdx !== -1 ? args[catIdx + 1] : null;
+
+  const batchId = getWeekId();
+
+  console.log(`=== Package Discovery (${batchId}) ===`);
+  console.log(`Mode: ${dryRun ? "DRY RUN" : "LIVE"}`);
+  console.log(`Max candidates: ${maxCandidates}`);
+  if (singleCategory) console.log(`Category filter: ${singleCategory}`);
+  console.log();
+
+  console.log("Connecting to database...");
+  let allPackages, allCategories, existingCandidates, categoryPackageCounts;
+  try {
+    [allPackages, allCategories, existingCandidates, categoryPackageCounts] =
+      await Promise.all([
+        db.select({ name: packages.name }).from(packages),
+        db
+          .select({ id: categories.id, slug: categories.slug, name: categories.name })
+          .from(categories),
+        db
+          .select({ name: candidates.name, status: candidates.status })
+          .from(candidates),
+        db
+          .select({
+            categoryId: packageCategories.categoryId,
+            count: sql<number>`count(*)`.as("count"),
+          })
+          .from(packageCategories)
+          .groupBy(packageCategories.categoryId),
+      ]);
+  } catch (err) {
+    console.error(`[FATAL] Database connection failed: ${(err as Error).message}`);
+    console.error("Check DATABASE_URL environment variable");
+    process.exit(1);
+  }
+
+  console.log(`Database: ${allPackages.length} packages, ${allCategories.length} categories, ${existingCandidates.length} existing candidates`);
+
+  const existingNames = new Set(allPackages.map((p) => p.name));
+  const candidateNames = new Set(existingCandidates.map((c) => c.name));
+  const blockedNames = new Set(
+    existingCandidates
+      .filter((c) => c.status === "blocklisted" || c.status === "rejected")
+      .map((c) => c.name),
+  );
+  const fileBlocklist = loadBlocklist();
+  for (const name of fileBlocklist) blockedNames.add(name);
+
+  console.log(`Exclusions: ${existingNames.size} existing + ${candidateNames.size} candidates + ${blockedNames.size} blocked\n`);
+
+  const categoryCountMap = new Map<number, number>();
+  for (const row of categoryPackageCounts) {
+    categoryCountMap.set(row.categoryId, Number(row.count));
+  }
+
+  const categoriesToSearch = singleCategory
+    ? allCategories.filter((c) => c.slug === singleCategory)
+    : allCategories;
+
+  if (singleCategory && categoriesToSearch.length === 0) {
+    console.error(`[FATAL] Category "${singleCategory}" not found`);
+    console.error(`Available: ${allCategories.map((c) => c.slug).join(", ")}`);
+    process.exit(1);
+  }
+
+  const filterStats: FilterStats = {
+    typesPackage: 0,
+    lowPopularity: 0,
+    lowQuality: 0,
+    alreadyExists: 0,
+    alreadyCandidate: 0,
+    blocked: 0,
+    registryFailed: 0,
+    deprecated: 0,
+    lowDownloads: 0,
+    stalePackage: 0,
+    passed: 0,
+  };
+
+  let rawCount = 0;
+  let dedupCount = 0;
+  let searchErrors = 0;
+  const seenNames = new Set<string>();
+  const filteredCandidates: {
+    name: string;
+    description: string;
+    keywords: string[];
+    npmPopularity: number;
+    npmQuality: number;
+    repositoryUrl: string | null;
+  }[] = [];
+
+  console.log(
+    `Searching npm: ${categoriesToSearch.length} categories × 2 terms\n`,
+  );
+
+  for (const cat of categoriesToSearch) {
+    const terms = CATEGORY_SEARCH_TERMS[cat.slug];
+    if (!terms) {
+      console.warn(`  [WARN] No search terms defined for category "${cat.slug}"`);
+      continue;
+    }
+
+    for (const term of terms) {
+      const results = await searchNpm(term);
+      if (results.length === 0) searchErrors++;
+      rawCount += results.length;
+      await delay(NPM_SEARCH_DELAY_MS);
+
+      for (const result of results) {
+        const name = result.package.name;
+        if (seenNames.has(name)) continue;
+        seenNames.add(name);
+        dedupCount++;
+
+        if (name.startsWith("@types/")) {
+          filterStats.typesPackage++;
+          continue;
+        }
+        if (result.score.detail.popularity < 0.3) {
+          filterStats.lowPopularity++;
+          continue;
+        }
+        if (result.score.detail.quality < 0.3) {
+          filterStats.lowQuality++;
+          continue;
+        }
+        if (existingNames.has(name)) {
+          filterStats.alreadyExists++;
+          continue;
+        }
+        if (candidateNames.has(name)) {
+          filterStats.alreadyCandidate++;
+          continue;
+        }
+        if (blockedNames.has(name)) {
+          filterStats.blocked++;
+          continue;
+        }
+
+        filteredCandidates.push({
+          name,
+          description: result.package.description ?? "",
+          keywords: result.package.keywords ?? [],
+          npmPopularity: Math.round(result.score.detail.popularity * 100),
+          npmQuality: Math.round(result.score.detail.quality * 100),
+          repositoryUrl: result.package.links?.repository ?? null,
+        });
+      }
+    }
+  }
+
+  console.log(
+    `Raw: ${rawCount} → Dedup: ${dedupCount} → Pre-filter: ${filteredCandidates.length}`,
+  );
+  if (searchErrors > 0) console.warn(`[WARN] ${searchErrors} search queries returned 0 results`);
+
+  const detailedCandidates: {
+    name: string;
+    description: string;
+    keywords: string[];
+    npmPopularity: number;
+    npmQuality: number;
+    weeklyDownloads: number;
+    stars: number | null;
+    repositoryUrl: string | null;
+  }[] = [];
+
+  console.log("\nFetching package details...");
+  for (const candidate of filteredCandidates) {
+    if (detailedCandidates.length >= maxCandidates * 2) break;
+
+    const details = await fetchPackageDetails(candidate.name);
+    await delay(NPM_REGISTRY_DELAY_MS);
+
+    if (!details) {
+      filterStats.registryFailed++;
+      continue;
+    }
+    if (details.deprecated) {
+      filterStats.deprecated++;
+      console.log(`  ✗ ${candidate.name} → deprecated`);
+      continue;
+    }
+    if (details.weeklyDownloads < 10_000) {
+      filterStats.lowDownloads++;
+      console.log(`  ✗ ${candidate.name} → ${details.weeklyDownloads.toLocaleString()}/wk (below 10K threshold)`);
+      continue;
+    }
+
+    const twoYearsAgo = new Date();
+    twoYearsAgo.setFullYear(twoYearsAgo.getFullYear() - 2);
+    if (details.lastPublish && details.lastPublish < twoYearsAgo) {
+      filterStats.stalePackage++;
+      console.log(`  ✗ ${candidate.name} → last published ${details.lastPublish.toISOString().split("T")[0]} (stale)`);
+      continue;
+    }
+
+    filterStats.passed++;
+
+    let stars: number | null = null;
+    const repoUrl = details.repositoryUrl || candidate.repositoryUrl;
+    if (repoUrl) {
+      stars = await fetchGithubStars(repoUrl);
+    }
+
+    detailedCandidates.push({
+      ...candidate,
+      weeklyDownloads: details.weeklyDownloads,
+      stars,
+      repositoryUrl: repoUrl,
+    });
+
+    console.log(
+      `  ✓ ${candidate.name} (${details.weeklyDownloads.toLocaleString()}/wk${stars != null ? `, ${stars.toLocaleString()} stars` : ""})`,
+    );
+  }
+
+  printFilterStats(filterStats);
+  console.log(`\nDetailed candidates: ${detailedCandidates.length}`);
+
+  if (detailedCandidates.length === 0) {
+    console.log("\nNo candidates passed all filters. Nothing to classify.");
+    const report = {
+      generatedAt: new Date().toISOString(),
+      batch: batchId,
+      stats: { totalCandidates: 0, existingPackages: existingNames.size, projectedNewComparisons: 0 },
+      candidates: [],
+    };
+    writeFileSync(resolve("data/candidates.json"), JSON.stringify(report, null, 2) + "\n");
+    console.log(`\nDuration: ${((Date.now() - startTime) / 1000).toFixed(1)}s`);
+    return;
+  }
+
+  console.log("\nClassifying with AI...");
+  const classifiedCandidates: CandidateEntry[] = [];
+  const categoryDistribution = new Map<string, number>();
+  let aiErrors = 0;
+  let aiSkippedNoCategory = 0;
+  let aiSkippedFull = 0;
+
+  for (const candidate of detailedCandidates) {
+    if (classifiedCandidates.length >= maxCandidates) break;
+
+    const prompt = buildCategoryClassificationPrompt(
+      candidate.name,
+      candidate.description,
+      candidate.keywords,
+      allCategories.map((c) => ({ slug: c.slug, name: c.name })),
+    );
+
+    try {
+      const { data } = await generateJSON<{
+        category: string;
+        confidence: string;
+      }>(prompt.system, prompt.user, prompt.maxTokens);
+
+      if (data.category === "none" || data.confidence === "low") {
+        aiSkippedNoCategory++;
+        console.log(`  ✗ ${candidate.name} → no matching category (confidence: ${data.confidence})`);
+        continue;
+      }
+
+      const matchedCat = allCategories.find((c) => c.slug === data.category);
+      if (!matchedCat) {
+        aiErrors++;
+        console.log(`  ✗ ${candidate.name} → AI returned invalid category "${data.category}"`);
+        continue;
+      }
+
+      const currentCount = categoryCountMap.get(matchedCat.id) ?? 0;
+      const pendingCount = categoryDistribution.get(data.category) ?? 0;
+      if (currentCount + pendingCount >= MAX_PACKAGES_PER_CATEGORY) {
+        aiSkippedFull++;
+        console.log(
+          `  ✗ ${candidate.name} → ${data.category} FULL (${currentCount + pendingCount}/${MAX_PACKAGES_PER_CATEGORY})`,
+        );
+        continue;
+      }
+
+      categoryDistribution.set(
+        data.category,
+        pendingCount + 1,
+      );
+
+      classifiedCandidates.push({
+        name: candidate.name,
+        description: candidate.description,
+        suggestedCategory: data.category,
+        weeklyDownloads: candidate.weeklyDownloads,
+        stars: candidate.stars,
+        npmPopularity: candidate.npmPopularity,
+        npmQuality: candidate.npmQuality,
+        discoverySource: "npm_search",
+        repositoryUrl: candidate.repositoryUrl,
+        decision: "pending",
+      });
+
+      console.log(
+        `  ✓ ${candidate.name} → ${data.category} (${data.confidence})`,
+      );
+    } catch (err) {
+      aiErrors++;
+      console.error(
+        `  [ERROR] AI classification ${candidate.name} → ${(err as Error).message}`,
+      );
+    }
+  }
+
+  const projectedComparisons = classifiedCandidates.reduce((sum, c) => {
+    const catSlug = c.suggestedCategory;
+    const matchedCat = allCategories.find((cat) => cat.slug === catSlug);
+    if (!matchedCat) return sum;
+    const existingInCat = categoryCountMap.get(matchedCat.id) ?? 0;
+    return sum + existingInCat;
+  }, 0);
+
+  const usage = getUsageStats();
+
+  console.log(`\n=== Results ===`);
+  console.log(`Classified: ${classifiedCandidates.length}`);
+  if (aiErrors > 0) console.log(`AI errors: ${aiErrors}`);
+  if (aiSkippedNoCategory > 0) console.log(`AI no-category: ${aiSkippedNoCategory}`);
+  if (aiSkippedFull > 0) console.log(`AI category-full: ${aiSkippedFull}`);
+  console.log(`AI cost: $${usage.totalCost.toFixed(4)} (${usage.promptTokens + usage.completionTokens} tokens)`);
+  console.log(`\nCategory distribution:`);
+  for (const [slug, count] of categoryDistribution.entries()) {
+    const cat = allCategories.find((c) => c.slug === slug);
+    const existing = cat ? (categoryCountMap.get(cat.id) ?? 0) : 0;
+    const total = existing + count;
+    const fullLabel = total >= MAX_PACKAGES_PER_CATEGORY ? " — FULL" : "";
+    console.log(`  ${slug}: ${count} new (would be ${total}/${MAX_PACKAGES_PER_CATEGORY}${fullLabel})`);
+  }
+  console.log(`Projected new comparisons: ~${projectedComparisons}`);
+
+  if (!dryRun && classifiedCandidates.length > 0) {
+    console.log("\nWriting to DB...");
+    const dbRows = classifiedCandidates.map((c) => ({
+      name: c.name,
+      description: c.description,
+      discoverySource: c.discoverySource,
+      suggestedCategory: c.suggestedCategory,
+      npmPopularity: c.npmPopularity,
+      npmQuality: c.npmQuality,
+      weeklyDownloads: c.weeklyDownloads,
+      stars: c.stars,
+      repositoryUrl: c.repositoryUrl,
+      status: "pending" as const,
+      batchId,
+    }));
+
+    let dbWritten = 0;
+    let dbErrors = 0;
+    for (const row of dbRows) {
+      try {
+        await db
+          .insert(candidates)
+          .values(row)
+          .onConflictDoUpdate({
+            target: candidates.name,
+            set: {
+              description: row.description,
+              discoverySource: row.discoverySource,
+              suggestedCategory: row.suggestedCategory,
+              npmPopularity: row.npmPopularity,
+              npmQuality: row.npmQuality,
+              weeklyDownloads: row.weeklyDownloads,
+              stars: row.stars,
+              repositoryUrl: row.repositoryUrl,
+              batchId: row.batchId,
+            },
+          });
+        dbWritten++;
+      } catch (err) {
+        dbErrors++;
+        console.error(`  [ERROR] DB write ${row.name} → ${(err as Error).message}`);
+      }
+    }
+    console.log(`Written: ${dbWritten} candidates to DB${dbErrors > 0 ? ` (${dbErrors} errors)` : ""}`);
+  }
+
+  const report = {
+    generatedAt: new Date().toISOString(),
+    batch: batchId,
+    stats: {
+      totalCandidates: classifiedCandidates.length,
+      existingPackages: existingNames.size,
+      projectedNewComparisons: projectedComparisons,
+    },
+    candidates: classifiedCandidates,
+  };
+
+  const reportPath = resolve("data/candidates.json");
+  writeFileSync(reportPath, JSON.stringify(report, null, 2) + "\n");
+  console.log(`\nReport: data/candidates.json (${classifiedCandidates.length} candidates)`);
+
+  const duration = ((Date.now() - startTime) / 1000).toFixed(1);
+  console.log(`Duration: ${duration}s`);
+
+  if (dryRun) {
+    console.log("\nDRY RUN complete — no DB changes made");
+  }
+}
+
+main().catch((err) => {
+  console.error(`\n[FATAL] Discovery failed: ${err.message}`);
+  if (err.stack) console.error(err.stack);
+  process.exit(1);
+});
