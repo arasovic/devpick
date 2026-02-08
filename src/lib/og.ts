@@ -28,11 +28,3 @@ export async function renderOgImage(element: React.ReactNode): Promise<Buffer> {
   return resvg.render().asPng();
 }
 
-export function ogResponse(png: Buffer): Response {
-  return new Response(new Uint8Array(png), {
-    headers: {
-      "Content-Type": "image/png",
-      "Cache-Control": "public, max-age=31536000, immutable",
-    },
-  });
-}
