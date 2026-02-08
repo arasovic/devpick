@@ -38,6 +38,7 @@ jobs:
 
       - name: Collect bundle size data
         continue-on-error: true
+        timeout-minutes: 5
         run: pnpm collect:bundle
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
