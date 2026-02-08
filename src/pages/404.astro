@@ -3,8 +3,13 @@ import Base from "../layouts/Base.astro";
 import SearchBar from "../components/SearchBar.tsx";
 import { getHomePageData } from "../lib/queries";
 
-const data = await getHomePageData();
-const topComparisons = data.popularComparisons.slice(0, 6);
+let topComparisons: { slug: string; packageAName: string; packageBName: string }[] = [];
+try {
+  const data = await getHomePageData();
+  topComparisons = data.popularComparisons.slice(0, 6);
+} catch {
+  // empty
+}
 ---
 
 <Base

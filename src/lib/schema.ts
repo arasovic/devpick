@@ -55,31 +55,39 @@ export const packages = pgTable(
   ],
 );
 
-export const githubStats = pgTable("github_stats", {
-  id: serial("id").primaryKey(),
-  packageId: integer("package_id").references(() => packages.id),
-  stars: integer("stars"),
-  forks: integer("forks"),
-  openIssues: integer("open_issues"),
-  subscribers: integer("subscribers"),
-  lastPush: timestamp("last_push"),
-  language: varchar("language", { length: 50 }),
-  topics: text("topics").array(),
-  archived: boolean("archived"),
-  fetchedAt: timestamp("fetched_at").defaultNow(),
-});
+export const githubStats = pgTable(
+  "github_stats",
+  {
+    id: serial("id").primaryKey(),
+    packageId: integer("package_id").references(() => packages.id),
+    stars: integer("stars"),
+    forks: integer("forks"),
+    openIssues: integer("open_issues"),
+    subscribers: integer("subscribers"),
+    lastPush: timestamp("last_push"),
+    language: varchar("language", { length: 50 }),
+    topics: text("topics").array(),
+    archived: boolean("archived"),
+    fetchedAt: timestamp("fetched_at").defaultNow(),
+  },
+  (table) => [uniqueIndex("uq_github_stats_pkg").on(table.packageId)],
+);
 
-export const bundleStats = pgTable("bundle_stats", {
-  id: serial("id").primaryKey(),
-  packageId: integer("package_id").references(() => packages.id),
-  version: varchar("version", { length: 100 }),
-  minSizeBytes: integer("min_size_bytes"),
-  gzipSizeBytes: integer("gzip_size_bytes"),
-  installSizeBytes: integer("install_size_bytes"),
-  dependencyCount: integer("dependency_count"),
-  source: varchar("source", { length: 20 }),
-  fetchedAt: timestamp("fetched_at").defaultNow(),
-});
+export const bundleStats = pgTable(
+  "bundle_stats",
+  {
+    id: serial("id").primaryKey(),
+    packageId: integer("package_id").references(() => packages.id),
+    version: varchar("version", { length: 100 }),
+    minSizeBytes: integer("min_size_bytes"),
+    gzipSizeBytes: integer("gzip_size_bytes"),
+    installSizeBytes: integer("install_size_bytes"),
+    dependencyCount: integer("dependency_count"),
+    source: varchar("source", { length: 20 }),
+    fetchedAt: timestamp("fetched_at").defaultNow(),
+  },
+  (table) => [uniqueIndex("uq_bundle_stats_pkg").on(table.packageId)],
+);
 
 export const dailyDownloads = pgTable(
   "daily_downloads",
@@ -91,7 +99,6 @@ export const dailyDownloads = pgTable(
   },
   (table) => [
     uniqueIndex("uq_daily_downloads_pkg_day").on(table.packageId, table.day),
-    index("idx_daily_downloads_pkg_day").on(table.packageId, table.day),
   ],
 );
 
@@ -132,7 +139,6 @@ export const comparisons = pgTable(
       table.packageAId,
       table.packageBId,
     ),
-    index("idx_comparisons_slug").on(table.slug),
   ],
 );
 

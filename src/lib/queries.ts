@@ -94,6 +94,8 @@ const getCachedPkgCats = once(() =>
   db.select().from(s.packageCategories).orderBy(asc(s.packageCategories.rank)),
 );
 
+export const getCachedMonthlyDownloads = once(() => getMonthlyDownloads());
+
 function assemblePackage(pkg: PackageRow, maps: EnrichmentMaps): PackageWithStats {
   const gh = maps.github.get(pkg.id);
   const bu = maps.bundle.get(pkg.id);
@@ -143,13 +145,24 @@ function assemblePackage(pkg: PackageRow, maps: EnrichmentMaps): PackageWithStat
   };
 }
 
+function isValidCriterion(v: unknown): v is ComparisonCriterion {
+  if (v == null || typeof v !== "object") return false;
+  const o = v as Record<string, unknown>;
+  return typeof o.a === "string" && typeof o.b === "string" && typeof o.winner === "string";
+}
+
 function extractCriteria(data: unknown): Record<string, ComparisonCriterion> | null {
   if (data == null || typeof data !== "object") return null;
   const obj = data as Record<string, unknown>;
-  if ("criteria" in obj && typeof obj.criteria === "object" && obj.criteria != null) {
-    return obj.criteria as Record<string, ComparisonCriterion>;
+  const raw =
+    "criteria" in obj && typeof obj.criteria === "object" && obj.criteria != null
+      ? (obj.criteria as Record<string, unknown>)
+      : (data as Record<string, unknown>);
+  const result: Record<string, ComparisonCriterion> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (isValidCriterion(value)) result[key] = value;
   }
-  return data as Record<string, ComparisonCriterion>;
+  return Object.keys(result).length > 0 ? result : null;
 }
 
 export async function getAllComparisonsWithData(): Promise<ComparisonPageData[]> {

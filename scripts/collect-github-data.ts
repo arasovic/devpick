@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { db } from "./lib/db";
 import { packages, githubStats } from "../src/lib/schema";
-import { and, isNotNull } from "drizzle-orm";
+import { and, isNotNull, sql } from "drizzle-orm";
 import { delay, fetchWithRetry } from "./lib/api";
 
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
@@ -58,17 +58,33 @@ async function main() {
 
       const data = await res.json();
 
-      await db.insert(githubStats).values({
-        packageId: pkg.id,
-        stars: data.stargazers_count ?? null,
-        forks: data.forks_count ?? null,
-        openIssues: data.open_issues_count ?? null,
-        subscribers: data.subscribers_count ?? null,
-        lastPush: data.pushed_at ? new Date(data.pushed_at) : null,
-        language: data.language ?? null,
-        topics: data.topics ?? null,
-        archived: data.archived ?? false,
-      });
+      await db
+        .insert(githubStats)
+        .values({
+          packageId: pkg.id,
+          stars: data.stargazers_count ?? null,
+          forks: data.forks_count ?? null,
+          openIssues: data.open_issues_count ?? null,
+          subscribers: data.subscribers_count ?? null,
+          lastPush: data.pushed_at ? new Date(data.pushed_at) : null,
+          language: data.language ?? null,
+          topics: data.topics ?? null,
+          archived: data.archived ?? false,
+        })
+        .onConflictDoUpdate({
+          target: githubStats.packageId,
+          set: {
+            stars: sql`excluded.stars`,
+            forks: sql`excluded.forks`,
+            openIssues: sql`excluded.open_issues`,
+            subscribers: sql`excluded.subscribers`,
+            lastPush: sql`excluded.last_push`,
+            language: sql`excluded.language`,
+            topics: sql`excluded.topics`,
+            archived: sql`excluded.archived`,
+            fetchedAt: sql`now()`,
+          },
+        });
 
       success++;
       console.log(

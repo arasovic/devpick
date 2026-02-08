@@ -2,19 +2,20 @@
 import Base from "../layouts/Base.astro";
 import SearchBar from "../components/SearchBar.tsx";
 import { getHomePageData } from "../lib/queries";
-import { formatNumber } from "../lib/format";
+import { formatNumber, safeJsonLd } from "../lib/format";
 
 const data = await getHomePageData();
 const topComparisons = data.popularComparisons.slice(0, 12);
 
 const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
 
-const jsonLd = JSON.stringify({
+const jsonLd = safeJsonLd({
   "@context": "https://schema.org",
   "@type": "WebSite",
   name: "devpick",
   url: siteUrl,
   description: "Data-driven npm package comparisons. Real stats, no guesswork.",
+  publisher: { "@type": "Organization", name: "devpick", url: siteUrl },
   potentialAction: {
     "@type": "SearchAction",
     target: {
@@ -30,7 +31,7 @@ const description = "Compare npm packages side by side with real data: downloads
 ---
 
 <Base title={title} description={description}>
-  <Fragment set:html={`<script type="application/ld+json">${jsonLd}</script>`} />
+  <Fragment slot="head" set:html={`<script type="application/ld+json">${jsonLd}</script>`} />
 
   <section class="flex flex-col items-center gap-6 pb-16 pt-12 text-center sm:pt-20">
     <h1 class="text-4xl font-extrabold tracking-tight sm:text-5xl">
@@ -88,7 +89,7 @@ const description = "Compare npm packages side by side with real data: downloads
   </section>
 
   <section class="mb-8">
-    <div class="grid grid-cols-3 gap-4 rounded-xl border border-stone-200 px-6 py-5 dark:border-zinc-800">
+    <div class="grid grid-cols-1 gap-4 rounded-xl border border-stone-200 px-6 py-5 sm:grid-cols-3 dark:border-zinc-800">
       <div class="text-center">
         <div class="font-mono text-2xl font-bold text-accent-500">{formatNumber(data.stats.packageCount)}</div>
         <div class="mt-1 text-sm text-stone-500 dark:text-zinc-400">Packages</div>

@@ -1,14 +1,14 @@
 ---
 import Base from "../../layouts/Base.astro";
 import DownloadChart from "../../components/DownloadChart.tsx";
-import { getAllPackagesWithData, getMonthlyDownloads } from "../../lib/queries";
-import { formatBytes, formatNumber, timeAgo, formatBulletList } from "../../lib/format";
+import { getAllPackagesWithData, getCachedMonthlyDownloads } from "../../lib/queries";
+import { formatBytes, formatNumber, timeAgo, formatBulletList, truncateAtSentence, safeJsonLd } from "../../lib/format";
 import type { PackagePageData, MonthlyDownloadPoint } from "../../lib/types";
 
 export async function getStaticPaths() {
   const [allPackages, allDownloads] = await Promise.all([
     getAllPackagesWithData(),
-    getMonthlyDownloads(),
+    getCachedMonthlyDownloads(),
   ]);
 
   return allPackages.map((pkg) => ({
@@ -34,16 +34,16 @@ const chartSeries = hasChart
 
 const jsonLdObj: Record<string, unknown> = {
   "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
+  "@type": "SoftwareSourceCode",
   name: pkg.name,
-  applicationCategory: "DeveloperApplication",
-  operatingSystem: "Any",
+  programmingLanguage: "JavaScript",
   downloadUrl: `https://www.npmjs.com/package/${pkg.name}`,
 };
 if (pkg.description) jsonLdObj.description = pkg.description;
 if (pkg.latestVersion) jsonLdObj.softwareVersion = pkg.latestVersion;
 if (pkg.license) jsonLdObj.license = pkg.license;
-const jsonLd = JSON.stringify(jsonLdObj);
+if (pkg.repositoryUrl) jsonLdObj.codeRepository = pkg.repositoryUrl;
+const jsonLd = safeJsonLd(jsonLdObj);
 
 const statItems: { label: string; value: string }[] = [];
 if (pkg.weeklyDownloads != null)
@@ -63,13 +63,33 @@ if (pkg.bundle?.dependencyCount != null)
 if (pkg.lastPublished != null)
   statItems.push({ label: "Last Updated", value: timeAgo(pkg.lastPublished) });
 
-const title = `${pkg.name} — npm Package Stats | devpick`;
+const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
+const pageUrl = `${siteUrl}/pkg/${pkg.name}`;
+
+const breadcrumbLd = safeJsonLd({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
+    { "@type": "ListItem", position: 2, name: pkg.name, item: pageUrl },
+  ],
+});
+
+const title = `${pkg.name} — npm Package Stats (${new Date().getFullYear()}) | devpick`;
 const fallbackDesc = `${pkg.name} npm package: weekly downloads, bundle size, GitHub stars, alternatives, and AI-powered insights. Find the best package for your project.`;
-const description = pkg.description && pkg.description.length >= 100 ? pkg.description : fallbackDesc;
+const rawDesc = pkg.description && pkg.description.length >= 100 ? pkg.description : fallbackDesc;
+const description = truncateAtSentence(rawDesc, 155);
 ---
 
-<Base title={title} description={description} ogImage={`/og/pkg/${pkg.name}.png`}>
-  <Fragment set:html={`<script type="application/ld+json">${jsonLd}</script>`} />
+<Base title={title} description={description} ogImage={`/og/pkg/${pkg.name}.png`} ogType="article">
+  <Fragment slot="head" set:html={`<script type="application/ld+json">${breadcrumbLd}</script>`} />
+  <Fragment slot="head" set:html={`<script type="application/ld+json">${jsonLd}</script>`} />
+
+  <nav class="mb-6 text-sm text-stone-500 dark:text-zinc-400">
+    <a href="/" class="hover:text-accent-500 dark:hover:text-accent-400">Home</a>
+    <span class="mx-1.5">/</span>
+    <span class="text-stone-900 dark:text-zinc-100">{pkg.name}</span>
+  </nav>
 
   <section class="mb-8">
     <div class="flex flex-wrap items-baseline gap-3">

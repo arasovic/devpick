@@ -3,7 +3,7 @@ export function delay(ms: number): Promise<void> {
 }
 
 export function encodePackageName(name: string): string {
-  return name.replace("/", "%2f");
+  return name.replaceAll("/", "%2f");
 }
 
 export function parseGithubUrl(

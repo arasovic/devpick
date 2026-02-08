@@ -36,6 +36,13 @@
       "when": 1770488610071,
       "tag": "0004_aspiring_piledriver",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1770577648200,
+      "tag": "0005_tense_hellcat",
+      "breakpoints": true
     }
   ]
 }

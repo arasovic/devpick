@@ -1,14 +1,14 @@
 ---
 import Base from "../layouts/Base.astro";
 import DownloadChart from "../components/DownloadChart.tsx";
-import { getAllComparisonsWithData, getMonthlyDownloads } from "../lib/queries";
-import { formatBytes, formatNumber, timeAgo, formatProse } from "../lib/format";
+import { getAllComparisonsWithData, getCachedMonthlyDownloads } from "../lib/queries";
+import { formatBytes, formatNumber, timeAgo, formatProse, truncateAtSentence, safeJsonLd } from "../lib/format";
 import type { ComparisonPageData, MonthlyDownloadPoint } from "../lib/types";
 
 export async function getStaticPaths() {
   const [allComparisons, allDownloads] = await Promise.all([
     getAllComparisonsWithData(),
-    getMonthlyDownloads(),
+    getCachedMonthlyDownloads(),
   ]);
 
   const compsByPkg = new Map<string, { slug: string; aName: string; bName: string }[]>();
@@ -159,35 +159,10 @@ if (pkgA.bundle?.dependencyCount != null || pkgB.bundle?.dependencyCount != null
 
 const criteriaEntries = criteria ? Object.entries(criteria) : [];
 
-const jsonLd = verdictText
-  ? JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: [
-        {
-          "@type": "Question",
-          name: `Which is better, ${pkgA.name} or ${pkgB.name}?`,
-          acceptedAnswer: { "@type": "Answer", text: verdictText },
-        },
-        ...criteriaEntries.slice(0, 3).map(([name, c]) => ({
-          "@type": "Question",
-          name: `${pkgA.name} vs ${pkgB.name}: which is better for ${name.toLowerCase()}?`,
-          acceptedAnswer: {
-            "@type": "Answer",
-            text:
-              c.winner === "tie"
-                ? `${pkgA.name} and ${pkgB.name} are comparable in ${name.toLowerCase()}.`
-                : `${c.winner === "a" ? pkgA.name : pkgB.name} is better for ${name.toLowerCase()}.`,
-          },
-        })),
-      ],
-    })
-  : null;
-
 const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
 const pageUrl = `${siteUrl}/${comparison.slug}`;
 
-const breadcrumbLd = JSON.stringify({
+const breadcrumbLd = safeJsonLd({
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
   itemListElement: [
@@ -196,13 +171,12 @@ const breadcrumbLd = JSON.stringify({
   ],
 });
 
-const title = `${pkgA.name} vs ${pkgB.name} (2026) | devpick`;
-const description = `Compare ${pkgA.name} and ${pkgB.name} side by side. See which npm package wins on bundle size, weekly downloads, GitHub stars, dependencies, and community activity.`;
+const title = `${pkgA.name} vs ${pkgB.name} (${new Date().getFullYear()}) | devpick`;
+const description = truncateAtSentence(`Compare ${pkgA.name} and ${pkgB.name} side by side. See which npm package wins on bundle size, weekly downloads, GitHub stars, dependencies, and community activity.`, 155);
 ---
 
-<Base title={title} description={description} ogImage={`/og/${comparison.slug}.png`}>
-  <Fragment set:html={`<script type="application/ld+json">${breadcrumbLd}</script>`} />
-  {jsonLd && <Fragment set:html={`<script type="application/ld+json">${jsonLd}</script>`} />}
+<Base title={title} description={description} ogImage={`/og/${comparison.slug}.png`} ogType="article">
+  <Fragment slot="head" set:html={`<script type="application/ld+json">${breadcrumbLd}</script>`} />
 
   <nav class="mb-6 text-sm text-stone-500 dark:text-zinc-400">
     <a href="/" class="hover:text-accent-500 dark:hover:text-accent-400">Home</a>
@@ -237,7 +211,7 @@ const description = `Compare ${pkgA.name} and ${pkgB.name} side by side. See whi
             </span>
           )}
         </div>
-        <dl class="space-y-3">
+        <dl class="space-y-3" aria-label={`${pkgA.name} statistics`}>
           {stats.map((row) => (
             <div class="flex items-center justify-between">
               <dt class="text-sm text-stone-500 dark:text-zinc-400">{row.label}</dt>
@@ -263,7 +237,7 @@ const description = `Compare ${pkgA.name} and ${pkgB.name} side by side. See whi
             </span>
           )}
         </div>
-        <dl class="space-y-3">
+        <dl class="space-y-3" aria-label={`${pkgB.name} statistics`}>
           {stats.map((row) => (
             <div class="flex items-center justify-between">
               <dt class="text-sm text-stone-500 dark:text-zinc-400">{row.label}</dt>

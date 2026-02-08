@@ -4,16 +4,17 @@ interface Props {
   description: string;
   canonicalUrl?: string;
   ogImage?: string;
+  ogType?: string;
 }
 
-const { title, description, canonicalUrl, ogImage } = Astro.props;
+const { title, description, canonicalUrl, ogImage, ogType } = Astro.props;
 const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
 const is404 = Astro.url.pathname === "/404" || Astro.url.pathname === "/404/";
 const canonical = is404 ? null : (canonicalUrl ?? new URL(Astro.url.pathname, siteUrl).toString());
 const ogImageUrl = ogImage ? `${siteUrl}${ogImage}` : `${siteUrl}/og/default.png`;
 ---
 
-<html lang="en" class="antialiased">
+<html lang="en" dir="ltr" class="antialiased">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -24,7 +25,7 @@ const ogImageUrl = ogImage ? `${siteUrl}${ogImage}` : `${siteUrl}/og/default.png
     {canonical && <link rel="canonical" href={canonical} />}
     <slot name="head" />
 
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType ?? "website"} />
     {canonical && <meta property="og:url" content={canonical} />}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -32,6 +33,7 @@ const ogImageUrl = ogImage ? `${siteUrl}${ogImage}` : `${siteUrl}/og/default.png
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:site_name" content="devpick" />
+    <meta property="og:locale" content="en_US" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
@@ -41,9 +43,22 @@ const ogImageUrl = ogImage ? `${siteUrl}${ogImage}` : `${siteUrl}/og/default.png
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+    />
+    <link
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
 
     <script is:inline>
       (function () {
@@ -130,7 +145,5 @@ const ogImageUrl = ogImage ? `${siteUrl}${ogImage}` : `${siteUrl}/og/default.png
         localStorage.setItem("theme", isDark ? "dark" : "light");
       });
     </script>
-    <script is:inline defer src='https://static.cloudflareinsights.com/beacon.min.js'
-      data-cf-beacon='{"token": "CLOUDFLARE_ANALYTICS_TOKEN"}'></script>
   </body>
 </html>

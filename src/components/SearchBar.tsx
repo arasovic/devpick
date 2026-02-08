@@ -30,6 +30,7 @@ export default function SearchBar() {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [navigatingUrl, setNavigatingUrl] = useState<string | null>(null);
+  const [fetchError, setFetchError] = useState(false);
 
   const fuseRef = useRef<Fuse<SearchItem> | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -41,16 +42,29 @@ export default function SearchBar() {
     fetch("/search-index.json")
       .then((r) => r.json())
       .then((data: SearchItem[]) => {
-        fuseRef.current = new Fuse(data, {
+        const fuse = new Fuse(data, {
           keys: [
             { name: "name", weight: 2 },
             { name: "description", weight: 1 },
           ],
           threshold: 0.3,
         });
+        fuseRef.current = fuse;
         setIsLoading(false);
+        const q = new URLSearchParams(window.location.search).get("q");
+        if (q) {
+          setQuery(q);
+          const hits = fuse.search(q, { limit: MAX_RESULTS });
+          setResults(hits.map((h) => h.item));
+          setActiveIndex(-1);
+          setIsOpen(hits.length > 0);
+          inputRef.current?.focus();
+        }
       })
-      .catch(() => setIsLoading(false));
+      .catch(() => {
+        setIsLoading(false);
+        setFetchError(true);
+      });
   }, []);
 
   const search = useCallback((term: string) => {
@@ -156,6 +170,12 @@ export default function SearchBar() {
           className="w-full rounded-xl border border-stone-300 bg-white py-3 pl-12 pr-4 font-mono text-sm outline-none transition-all placeholder:text-stone-400 focus:border-accent-500 focus:ring-2 focus:ring-accent-500/20 dark:border-zinc-700 dark:bg-surface-900 dark:placeholder:text-zinc-500 dark:focus:border-accent-400 dark:focus:ring-accent-400/20"
         />
       </div>
+
+      {fetchError && (
+        <p className="mt-2 text-center text-sm text-red-500 dark:text-red-400">
+          Search unavailable
+        </p>
+      )}
 
       {isOpen && results.length > 0 && (
         <ul

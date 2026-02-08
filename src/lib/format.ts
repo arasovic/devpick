@@ -45,19 +45,33 @@ function escapeHtml(text: string): string {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export function safeJsonLd(obj: Record<string, unknown>): string {
+  return JSON.stringify(obj).replace(/<\//g, "<\\/");
 }
 
 export function formatProse(text: string): string {
   const escaped = escapeHtml(text);
   const paragraphs = escaped.split(/\n\n+/).filter((p) => p.trim());
-  if (paragraphs.length <= 1) return `<p>${escaped}</p>`;
+  if (paragraphs.length <= 1) return `<p>${escaped.trim()}</p>`;
   return paragraphs.map((p) => `<p>${p.trim()}</p>`).join("");
 }
 
 export function formatBulletList(text: string): string {
   const escaped = escapeHtml(text);
   const items = escaped.split("\n").filter((s) => s.trim());
-  if (items.length <= 1) return `<p>${escaped}</p>`;
+  if (items.length <= 1) return `<p>${escaped.replace(/^[-•*]\s*/, "").trim()}</p>`;
   return "<ul>" + items.map((item) => `<li>${item.replace(/^[-•*]\s*/, "").trim()}</li>`).join("") + "</ul>";
+}
+
+export function truncateAtSentence(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const truncated = text.slice(0, max);
+  const lastPeriod = truncated.lastIndexOf(". ");
+  if (lastPeriod > max * 0.4) return truncated.slice(0, lastPeriod + 1);
+  const lastSpace = truncated.lastIndexOf(" ");
+  return lastSpace > 0 ? truncated.slice(0, lastSpace) + "..." : truncated + "...";
 }

@@ -19,6 +19,10 @@ export async function warmupDb(): Promise<void> {
       if (attempt < 3) await new Promise((r) => setTimeout(r, 2000 * attempt));
     }
   }
-  await sql`SELECT 1`;
-  warmedUp = true;
+  try {
+    await sql`SELECT 1`;
+    warmedUp = true;
+  } catch (err) {
+    throw new Error("Database warmup failed after 3 retries", { cause: err });
+  }
 }

@@ -1,7 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import { getAllCategoriesWithData } from "../../lib/queries";
-import { formatNumber, formatBytes, formatProse } from "../../lib/format";
+import { formatNumber, formatBytes, formatProse, truncateAtSentence, safeJsonLd } from "../../lib/format";
 import type { CategoryPageData, PackageWithStats } from "../../lib/types";
 
 export async function getStaticPaths() {
@@ -26,21 +26,12 @@ const sortedPackages = [...category.packages].sort((a, b) => {
 const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
 const pageUrl = `${siteUrl}/best/${category.slug}`;
 
-const title = `Best ${category.name} Libraries & Packages (2026) | devpick`;
-function truncateAtSentence(text: string, max: number): string {
-  if (text.length <= max) return text;
-  const truncated = text.slice(0, max);
-  const lastPeriod = truncated.lastIndexOf(". ");
-  if (lastPeriod > max * 0.4) return truncated.slice(0, lastPeriod + 1);
-  const lastSpace = truncated.lastIndexOf(" ");
-  return lastSpace > 0 ? truncated.slice(0, lastSpace) + "..." : truncated + "...";
-}
-
+const title = `Best ${category.name} Libraries & Packages (${new Date().getFullYear()}) | devpick`;
 const description = category.description
   ? truncateAtSentence(category.description, 155)
   : `Compare the best ${category.name.toLowerCase()} npm packages. See downloads, bundle sizes, GitHub stars, and find the right library for your project.`;
 
-const breadcrumbLd = JSON.stringify({
+const breadcrumbLd = safeJsonLd({
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
   itemListElement: [
@@ -49,7 +40,7 @@ const breadcrumbLd = JSON.stringify({
   ],
 });
 
-const collectionLd = JSON.stringify({
+const collectionLd = safeJsonLd({
   "@context": "https://schema.org",
   "@type": "CollectionPage",
   name: `Best ${category.name} Libraries`,
@@ -77,8 +68,8 @@ function pkgStat(pkg: PackageWithStats): string {
 ---
 
 <Base title={title} description={description} ogImage={`/og/best/${category.slug}.png`}>
-  <Fragment set:html={`<script type="application/ld+json">${breadcrumbLd}</script>`} />
-  <Fragment set:html={`<script type="application/ld+json">${collectionLd}</script>`} />
+  <Fragment slot="head" set:html={`<script type="application/ld+json">${breadcrumbLd}</script>`} />
+  <Fragment slot="head" set:html={`<script type="application/ld+json">${collectionLd}</script>`} />
 
   <nav class="mb-6 text-sm text-stone-500 dark:text-zinc-400">
     <a href="/" class="hover:text-accent-500 dark:hover:text-accent-400">Home</a>

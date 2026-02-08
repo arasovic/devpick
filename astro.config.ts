@@ -6,13 +6,14 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   site: "https://devpick.co",
   output: "static",
+  trailingSlash: "never",
   integrations: [
     react(),
     sitemap({
       filter: (page) =>
         !page.includes("/404") &&
         !page.includes("/search-index.json") &&
-        !page.includes("/health.json") &&
+        !page.includes("/build-info.json") &&
         !page.includes("/og/"),
     }),
   ],

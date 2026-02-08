@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 
 interface DataPoint {
   month: string;
@@ -34,6 +34,7 @@ const CH = H - PAD.top - PAD.bottom;
 
 export default function DownloadChart({ series }: Props) {
   const [hovered, setHovered] = useState<number | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
 
   const months = series[0]?.data.map((d) => d.month) ?? [];
   if (months.length < 2) return null;
@@ -65,6 +66,36 @@ export default function DownloadChart({ series }: Props) {
     );
   };
 
+  const calcIndexFromSvg = useCallback(
+    (clientX: number) => {
+      const svg = svgRef.current;
+      if (!svg) return null;
+      return calcIndex(clientX, svg);
+    },
+    [months.length],
+  );
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const handleTouch = (e: TouchEvent) => {
+      e.preventDefault();
+      const idx = calcIndexFromSvg(e.touches[0].clientX);
+      if (idx !== null) setHovered(idx);
+    };
+    svg.addEventListener("touchstart", handleTouch, { passive: false });
+    svg.addEventListener("touchmove", handleTouch, { passive: false });
+    const handleTouchEnd = () => setHovered(null);
+    svg.addEventListener("touchend", handleTouchEnd);
+    return () => {
+      svg.removeEventListener("touchstart", handleTouch);
+      svg.removeEventListener("touchmove", handleTouch);
+      svg.removeEventListener("touchend", handleTouchEnd);
+    };
+  }, [calcIndexFromSvg]);
+
+  const ariaLabel = `Download trends for ${series.map((s) => s.name).join(" and ")}`;
+
   const tooltipLeft = hovered !== null ? (x(hovered) / W) * 100 : 0;
   const tooltipTransform =
     tooltipLeft < 15
@@ -76,10 +107,14 @@ export default function DownloadChart({ series }: Props) {
   return (
     <div className="relative">
       <svg
+        ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
         className="w-full"
         preserveAspectRatio="xMidYMid meet"
+        role="img"
+        aria-label={ariaLabel}
       >
+        <title>{ariaLabel}</title>
         <defs>
           {series.map((s, i) => (
             <linearGradient
@@ -168,15 +203,17 @@ export default function DownloadChart({ series }: Props) {
               strokeOpacity={0.15}
               strokeDasharray="4,4"
             />
-            {series.map((s) => (
-              <circle
-                key={s.name}
-                cx={x(hovered)}
-                cy={y(s.data[hovered]?.downloads ?? 0)}
-                r={5}
-                fill={s.color}
-              />
-            ))}
+            {series.map((s) =>
+              hovered < s.data.length ? (
+                <circle
+                  key={s.name}
+                  cx={x(hovered)}
+                  cy={y(s.data[hovered]?.downloads ?? 0)}
+                  r={5}
+                  fill={s.color}
+                />
+              ) : null,
+            )}
           </>
         )}
 
@@ -191,15 +228,6 @@ export default function DownloadChart({ series }: Props) {
             if (svg) setHovered(calcIndex(e.clientX, svg));
           }}
           onMouseLeave={() => setHovered(null)}
-          onTouchStart={(e) => {
-            const svg = e.currentTarget.ownerSVGElement;
-            if (svg) setHovered(calcIndex(e.touches[0].clientX, svg));
-          }}
-          onTouchMove={(e) => {
-            const svg = e.currentTarget.ownerSVGElement;
-            if (svg) setHovered(calcIndex(e.touches[0].clientX, svg));
-          }}
-          onTouchEnd={() => setHovered(null)}
         />
       </svg>
 

@@ -14,6 +14,7 @@ export const GET: APIRoute = async () => {
     return new Response(
       JSON.stringify({
         status: "ok",
+        note: "Static build-time snapshot",
         lastBuild: new Date().toISOString(),
         stats: {
           packages: packagesCount[0].total,
@@ -33,6 +34,7 @@ export const GET: APIRoute = async () => {
     return new Response(
       JSON.stringify({
         status: "error",
+        note: "Static build-time snapshot",
         error: "Database query failed",
         lastBuild: new Date().toISOString(),
       }),
