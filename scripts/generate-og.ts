@@ -10,7 +10,6 @@ import { comparisonOg, packageOg, categoryOg, defaultOg } from "../src/lib/og-te
 import { formatNumber, formatBytes } from "../src/lib/format";
 
 const ROOT = process.cwd();
-const OG_DIR = join(ROOT, "public/og");
 const CACHE_DIR = join(ROOT, ".og-cache");
 const MANIFEST_PATH = join(CACHE_DIR, "manifest.json");
 const TEMPLATE_FILES = [
@@ -260,7 +259,7 @@ async function main() {
       const png = await task.render();
       const fullPath = join(ROOT, "public", task.path);
       mkdirSync(dirname(fullPath), { recursive: true });
-      writeFileSync(fullPath, png);
+      writeFileSync(fullPath, new Uint8Array(png));
       process.stdout.write(`  [${i + 1}/${tasks.length}] ${task.path} ✓\n`);
     } catch (err) {
       errors++;
