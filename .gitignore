@@ -19,3 +19,4 @@ drizzle/meta/
 
 public/og/
 .og-cache/
+*.dump
