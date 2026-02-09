@@ -4,15 +4,16 @@
       "slug": "state-management",
       "name": "State Management",
       "packages": [
-        "zustand",
-        "redux",
+        "@mantine/hooks",
         "@reduxjs/toolkit",
         "jotai",
-        "valtio",
         "mobx",
+        "nanostores",
         "recoil",
+        "redux",
+        "valtio",
         "xstate",
-        "nanostores"
+        "zustand"
       ]
     },
     {
@@ -32,13 +33,15 @@
       "slug": "testing",
       "name": "Testing",
       "packages": [
-        "vitest",
-        "jest",
-        "playwright",
-        "cypress",
         "@testing-library/react",
+        "ava",
+        "chai",
+        "cypress",
+        "jasmine-core",
+        "jest",
         "mocha",
-        "ava"
+        "playwright",
+        "vitest"
       ]
     },
     {
@@ -230,10 +233,11 @@
       "slug": "pdf",
       "name": "PDF",
       "packages": [
-        "puppeteer",
+        "@react-pdf/renderer",
         "jspdf",
+        "pdfjs-dist",
         "pdfkit",
-        "@react-pdf/renderer"
+        "puppeteer"
       ]
     },
     {
