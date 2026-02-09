@@ -6,7 +6,7 @@ import {
   candidates,
   packageCategories,
 } from "../src/lib/schema";
-import { eq, inArray, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { fetchWithRetry, delay, parseGithubUrl } from "./lib/api";
 import { buildCategoryClassificationPrompt } from "./lib/prompts";
 import { generateJSON, getUsageStats } from "./lib/openai";

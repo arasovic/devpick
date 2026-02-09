@@ -1,7 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import { getAllCategoriesWithData } from "../../lib/queries";
-import { formatNumber, formatBytes, formatProse, truncateAtSentence, safeJsonLd } from "../../lib/format";
+import { formatNumber, formatProse, truncateAtSentence, safeJsonLd, getBundleSizeDisplay } from "../../lib/format";
 import type { CategoryPageData, PackageWithStats } from "../../lib/types";
 
 export async function getStaticPaths() {
@@ -62,7 +62,8 @@ function pkgStat(pkg: PackageWithStats): string {
   const parts: string[] = [];
   if (pkg.weeklyDownloads != null) parts.push(`${formatNumber(pkg.weeklyDownloads)}/wk`);
   if (pkg.github?.stars != null) parts.push(`${formatNumber(pkg.github.stars)} stars`);
-  if (pkg.bundle?.gzipSizeBytes != null) parts.push(formatBytes(pkg.bundle.gzipSizeBytes));
+  const sizeDisplay = getBundleSizeDisplay(pkg.bundle, pkg.unpackedSize);
+  if (sizeDisplay) parts.push(sizeDisplay.value);
   return parts.join(" · ");
 }
 ---

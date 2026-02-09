@@ -67,6 +67,22 @@ export function formatBulletList(text: string): string {
   return "<ul>" + items.map((item) => `<li>${item.replace(/^[-•*]\s*/, "").trim()}</li>`).join("") + "</ul>";
 }
 
+export function getBundleSizeDisplay(
+  bundle: { gzipSizeBytes: number | null; installSizeBytes: number | null } | null | undefined,
+  unpackedSize: number | null | undefined,
+): { label: string; value: string; bytes: number } | null {
+  if (bundle?.gzipSizeBytes != null) {
+    return { label: "Gzip Size", value: formatBytes(bundle.gzipSizeBytes), bytes: bundle.gzipSizeBytes };
+  }
+  if (bundle?.installSizeBytes != null) {
+    return { label: "Install Size", value: formatBytes(bundle.installSizeBytes), bytes: bundle.installSizeBytes };
+  }
+  if (unpackedSize != null) {
+    return { label: "Publish Size", value: formatBytes(unpackedSize), bytes: unpackedSize };
+  }
+  return null;
+}
+
 export function truncateAtSentence(text: string, max: number): string {
   if (text.length <= max) return text;
   const truncated = text.slice(0, max);

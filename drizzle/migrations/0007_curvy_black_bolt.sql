@@ -1,0 +1,1 @@
+ALTER TABLE "bundle_stats" ALTER COLUMN "source" SET DATA TYPE varchar(50);

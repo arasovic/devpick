@@ -2,7 +2,7 @@
 import Base from "../../layouts/Base.astro";
 import DownloadChart from "../../components/DownloadChart.tsx";
 import { getAllPackagesWithData, getCachedMonthlyDownloads } from "../../lib/queries";
-import { formatBytes, formatNumber, timeAgo, formatBulletList, truncateAtSentence, safeJsonLd } from "../../lib/format";
+import { formatBytes, formatNumber, timeAgo, formatBulletList, truncateAtSentence, safeJsonLd, getBundleSizeDisplay } from "../../lib/format";
 import type { PackagePageData, MonthlyDownloadPoint } from "../../lib/types";
 
 export async function getStaticPaths() {
@@ -54,9 +54,10 @@ if (pkg.github?.forks != null)
   statItems.push({ label: "Forks", value: formatNumber(pkg.github.forks) });
 if (pkg.github?.openIssues != null)
   statItems.push({ label: "Open Issues", value: formatNumber(pkg.github.openIssues) });
-if (pkg.bundle?.gzipSizeBytes != null)
-  statItems.push({ label: "Gzip Size", value: formatBytes(pkg.bundle.gzipSizeBytes) });
-if (pkg.unpackedSize != null)
+const bundleDisplay = getBundleSizeDisplay(pkg.bundle, pkg.unpackedSize);
+if (bundleDisplay)
+  statItems.push({ label: bundleDisplay.label, value: bundleDisplay.value });
+if (bundleDisplay && bundleDisplay.label !== "Publish Size" && pkg.unpackedSize != null)
   statItems.push({ label: "Unpacked Size", value: formatBytes(pkg.unpackedSize) });
 if (pkg.bundle?.dependencyCount != null)
   statItems.push({ label: "Dependencies", value: String(pkg.bundle.dependencyCount) });

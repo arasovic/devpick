@@ -1,6 +1,6 @@
 import { db } from "./lib/db";
 import { packages, bundleStats } from "../src/lib/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, sql } from "drizzle-orm";
 import { delay, encodePackageName, fetchWithRetry, parseSize } from "./lib/api";
 
 async function getLatestBundleStat(packageId: number) {
@@ -102,15 +102,29 @@ async function main() {
         continue;
       }
 
-      await db.insert(bundleStats).values({
-        packageId: pkg.id,
-        version: result.version ?? pkg.latestVersion,
-        minSizeBytes: result.minSizeBytes,
-        gzipSizeBytes: result.gzipSizeBytes,
-        installSizeBytes: result.installSizeBytes,
-        dependencyCount: result.dependencyCount,
-        source: result.source,
-      });
+      await db
+        .insert(bundleStats)
+        .values({
+          packageId: pkg.id,
+          version: result.version ?? pkg.latestVersion,
+          minSizeBytes: result.minSizeBytes,
+          gzipSizeBytes: result.gzipSizeBytes,
+          installSizeBytes: result.installSizeBytes,
+          dependencyCount: result.dependencyCount,
+          source: result.source,
+        })
+        .onConflictDoUpdate({
+          target: bundleStats.packageId,
+          set: {
+            version: sql`excluded.version`,
+            minSizeBytes: sql`excluded.min_size_bytes`,
+            gzipSizeBytes: sql`excluded.gzip_size_bytes`,
+            installSizeBytes: sql`excluded.install_size_bytes`,
+            dependencyCount: sql`excluded.dependency_count`,
+            source: sql`excluded.source`,
+            fetchedAt: sql`now()`,
+          },
+        });
 
       success++;
       const sizeLabel =

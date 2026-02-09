@@ -83,7 +83,7 @@ export const bundleStats = pgTable(
     gzipSizeBytes: integer("gzip_size_bytes"),
     installSizeBytes: integer("install_size_bytes"),
     dependencyCount: integer("dependency_count"),
-    source: varchar("source", { length: 20 }),
+    source: varchar("source", { length: 50 }),
     fetchedAt: timestamp("fetched_at").defaultNow(),
   },
   (table) => [uniqueIndex("uq_bundle_stats_pkg").on(table.packageId)],

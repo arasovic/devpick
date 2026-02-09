@@ -2,7 +2,7 @@
 import Base from "../layouts/Base.astro";
 import DownloadChart from "../components/DownloadChart.tsx";
 import { getAllComparisonsWithData, getCachedMonthlyDownloads } from "../lib/queries";
-import { formatBytes, formatNumber, timeAgo, formatProse, truncateAtSentence, safeJsonLd } from "../lib/format";
+import { formatBytes, formatNumber, timeAgo, formatProse, truncateAtSentence, safeJsonLd, getBundleSizeDisplay } from "../lib/format";
 import type { ComparisonPageData, MonthlyDownloadPoint } from "../lib/types";
 
 export async function getStaticPaths() {
@@ -93,12 +93,16 @@ if (pkgA.github?.stars != null || pkgB.github?.stars != null) {
   });
 }
 
-if (pkgA.bundle?.gzipSizeBytes != null || pkgB.bundle?.gzipSizeBytes != null) {
+const sizeA = getBundleSizeDisplay(pkgA.bundle, pkgA.unpackedSize);
+const sizeB = getBundleSizeDisplay(pkgB.bundle, pkgB.unpackedSize);
+if (sizeA || sizeB) {
+  const sameMetric = sizeA && sizeB && sizeA.label === sizeB.label;
+  const mixedMetric = sizeA && sizeB && sizeA.label !== sizeB.label;
   stats.push({
-    label: "Gzip Size",
-    a: pkgA.bundle?.gzipSizeBytes != null ? formatBytes(pkgA.bundle.gzipSizeBytes) : null,
-    b: pkgB.bundle?.gzipSizeBytes != null ? formatBytes(pkgB.bundle.gzipSizeBytes) : null,
-    winner: winner(pkgA.bundle?.gzipSizeBytes, pkgB.bundle?.gzipSizeBytes, "lower"),
+    label: sameMetric ? sizeA!.label : mixedMetric ? "Size" : (sizeA?.label ?? sizeB!.label),
+    a: sizeA ? (mixedMetric ? `${sizeA.value} (${sizeA.label})` : sizeA.value) : null,
+    b: sizeB ? (mixedMetric ? `${sizeB.value} (${sizeB.label})` : sizeB.value) : null,
+    winner: sameMetric ? winner(sizeA!.bytes, sizeB!.bytes, "lower") : null,
   });
 }
 
@@ -139,7 +143,8 @@ if (pkgA.github?.forks != null || pkgB.github?.forks != null) {
   });
 }
 
-if (pkgA.unpackedSize != null || pkgB.unpackedSize != null) {
+const showUnpacked = (sizeA && sizeA.label !== "Publish Size") || (sizeB && sizeB.label !== "Publish Size");
+if (showUnpacked && (pkgA.unpackedSize != null || pkgB.unpackedSize != null)) {
   stats.push({
     label: "Unpacked Size",
     a: pkgA.unpackedSize != null ? formatBytes(pkgA.unpackedSize) : null,

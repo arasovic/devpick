@@ -13,6 +13,9 @@
     "collect:npm": "tsx scripts/collect-npm-data.ts",
     "collect:github": "tsx scripts/collect-github-data.ts",
     "collect:bundle": "tsx scripts/collect-bundle-data.ts",
+    "collect:bundle:local": "tsx scripts/collect-bundle-local.ts",
+    "collect:bundle:local:dry-run": "tsx scripts/collect-bundle-local.ts --dry-run",
+    "collect:bundle:local:force": "tsx scripts/collect-bundle-local.ts --force",
     "collect:all": "pnpm collect:npm && pnpm collect:github && pnpm collect:bundle",
     "generate:ai": "tsx scripts/generate-ai-content.ts",
     "generate:ai:dry-run": "tsx scripts/generate-ai-content.ts --dry-run",
@@ -53,6 +56,7 @@
     "@astrojs/check": "^0.9.6",
     "dotenv": "^17.2.4",
     "drizzle-kit": "^0.31.8",
+    "esbuild": "^0.27.3",
     "sharp": "^0.34.5",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3"

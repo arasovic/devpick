@@ -50,6 +50,13 @@
       "when": 1770589264031,
       "tag": "0006_dizzy_charles_xavier",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1770677244269,
+      "tag": "0007_curvy_black_bolt",
+      "breakpoints": true
     }
   ]
 }
