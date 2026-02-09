@@ -1,6 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /build-info.json
-Disallow: /search-index.json
 
 Sitemap: https://devpick.co/sitemap-index.xml
