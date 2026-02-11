@@ -23,7 +23,13 @@ function fmtNum(n: number): string {
 
 function fmtMonth(month: string): string {
   const d = new Date(month + "T00:00:00");
-  return d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+  return d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+}
+
+function fmtAxisLabel(month: string, showYear: boolean): string {
+  const d = new Date(month + "T00:00:00");
+  const m = d.toLocaleDateString("en-US", { month: "short" });
+  return showYear ? `${m} ${d.getFullYear()}` : m;
 }
 
 const W = 800;
@@ -167,7 +173,7 @@ export default function DownloadChart({ series }: Props) {
               fontSize={11}
               fontFamily="var(--font-mono)"
             >
-              {fmtMonth(m)}
+              {fmtAxisLabel(m, i === 0 || i === months.length - 1)}
             </text>
           ) : null,
         )}
