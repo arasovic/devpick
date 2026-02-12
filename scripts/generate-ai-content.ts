@@ -22,6 +22,8 @@ import {
   buildComparisonPrompt,
   buildPackageSummaryPrompt,
   buildCategoryOverviewPrompt,
+  validateMetricClaims,
+  buildCorrectionPrompt,
 } from "./lib/prompts";
 import {
   loadOverrides,
@@ -311,7 +313,7 @@ async function generateComparisons(
       );
 
       const prompt = buildComparisonPrompt(pkgAData, pkgBData, context);
-      const { data, model, usage } = await generateJSON<ComparisonResult>(
+      let { data, model, usage } = await generateJSON<ComparisonResult>(
         prompt.system,
         prompt.user,
         prompt.maxTokens,
@@ -322,6 +324,38 @@ async function generateComparisons(
         console.warn(`  [${i + 1}/${staleRows.length}] SKIP ${row.slug} — invalid response (${elapsed(t)})`);
         errors++;
         continue;
+      }
+
+      const validation = validateMetricClaims(data.verdict, pkgAData, pkgBData);
+      if (!validation.valid) {
+        console.warn(`  [${i + 1}/${staleRows.length}] ⚠ ${row.slug} — ${validation.violations.length} metric violation(s), retrying...`);
+        for (const v of validation.violations) console.warn(`    ${v}`);
+
+        const corrected = buildCorrectionPrompt(prompt, data.verdict, validation.violations);
+        const retry = await generateJSON<ComparisonResult>(
+          corrected.system,
+          corrected.user,
+          corrected.maxTokens,
+          modelConfig,
+        );
+
+        if (retry.data.verdict && retry.data.criteria) {
+          const retryValidation = validateMetricClaims(retry.data.verdict, pkgAData, pkgBData);
+          if (retryValidation.valid) {
+            console.log(`  [${i + 1}/${staleRows.length}] ✓ retry fixed violations`);
+            data = retry.data;
+            model = retry.model;
+            usage = { promptTokens: usage.promptTokens + retry.usage.promptTokens, completionTokens: usage.completionTokens + retry.usage.completionTokens };
+          } else {
+            console.warn(`  [${i + 1}/${staleRows.length}] ⚠ retry still has violations — using retry output anyway`);
+            for (const v of retryValidation.violations) console.warn(`    ${v}`);
+            data = retry.data;
+            model = retry.model;
+            usage = { promptTokens: usage.promptTokens + retry.usage.promptTokens, completionTokens: usage.completionTokens + retry.usage.completionTokens };
+          }
+        } else {
+          console.warn(`  [${i + 1}/${staleRows.length}] ⚠ retry returned invalid response — using original`);
+        }
       }
 
       await db

@@ -87,6 +87,148 @@ function buildPackageBlock(pkg: PackageData, label?: string): string {
   return lines.join("\n");
 }
 
+interface MetricFact {
+  keyword: string;
+  aliases: string[];
+  leader: string;
+  loser: string;
+  leaderVal: string;
+  loserVal: string;
+}
+
+function buildMetricFacts(pkgA: PackageData, pkgB: PackageData): MetricFact[] {
+  const facts: MetricFact[] = [];
+
+  function add(keyword: string, aliases: string[], a: number | null, b: number | null, higherIsBetter: boolean, fmt: (n: number) => string = formatNumber) {
+    if (a == null || b == null || a === b) return;
+    const aWins = higherIsBetter ? a > b : a < b;
+    facts.push({
+      keyword,
+      aliases,
+      leader: aWins ? pkgA.name : pkgB.name,
+      loser: aWins ? pkgB.name : pkgA.name,
+      leaderVal: fmt(aWins ? a : b),
+      loserVal: fmt(aWins ? b : a),
+    });
+  }
+
+  add("downloads", ["download", "downloaded", "weekly download", "npm download"], pkgA.weeklyDownloads, pkgB.weeklyDownloads, true);
+  add("stars", ["star", "github star", "starred"], pkgA.stars, pkgB.stars, true);
+  add("forks", ["fork", "forked"], pkgA.forks, pkgB.forks, true);
+  add("issues", ["issue", "open issue"], pkgA.openIssues, pkgB.openIssues, false);
+  add("unpacked size", ["unpacked", "install size", "package size"], pkgA.unpackedSize, pkgB.unpackedSize, false, formatBytes);
+  add("bundle size", ["bundle", "gzip", "minified"], pkgA.gzipSizeBytes, pkgB.gzipSizeBytes, false, formatBytes);
+
+  return facts;
+}
+
+function buildMetricComparison(facts: MetricFact[]): string {
+  if (facts.length === 0) return "";
+  const lines = facts.map((f) => `  ${f.keyword}: ${f.leader} leads (${f.leaderVal} vs ${f.loserVal})`);
+  return `\n═══ DATA COMPARISON (ground truth — do not contradict) ═══\n${lines.join("\n")}\nThese comparisons are computed from real data. Your text MUST be consistent with them.\n`;
+}
+
+export function validateMetricClaims(
+  text: string,
+  pkgA: PackageData,
+  pkgB: PackageData,
+): { valid: boolean; violations: string[] } {
+  const facts = buildMetricFacts(pkgA, pkgB);
+  const violations: string[] = [];
+
+  const sentences = text.split(/(?<=[.!?])\s+/).filter((s) => s.length > 0);
+
+  const leaderByKeyword = new Map<string, string>();
+  for (const fact of facts) {
+    for (const kw of [fact.keyword, ...fact.aliases]) {
+      leaderByKeyword.set(kw.toLowerCase(), fact.leader);
+    }
+  }
+
+  const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  for (const fact of facts) {
+    const allKeywords = [fact.keyword, ...fact.aliases];
+    const loserLower = fact.loser.toLowerCase();
+    const leaderLower = fact.leader.toLowerCase();
+    const loserRe = esc(loserLower);
+    const leaderRe = esc(leaderLower);
+    let violated = false;
+
+    for (const sentence of sentences) {
+      if (violated) break;
+      const lower = sentence.toLowerCase();
+
+      const mentionsMetric = allKeywords.some((kw) => lower.includes(kw.toLowerCase()));
+      if (!mentionsMetric) continue;
+
+      if (lower.includes(loserLower)) {
+        const loserLeadPatterns = [
+          new RegExp(`${loserRe}\\b[\\s\\S]*?\\b(?:leads?|leading|ahead|dominant|surpass(?:es|ing)?|exceed(?:s|ing)?|outperform(?:s|ing)?|outpac(?:es|ing)?)\\b`, "i"),
+          new RegExp(`${loserRe}\\b[\\s\\S]*?\\bhaving\\s+(?:a\\s+)?(?:notable|significant|clear|strong)?\\s*lead`, "i"),
+          new RegExp(`\\b(?:notable|significant|clear|strong)\\s+lead[\\s\\S]*?\\b${loserRe}\\b`, "i"),
+        ];
+
+        if (loserLeadPatterns.some((p) => p.test(sentence))) {
+          let loserLeadsElsewhere = false;
+          for (const [kw, leader] of leaderByKeyword) {
+            if (lower.includes(kw) && leader === fact.loser) {
+              loserLeadsElsewhere = true;
+              break;
+            }
+          }
+
+          if (!loserLeadsElsewhere) {
+            violations.push(`WRONG: Text claims ${fact.loser} leads in ${fact.keyword}, but ${fact.leader} actually leads (${fact.leaderVal} vs ${fact.loserVal})`);
+            violated = true;
+          }
+        }
+      }
+
+      if (!violated && lower.includes(leaderLower)) {
+        const leaderBehindPatterns = [
+          new RegExp(`${leaderRe}\\b[\\s\\S]*?\\b(?:behind|trail(?:s|ing)?|los(?:es|ing))\\b`, "i"),
+        ];
+
+        if (leaderBehindPatterns.some((p) => p.test(sentence))) {
+          let leaderTrailsElsewhere = false;
+          for (const [kw, leader] of leaderByKeyword) {
+            if (lower.includes(kw) && leader !== fact.leader) {
+              leaderTrailsElsewhere = true;
+              break;
+            }
+          }
+
+          if (!leaderTrailsElsewhere) {
+            violations.push(`WRONG: Text claims ${fact.leader} is behind in ${fact.keyword}, but ${fact.leader} actually leads (${fact.leaderVal} vs ${fact.loserVal})`);
+            violated = true;
+          }
+        }
+      }
+    }
+  }
+
+  return { valid: violations.length === 0, violations };
+}
+
+export function buildCorrectionPrompt(
+  originalPrompt: { system: string; user: string; maxTokens: number },
+  previousOutput: string,
+  violations: string[],
+): { system: string; user: string; maxTokens: number } {
+  return {
+    system: originalPrompt.system,
+    user: `${originalPrompt.user}
+
+═══ CORRECTION REQUIRED ═══
+Your previous response contained factual errors:
+${violations.map((v) => `- ${v}`).join("\n")}
+
+Regenerate the ENTIRE JSON response with these errors fixed. Do not repeat the same mistakes.`,
+    maxTokens: originalPrompt.maxTokens,
+  };
+}
+
 export function buildComparisonPrompt(pkgA: PackageData, pkgB: PackageData, context?: string) {
   const system = `You are a senior developer writing npm package comparisons for devpick.co, a developer tools comparison website. Your audience is developers evaluating which package to adopt. Write objectively and concisely. Respond in English only. Output valid JSON.`;
 
@@ -94,12 +236,14 @@ export function buildComparisonPrompt(pkgA: PackageData, pkgB: PackageData, cont
     ? `\n═══ ADDITIONAL CONTEXT ═══\n${context}\nIncorporate this context into your analysis where relevant. Do not ignore it.\n`
     : "";
 
+  const metricBlock = buildMetricComparison(buildMetricFacts(pkgA, pkgB));
+
   const user = `Compare these two npm packages:
 
 ${buildPackageBlock(pkgA, `"a" = ${pkgA.name}`)}
 
 ${buildPackageBlock(pkgB, `"b" = ${pkgB.name}`)}
-${contextBlock}
+${metricBlock}${contextBlock}
 Return JSON in this exact structure:
 {
   "verdict": "string — 2-3 short paragraphs separated by \\n\\n",
