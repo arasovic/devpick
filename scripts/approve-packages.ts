@@ -80,6 +80,13 @@ const CATEGORY_NAME_MAP: Record<string, string> = {
   caching: "Caching",
   queue: "Queue",
   "data-fetching": "Data Fetching",
+  "frontend-framework": "Frontend Framework",
+  "backend-framework": "Backend Framework",
+  runtime: "JavaScript Runtime",
+  baas: "Backend as a Service",
+  payment: "Payment",
+  "serverless-db": "Serverless Database",
+  "auth-management": "Auth Management",
 };
 
 function loadCandidates(): CandidatesReport | null {

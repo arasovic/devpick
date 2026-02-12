@@ -1,0 +1,108 @@
+import { readFileSync, existsSync } from "fs";
+import { resolve } from "path";
+
+interface ProviderConfig {
+  model: string;
+  baseURL: string;
+  apiKeyEnv: string;
+}
+
+type ModelRef = string | ProviderConfig;
+
+interface AiOverrides {
+  models: Record<string, ModelRef>;
+  packages: Record<string, { tier?: string; context?: string }>;
+  comparisons: Record<string, { context?: string }>;
+  categories: Record<string, { context?: string }>;
+}
+
+const OVERRIDES_PATH = resolve(
+  import.meta.dirname,
+  "../../data/ai-overrides.json",
+);
+
+const EMPTY: AiOverrides = {
+  models: { default: "gpt-4o-mini" },
+  packages: {},
+  comparisons: {},
+  categories: {},
+};
+
+let cached: AiOverrides | null = null;
+
+export function loadOverrides(): AiOverrides {
+  if (cached) return cached;
+
+  if (!existsSync(OVERRIDES_PATH)) {
+    cached = EMPTY;
+    return cached;
+  }
+
+  try {
+    cached = JSON.parse(readFileSync(OVERRIDES_PATH, "utf-8")) as AiOverrides;
+  } catch (err) {
+    const msg = `Failed to parse ai-overrides.json: ${(err as Error).message}`;
+    if (process.argv.includes("--dry-run")) {
+      console.warn(`Warning: ${msg}, using defaults for dry-run`);
+      cached = EMPTY;
+    } else {
+      throw new Error(msg);
+    }
+  }
+
+  return cached;
+}
+
+export function getPackageOverride(name: string) {
+  return loadOverrides().packages[name];
+}
+
+export function getComparisonOverride(slug: string) {
+  return loadOverrides().comparisons[slug];
+}
+
+export function getCategoryOverride(slug: string) {
+  return loadOverrides().categories[slug];
+}
+
+export interface ResolvedModel {
+  model: string;
+  baseURL?: string;
+  apiKey?: string;
+}
+
+export function resolveModel(tier?: string): ResolvedModel {
+  const overrides = loadOverrides();
+  const tierKey = tier ?? "default";
+  const ref = overrides.models[tierKey] ?? overrides.models.default;
+
+  if (typeof ref === "string") {
+    return { model: ref };
+  }
+
+  const apiKey = process.env[ref.apiKeyEnv];
+  if (!apiKey) {
+    console.warn(
+      `Warning: ${ref.apiKeyEnv} not set, falling back to default model`,
+    );
+    return resolveModel("default");
+  }
+
+  return { model: ref.model, baseURL: ref.baseURL, apiKey };
+}
+
+export function getEffectiveTier(packageNames: string[]): string | undefined {
+  const overrides = loadOverrides();
+  for (const name of packageNames) {
+    const pkg = overrides.packages[name];
+    if (pkg?.tier) return pkg.tier;
+  }
+  return undefined;
+}
+
+export function mergeContext(
+  ...parts: (string | undefined | null)[]
+): string | undefined {
+  const filtered = parts.filter(Boolean) as string[];
+  return filtered.length > 0 ? filtered.join("\n") : undefined;
+}

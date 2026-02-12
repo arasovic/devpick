@@ -87,15 +87,19 @@ function buildPackageBlock(pkg: PackageData, label?: string): string {
   return lines.join("\n");
 }
 
-export function buildComparisonPrompt(pkgA: PackageData, pkgB: PackageData) {
+export function buildComparisonPrompt(pkgA: PackageData, pkgB: PackageData, context?: string) {
   const system = `You are a senior developer writing npm package comparisons for devpick.co, a developer tools comparison website. Your audience is developers evaluating which package to adopt. Write objectively and concisely. Respond in English only. Output valid JSON.`;
+
+  const contextBlock = context
+    ? `\n═══ ADDITIONAL CONTEXT ═══\n${context}\nIncorporate this context into your analysis where relevant. Do not ignore it.\n`
+    : "";
 
   const user = `Compare these two npm packages:
 
 ${buildPackageBlock(pkgA, `"a" = ${pkgA.name}`)}
 
 ${buildPackageBlock(pkgB, `"b" = ${pkgB.name}`)}
-
+${contextBlock}
 Return JSON in this exact structure:
 {
   "verdict": "string — 2-3 short paragraphs separated by \\n\\n",
@@ -116,25 +120,37 @@ Return JSON in this exact structure:
 
 ═══ CRITERIA RULES ═══
 - Choose 8-12 criteria relevant to these specific packages.
-- Use human-readable titles (e.g., "Bundle Size", "TypeScript Support", "Learning Curve" — NOT "bundle_size").
+- Criteria MUST compare conceptual differences, NOT restate raw metrics. FORBIDDEN criteria names: "License", "Topics", "Description", "Weekly Downloads", "GitHub Stars", "GitHub Forks", "Open Issues", "Last Updated", "Unpacked Size", "Bundle Size", "Popularity", "Community Size", "Codebase Activity", "Maintenance Activity", "Market Adoption", "Physical Size", "Development Status", "Project Size".
+- GOOD criteria examples: "TypeScript Support", "Learning Curve", "Plugin Ecosystem", "Migration Path", "SSR Support", "Reactivity Model", "Error Handling", "Middleware Architecture", "Schema Declaration", "Query Builder Syntax".
+- Each criterion must represent a meaningful difference between the two packages.
 - Assessments ("a"/"b") should be descriptive phrases (e.g., "Minimal at 1.1 kB gzip, zero dependencies"), not just raw numbers.
 - "winner" must be exactly "a", "b", or "tie".
 
 ═══ STRICT CONSTRAINTS ═══
 - ONLY use data explicitly provided above. Do NOT invent, estimate, or assume any metrics.
 - Do NOT mention any packages, libraries, or tools other than ${pkgA.name} and ${pkgB.name}.
-- Do NOT include promotional language or subjective superlatives ("amazing", "best-in-class").`;
+- Do NOT include promotional language or subjective superlatives ("amazing", "best-in-class").
+
+═══ ANTI-GENERIC RULES ═══
+- Every sentence must be specific to ${pkgA.name} and ${pkgB.name}. Do NOT write text that could apply to any two packages.
+- Reference concrete API differences, architectural patterns, or ecosystem-specific details.
+- Avoid filler phrases: "both are popular", "it depends on your needs", "widely adopted", "each has its strengths".
+- If a package has unusual distribution (e.g., not primarily distributed via npm), address it directly.`;
 
   return { system, user, maxTokens: 1000 };
 }
 
-export function buildPackageSummaryPrompt(pkg: PackageData) {
+export function buildPackageSummaryPrompt(pkg: PackageData, context?: string) {
   const system = `You are a senior developer writing concise package guides for devpick.co, a developer tools comparison website. Write practically and objectively. Respond in English only. Output valid JSON.`;
+
+  const contextBlock = context
+    ? `\n═══ ADDITIONAL CONTEXT ═══\n${context}\nIncorporate this context into your guide where relevant. Do not ignore it.\n`
+    : "";
 
   const user = `Write a developer guide for this npm package:
 
 ${buildPackageBlock(pkg)}
-
+${contextBlock}
 Return JSON in this exact structure:
 {
   "summary": "string — 2-3 sentences",
@@ -144,25 +160,35 @@ Return JSON in this exact structure:
 
 ═══ SUMMARY RULES ═══
 - 2-3 sentences of plain prose. What this package does and why developers choose it.
+- Mention at least ONE specific API feature, architecture pattern, or technical differentiator (e.g., "hook-based API", "islands architecture", "middleware pipeline", "declarative schema").
 - Do NOT use bullet points or line breaks in the summary.
 
 ═══ WHEN TO USE RULES ═══
 - 3-5 bullet points. Each on its own line, starting with "- ".
 - Each bullet: ONE specific, actionable use case in a single sentence.
-- Be concrete: "When building forms with complex multi-step validation" NOT "When you need validation".
-- Example format:
-  - When you need X for Y scenario\\n- When your project requires Z
+- Reference concrete features of ${pkg.name} (e.g., API names, patterns, capabilities).
+- FORBIDDEN generic phrases: "when you need a robust solution", "for large-scale applications", "when performance matters", "when you need flexibility".
+- GOOD: "When leveraging React Server Components for streaming HTML" or "When using Prisma's declarative schema migrations across multiple environments".
+- BAD: "When building large applications" or "When you need a powerful tool".
 
 ═══ WHEN NOT TO USE RULES ═══
 - 3-5 bullet points. Same format as above.
-- Each bullet: ONE specific reason to avoid, optionally mentioning a general alternative approach.
-- Be concrete: "If you only need simple REST calls — the built-in fetch API is sufficient" NOT "When you don't need it".
+- Each bullet: ONE specific reason to avoid, with a concrete alternative approach.
+- FORBIDDEN: "if your project is small", "if you don't need it", "for simple use cases".
+- GOOD: "If you only need simple key-value state — React's built-in useState with context is sufficient".
+- BAD: "If your project is small and doesn't need this".
 
 ═══ STRICT CONSTRAINTS ═══
 - ONLY use data explicitly provided above. Do NOT invent, estimate, or assume any metrics.
 - Do NOT name specific alternative packages. Use general descriptions instead (e.g., "a lighter alternative" not "use zustand instead").
 - Do NOT include promotional language.
-- Do NOT write paragraphs in whenToUse/whenNotToUse — ONLY "- " prefixed bullet lines separated by \\n.`;
+- Do NOT write paragraphs in whenToUse/whenNotToUse — ONLY "- " prefixed bullet lines separated by \\n.
+
+═══ ANTI-GENERIC RULES ═══
+- Every sentence must be specific to ${pkg.name}. Do NOT write generic advice that applies to any npm package.
+- Reference concrete features, API patterns, or ecosystem details unique to this package.
+- Avoid filler phrases: "when you need a robust solution", "if your project is small", "widely adopted".
+- If this package has unusual distribution (e.g., not primarily distributed via npm), mention it.`;
 
   return { system, user, maxTokens: 600 };
 }
@@ -170,6 +196,7 @@ Return JSON in this exact structure:
 export function buildCategoryOverviewPrompt(
   categoryName: string,
   packageList: { name: string; weeklyDownloads?: number | null }[],
+  context?: string,
 ) {
   const system = `You are a senior developer writing category overviews for devpick.co, a developer tools comparison website. Write concisely and objectively. Respond in English only. Output valid JSON.`;
 
@@ -180,11 +207,15 @@ export function buildCategoryOverviewPrompt(
     })
     .join("\n");
 
+  const contextBlock = context
+    ? `\n═══ ADDITIONAL CONTEXT ═══\n${context}\nIncorporate this context into your overview where relevant. Do not ignore it.\n`
+    : "";
+
   const user = `Write a brief overview for the "${categoryName}" npm package category.
 
 Packages in this category:
 ${pkgLines}
-
+${contextBlock}
 Return JSON in this exact structure:
 {
   "overview": "string — one short paragraph"
@@ -200,7 +231,11 @@ Return JSON in this exact structure:
 - ONLY mention packages from the list above. Do NOT reference ANY other packages, tools, libraries, or frameworks.
 - Do NOT describe individual packages — focus on the category as a whole.
 - Do NOT use bullet points, lists, or markdown formatting.
-- Do NOT include promotional language or subjective superlatives.`;
+- Do NOT include promotional language or subjective superlatives.
+
+═══ ANTI-GENERIC RULES ═══
+- Every sentence must be specific to the ${categoryName} category. Do NOT write generic text about JavaScript packages.
+- Reference concrete technical paradigms or approaches that differentiate packages in this category.`;
 
   return { system, user, maxTokens: 400 };
 }

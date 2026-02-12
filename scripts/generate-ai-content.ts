@@ -23,6 +23,15 @@ import {
   buildPackageSummaryPrompt,
   buildCategoryOverviewPrompt,
 } from "./lib/prompts";
+import {
+  loadOverrides,
+  getPackageOverride,
+  getComparisonOverride,
+  getCategoryOverride,
+  resolveModel,
+  getEffectiveTier,
+  mergeContext,
+} from "./lib/ai-overrides";
 import { delay } from "./lib/api";
 import * as readline from "readline";
 
@@ -30,6 +39,12 @@ const args = process.argv.slice(2);
 const DRY_RUN = args.includes("--dry-run");
 const FORCE = args.includes("--force-regenerate");
 const YES = args.includes("--yes");
+const TIER_FILTER = args.find((a) => a.startsWith("--tier="))?.split("=")[1] ?? null;
+
+function matchesTier(tier: string | undefined, filter: string): boolean {
+  if (filter === "default") return !tier || tier === "default";
+  return tier === filter;
+}
 
 interface ComparisonResult {
   verdict: string;
@@ -228,6 +243,7 @@ function estimateTokens(
   compCount: number,
   pkgCount: number,
   catCount: number,
+  model?: string,
 ): { tokens: number; cost: number; minutes: number } {
   const compInput = compCount * 600;
   const compOutput = compCount * 500;
@@ -238,9 +254,9 @@ function estimateTokens(
 
   const totalTokens = compInput + compOutput + pkgInput + pkgOutput + catInput + catOutput;
   const cost =
-    estimateCost(compCount * 2400, compCount * 500) +
-    estimateCost(pkgCount * 1600, pkgCount * 300) +
-    estimateCost(catCount * 1200, catCount * 200);
+    estimateCost(compCount * 2400, compCount * 500, model) +
+    estimateCost(pkgCount * 1600, pkgCount * 300, model) +
+    estimateCost(catCount * 1200, catCount * 200, model);
 
   const callsPerMinute = 20;
   const totalCalls = compCount + pkgCount + catCount;
@@ -272,21 +288,34 @@ async function generateComparisons(
     const row = staleRows[i];
     const t = Date.now();
     try {
-      console.log(`  [${i + 1}/${staleRows.length}] ${row.slug} — fetching data...`);
       const [pkgARow] = await db.select().from(packages).where(eq(packages.id, row.packageAId!));
       const [pkgBRow] = await db.select().from(packages).where(eq(packages.id, row.packageBId!));
+
+      const tier = getEffectiveTier([pkgARow.name, pkgBRow.name]);
+      const modelConfig = resolveModel(tier);
+      const hasContext = !!(getComparisonOverride(row.slug)?.context || getPackageOverride(pkgARow.name)?.context || getPackageOverride(pkgBRow.name)?.context);
+      console.log(`  [${i + 1}/${staleRows.length}] ${row.slug} — ${modelConfig.model}${hasContext ? " +context" : ""}`);
 
       const [pkgAData, pkgBData] = await Promise.all([
         getPackageData(pkgARow),
         getPackageData(pkgBRow),
       ]);
-      console.log(`  [${i + 1}/${staleRows.length}] ${row.slug} — calling OpenAI...`);
 
-      const prompt = buildComparisonPrompt(pkgAData, pkgBData);
-      const { data, usage } = await generateJSON<ComparisonResult>(
+      const compOverride = getComparisonOverride(row.slug);
+      const pkgACtx = getPackageOverride(pkgARow.name)?.context;
+      const pkgBCtx = getPackageOverride(pkgBRow.name)?.context;
+      const context = mergeContext(
+        pkgACtx ? `About ${pkgARow.name}: ${pkgACtx}` : undefined,
+        pkgBCtx ? `About ${pkgBRow.name}: ${pkgBCtx}` : undefined,
+        compOverride?.context,
+      );
+
+      const prompt = buildComparisonPrompt(pkgAData, pkgBData, context);
+      const { data, model, usage } = await generateJSON<ComparisonResult>(
         prompt.system,
         prompt.user,
         prompt.maxTokens,
+        modelConfig,
       );
 
       if (!data.verdict || !data.criteria) {
@@ -295,7 +324,6 @@ async function generateComparisons(
         continue;
       }
 
-      console.log(`  [${i + 1}/${staleRows.length}] ${row.slug} — saving to DB...`);
       await db
         .update(comparisons)
         .set({
@@ -303,16 +331,16 @@ async function generateComparisons(
           comparisonData: data.criteria,
           versionA: pkgARow.latestVersion,
           versionB: pkgBRow.latestVersion,
-          aiModel: AI_MODEL,
+          aiModel: model,
           generatedAt: new Date(),
           updatedAt: new Date(),
         })
         .where(eq(comparisons.id, row.id));
 
+      success++;
       const criteriaCount = Object.keys(data.criteria).length;
       const stats = getUsageStats();
-      success++;
-      console.log(`  [${i + 1}/${staleRows.length}] OK ${row.slug} — ${criteriaCount} criteria, ${usage.promptTokens}+${usage.completionTokens} tok, $${stats.totalCost.toFixed(4)} total (${elapsed(t)})`);
+      console.log(`  [${i + 1}/${staleRows.length}] ✓ ${row.slug} — ${criteriaCount} criteria, ${usage.promptTokens}+${usage.completionTokens} tok, $${stats.totalCost.toFixed(4)} cumul (${elapsed(t)})`);
 
       if (i < staleRows.length - 1) await delay(200);
     } catch (e) {
@@ -336,14 +364,20 @@ async function generatePackageSummaries(staleIds: number[]) {
     const t = Date.now();
     try {
       const [pkgRow] = await db.select().from(packages).where(eq(packages.id, pkgId));
-      console.log(`  [${i + 1}/${staleIds.length}] ${pkgRow.name} — calling OpenAI...`);
+
+      const override = getPackageOverride(pkgRow.name);
+      const tier = override?.tier;
+
+      const modelConfig = resolveModel(tier);
+      console.log(`  [${i + 1}/${staleIds.length}] ${pkgRow.name} — ${modelConfig.model}${override?.context ? " +context" : ""}`);
 
       const pkgData = await getPackageData(pkgRow);
-      const prompt = buildPackageSummaryPrompt(pkgData);
-      const { data, usage } = await generateJSON<PackageSummaryResult>(
+      const prompt = buildPackageSummaryPrompt(pkgData, override?.context);
+      const { data, model, usage } = await generateJSON<PackageSummaryResult>(
         prompt.system,
         prompt.user,
         prompt.maxTokens,
+        modelConfig,
       );
 
       if (!data.summary || !data.whenToUse || !data.whenNotToUse) {
@@ -360,7 +394,7 @@ async function generatePackageSummaries(staleIds: number[]) {
           whenToUse: data.whenToUse,
           whenNotToUse: data.whenNotToUse,
           versionWhenGenerated: pkgRow.latestVersion,
-          aiModel: AI_MODEL,
+          aiModel: model,
           generatedAt: new Date(),
         })
         .onConflictDoUpdate({
@@ -370,14 +404,14 @@ async function generatePackageSummaries(staleIds: number[]) {
             whenToUse: data.whenToUse,
             whenNotToUse: data.whenNotToUse,
             versionWhenGenerated: pkgRow.latestVersion,
-            aiModel: AI_MODEL,
+            aiModel: model,
             generatedAt: new Date(),
           },
         });
 
-      const stats = getUsageStats();
       success++;
-      console.log(`  [${i + 1}/${staleIds.length}] OK ${pkgRow.name} — ${usage.promptTokens}+${usage.completionTokens} tok, $${stats.totalCost.toFixed(4)} total (${elapsed(t)})`);
+      const stats = getUsageStats();
+      console.log(`  [${i + 1}/${staleIds.length}] ✓ ${pkgRow.name} — ${usage.promptTokens}+${usage.completionTokens} tok, $${stats.totalCost.toFixed(4)} cumul (${elapsed(t)})`);
 
       if (i < staleIds.length - 1) await delay(200);
     } catch (e) {
@@ -402,7 +436,6 @@ async function generateCategoryOverviews(
     const cat = staleCats[i];
     const t = Date.now();
     try {
-      console.log(`  [${i + 1}/${staleCats.length}] ${cat.slug} — fetching packages...`);
       const pkgRows = await db
         .select({ id: packages.id, name: packages.name })
         .from(packageCategories)
@@ -416,12 +449,17 @@ async function generateCategoryOverviews(
         })),
       );
 
-      console.log(`  [${i + 1}/${staleCats.length}] ${cat.slug} — ${pkgRows.length} pkgs, calling OpenAI...`);
-      const prompt = buildCategoryOverviewPrompt(cat.name, packageList);
-      const { data, usage } = await generateJSON<CategoryOverviewResult>(
+      const catTier = getEffectiveTier(pkgRows.map((p) => p.name));
+
+      const catOverride = getCategoryOverride(cat.slug);
+      const modelConfig = resolveModel(catTier);
+      console.log(`  [${i + 1}/${staleCats.length}] ${cat.slug} — ${pkgRows.length} pkgs, ${modelConfig.model}${catOverride?.context ? " +context" : ""}`);
+      const prompt = buildCategoryOverviewPrompt(cat.name, packageList, catOverride?.context);
+      const { data, model, usage } = await generateJSON<CategoryOverviewResult>(
         prompt.system,
         prompt.user,
         prompt.maxTokens,
+        modelConfig,
       );
 
       if (!data.overview) {
@@ -434,14 +472,14 @@ async function generateCategoryOverviews(
         .update(categories)
         .set({
           description: data.overview,
-          aiModel: AI_MODEL,
+          aiModel: model,
           generatedAt: new Date(),
         })
         .where(eq(categories.id, cat.id));
 
-      const stats = getUsageStats();
       success++;
-      console.log(`  [${i + 1}/${staleCats.length}] OK ${cat.slug} — ${usage.promptTokens}+${usage.completionTokens} tok, $${stats.totalCost.toFixed(4)} total (${elapsed(t)})`);
+      const stats = getUsageStats();
+      console.log(`  [${i + 1}/${staleCats.length}] ✓ ${cat.slug} — ${usage.promptTokens}+${usage.completionTokens} tok, $${stats.totalCost.toFixed(4)} cumul (${elapsed(t)})`);
 
       if (i < staleCats.length - 1) await delay(200);
     } catch (e) {
@@ -458,19 +496,38 @@ async function generateCategoryOverviews(
 async function main() {
   const mainStart = Date.now();
   console.log("=== AI Content Generation ===");
-  console.log(`Model: ${AI_MODEL}`);
+
+  const overrides = loadOverrides();
+  const defaultModel = resolveModel();
+  const tier1Model = resolveModel("tier1");
+  const tier1PkgCount = Object.values(overrides.packages).filter((p) => p.tier === "tier1").length;
+
+  console.log(`Default model: ${defaultModel.model}`);
+  console.log(`Tier 1 model:  ${tier1Model.model}${tier1Model.baseURL ? ` (${new URL(tier1Model.baseURL).hostname})` : ""}`);
+  console.log(`Tier 1 packages: ${tier1PkgCount}`);
   console.log(`Budget limit: $${parseFloat(process.env.AI_BUDGET_LIMIT ?? "1.00").toFixed(2)}`);
+  if (TIER_FILTER) console.log(`Tier filter: ${TIER_FILTER}`);
   console.log();
 
   if (!DRY_RUN) {
-    console.log("Step 0: Validating model...");
-    const t = Date.now();
-    const valid = await validateModel();
-    if (!valid) {
-      console.error(`Error: Model '${AI_MODEL}' not available. Set AI_MODEL in .env`);
-      process.exit(1);
+    console.log("Step 0: Validating models...");
+    const modelsToValidate = new Map<string, ReturnType<typeof resolveModel>>();
+    modelsToValidate.set(defaultModel.model, defaultModel);
+    if (tier1Model.model !== defaultModel.model) {
+      modelsToValidate.set(tier1Model.model, tier1Model);
     }
-    console.log(`  Model OK (${elapsed(t)})\n`);
+
+    for (const [name, config] of modelsToValidate) {
+      const t = Date.now();
+      console.log(`  Validating ${name}...`);
+      const valid = await validateModel(config);
+      if (!valid) {
+        console.error(`Error: Model '${name}' not available.`);
+        process.exit(1);
+      }
+      console.log(`  ${name} OK (${elapsed(t)})`);
+    }
+    console.log();
   }
 
   console.log("Step 1: Ensuring comparison pairs...");
@@ -482,27 +539,72 @@ async function main() {
   const pkgResult = await findStalePackages();
   const catResult = await findStaleCategories();
 
-  const est = estimateTokens(
-    compResult.stale.length,
-    pkgResult.stale.length,
-    catResult.stale.length,
-  );
+  let filteredComps = compResult.stale;
+  let filteredPkgIds = pkgResult.stale;
+  let filteredCats = catResult.stale;
+
+  if (TIER_FILTER) {
+    const t = Date.now();
+    console.log(`\n  Filtering by tier: ${TIER_FILTER}`);
+    const allPkgRows = await db.select({ id: packages.id, name: packages.name }).from(packages);
+    const nameById = new Map(allPkgRows.map((p) => [p.id, p.name]));
+
+    filteredComps = compResult.stale.filter((row) => {
+      const nameA = nameById.get(row.packageAId!);
+      const nameB = nameById.get(row.packageBId!);
+      if (!nameA || !nameB) return false;
+      return matchesTier(getEffectiveTier([nameA, nameB]), TIER_FILTER);
+    });
+
+    filteredPkgIds = pkgResult.stale.filter((id) => {
+      const name = nameById.get(id);
+      if (!name) return false;
+      return matchesTier(getPackageOverride(name)?.tier, TIER_FILTER);
+    });
+
+    const catPkgs = await db
+      .select({ categoryId: packageCategories.categoryId, name: packages.name })
+      .from(packageCategories)
+      .innerJoin(packages, eq(packageCategories.packageId, packages.id));
+    const catPkgNames = new Map<number, string[]>();
+    for (const row of catPkgs) {
+      const arr = catPkgNames.get(row.categoryId) ?? [];
+      arr.push(row.name);
+      catPkgNames.set(row.categoryId, arr);
+    }
+
+    filteredCats = catResult.stale.filter((cat) => {
+      const names = catPkgNames.get(cat.id) ?? [];
+      if (names.length === 0) return false;
+      return matchesTier(getEffectiveTier(names), TIER_FILTER);
+    });
+
+    console.log(`  Comparisons:  ${compResult.stale.length} stale → ${filteredComps.length} matching`);
+    console.log(`  Packages:     ${pkgResult.stale.length} stale → ${filteredPkgIds.length} matching`);
+    console.log(`  Categories:   ${catResult.stale.length} stale → ${filteredCats.length} matching`);
+    console.log(`  (${elapsed(t)})`);
+  }
+
+  const estModel = TIER_FILTER ? resolveModel(TIER_FILTER).model : undefined;
+  if (!TIER_FILTER && filteredComps.length > 0) {
+    console.log("  Note: Cost estimate uses default model pricing — actual cost may vary with tier mixing");
+  }
+  const est = estimateTokens(filteredComps.length, filteredPkgIds.length, filteredCats.length, estModel);
 
   console.log();
   console.log("Items to generate:");
-  console.log(`  Comparisons:        ${compResult.stale.length} (of ${compResult.total} total)`);
-  console.log(`  Package summaries:  ${pkgResult.stale.length} (of ${pkgResult.total} total)`);
-  console.log(`  Category overviews: ${catResult.stale.length} (of ${catResult.total} total)`);
+  console.log(`  Comparisons:        ${filteredComps.length} (of ${compResult.total} total)`);
+  console.log(`  Package summaries:  ${filteredPkgIds.length} (of ${pkgResult.total} total)`);
+  console.log(`  Category overviews: ${filteredCats.length} (of ${catResult.total} total)`);
   console.log();
   console.log(`Estimated tokens: ~${Math.round(est.tokens / 1000)}K`);
   console.log(`Estimated cost:   ~$${est.cost.toFixed(2)}`);
   console.log(`Estimated time:   ~${est.minutes} min`);
   console.log();
 
-  const totalStale =
-    compResult.stale.length + pkgResult.stale.length + catResult.stale.length;
+  const totalToGenerate = filteredComps.length + filteredPkgIds.length + filteredCats.length;
 
-  if (totalStale === 0) {
+  if (totalToGenerate === 0) {
     console.log("Nothing to generate. All content is up to date.");
     process.exit(0);
   }
@@ -523,19 +625,19 @@ async function main() {
   let catStats = { success: 0, errors: 0 };
 
   try {
-    if (compResult.stale.length > 0) {
-      console.log(`\nStep 4: Generating comparisons (${compResult.stale.length})...`);
-      compStats = await generateComparisons(compResult.stale);
+    if (filteredComps.length > 0) {
+      console.log(`\nStep 4: Generating comparisons (${filteredComps.length})...`);
+      compStats = await generateComparisons(filteredComps);
     }
 
-    if (pkgResult.stale.length > 0) {
-      console.log(`\nStep 5: Generating package summaries (${pkgResult.stale.length})...`);
-      pkgStats = await generatePackageSummaries(pkgResult.stale);
+    if (filteredPkgIds.length > 0) {
+      console.log(`\nStep 5: Generating package summaries (${filteredPkgIds.length})...`);
+      pkgStats = await generatePackageSummaries(filteredPkgIds);
     }
 
-    if (catResult.stale.length > 0) {
-      console.log(`\nStep 6: Generating category overviews (${catResult.stale.length})...`);
-      catStats = await generateCategoryOverviews(catResult.stale);
+    if (filteredCats.length > 0) {
+      console.log(`\nStep 6: Generating category overviews (${filteredCats.length})...`);
+      catStats = await generateCategoryOverviews(filteredCats);
     }
   } catch (e) {
     if (e instanceof BudgetExceededError) {

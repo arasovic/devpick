@@ -57,6 +57,13 @@ const CATEGORY_SEARCH_TERMS: Record<string, string[]> = {
   caching: ["caching library node", "key value store"],
   queue: ["job queue node", "task queue redis"],
   "data-fetching": ["data fetching react", "react query hook"],
+  "frontend-framework": ["frontend framework javascript", "javascript ui library"],
+  "backend-framework": ["backend framework node", "http framework javascript"],
+  runtime: ["javascript runtime", "node alternative runtime"],
+  baas: ["backend as a service javascript", "firebase alternative"],
+  payment: ["payment sdk javascript", "stripe alternative"],
+  "serverless-db": ["serverless database driver", "edge database javascript"],
+  "auth-management": ["auth management sdk", "identity management api"],
 };
 
 interface NpmSearchResult {

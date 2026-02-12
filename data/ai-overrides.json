@@ -1,0 +1,58 @@
+{
+  "models": {
+    "default": "gpt-4o-mini",
+    "tier1": {
+      "model": "gemini-2.5-flash-lite",
+      "baseURL": "https://generativelanguage.googleapis.com/v1beta/openai/",
+      "apiKeyEnv": "GEMINI_API_KEY"
+    }
+  },
+  "packages": {
+    "react": { "tier": "tier1" },
+    "vue": { "tier": "tier1" },
+    "@angular/core": { "tier": "tier1" },
+    "express": { "tier": "tier1" },
+    "fastify": { "tier": "tier1" },
+    "hono": { "tier": "tier1" },
+    "koa": { "tier": "tier1" },
+    "next": { "tier": "tier1" },
+    "nuxt": { "tier": "tier1" },
+    "svelte": { "tier": "tier1" },
+    "astro": { "tier": "tier1" },
+    "tailwindcss": { "tier": "tier1" },
+    "zod": { "tier": "tier1" },
+    "prisma": { "tier": "tier1" },
+    "drizzle-orm": { "tier": "tier1" },
+    "vitest": { "tier": "tier1" },
+    "jest": { "tier": "tier1" },
+    "playwright": { "tier": "tier1" },
+    "@supabase/supabase-js": { "tier": "tier1" },
+    "firebase": { "tier": "tier1" },
+    "axios": { "tier": "tier1" },
+    "zustand": { "tier": "tier1" },
+    "@reduxjs/toolkit": { "tier": "tier1" },
+    "@tanstack/react-query": { "tier": "tier1" },
+    "react-hook-form": { "tier": "tier1" },
+    "framer-motion": { "tier": "tier1" },
+    "socket.io": { "tier": "tier1" },
+    "@lemonsqueezy/lemonsqueezy.js": {
+      "tier": "tier1",
+      "context": "Lemon Squeezy was acquired by Stripe in June 2024. The SDK remains maintained but the platform now operates under Stripe's umbrella."
+    },
+    "stripe": { "tier": "tier1", "context": "Stripe acquired Lemon Squeezy in June 2024." },
+    "deno": {
+      "tier": "tier1",
+      "context": "Deno is primarily distributed via its own installer (curl/brew/scoop), not npm. npm download numbers significantly underrepresent actual adoption — GitHub stars are a better proxy."
+    },
+    "bun": {
+      "tier": "tier1",
+      "context": "Bun is distributed via bun.sh installer. The npm package is a thin wrapper. npm download numbers do not reflect actual Bun usage."
+    }
+  },
+  "comparisons": {
+    "lemonsqueezy-lemonsqueezy.js-vs-stripe": {
+      "context": "Stripe acquired Lemon Squeezy in June 2024. These are now under the same parent company. Frame as technical comparison within the same ecosystem, not as independent competitors."
+    }
+  },
+  "categories": {}
+}

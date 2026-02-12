@@ -41,6 +41,7 @@
         "jest",
         "mocha",
         "playwright",
+        "selenium-webdriver",
         "vitest"
       ]
     },
@@ -168,6 +169,7 @@
       "packages": [
         "next-auth",
         "lucia",
+        "@auth0/nextjs-auth0",
         "@clerk/nextjs",
         "@supabase/supabase-js"
       ]
@@ -176,9 +178,10 @@
       "slug": "package-manager",
       "name": "Package Manager",
       "packages": [
+        "bun",
+        "npm",
         "pnpm",
-        "yarn",
-        "npm"
+        "yarn"
       ]
     },
     {
@@ -404,6 +407,67 @@
         "@tanstack/react-query",
         "swr",
         "apollo-client"
+      ]
+    },
+    {
+      "slug": "frontend-framework",
+      "name": "Frontend Framework",
+      "packages": [
+        "@angular/core",
+        "alpinejs",
+        "htmx.org",
+        "react",
+        "vue"
+      ]
+    },
+    {
+      "slug": "backend-framework",
+      "name": "Backend Framework",
+      "packages": [
+        "express",
+        "fastify",
+        "hono",
+        "koa"
+      ]
+    },
+    {
+      "slug": "runtime",
+      "name": "JavaScript Runtime",
+      "packages": [
+        "bun",
+        "deno"
+      ]
+    },
+    {
+      "slug": "baas",
+      "name": "Backend as a Service",
+      "packages": [
+        "@supabase/supabase-js",
+        "firebase"
+      ]
+    },
+    {
+      "slug": "payment",
+      "name": "Payment",
+      "packages": [
+        "@lemonsqueezy/lemonsqueezy.js",
+        "stripe"
+      ]
+    },
+    {
+      "slug": "serverless-db",
+      "name": "Serverless Database",
+      "packages": [
+        "@libsql/client",
+        "@neondatabase/serverless",
+        "@planetscale/database"
+      ]
+    },
+    {
+      "slug": "auth-management",
+      "name": "Auth Management",
+      "packages": [
+        "auth0"
       ]
     }
   ]
