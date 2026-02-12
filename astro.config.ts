@@ -7,6 +7,9 @@ export default defineConfig({
   site: "https://devpick.co",
   output: "static",
   trailingSlash: "never",
+  build: {
+    format: "file",
+  },
   integrations: [
     react(),
     sitemap({

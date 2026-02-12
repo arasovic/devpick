@@ -18,5 +18,6 @@ pnpm-debug.log*
 drizzle/meta/
 
 public/og/
+public/_redirects
 .og-cache/
 *.dump

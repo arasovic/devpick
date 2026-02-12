@@ -19,6 +19,8 @@
     "collect:all": "pnpm collect:npm && pnpm collect:github && pnpm collect:bundle",
     "generate:ai": "tsx scripts/generate-ai-content.ts",
     "generate:ai:dry-run": "tsx scripts/generate-ai-content.ts --dry-run",
+    "generate:redirects": "tsx scripts/generate-redirects.ts",
+    "generate:redirects:dry-run": "tsx scripts/generate-redirects.ts --dry-run",
     "generate:og": "tsx scripts/generate-og.ts",
     "generate:og:dry-run": "tsx scripts/generate-og.ts --dry-run",
     "generate:og:force": "tsx scripts/generate-og.ts --force",
@@ -26,7 +28,7 @@
     "discover:dry-run": "tsx scripts/discover-packages.ts --dry-run",
     "approve": "tsx scripts/approve-packages.ts",
     "approve:dry-run": "tsx scripts/approve-packages.ts --dry-run",
-    "build": "pnpm generate:og && astro build"
+    "build": "pnpm generate:redirects && pnpm generate:og && astro build"
   },
   "dependencies": {
     "@astrojs/react": "^4.4.2",
