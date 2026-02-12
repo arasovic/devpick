@@ -167,7 +167,7 @@ export default function DownloadChart({ series }: Props) {
               key={m}
               x={x(i)}
               y={H - 8}
-              textAnchor="middle"
+              textAnchor={i === 0 ? "start" : i === months.length - 1 ? "end" : "middle"}
               fill="currentColor"
               fillOpacity={0.4}
               fontSize={11}
