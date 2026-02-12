@@ -96,6 +96,21 @@ const getCachedPkgCats = once(() =>
 
 export const getCachedMonthlyDownloads = once(() => getMonthlyDownloads());
 
+export const getCachedFooterCategories = once(async () => {
+  const [allCats, allPkgCats] = await Promise.all([
+    getCachedCategories(),
+    getCachedPkgCats(),
+  ]);
+  const countMap = new Map<number, number>();
+  for (const pc of allPkgCats) {
+    countMap.set(pc.categoryId, (countMap.get(pc.categoryId) ?? 0) + 1);
+  }
+  return allCats
+    .map((c) => ({ slug: c.slug, name: c.name, count: countMap.get(c.id) ?? 0 }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 10);
+});
+
 function assemblePackage(pkg: PackageRow, maps: EnrichmentMaps): PackageWithStats {
   const gh = maps.github.get(pkg.id);
   const bu = maps.bundle.get(pkg.id);

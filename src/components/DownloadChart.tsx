@@ -111,7 +111,7 @@ export default function DownloadChart({ series }: Props) {
         : "translateX(-50%)";
 
   return (
-    <div className="relative">
+    <div className="relative aspect-[8/3]">
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
