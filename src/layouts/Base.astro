@@ -11,8 +11,9 @@ interface Props {
 
 const { title, description, canonicalUrl, ogImage, ogType } = Astro.props;
 const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
-const is404 = Astro.url.pathname === "/404" || Astro.url.pathname === "/404/";
-const canonical = is404 ? null : (canonicalUrl ?? new URL(Astro.url.pathname, siteUrl).toString());
+const cleanPath = Astro.url.pathname.replace(/\.html$/, "");
+const is404 = cleanPath === "/404" || cleanPath === "/404/";
+const canonical = is404 ? null : (canonicalUrl ?? new URL(cleanPath, siteUrl).toString());
 const ogImageUrl = ogImage ? `${siteUrl}${ogImage}` : `${siteUrl}/og/default.png`;
 
 let footerCategories: { slug: string; name: string; count: number }[] = [];

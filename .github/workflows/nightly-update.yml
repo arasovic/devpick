@@ -36,10 +36,17 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           GITHUB_TOKEN: ${{ secrets.GH_PAT_TOKEN }}
 
-      - name: Collect bundle size data
+      - name: Collect bundle size data (remote APIs)
         continue-on-error: true
         timeout-minutes: 5
         run: pnpm collect:bundle
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      - name: Collect bundle size data (local esbuild fallback)
+        continue-on-error: true
+        timeout-minutes: 10
+        run: pnpm collect:bundle-local
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
@@ -48,6 +55,7 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           AI_MODEL: gpt-4o-mini
           AI_BUDGET_LIMIT: "5.00"
 
