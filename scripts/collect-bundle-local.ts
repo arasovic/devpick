@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { execSync } from "child_process";
+import { execFileSync } from "child_process";
 import {
   mkdtempSync,
   rmSync,
@@ -113,8 +113,9 @@ function cleanupTempDir(dir: string) {
 
 function npmInstall(name: string, dir: string): boolean {
   try {
-    execSync(
-      `npm install ${name} --ignore-scripts --no-audit --no-fund --no-package-lock`,
+    execFileSync(
+      "npm",
+      ["install", name, "--ignore-scripts", "--no-audit", "--no-fund", "--no-package-lock"],
       { cwd: dir, timeout: 60_000, stdio: "pipe" },
     );
     return true;
