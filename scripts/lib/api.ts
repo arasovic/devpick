@@ -19,12 +19,16 @@ export async function fetchWithRetry(
   url: string,
   options: RequestInit = {},
   retries = 3,
+  timeoutMs = 15_000,
 ): Promise<Response> {
   let lastResponse: Response | null = null;
 
   for (let attempt = 0; attempt < retries; attempt++) {
     try {
-      const response = await fetch(url, options);
+      const response = await fetch(url, {
+        ...options,
+        signal: AbortSignal.timeout(timeoutMs),
+      });
       if (response.ok) return response;
 
       lastResponse = response;

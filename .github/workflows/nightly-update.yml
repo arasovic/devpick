@@ -37,16 +37,14 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GH_PAT_TOKEN }}
 
       - name: Collect bundle size data (remote APIs)
-        continue-on-error: true
         timeout-minutes: 5
         run: pnpm collect:bundle
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
       - name: Collect bundle size data (local esbuild fallback)
-        continue-on-error: true
         timeout-minutes: 10
-        run: pnpm collect:bundle-local
+        run: pnpm collect:bundle:local
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 

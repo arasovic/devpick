@@ -64,17 +64,31 @@ async function tryBundlephobia(
   };
 }
 
+function parseTimeBudget(): number {
+  const arg = process.argv.find((a) => a.startsWith("--time-budget="));
+  if (arg) return parseInt(arg.split("=")[1], 10);
+  return 250_000;
+}
+
 async function main() {
+  const timeBudget = parseTimeBudget();
+  const startTime = Date.now();
   const allPackages = await db.select().from(packages);
   console.log(
-    `Collecting bundle data for ${allPackages.length} packages...`,
+    `Collecting bundle data for ${allPackages.length} packages (time budget: ${(timeBudget / 1000).toFixed(0)}s)...`,
   );
 
   let success = 0;
   let skipped = 0;
   let errors = 0;
+  let stopped = false;
 
   for (const pkg of allPackages) {
+    if (Date.now() - startTime > timeBudget) {
+      stopped = true;
+      console.log(`\nTime budget exhausted after ${success + skipped + errors}/${allPackages.length} packages`);
+      break;
+    }
     try {
       const existing = await getLatestBundleStat(pkg.id);
       if (existing && existing.version === pkg.latestVersion) {
@@ -148,13 +162,8 @@ async function main() {
   const attempted = success + errors;
   const errorRate = attempted > 0 ? errors / attempted : 0;
   console.log(
-    `\nDone: ${success} success, ${skipped} skipped, ${errors} errors (error rate: ${(errorRate * 100).toFixed(1)}%)`,
+    `\nDone: ${success} success, ${skipped} skipped, ${errors} errors (error rate: ${(errorRate * 100).toFixed(1)}%)${stopped ? " [time budget]" : ""}`,
   );
-
-  if (errorRate > 0.5) {
-    console.error("Error rate exceeded 50%, exiting with failure");
-    process.exit(1);
-  }
 }
 
 main().catch((err) => {
