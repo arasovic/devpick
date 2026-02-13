@@ -67,3 +67,33 @@ jobs:
         with:
           apiToken: ${{ secrets.CF_API_TOKEN }}
           command: pages deploy dist --project-name=devpick
+
+      - name: Notify IndexNow
+        if: success()
+        run: |
+          curl -s https://devpick.co/sitemap-0.xml | grep -oP '(?<=<loc>)[^<]+' > /tmp/urls.txt
+          URL_COUNT=$(wc -l < /tmp/urls.txt)
+          echo "Submitting $URL_COUNT URLs to IndexNow"
+          node -e "
+          const fs = require('fs');
+          const urls = fs.readFileSync('/tmp/urls.txt', 'utf-8').trim().split('\n');
+          const payload = {
+            host: 'devpick.co',
+            key: process.env.INDEXNOW_KEY,
+            keyLocation: 'https://devpick.co/' + process.env.INDEXNOW_KEY + '.txt',
+            urlList: urls
+          };
+          fetch('https://api.indexnow.org/indexnow', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          }).then(r => {
+            console.log('IndexNow response:', r.status, r.statusText);
+            if (r.status !== 200 && r.status !== 202) process.exit(1);
+          }).catch(e => {
+            console.error('IndexNow error:', e.message);
+            process.exit(1);
+          });
+          "
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
