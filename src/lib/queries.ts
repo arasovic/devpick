@@ -301,17 +301,35 @@ export async function getHomePageData(): Promise<HomePageData> {
   const pkgNameMap = new Map<number, string>();
   for (const pkg of allPackages) pkgNameMap.set(pkg.id, pkg.name);
 
-  const popularComparisons = allComparisons
+  const comparisonsWithMetrics = allComparisons
     .filter((c) => c.packageAId != null && c.packageBId != null)
-    .map((c) => ({
-      slug: c.slug,
-      packageAName: pkgNameMap.get(c.packageAId!) ?? "",
-      packageBName: pkgNameMap.get(c.packageBId!) ?? "",
-      totalDownloads:
+    .map((c) => {
+      const totalDownloads =
         (maps.weeklyDownloads.get(c.packageAId!) ?? 0) +
-        (maps.weeklyDownloads.get(c.packageBId!) ?? 0),
+        (maps.weeklyDownloads.get(c.packageBId!) ?? 0);
+      const totalStars =
+        (maps.github.get(c.packageAId!)?.stars ?? 0) +
+        (maps.github.get(c.packageBId!)?.stars ?? 0);
+      return {
+        slug: c.slug,
+        packageAName: pkgNameMap.get(c.packageAId!) ?? "",
+        packageBName: pkgNameMap.get(c.packageBId!) ?? "",
+        totalDownloads,
+        totalStars,
+      };
+    });
+
+  const maxDl = Math.max(...comparisonsWithMetrics.map((c) => c.totalDownloads), 1);
+  const maxStars = Math.max(...comparisonsWithMetrics.map((c) => c.totalStars), 1);
+
+  const popularComparisons = comparisonsWithMetrics
+    .map((c) => ({
+      ...c,
+      score:
+        0.3 * (Math.log(c.totalDownloads + 1) / Math.log(maxDl + 1)) +
+        0.7 * (Math.log(c.totalStars + 1) / Math.log(maxStars + 1)),
     }))
-    .sort((a, b) => b.totalDownloads - a.totalDownloads)
+    .sort((a, b) => b.score - a.score)
     .slice(0, 20);
 
   const catCountMap = new Map<number, number>();

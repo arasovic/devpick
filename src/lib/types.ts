@@ -84,6 +84,7 @@ export interface HomePageData {
     packageAName: string;
     packageBName: string;
     totalDownloads: number;
+    totalStars: number;
   }[];
   categories: {
     slug: string;
