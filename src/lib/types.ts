@@ -86,6 +86,10 @@ export interface HomePageData {
     totalDownloads: number;
     totalStars: number;
   }[];
+  popularPackages: {
+    name: string;
+    weeklyDownloads: number;
+  }[];
   categories: {
     slug: string;
     name: string;

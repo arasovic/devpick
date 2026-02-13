@@ -332,6 +332,14 @@ export async function getHomePageData(): Promise<HomePageData> {
     .sort((a, b) => b.score - a.score)
     .slice(0, 20);
 
+  const popularPackages = allPackages
+    .map((pkg) => ({
+      name: pkg.name,
+      weeklyDownloads: maps.weeklyDownloads.get(pkg.id) ?? 0,
+    }))
+    .sort((a, b) => b.weeklyDownloads - a.weeklyDownloads)
+    .slice(0, 16);
+
   const catCountMap = new Map<number, number>();
   for (const pc of allPkgCats) {
     catCountMap.set(pc.categoryId, (catCountMap.get(pc.categoryId) ?? 0) + 1);
@@ -347,6 +355,7 @@ export async function getHomePageData(): Promise<HomePageData> {
 
   return {
     popularComparisons,
+    popularPackages,
     categories,
     stats: {
       packageCount: allPackages.length,

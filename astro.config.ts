@@ -18,6 +18,9 @@ export default defineConfig({
         !page.includes("/search-index.json") &&
         !page.includes("/build-info.json") &&
         !page.includes("/og/"),
+      serialize(item) {
+        return { ...item, lastmod: new Date().toISOString().split("T")[0] };
+      },
     }),
   ],
   vite: {

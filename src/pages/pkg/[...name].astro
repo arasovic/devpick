@@ -144,7 +144,7 @@ const description = truncateAtSentence(rawDesc, 155);
 
   {hasChart && (
     <section class="mb-8">
-      <h2 class="mb-4 text-xl font-bold">Download Trends</h2>
+      <h2 class="mb-4 text-xl font-bold">{pkg.name} Download Trends</h2>
       <div class="rounded-xl border border-stone-200 p-4 dark:border-zinc-800">
         <DownloadChart client:visible series={chartSeries} />
       </div>
@@ -153,7 +153,7 @@ const description = truncateAtSentence(rawDesc, 155);
 
   {(pkg.ai?.summary || pkg.ai?.whenToUse || pkg.ai?.whenNotToUse) && (
     <section class="mb-8">
-      <h2 class="mb-4 text-xl font-bold">AI Insights</h2>
+      <h2 class="mb-4 text-xl font-bold">About {pkg.name}</h2>
       {pkg.ai?.summary && (
         <p class="mb-4 text-stone-600 dark:text-zinc-400">{pkg.ai.summary}</p>
       )}
@@ -176,7 +176,7 @@ const description = truncateAtSentence(rawDesc, 155);
 
   {pkg.relatedComparisons.length > 0 && (
     <section class="mb-8">
-      <h2 class="mb-4 text-xl font-bold">Alternatives</h2>
+      <h2 class="mb-4 text-xl font-bold">{pkg.name} Alternatives</h2>
       <div class="flex flex-wrap gap-2">
         {pkg.relatedComparisons.map((rc) => (
           <a
@@ -192,7 +192,7 @@ const description = truncateAtSentence(rawDesc, 155);
 
   {pkg.categories.length > 0 && (
     <section>
-      <h2 class="mb-4 text-xl font-bold">Categories</h2>
+      <h2 class="mb-4 text-xl font-bold">{pkg.name} Categories</h2>
       <div class="flex flex-wrap gap-2">
         {pkg.categories.map((cat) => (
           <a

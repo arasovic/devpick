@@ -29,7 +29,7 @@ const pageUrl = `${siteUrl}/best/${category.slug}`;
 const title = `Best ${category.name} Libraries & Packages (${new Date().getFullYear()}) | devpick`;
 const description = category.description
   ? truncateAtSentence(category.description, 155)
-  : `Compare the best ${category.name.toLowerCase()} npm packages. See downloads, bundle sizes, GitHub stars, and find the right library for your project.`;
+  : `Explore the best ${category.name.toLowerCase()} libraries for JavaScript and TypeScript. Weekly downloads, bundle sizes, GitHub stars, and side-by-side comparisons.`;
 
 const breadcrumbLd = safeJsonLd({
   "@context": "https://schema.org",
