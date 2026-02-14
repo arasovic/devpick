@@ -71,7 +71,7 @@ jobs:
       - name: Notify IndexNow
         if: success()
         run: |
-          curl -s https://devpick.co/sitemap-0.xml | grep -oP '(?<=<loc>)[^<]+' > /tmp/urls.txt
+          grep -oP '(?<=<loc>)[^<]+' dist/sitemap-0.xml > /tmp/urls.txt
           URL_COUNT=$(wc -l < /tmp/urls.txt)
           echo "Submitting $URL_COUNT URLs to IndexNow"
           node -e "
