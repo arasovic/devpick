@@ -99,7 +99,7 @@ interface MetricFact {
 function buildMetricFacts(pkgA: PackageData, pkgB: PackageData): MetricFact[] {
   const facts: MetricFact[] = [];
 
-  function add(keyword: string, aliases: string[], a: number | null, b: number | null, higherIsBetter: boolean, fmt: (n: number) => string = formatNumber) {
+  function add(keyword: string, aliases: string[], a: number | null | undefined, b: number | null | undefined, higherIsBetter: boolean, fmt: (n: number) => string = formatNumber) {
     if (a == null || b == null || a === b) return;
     const aWins = higherIsBetter ? a > b : a < b;
     facts.push({
@@ -213,7 +213,6 @@ export function validateMetricClaims(
 
 export function buildCorrectionPrompt(
   originalPrompt: { system: string; user: string; maxTokens: number },
-  previousOutput: string,
   violations: string[],
 ): { system: string; user: string; maxTokens: number } {
   return {

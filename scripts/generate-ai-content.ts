@@ -13,7 +13,6 @@ import { eq, desc } from "drizzle-orm";
 import {
   generateJSON,
   validateModel,
-  AI_MODEL,
   getUsageStats,
   estimateCost,
   BudgetExceededError,
@@ -354,7 +353,7 @@ async function generateComparisons(
         console.warn(`  [${i + 1}/${staleRows.length}] ⚠ ${row.slug} — ${validation.violations.length} metric violation(s), retrying...`);
         for (const v of validation.violations) console.warn(`    ${v}`);
 
-        const corrected = buildCorrectionPrompt(prompt, data.verdict, validation.violations);
+        const corrected = buildCorrectionPrompt(prompt, validation.violations);
         const retry = await generateJSON<ComparisonResult>(
           corrected.system,
           corrected.user,
