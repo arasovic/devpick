@@ -82,10 +82,11 @@ export function resolveModel(tier?: string): ResolvedModel {
 
   const apiKey = process.env[ref.apiKeyEnv];
   if (!apiKey) {
+    const fallbackModel = process.env.AI_MODEL ?? "gpt-4o-mini";
     console.warn(
-      `Warning: ${ref.apiKeyEnv} not set, falling back to default model`,
+      `Warning: ${ref.apiKeyEnv} not set, falling back to ${fallbackModel}`,
     );
-    return resolveModel("default");
+    return { model: fallbackModel };
   }
 
   return { model: ref.model, baseURL: ref.baseURL, apiKey };

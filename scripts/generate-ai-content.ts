@@ -42,6 +42,7 @@ const DRY_RUN = args.includes("--dry-run");
 const FORCE = args.includes("--force-regenerate");
 const YES = args.includes("--yes");
 const TIER_FILTER = args.find((a) => a.startsWith("--tier="))?.split("=")[1] ?? null;
+const ONLY = new Set(args.find((a) => a.startsWith("--only="))?.split("=")[1]?.split(",") ?? []);
 
 function matchesTier(tier: string | undefined, filter: string): boolean {
   if (filter === "default") return !tier || tier === "default";
@@ -74,6 +75,19 @@ function makeComparisonSlug(nameA: string, nameB: string): string {
   return `${a}-vs-${b}`;
 }
 
+async function dbRetry<T>(fn: () => Promise<T>, retries = 2): Promise<T> {
+  for (let i = 0; i <= retries; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i === retries) throw e;
+      console.warn(`    ↳ DB query failed, retrying (${i + 1}/${retries})...`);
+      await delay(1000 * (i + 1));
+    }
+  }
+  throw new Error("unreachable");
+}
+
 async function getWeeklyDownloads(packageId: number): Promise<number | null> {
   const rows = await db
     .select({ downloads: dailyDownloads.downloads })
@@ -87,7 +101,7 @@ async function getWeeklyDownloads(packageId: number): Promise<number | null> {
 }
 
 async function getPackageData(pkgRow: typeof packages.$inferSelect) {
-  const [gh, bundle, weekly, cats] = await Promise.all([
+  const [gh, bundle, weekly, cats] = await dbRetry(() => Promise.all([
     db
       .select()
       .from(githubStats)
@@ -104,7 +118,7 @@ async function getPackageData(pkgRow: typeof packages.$inferSelect) {
       .from(packageCategories)
       .innerJoin(categories, eq(packageCategories.categoryId, categories.id))
       .where(eq(packageCategories.packageId, pkgRow.id)),
-  ]);
+  ]));
 
   return {
     name: pkgRow.name,
@@ -187,6 +201,7 @@ async function findStaleComparisons() {
         versionA: comparisons.versionA,
         versionB: comparisons.versionB,
         verdictText: comparisons.verdictText,
+        aiModel: comparisons.aiModel,
       })
       .from(comparisons),
     db.select({ id: packages.id, latestVersion: packages.latestVersion }).from(packages),
@@ -195,15 +210,18 @@ async function findStaleComparisons() {
 
   const pkgVersionMap = new Map(allPkgs.map((p) => [p.id, p.latestVersion]));
 
+  const expectedModel = resolveModel().model;
   const stale = rows.filter((row) => {
     if (FORCE || !row.verdictText) return true;
+    if (row.aiModel !== expectedModel) return true;
     return (
       pkgVersionMap.get(row.packageAId!) !== row.versionA ||
       pkgVersionMap.get(row.packageBId!) !== row.versionB
     );
   });
 
-  console.log(`  Stale comparisons: ${stale.length}/${rows.length}`);
+  const modelStale = stale.filter((r) => r.aiModel !== expectedModel && r.verdictText).length;
+  console.log(`  Stale comparisons: ${stale.length}/${rows.length}${modelStale > 0 ? ` (${modelStale} model upgrade)` : ""}`);
   return { stale, total: rows.length };
 }
 
@@ -217,16 +235,19 @@ async function findStalePackages() {
   console.log(`  ${allPkgs.length} packages, ${existing.length} existing AI rows (${elapsed(t)})`);
 
   const existingMap = new Map(existing.map((e) => [e.packageId, e]));
+  const expectedModel = resolveModel().model;
 
+  let modelStale = 0;
   const stale = allPkgs
     .filter((pkg) => {
       const ai = existingMap.get(pkg.id);
       if (FORCE || !ai) return true;
+      if (ai.aiModel !== expectedModel) { modelStale++; return true; }
       return pkg.latestVersion !== ai.versionWhenGenerated;
     })
     .map((pkg) => pkg.id);
 
-  console.log(`  Stale packages: ${stale.length}/${allPkgs.length}`);
+  console.log(`  Stale packages: ${stale.length}/${allPkgs.length}${modelStale > 0 ? ` (${modelStale} model upgrade)` : ""}`);
   return { stale, total: allPkgs.length };
 }
 
@@ -234,10 +255,12 @@ async function findStaleCategories() {
   const t = Date.now();
   console.log("  Fetching categories...");
   const allCats = await db.select().from(categories);
+  const expectedModel = resolveModel().model;
   const stale = FORCE
     ? allCats
-    : allCats.filter((c) => !c.description);
-  console.log(`  Stale categories: ${stale.length}/${allCats.length} (${elapsed(t)})`);
+    : allCats.filter((c) => !c.description || c.aiModel !== expectedModel);
+  const modelStale = stale.filter((c) => c.description && c.aiModel !== expectedModel).length;
+  console.log(`  Stale categories: ${stale.length}/${allCats.length}${modelStale > 0 ? ` (${modelStale} model upgrade)` : ""} (${elapsed(t)})`);
   return { stale, total: allCats.length };
 }
 
@@ -247,18 +270,18 @@ function estimateTokens(
   catCount: number,
   model?: string,
 ): { tokens: number; cost: number; minutes: number } {
-  const compInput = compCount * 600;
-  const compOutput = compCount * 500;
-  const pkgInput = pkgCount * 400;
-  const pkgOutput = pkgCount * 300;
-  const catInput = catCount * 300;
-  const catOutput = catCount * 200;
+  const compInput = compCount * 750;
+  const compOutput = compCount * 2500;
+  const pkgInput = pkgCount * 550;
+  const pkgOutput = pkgCount * 1000;
+  const catInput = catCount * 400;
+  const catOutput = catCount * 400;
 
   const totalTokens = compInput + compOutput + pkgInput + pkgOutput + catInput + catOutput;
   const cost =
-    estimateCost(compCount * 2400, compCount * 500, model) +
-    estimateCost(pkgCount * 1600, pkgCount * 300, model) +
-    estimateCost(catCount * 1200, catCount * 200, model);
+    estimateCost(compCount * 3000, compCount * 2500, model) +
+    estimateCost(pkgCount * 2200, pkgCount * 1000, model) +
+    estimateCost(catCount * 1600, catCount * 400, model);
 
   const callsPerMinute = 20;
   const totalCalls = compCount + pkgCount + catCount;
@@ -376,7 +399,7 @@ async function generateComparisons(
       const stats = getUsageStats();
       console.log(`  [${i + 1}/${staleRows.length}] ✓ ${row.slug} — ${criteriaCount} criteria, ${usage.promptTokens}+${usage.completionTokens} tok, $${stats.totalCost.toFixed(4)} cumul (${elapsed(t)})`);
 
-      if (i < staleRows.length - 1) await delay(200);
+      if (i < staleRows.length - 1) await delay(500);
     } catch (e) {
       if (e instanceof BudgetExceededError) throw e;
       console.warn(`  [${i + 1}/${staleRows.length}] ERR ${row.slug}: ${(e as Error).message} (${elapsed(t)})`);
@@ -447,7 +470,7 @@ async function generatePackageSummaries(staleIds: number[]) {
       const stats = getUsageStats();
       console.log(`  [${i + 1}/${staleIds.length}] ✓ ${pkgRow.name} — ${usage.promptTokens}+${usage.completionTokens} tok, $${stats.totalCost.toFixed(4)} cumul (${elapsed(t)})`);
 
-      if (i < staleIds.length - 1) await delay(200);
+      if (i < staleIds.length - 1) await delay(500);
     } catch (e) {
       if (e instanceof BudgetExceededError) throw e;
       console.warn(`  [${i + 1}/${staleIds.length}] ERR pkg#${pkgId}: ${(e as Error).message} (${elapsed(t)})`);
@@ -515,7 +538,7 @@ async function generateCategoryOverviews(
       const stats = getUsageStats();
       console.log(`  [${i + 1}/${staleCats.length}] ✓ ${cat.slug} — ${usage.promptTokens}+${usage.completionTokens} tok, $${stats.totalCost.toFixed(4)} cumul (${elapsed(t)})`);
 
-      if (i < staleCats.length - 1) await delay(200);
+      if (i < staleCats.length - 1) await delay(500);
     } catch (e) {
       if (e instanceof BudgetExceededError) throw e;
       console.warn(`  [${i + 1}/${staleCats.length}] ERR ${cat.slug}: ${(e as Error).message} (${elapsed(t)})`);
@@ -539,7 +562,7 @@ async function main() {
   console.log(`Default model: ${defaultModel.model}`);
   console.log(`Tier 1 model:  ${tier1Model.model}${tier1Model.baseURL ? ` (${new URL(tier1Model.baseURL).hostname})` : ""}`);
   console.log(`Tier 1 packages: ${tier1PkgCount}`);
-  console.log(`Budget limit: $${parseFloat(process.env.AI_BUDGET_LIMIT ?? "1.00").toFixed(2)}`);
+  console.log(`Budget limit: $${parseFloat(process.env.AI_BUDGET_LIMIT ?? "1.50").toFixed(2)}`);
   if (TIER_FILTER) console.log(`Tier filter: ${TIER_FILTER}`);
   console.log();
 
@@ -619,24 +642,30 @@ async function main() {
     console.log(`  (${elapsed(t)})`);
   }
 
+  const runAll = ONLY.size === 0;
+  const estCompCount = runAll || ONLY.has("comparisons") ? filteredComps.length : 0;
+  const estPkgCount = runAll || ONLY.has("packages") ? filteredPkgIds.length : 0;
+  const estCatCount = runAll || ONLY.has("categories") ? filteredCats.length : 0;
+
   const estModel = TIER_FILTER ? resolveModel(TIER_FILTER).model : undefined;
-  if (!TIER_FILTER && filteredComps.length > 0) {
+  if (!TIER_FILTER && estCompCount > 0) {
     console.log("  Note: Cost estimate uses default model pricing — actual cost may vary with tier mixing");
   }
-  const est = estimateTokens(filteredComps.length, filteredPkgIds.length, filteredCats.length, estModel);
+  const est = estimateTokens(estCompCount, estPkgCount, estCatCount, estModel);
 
   console.log();
+  if (ONLY.size > 0) console.log(`Filter: --only=${[...ONLY].join(",")}`);
   console.log("Items to generate:");
-  console.log(`  Comparisons:        ${filteredComps.length} (of ${compResult.total} total)`);
-  console.log(`  Package summaries:  ${filteredPkgIds.length} (of ${pkgResult.total} total)`);
-  console.log(`  Category overviews: ${filteredCats.length} (of ${catResult.total} total)`);
+  console.log(`  Comparisons:        ${estCompCount} (of ${compResult.total} total)${estCompCount === 0 && filteredComps.length > 0 ? " [skipped]" : ""}`);
+  console.log(`  Package summaries:  ${estPkgCount} (of ${pkgResult.total} total)${estPkgCount === 0 && filteredPkgIds.length > 0 ? " [skipped]" : ""}`);
+  console.log(`  Category overviews: ${estCatCount} (of ${catResult.total} total)${estCatCount === 0 && filteredCats.length > 0 ? " [skipped]" : ""}`);
   console.log();
   console.log(`Estimated tokens: ~${Math.round(est.tokens / 1000)}K`);
   console.log(`Estimated cost:   ~$${est.cost.toFixed(2)}`);
   console.log(`Estimated time:   ~${est.minutes} min`);
   console.log();
 
-  const totalToGenerate = filteredComps.length + filteredPkgIds.length + filteredCats.length;
+  const totalToGenerate = estCompCount + estPkgCount + estCatCount;
 
   if (totalToGenerate === 0) {
     console.log("Nothing to generate. All content is up to date.");
@@ -659,17 +688,17 @@ async function main() {
   let catStats = { success: 0, errors: 0 };
 
   try {
-    if (filteredComps.length > 0) {
+    if (filteredComps.length > 0 && (runAll || ONLY.has("comparisons"))) {
       console.log(`\nStep 4: Generating comparisons (${filteredComps.length})...`);
       compStats = await generateComparisons(filteredComps);
     }
 
-    if (filteredPkgIds.length > 0) {
+    if (filteredPkgIds.length > 0 && (runAll || ONLY.has("packages"))) {
       console.log(`\nStep 5: Generating package summaries (${filteredPkgIds.length})...`);
       pkgStats = await generatePackageSummaries(filteredPkgIds);
     }
 
-    if (filteredCats.length > 0) {
+    if (filteredCats.length > 0 && (runAll || ONLY.has("categories"))) {
       console.log(`\nStep 6: Generating category overviews (${filteredCats.length})...`);
       catStats = await generateCategoryOverviews(filteredCats);
     }

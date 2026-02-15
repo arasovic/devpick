@@ -253,17 +253,25 @@ Return JSON in this exact structure:
 }
 
 ═══ VERDICT RULES ═══
-- Write 2-3 paragraphs. Separate each with a literal \\n\\n inside the JSON string.
-- Each paragraph: 2-3 sentences MAX. Be concise.
-- Paragraph 1: Overall positioning — what each package is best at and who it serves.
-- Paragraph 2: Practical recommendation — when to pick one over the other based on project size, team experience, or use case.
-- Optional paragraph 3: Migration considerations or notable trade-offs.
+- Write 7-9 SHORT paragraphs. Separate each with a literal \\n\\n inside the JSON string.
+- Each paragraph: 2-3 sentences. Keep paragraphs scannable — developers skim, not read.
+- MINIMUM 600 words total — this is a hard requirement. Aim for 650-750 words across all paragraphs.
+- Cover these topics across your paragraphs (one topic per paragraph, in order):
+  1. What ${pkgA.name} is best at — core philosophy and primary audience.
+  2. What ${pkgB.name} is best at — core philosophy and primary audience.
+  3. Key architectural difference — API design, data flow, or internal mechanism.
+  4. A second technical difference — rendering strategy, plugin model, or extension approach.
+  5. Developer experience contrast — learning curve, TypeScript support, tooling, or debugging.
+  6. Performance or bundle size considerations (if meaningfully different).
+  7. Practical recommendation — when to pick one over the other, with concrete scenarios.
+  8. (if relevant) Migration path, ecosystem lock-in, or long-term maintenance.
+  9. (if relevant) Edge cases, niche use cases, or emerging trends.
 - ALWAYS use actual package names ("${pkgA.name}", "${pkgB.name}"). NEVER write "Package A", "Package B", "the first package", or "the second package".
 - Provide genuine insight and recommendations. Do NOT just restate numbers from the data above.
 - Do NOT use bullet points, lists, markdown, or any formatting inside the verdict.
 
 ═══ CRITERIA RULES ═══
-- Choose 8-12 criteria relevant to these specific packages.
+- Choose 12-16 criteria relevant to these specific packages.
 - Criteria MUST compare conceptual differences, NOT restate raw metrics. FORBIDDEN criteria names: "License", "Topics", "Description", "Weekly Downloads", "GitHub Stars", "GitHub Forks", "Open Issues", "Last Updated", "Unpacked Size", "Bundle Size", "Popularity", "Community Size", "Codebase Activity", "Maintenance Activity", "Market Adoption", "Physical Size", "Development Status", "Project Size".
 - GOOD criteria examples: "TypeScript Support", "Learning Curve", "Plugin Ecosystem", "Migration Path", "SSR Support", "Reactivity Model", "Error Handling", "Middleware Architecture", "Schema Declaration", "Query Builder Syntax".
 - Each criterion must represent a meaningful difference between the two packages.
@@ -281,7 +289,7 @@ Return JSON in this exact structure:
 - Avoid filler phrases: "both are popular", "it depends on your needs", "widely adopted", "each has its strengths".
 - If a package has unusual distribution (e.g., not primarily distributed via npm), address it directly.`;
 
-  return { system, user, maxTokens: 1000 };
+  return { system, user, maxTokens: 3500 };
 }
 
 export function buildPackageSummaryPrompt(pkg: PackageData, context?: string) {
@@ -303,21 +311,28 @@ Return JSON in this exact structure:
 }
 
 ═══ SUMMARY RULES ═══
-- 2-3 sentences of plain prose. What this package does and why developers choose it.
-- Mention at least ONE specific API feature, architecture pattern, or technical differentiator (e.g., "hook-based API", "islands architecture", "middleware pipeline", "declarative schema").
-- Do NOT use bullet points or line breaks in the summary.
+- 4-6 SHORT paragraphs of plain prose. MINIMUM 250 words total — this is a hard requirement. Aim for 300-350 words.
+- Each paragraph: 2-3 sentences MAX. Keep paragraphs scannable — developers skim, not read.
+- Cover these topics across your paragraphs (one topic per paragraph, in order):
+  1. What this package does and the core problem it solves.
+  2. Core philosophy, design goals, and primary audience.
+  3. Key API patterns or architecture approach — mention specific APIs, hooks, patterns, or mechanisms.
+  4. Integration points — what frameworks, tools, or workflows it fits into.
+  5. (if relevant) Performance characteristics, bundle size trade-offs, or maturity notes.
+  6. (if relevant) Known limitations or caveats developers should be aware of.
+- Do NOT use bullet points or markdown formatting in the summary. Use \\n\\n to separate paragraphs.
 
 ═══ WHEN TO USE RULES ═══
-- 3-5 bullet points. Each on its own line, starting with "- ".
-- Each bullet: ONE specific, actionable use case in a single sentence.
+- 5-8 bullet points. Each on its own line, starting with "- ".
+- Each bullet: a specific, actionable use case in 1-2 sentences. Include concrete API or pattern references.
 - Reference concrete features of ${pkg.name} (e.g., API names, patterns, capabilities).
 - FORBIDDEN generic phrases: "when you need a robust solution", "for large-scale applications", "when performance matters", "when you need flexibility".
 - GOOD: "When leveraging React Server Components for streaming HTML" or "When using Prisma's declarative schema migrations across multiple environments".
 - BAD: "When building large applications" or "When you need a powerful tool".
 
 ═══ WHEN NOT TO USE RULES ═══
-- 3-5 bullet points. Same format as above.
-- Each bullet: ONE specific reason to avoid, with a concrete alternative approach.
+- 5-8 bullet points (MINIMUM 5). Same format as above.
+- Each bullet: a specific reason to avoid in 1-2 sentences, with a concrete alternative approach or workaround.
 - FORBIDDEN: "if your project is small", "if you don't need it", "for simple use cases".
 - GOOD: "If you only need simple key-value state — React's built-in useState with context is sufficient".
 - BAD: "If your project is small and doesn't need this".
@@ -334,7 +349,7 @@ Return JSON in this exact structure:
 - Avoid filler phrases: "when you need a robust solution", "if your project is small", "widely adopted".
 - If this package has unusual distribution (e.g., not primarily distributed via npm), mention it.`;
 
-  return { system, user, maxTokens: 600 };
+  return { system, user, maxTokens: 1500 };
 }
 
 export function buildCategoryOverviewPrompt(
@@ -366,10 +381,12 @@ Return JSON in this exact structure:
 }
 
 ═══ OVERVIEW RULES ═══
-- ONE paragraph, 3-4 sentences MAX. Be concise.
-- Sentence 1: What problem this category of packages solves.
-- Sentence 2-3: The main approaches or paradigms these packages take.
-- Optional sentence 4: A brief note on ecosystem maturity or adoption trends.
+- 3-4 SHORT paragraphs, 2-3 sentences each. MINIMUM 150 words total. Keep paragraphs scannable.
+- Paragraph 1: What problem this category solves and why developers need these tools.
+- Paragraph 2: Main approaches or paradigms these packages take.
+- Paragraph 3: Key differentiators between the packages listed above.
+- Optional paragraph 4: Ecosystem maturity, adoption trends, or emerging patterns.
+- Use \\n\\n to separate paragraphs within the JSON string.
 
 ═══ STRICT CONSTRAINTS ═══
 - ONLY mention packages from the list above. Do NOT reference ANY other packages, tools, libraries, or frameworks.
@@ -381,5 +398,5 @@ Return JSON in this exact structure:
 - Every sentence must be specific to the ${categoryName} category. Do NOT write generic text about JavaScript packages.
 - Reference concrete technical paradigms or approaches that differentiate packages in this category.`;
 
-  return { system, user, maxTokens: 400 };
+  return { system, user, maxTokens: 600 };
 }

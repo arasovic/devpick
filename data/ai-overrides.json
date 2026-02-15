@@ -1,6 +1,10 @@
 {
   "models": {
-    "default": "gpt-4o-mini",
+    "default": {
+      "model": "gemini-2.5-flash-lite",
+      "baseURL": "https://generativelanguage.googleapis.com/v1beta/openai/",
+      "apiKeyEnv": "GEMINI_API_KEY"
+    },
     "tier1": {
       "model": "gemini-2.5-flash-lite",
       "baseURL": "https://generativelanguage.googleapis.com/v1beta/openai/",

@@ -1,11 +1,12 @@
 import "dotenv/config";
 import OpenAI from "openai";
+import { jsonrepair } from "jsonrepair";
 import type { ResolvedModel } from "./ai-overrides.ts";
 
 const MODEL_PRICING: Record<string, { input: number; output: number }> = {
   "gpt-4o-mini": { input: 0.15 / 1_000_000, output: 0.6 / 1_000_000 },
   "gpt-4.1-nano": { input: 0.1 / 1_000_000, output: 0.4 / 1_000_000 },
-  "gpt-4.1-mini": { input: 0.15 / 1_000_000, output: 0.6 / 1_000_000 },
+  "gpt-4.1-mini": { input: 0.4 / 1_000_000, output: 1.6 / 1_000_000 },
   "gpt-4.1": { input: 2.0 / 1_000_000, output: 8.0 / 1_000_000 },
   "gpt-4o": { input: 2.5 / 1_000_000, output: 10 / 1_000_000 },
   "gemini-2.5-flash-lite": { input: 0.1 / 1_000_000, output: 0.4 / 1_000_000 },
@@ -13,7 +14,7 @@ const MODEL_PRICING: Record<string, { input: number; output: number }> = {
 };
 
 export const AI_MODEL = process.env.AI_MODEL ?? "gpt-4o-mini";
-const BUDGET_LIMIT = parseFloat(process.env.AI_BUDGET_LIMIT ?? "1.00");
+const BUDGET_LIMIT = parseFloat(process.env.AI_BUDGET_LIMIT ?? "1.50");
 
 const clientCache = new Map<string, OpenAI>();
 
@@ -33,13 +34,18 @@ function getClient(override?: ResolvedModel): OpenAI {
 }
 
 function cleanJsonResponse(raw: string): string {
-  const trimmed = raw.trim();
+  let trimmed = raw.trim();
   if (trimmed.startsWith("```")) {
     const firstNewline = trimmed.indexOf("\n");
     const lastFence = trimmed.lastIndexOf("```");
     if (firstNewline !== -1 && lastFence > firstNewline) {
-      return trimmed.slice(firstNewline + 1, lastFence).trim();
+      trimmed = trimmed.slice(firstNewline + 1, lastFence).trim();
     }
+  }
+  const firstBrace = trimmed.indexOf("{");
+  const lastBrace = trimmed.lastIndexOf("}");
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    return trimmed.slice(firstBrace, lastBrace + 1);
   }
   return trimmed;
 }
@@ -90,6 +96,74 @@ export async function validateModel(
   }
 }
 
+function parseJsonSafe<T>(raw: string): T {
+  const cleaned = cleanJsonResponse(raw);
+  try {
+    return JSON.parse(cleaned) as T;
+  } catch {
+    return JSON.parse(jsonrepair(cleaned)) as T;
+  }
+}
+
+function trackUsage(model: string, usage: { prompt_tokens: number; completion_tokens: number }) {
+  const pricing = MODEL_PRICING[model] ?? MODEL_PRICING["gpt-4o-mini"];
+  const callCost = usage.prompt_tokens * pricing.input + usage.completion_tokens * pricing.output;
+  totalPromptTokens += usage.prompt_tokens;
+  totalCompletionTokens += usage.completion_tokens;
+  totalCost += callCost;
+  if (totalCost > BUDGET_LIMIT) {
+    throw new BudgetExceededError(totalCost, BUDGET_LIMIT);
+  }
+  return { promptTokens: usage.prompt_tokens, completionTokens: usage.completion_tokens };
+}
+
+const FALLBACK_MODEL: ResolvedModel = { model: AI_MODEL };
+
+function isRateLimitError(e: unknown): boolean {
+  if (e instanceof OpenAI.APIError && e.status === 429) return true;
+  const msg = (e as Error).message ?? "";
+  return msg.includes("429") || msg.includes("rate limit");
+}
+
+async function callModel<T>(
+  systemPrompt: string,
+  userPrompt: string,
+  maxTokens: number,
+  override?: ResolvedModel,
+): Promise<{ data: T; model: string; usage: { promptTokens: number; completionTokens: number } }> {
+  const model = override?.model ?? AI_MODEL;
+  const client = getClient(override);
+  const maxRetries = 3;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const response = await client.chat.completions.create({
+        model,
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
+        ],
+        response_format: { type: "json_object" },
+        max_tokens: maxTokens,
+      });
+
+      const content = response.choices[0]?.message?.content;
+      if (!content) throw new Error(`Empty response from ${model}`);
+
+      const data = parseJsonSafe<T>(content);
+      const usage = trackUsage(model, response.usage ?? { prompt_tokens: 0, completion_tokens: 0 });
+      return { data, model, usage };
+    } catch (e) {
+      if (!isRateLimitError(e) || attempt === maxRetries) throw e;
+      const waitSec = 10 * (attempt + 1);
+      console.warn(`    ↳ 429 rate limit, waiting ${waitSec}s (retry ${attempt + 1}/${maxRetries})...`);
+      await new Promise((r) => setTimeout(r, waitSec * 1000));
+    }
+  }
+
+  throw new Error("unreachable");
+}
+
 export async function generateJSON<T>(
   systemPrompt: string,
   userPrompt: string,
@@ -100,47 +174,18 @@ export async function generateJSON<T>(
   model: string;
   usage: { promptTokens: number; completionTokens: number };
 }> {
-  const model = override?.model ?? AI_MODEL;
-  const client = getClient(override);
+  try {
+    return await callModel<T>(systemPrompt, userPrompt, maxTokens, override);
+  } catch (e) {
+    if (e instanceof BudgetExceededError) throw e;
 
-  const response = await client.chat.completions.create({
-    model,
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt },
-    ],
-    response_format: { type: "json_object" },
-    max_tokens: maxTokens,
-  });
+    const primaryModel = override?.model ?? AI_MODEL;
+    const fallbackModel = FALLBACK_MODEL.model;
+    if (primaryModel === fallbackModel) throw e;
 
-  const content = response.choices[0]?.message?.content;
-  if (!content) throw new Error(`Empty response from ${model}`);
-
-  const data = JSON.parse(cleanJsonResponse(content)) as T;
-
-  const usage = response.usage ?? { prompt_tokens: 0, completion_tokens: 0 };
-  const pricing =
-    MODEL_PRICING[model] ?? MODEL_PRICING["gpt-4o-mini"];
-  const callCost =
-    usage.prompt_tokens * pricing.input +
-    usage.completion_tokens * pricing.output;
-
-  totalPromptTokens += usage.prompt_tokens;
-  totalCompletionTokens += usage.completion_tokens;
-  totalCost += callCost;
-
-  if (totalCost > BUDGET_LIMIT) {
-    throw new BudgetExceededError(totalCost, BUDGET_LIMIT);
+    console.warn(`    ↳ ${primaryModel} failed (${(e as Error).message.slice(0, 80)}), retrying with ${fallbackModel}...`);
+    return await callModel<T>(systemPrompt, userPrompt, maxTokens, FALLBACK_MODEL);
   }
-
-  return {
-    data,
-    model,
-    usage: {
-      promptTokens: usage.prompt_tokens,
-      completionTokens: usage.completion_tokens,
-    },
-  };
 }
 
 export class BudgetExceededError extends Error {
