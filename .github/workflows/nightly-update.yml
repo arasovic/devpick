@@ -76,21 +76,28 @@ jobs:
           echo "Submitting $URL_COUNT URLs to IndexNow"
           node -e "
           const fs = require('fs');
-          const urls = fs.readFileSync('/tmp/urls.txt', 'utf-8').trim().split('\n');
-          const payload = {
-            host: 'devpick.co',
-            key: process.env.INDEXNOW_KEY,
-            keyLocation: 'https://devpick.co/' + process.env.INDEXNOW_KEY + '.txt',
-            urlList: urls
-          };
-          fetch('https://api.indexnow.org/indexnow', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          }).then(r => {
+          (async () => {
+            const urls = fs.readFileSync('/tmp/urls.txt', 'utf-8').trim().split('\n');
+            const payload = {
+              host: 'devpick.co',
+              key: process.env.INDEXNOW_KEY,
+              keyLocation: 'https://devpick.co/' + process.env.INDEXNOW_KEY + '.txt',
+              urlList: urls
+            };
+            const r = await fetch('https://api.indexnow.org/indexnow', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+              signal: AbortSignal.timeout(15000)
+            });
             console.log('IndexNow response:', r.status, r.statusText);
-            if (r.status !== 200 && r.status !== 202) process.exit(1);
-          }).catch(e => {
+            if (r.status !== 200 && r.status !== 202) {
+              const body = await r.text().catch(() => '(no body)');
+              console.error('IndexNow error body:', body);
+              process.exit(1);
+            }
+            console.log('IndexNow: submitted', urls.length, 'URLs');
+          })().catch(e => {
             console.error('IndexNow error:', e.message);
             process.exit(1);
           });
