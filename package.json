@@ -28,7 +28,8 @@
     "discover:dry-run": "tsx scripts/discover-packages.ts --dry-run",
     "approve": "tsx scripts/approve-packages.ts",
     "approve:dry-run": "tsx scripts/approve-packages.ts --dry-run",
-    "build": "pnpm generate:redirects && pnpm generate:og && astro build"
+    "generate:sitemap-dates": "tsx scripts/generate-sitemap-dates.ts",
+    "build": "pnpm generate:redirects && pnpm generate:og && pnpm generate:sitemap-dates && astro build"
   },
   "dependencies": {
     "@astrojs/react": "^4.4.2",
