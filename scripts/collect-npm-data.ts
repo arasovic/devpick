@@ -15,6 +15,16 @@ async function fetchRegistryData(name: string) {
   return res.json();
 }
 
+async function fetchPackageDates(name: string): Promise<{ created: Date; modified: Date } | null> {
+  const url = `https://registry.npmjs.org/${encodePackageName(name)}`;
+  const res = await fetchWithRetry(url, {}, 3, 30_000);
+  if (!res.ok) return null;
+  const data = await res.json();
+  const time = data?.time;
+  if (!time?.created || !time?.modified) return null;
+  return { created: new Date(time.created), modified: new Date(time.modified) };
+}
+
 async function fetchDownloads(
   name: string,
 ): Promise<{ day: string; downloads: number }[]> {
@@ -51,6 +61,9 @@ async function main() {
     try {
       const registry = await fetchRegistryData(pkg.name);
 
+      let firstPublished: Date | null = null;
+      let lastPublished: Date | null = null;
+
       if (registry) {
         const repoUrl =
           typeof registry.repository === "string"
@@ -60,10 +73,10 @@ async function main() {
         const github = parseGithubUrl(repoUrl);
 
         const timeData = registry.time ?? {};
-        const firstPublished = timeData.created
+        firstPublished = timeData.created
           ? new Date(timeData.created)
           : null;
-        const lastPublished = timeData.modified
+        lastPublished = timeData.modified
           ? new Date(timeData.modified)
           : null;
 
@@ -95,6 +108,16 @@ async function main() {
             updatedAt: new Date(),
           })
           .where(eq(packages.id, pkg.id));
+      }
+
+      if (!firstPublished) {
+        const dates = await fetchPackageDates(pkg.name);
+        if (dates) {
+          await db.update(packages)
+            .set({ firstPublished: dates.created, lastPublished: dates.modified })
+            .where(eq(packages.id, pkg.id));
+        }
+        await delay(500);
       }
 
       const daily = await fetchDownloads(pkg.name);
@@ -135,8 +158,9 @@ async function main() {
       }
 
       success++;
+      const dateTag = !firstPublished ? " +dates" : "";
       console.log(
-        `  [${success + errors}/${allPackages.length}] ${pkg.name} ✓ (${daily.length} days)`,
+        `  [${success + errors}/${allPackages.length}] ${pkg.name} ✓ (${daily.length} days${dateTag})`,
       );
     } catch (err) {
       errors++;
