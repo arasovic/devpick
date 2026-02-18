@@ -81,6 +81,16 @@ const breadcrumbLd = safeJsonLd({
   ],
 });
 
+function linkifyUrls(text: string): string {
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const parts = text.split(/(https?:\/\/[^\s<>]*[^\s<>.,;:!?'")\]])/g);
+  return parts.map((part, i) =>
+    i % 2 === 1
+      ? `<a href="${esc(part)}" target="_blank" rel="noopener noreferrer" class="underline hover:text-red-800 dark:hover:text-red-300">${esc(part)}</a>`
+      : esc(part)
+  ).join('');
+}
+
 const title = `${pkg.name} — npm Package Stats (${new Date().getFullYear()}) | devpick`;
 const fallbackDesc = `${pkg.name} npm package: weekly downloads, bundle size, GitHub stars, alternatives, and AI-powered insights. Find the best package for your project.`;
 const rawDesc = pkg.description && pkg.description.length >= 100 ? pkg.description : fallbackDesc;
@@ -127,7 +137,15 @@ const articleLd = safeJsonLd({
           {pkg.license}
         </span>
       )}
+      {(pkg.deprecated || pkg.github?.archived) && (
+        <span class="rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400">
+          {pkg.deprecated ? "Deprecated" : "Archived"}
+        </span>
+      )}
     </div>
+    {pkg.deprecated && (
+      <p class="mt-1 text-sm text-red-600 dark:text-red-400" set:html={linkifyUrls(pkg.deprecated)} />
+    )}
     {pkg.description && (
       <p class="mt-2 text-stone-600 dark:text-zinc-400">{pkg.description}</p>
     )}

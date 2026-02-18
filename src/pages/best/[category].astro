@@ -103,15 +103,22 @@ function pkgStat(pkg: PackageWithStats): string {
           >
             <div class="mb-2 font-mono text-sm font-bold group-hover:text-accent-500 dark:group-hover:text-accent-400">
               {pkg.name}
+              {(pkg.deprecated || pkg.github?.archived) && (
+                <span class="ml-1.5 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400">
+                  {pkg.deprecated ? "Deprecated" : "Archived"}
+                </span>
+              )}
             </div>
             {pkg.description && (
               <p class="mb-3 line-clamp-2 text-sm text-stone-500 dark:text-zinc-400">
                 {pkg.description}
               </p>
             )}
-            <div class="font-mono text-xs text-stone-400 dark:text-zinc-500">
-              {pkgStat(pkg)}
-            </div>
+            {pkgStat(pkg) !== "" && (
+              <div class="font-mono text-xs text-stone-400 dark:text-zinc-500">
+                {pkgStat(pkg)}
+              </div>
+            )}
           </a>
         ))}
       </div>

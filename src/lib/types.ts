@@ -8,6 +8,7 @@ export interface PackageWithStats {
   homepage: string | null;
   repositoryUrl: string | null;
   unpackedSize: number | null;
+  deprecated: string | null;
   firstPublished: Date | null;
   lastPublished: Date | null;
   github: {

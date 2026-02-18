@@ -126,6 +126,7 @@ function assemblePackage(pkg: PackageRow, maps: EnrichmentMaps): PackageWithStat
     homepage: pkg.homepage,
     repositoryUrl: pkg.repositoryUrl,
     unpackedSize: pkg.unpackedSize,
+    deprecated: pkg.deprecated,
     firstPublished: pkg.firstPublished,
     lastPublished: pkg.lastPublished,
     github: gh
@@ -335,6 +336,7 @@ export async function getHomePageData(): Promise<HomePageData> {
     .slice(0, 20);
 
   const popularPackages = allPackages
+    .filter((pkg) => !pkg.deprecated && !maps.github.get(pkg.id)?.archived)
     .map((pkg) => ({
       name: pkg.name,
       weeklyDownloads: maps.weeklyDownloads.get(pkg.id) ?? 0,

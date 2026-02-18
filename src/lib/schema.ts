@@ -41,6 +41,7 @@ export const packages = pgTable(
     githubRepo: varchar("github_repo", { length: 255 }),
     unpackedSize: integer("unpacked_size"),
     registryKeywords: text("registry_keywords").array(),
+    deprecated: text("deprecated"),
     firstPublished: timestamp("first_published"),
     lastPublished: timestamp("last_published"),
     createdAt: timestamp("created_at").defaultNow(),

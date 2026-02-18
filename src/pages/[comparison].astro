@@ -230,6 +230,11 @@ const description = truncateAtSentence(`Compare ${pkgA.name} and ${pkgB.name} si
               {pkgA.license}
             </span>
           )}
+          {(pkgA.deprecated || pkgA.github?.archived) && (
+            <span class="rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400">
+              {pkgA.deprecated ? "Deprecated" : "Archived"}
+            </span>
+          )}
         </div>
         <dl class="space-y-3" aria-label={`${pkgA.name} statistics`}>
           {stats.map((row) => (
@@ -254,6 +259,11 @@ const description = truncateAtSentence(`Compare ${pkgA.name} and ${pkgB.name} si
           {pkgB.license && (
             <span class="rounded bg-stone-100 px-1.5 py-0.5 text-xs text-stone-500 dark:bg-zinc-800 dark:text-zinc-400">
               {pkgB.license}
+            </span>
+          )}
+          {(pkgB.deprecated || pkgB.github?.archived) && (
+            <span class="rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400">
+              {pkgB.deprecated ? "Deprecated" : "Archived"}
             </span>
           )}
         </div>

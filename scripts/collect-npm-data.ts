@@ -103,6 +103,7 @@ async function main() {
             githubRepo: github?.repo ?? null,
             unpackedSize: registry.dist?.unpackedSize ?? null,
             registryKeywords: registry.keywords ?? null,
+            deprecated: registry.deprecated ?? null,
             firstPublished,
             lastPublished,
             updatedAt: new Date(),
