@@ -57,6 +57,11 @@ jobs:
           AI_MODEL: gpt-4o-mini
           AI_BUDGET_LIMIT: "5.00"
 
+      - name: Audit and fix metric violations
+        run: pnpm audit:comparisons:fix
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
       - name: Build site
         run: pnpm build
         env:
