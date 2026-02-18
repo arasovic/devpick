@@ -1,0 +1,85 @@
+---
+import Base from "../layouts/Base.astro";
+import { getAllCategoriesWithData } from "../lib/queries";
+import { formatNumber, safeJsonLd } from "../lib/format";
+
+const categories = await getAllCategoriesWithData();
+
+const categoriesWithPkgs = categories
+  .filter((cat) => cat.packages.length > 0)
+  .sort((a, b) => b.packages.length - a.packages.length);
+
+const allPkgNames = new Set<string>();
+for (const cat of categoriesWithPkgs) {
+  for (const pkg of cat.packages) allPkgNames.add(pkg.name);
+}
+const totalPackages = allPkgNames.size;
+
+const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
+const pageUrl = `${siteUrl}/packages`;
+
+const title = `All npm Packages (${new Date().getFullYear()}) | devpick`;
+const description = `Browse ${totalPackages} npm packages across ${categoriesWithPkgs.length} categories. Weekly downloads, bundle size, GitHub stars, and AI-powered insights.`;
+
+const breadcrumbLd = safeJsonLd({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
+    { "@type": "ListItem", position: 2, name: "All Packages", item: pageUrl },
+  ],
+});
+
+const collectionLd = safeJsonLd({
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: "All npm Packages",
+  description,
+  url: pageUrl,
+  numberOfItems: totalPackages,
+});
+---
+
+<Base title={title} description={description}>
+  <Fragment slot="head" set:html={`<script type="application/ld+json">${breadcrumbLd}</script>`} />
+  <Fragment slot="head" set:html={`<script type="application/ld+json">${collectionLd}</script>`} />
+
+  <nav class="mb-6 text-sm text-stone-500 dark:text-zinc-400">
+    <a href="/" class="hover:text-accent-500 dark:hover:text-accent-400">Home</a>
+    <span class="mx-1.5">/</span>
+    <span class="text-stone-900 dark:text-zinc-100">All Packages</span>
+  </nav>
+
+  <h1 class="mb-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
+    All Packages
+  </h1>
+  <p class="mb-10 text-stone-500 dark:text-zinc-400">
+    {totalPackages} npm packages across {categoriesWithPkgs.length} categories.
+  </p>
+
+  {categoriesWithPkgs.map((cat) => (
+    <section class="mb-10">
+      <h2 class="mb-4 text-xl font-bold">
+        <a href={`/best/${cat.slug}`} class="hover:text-accent-500 dark:hover:text-accent-400">
+          {cat.name}
+        </a>
+        <span class="ml-2 text-base font-normal text-stone-400 dark:text-zinc-500">
+          ({cat.packages.length})
+        </span>
+      </h2>
+      <div class="flex flex-wrap gap-2">
+        {[...cat.packages].sort((a, b) => (b.weeklyDownloads ?? 0) - (a.weeklyDownloads ?? 0)).map((pkg) => (
+          <a
+            href={`/pkg/${pkg.name}`}
+            class="rounded-full border border-stone-200 px-4 py-2 font-mono text-sm transition-colors hover:border-accent-500 hover:text-accent-500 dark:border-zinc-700 dark:hover:border-accent-400 dark:hover:text-accent-400"
+          >
+            {pkg.name}
+            {pkg.weeklyDownloads != null && (
+              <span class="ml-1.5 text-stone-400 dark:text-zinc-500">{formatNumber(pkg.weeklyDownloads)}/wk</span>
+            )}
+          </a>
+        ))}
+      </div>
+    </section>
+  ))}
+</Base>

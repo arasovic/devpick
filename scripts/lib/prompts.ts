@@ -34,7 +34,7 @@ Rules:
   return { system, user, maxTokens: 50 };
 }
 
-interface PackageData {
+export interface PackageData {
   name: string;
   description?: string | null;
   latestVersion?: string | null;

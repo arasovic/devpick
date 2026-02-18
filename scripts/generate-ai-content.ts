@@ -369,14 +369,15 @@ async function generateComparisons(
             model = retry.model;
             usage = { promptTokens: usage.promptTokens + retry.usage.promptTokens, completionTokens: usage.completionTokens + retry.usage.completionTokens };
           } else {
-            console.warn(`  [${i + 1}/${staleRows.length}] ⚠ retry still has violations — using retry output anyway`);
+            console.warn(`  [${i + 1}/${staleRows.length}] SKIP ${row.slug} — retry still has ${retryValidation.violations.length} violation(s)`);
             for (const v of retryValidation.violations) console.warn(`    ${v}`);
-            data = retry.data;
-            model = retry.model;
-            usage = { promptTokens: usage.promptTokens + retry.usage.promptTokens, completionTokens: usage.completionTokens + retry.usage.completionTokens };
+            errors++;
+            continue;
           }
         } else {
-          console.warn(`  [${i + 1}/${staleRows.length}] ⚠ retry returned invalid response — using original`);
+          console.warn(`  [${i + 1}/${staleRows.length}] SKIP ${row.slug} — retry returned invalid response`);
+          errors++;
+          continue;
         }
       }
 

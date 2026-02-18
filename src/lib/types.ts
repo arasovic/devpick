@@ -51,6 +51,8 @@ export interface ComparisonPageData {
   criteria: Record<string, ComparisonCriterion> | null;
   packageA: PackageWithStats;
   packageB: PackageWithStats;
+  generatedAt: string | null;
+  createdAt: string | null;
 }
 
 export interface CategoryPageData {

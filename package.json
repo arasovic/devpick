@@ -29,6 +29,8 @@
     "approve": "tsx scripts/approve-packages.ts",
     "approve:dry-run": "tsx scripts/approve-packages.ts --dry-run",
     "generate:sitemap-dates": "tsx scripts/generate-sitemap-dates.ts",
+    "audit:comparisons": "tsx scripts/audit-comparisons.ts",
+    "audit:comparisons:fix": "tsx scripts/audit-comparisons.ts --fix",
     "build": "pnpm generate:redirects && pnpm generate:og && pnpm generate:sitemap-dates && astro build"
   },
   "dependencies": {

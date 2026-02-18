@@ -176,12 +176,27 @@ const breadcrumbLd = safeJsonLd({
   ],
 });
 
+const articleLd = safeJsonLd({
+  "@context": "https://schema.org",
+  "@type": "Article",
+  headline: `${pkgA.name} vs ${pkgB.name}`,
+  description: `Compare ${pkgA.name} and ${pkgB.name} side by side.`,
+  url: pageUrl,
+  datePublished: comparison.createdAt ?? undefined,
+  dateModified: comparison.generatedAt ?? comparison.createdAt ?? undefined,
+  author: { "@type": "Organization", name: "devpick", url: siteUrl },
+  publisher: { "@type": "Organization", name: "devpick", url: siteUrl },
+});
+
 const title = `${pkgA.name} vs ${pkgB.name} (${new Date().getFullYear()}) | devpick`;
 const description = truncateAtSentence(`Compare ${pkgA.name} and ${pkgB.name} side by side. See which npm package wins on bundle size, weekly downloads, GitHub stars, dependencies, and community activity.`, 155);
 ---
 
-<Base title={title} description={description} ogImage={`/og/${comparison.slug}.png`} ogType="article">
+<Base title={title} description={description} ogImage={`/og/${comparison.slug}.png`} ogType="article"
+  publishedTime={comparison.createdAt ?? undefined}
+  modifiedTime={comparison.generatedAt ?? comparison.createdAt ?? undefined}>
   <Fragment slot="head" set:html={`<script type="application/ld+json">${breadcrumbLd}</script>`} />
+  <Fragment slot="head" set:html={`<script type="application/ld+json">${articleLd}</script>`} />
 
   <nav class="mb-6 text-sm text-stone-500 dark:text-zinc-400">
     <a href="/" class="hover:text-accent-500 dark:hover:text-accent-400">Home</a>

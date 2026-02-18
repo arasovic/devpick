@@ -203,6 +203,8 @@ export async function getAllComparisonsWithData(): Promise<ComparisonPageData[]>
         criteria: extractCriteria(c.comparisonData),
         packageA: assemblePackage(pkgA, maps),
         packageB: assemblePackage(pkgB, maps),
+        generatedAt: c.generatedAt?.toISOString() ?? null,
+        createdAt: c.createdAt?.toISOString() ?? null,
       };
     })
     .filter((c): c is ComparisonPageData => c != null);
