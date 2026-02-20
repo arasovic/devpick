@@ -35,6 +35,11 @@ const CATCHER_W = 18;
 const CATCHER_W_SHRINK = 10;
 const CATCH_RADIUS = 11;
 const CATCH_RADIUS_SHRINK = 6;
+
+const MOBILE_CATCHER_W = 26;
+const MOBILE_CATCHER_W_SHRINK = 16;
+const MOBILE_CATCH_RADIUS = 15;
+const MOBILE_CATCH_RADIUS_SHRINK = 10;
 const CATCH_Y = 84;
 const LEVEL_EVERY = 5;
 const BANNER_DURATION = 1500;
@@ -463,6 +468,7 @@ interface GS {
   bannerAt: number;
   bannerText: string;
   bannerColor: string;
+  mobile: boolean;
 }
 
 function fresh(): GS {
@@ -485,16 +491,27 @@ function fresh(): GS {
     bannerAt: 0,
     bannerText: "",
     bannerColor: "",
+    mobile: false,
   };
 }
 
 export default function PackageCatcher() {
   const g = useRef(fresh());
   const [, rerender] = useState(0);
+  const [expanded, setExpanded] = useState(false);
   const area = useRef<HTMLDivElement>(null);
   const raf = useRef(0);
 
   const kick = useCallback(() => rerender((n) => n + 1), []);
+
+  useEffect(() => {
+    if (expanded) {
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = "";
+      };
+    }
+  }, [expanded]);
 
   const loop = useCallback(
     (t: number) => {
@@ -505,7 +522,9 @@ export default function PackageCatcher() {
       s.lt = t;
 
       const isShrunk = t < s.shrinkUntil;
-      const curW = isShrunk ? CATCHER_W_SHRINK : CATCHER_W;
+      const cW = s.mobile ? MOBILE_CATCHER_W : CATCHER_W;
+      const cWS = s.mobile ? MOBILE_CATCHER_W_SHRINK : CATCHER_W_SHRINK;
+      const curW = isShrunk ? cWS : cW;
 
       s.cx = Math.max(curW / 2, Math.min(100 - curW / 2, s.cx));
 
@@ -526,7 +545,9 @@ export default function PackageCatcher() {
         s.pkgs.push({ id: s.nid++, name, x, y: -8, speed, type });
       }
 
-      const catchR = isShrunk ? CATCH_RADIUS_SHRINK : CATCH_RADIUS;
+      const cR = s.mobile ? MOBILE_CATCH_RADIUS : CATCH_RADIUS;
+      const cRS = s.mobile ? MOBILE_CATCH_RADIUS_SHRINK : CATCH_RADIUS_SHRINK;
+      const catchR = isShrunk ? cRS : cR;
       const next: Pkg[] = [];
       for (const p of s.pkgs) {
         p.y += p.speed * dt;
@@ -612,15 +633,25 @@ export default function PackageCatcher() {
   const start = useCallback(() => {
     const hs = Math.max(getHS(), g.current.highScore);
     const wasKonami = g.current.konamiActive;
+    const isMobile = (area.current?.clientWidth || 600) < 500;
     Object.assign(g.current, fresh(), {
       phase: "playing" as const,
       highScore: hs,
       konamiActive: wasKonami,
       lives: wasKonami ? 9 : 3,
+      mobile: isMobile,
     });
+    if (isMobile) setExpanded(true);
     kick();
     raf.current = requestAnimationFrame(loop);
   }, [loop, kick]);
+
+  const collapse = useCallback(() => {
+    setExpanded(false);
+    g.current.phase = "ready";
+    cancelAnimationFrame(raf.current);
+    kick();
+  }, [kick]);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -663,76 +694,112 @@ export default function PackageCatcher() {
     };
   }, [start, kick]);
 
+  const getCurW = useCallback(() => {
+    const s = g.current;
+    const isShrunk = performance.now() < s.shrinkUntil;
+    const base = s.mobile ? MOBILE_CATCHER_W : CATCHER_W;
+    const shrunk = s.mobile ? MOBILE_CATCHER_W_SHRINK : CATCHER_W_SHRINK;
+    return isShrunk ? shrunk : base;
+  }, []);
+
   const onPtr = useCallback(
     (e: React.PointerEvent) => {
       if (g.current.phase !== "playing" || !area.current) return;
       const r = area.current.getBoundingClientRect();
       const pct = ((e.clientX - r.left) / r.width) * 100;
-      const isShrunk = performance.now() < g.current.shrinkUntil;
-      const curW = isShrunk ? CATCHER_W_SHRINK : CATCHER_W;
+      const curW = getCurW();
       g.current.cx = Math.max(curW / 2, Math.min(100 - curW / 2, pct));
       kick();
     },
-    [kick],
+    [kick, getCurW],
   );
 
-  const onPtrDown = useCallback((e: React.PointerEvent) => {
-    if (!area.current) return;
-    area.current.setPointerCapture(e.pointerId);
-    if (g.current.phase === "playing") {
-      const r = area.current.getBoundingClientRect();
-      const pct = ((e.clientX - r.left) / r.width) * 100;
-      const isShrunk = performance.now() < g.current.shrinkUntil;
-      const curW = isShrunk ? CATCHER_W_SHRINK : CATCHER_W;
-      g.current.cx = Math.max(curW / 2, Math.min(100 - curW / 2, pct));
-    }
-  }, []);
+  const onPtrDown = useCallback(
+    (e: React.PointerEvent) => {
+      if (!area.current) return;
+      area.current.setPointerCapture(e.pointerId);
+      if (g.current.phase === "playing") {
+        const r = area.current.getBoundingClientRect();
+        const pct = ((e.clientX - r.left) / r.width) * 100;
+        const curW = getCurW();
+        g.current.cx = Math.max(curW / 2, Math.min(100 - curW / 2, pct));
+      }
+    },
+    [getCurW],
+  );
 
   const s = g.current;
   const now = performance.now();
   const catchGlow = s.lt - s.lastCatch < 150;
   const isShrunk = s.phase === "playing" && now < s.shrinkUntil;
-  const catcherW = isShrunk ? CATCHER_W_SHRINK : CATCHER_W;
+  const baseW = s.mobile ? MOBILE_CATCHER_W : CATCHER_W;
+  const shrunkW = s.mobile ? MOBILE_CATCHER_W_SHRINK : CATCHER_W_SHRINK;
+  const catcherW = isShrunk ? shrunkW : baseW;
   const bannerVisible = s.bannerAt > 0 && now - s.bannerAt < BANNER_DURATION;
   const levelTitle = getLevelTitle(s.level);
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div
+      className={
+        expanded
+          ? "fixed inset-0 z-50"
+          : "mx-auto w-full max-w-3xl"
+      }
+    >
       <div
         ref={area}
-        className="relative aspect-[4/3] select-none overflow-hidden rounded-2xl bg-zinc-900 sm:aspect-[8/5]"
+        className={`relative select-none overflow-hidden bg-zinc-900 ${
+          expanded
+            ? "h-full w-full"
+            : "aspect-[16/9] rounded-2xl sm:aspect-[8/5]"
+        }`}
         style={{ touchAction: "none" }}
         onPointerMove={onPtr}
         onPointerDown={onPtrDown}
         onClick={() => s.phase !== "playing" && start()}
       >
-        <div className="absolute left-3 top-3 z-10 flex gap-2">
-          <span className="rounded-full bg-amber-500/90 px-2.5 py-1 font-mono text-xs font-bold text-white sm:py-0.5">
-            {"⭐ "}
-            {s.score}
-          </span>
-          <span className="rounded-full bg-violet-500/90 px-2.5 py-1 font-mono text-xs font-bold text-white sm:py-0.5">
-            Lv {s.level}
-          </span>
-          <span className="rounded-full bg-red-500/90 px-2.5 py-1 font-mono text-xs font-bold text-white sm:py-0.5">
-            {s.lives > 5
-              ? `♥ ${s.lives}`
-              : `${"♥".repeat(Math.max(0, s.lives))}${"♡".repeat(Math.max(0, 3 - s.lives))}`}
-          </span>
-        </div>
+        {expanded && (
+          <button
+            className="absolute right-3 top-3 z-30 rounded-full bg-zinc-800/80 px-2.5 py-1 font-mono text-xs text-zinc-400 transition-colors hover:bg-zinc-700 hover:text-white"
+            onClick={(e) => {
+              e.stopPropagation();
+              collapse();
+            }}
+          >
+            ✕
+          </button>
+        )}
 
-        {s.pkgs.map((p) => {
-          const st = pkgStyle(p.type);
-          return (
-            <div
-              key={p.id}
-              className={`absolute whitespace-nowrap rounded border ${st.border} ${st.bg} px-2 py-1 font-mono text-xs text-zinc-300`}
-              style={{ left: `${p.x}%`, top: `${p.y}%` }}
-            >
-              {st.icon} {p.name}
-            </div>
-          );
-        })}
+        {s.phase === "playing" && (
+          <div className="absolute left-3 top-3 z-10 flex gap-2">
+            <span className="rounded-full bg-amber-500/90 px-2.5 py-1 font-mono text-xs font-bold text-white sm:py-0.5">
+              {"⭐ "}
+              {s.score}
+            </span>
+            <span className="rounded-full bg-violet-500/90 px-2.5 py-1 font-mono text-xs font-bold text-white sm:py-0.5">
+              Lv {s.level}
+            </span>
+            <span className="rounded-full bg-red-500/90 px-2.5 py-1 font-mono text-xs font-bold text-white sm:py-0.5">
+              {s.lives > 5
+                ? `♥ ${s.lives}`
+                : `${"♥".repeat(Math.max(0, s.lives))}${"♡".repeat(Math.max(0, 3 - s.lives))}`}
+            </span>
+          </div>
+        )}
+
+        {s.phase === "playing" &&
+          s.pkgs.map((p) => {
+            const st = pkgStyle(p.type);
+            return (
+              <div
+                key={p.id}
+                className={`absolute whitespace-nowrap rounded border ${st.border} ${st.bg} px-2 py-1 font-mono text-xs text-zinc-300`}
+                style={{ left: `${p.x}%`, top: `${p.y}%` }}
+              >
+                {st.icon} {p.name}
+              </div>
+            );
+          })}
 
         {s.phase === "playing" && (
           <div
@@ -766,25 +833,25 @@ export default function PackageCatcher() {
         )}
 
         {s.phase === "ready" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 sm:gap-4">
             {bannerVisible && (
               <div className="animate-bounce">
                 <span
-                  className={`rounded-full ${bannerBg(s.bannerColor)} px-4 py-1.5 font-mono text-sm font-bold text-white shadow-lg`}
+                  className={`rounded-full ${bannerBg(s.bannerColor)} px-3 py-1 font-mono text-xs font-bold text-white shadow-lg sm:px-4 sm:py-1.5 sm:text-sm`}
                 >
                   {s.bannerText}
                 </span>
               </div>
             )}
-            <div className="text-5xl sm:text-6xl">📦</div>
-            <p className="font-mono text-base text-zinc-400 sm:text-sm">
+            <div className="text-2xl sm:text-6xl">📦</div>
+            <p className="font-mono text-xs text-zinc-400 sm:text-sm">
               Tap to start
             </p>
-            <p className="text-sm text-zinc-600 sm:text-xs">
+            <p className="hidden text-xs text-zinc-600 sm:block">
               Drag or ← → to move
             </p>
             {s.highScore > 0 && (
-              <p className="mt-1 font-mono text-xs text-amber-500/70">
+              <p className="font-mono text-[10px] text-amber-500/70 sm:text-xs">
                 Best: {s.highScore}
               </p>
             )}
@@ -792,7 +859,7 @@ export default function PackageCatcher() {
         )}
 
         {s.phase === "over" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-zinc-900/90">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-zinc-900">
             {bannerVisible && (
               <div className="animate-bounce">
                 <span
@@ -827,15 +894,28 @@ export default function PackageCatcher() {
                 New high score!
               </p>
             )}
-            <button
-              className="mt-2 rounded-lg bg-accent-500 px-6 py-3 font-mono text-sm font-bold text-white transition-colors hover:bg-accent-400 sm:px-5 sm:py-2.5"
-              onClick={(e) => {
-                e.stopPropagation();
-                start();
-              }}
-            >
-              npm run retry
-            </button>
+            <div className="mt-2 flex gap-3">
+              <button
+                className="rounded-lg bg-accent-500 px-6 py-3 font-mono text-sm font-bold text-white transition-colors hover:bg-accent-400 sm:px-5 sm:py-2.5"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  start();
+                }}
+              >
+                npm run retry
+              </button>
+              {expanded && (
+                <button
+                  className="rounded-lg border border-zinc-600 bg-zinc-800 px-5 py-3 font-mono text-sm text-zinc-400 transition-colors hover:border-zinc-500 hover:text-white sm:py-2.5"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    collapse();
+                  }}
+                >
+                  Exit
+                </button>
+              )}
+            </div>
           </div>
         )}
 
