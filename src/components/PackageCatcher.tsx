@@ -484,7 +484,7 @@ function fresh(): GS {
     nid: 0,
     keys: new Set(),
     lastCatch: 0,
-    highScore: getHS(),
+    highScore: 0,
     shrinkUntil: 0,
     konamiBuffer: [],
     konamiActive: false,
@@ -503,6 +503,11 @@ export default function PackageCatcher() {
   const raf = useRef(0);
 
   const kick = useCallback(() => rerender((n) => n + 1), []);
+
+  useEffect(() => {
+    g.current.highScore = getHS();
+    kick();
+  }, [kick]);
 
   useEffect(() => {
     if (expanded) {
