@@ -199,7 +199,7 @@ export default function PackageCatcher() {
       const dt = s.lt ? t - s.lt : 16;
       s.lt = t;
 
-      const mv = 0.45 * dt;
+      const mv = 0.08 * dt;
       if (s.keys.has("ArrowLeft") || s.keys.has("a"))
         s.cx = Math.max(CATCHER_W / 2, s.cx - mv);
       if (s.keys.has("ArrowRight") || s.keys.has("d"))
