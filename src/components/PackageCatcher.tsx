@@ -27,10 +27,49 @@ const PACKAGES = [
   "pnpm",
 ];
 
+const DANGER_NAMES = ["malware", "cryptominer", "backdoor", "trojan", "rm-rf"];
+
+type PkgType = "normal" | "danger" | "node_modules" | "leftpad" | "golden";
+
 const CATCHER_W = 18;
+const CATCHER_W_SHRINK = 10;
 const CATCH_RADIUS = 11;
+const CATCH_RADIUS_SHRINK = 6;
 const CATCH_Y = 84;
 const LEVEL_EVERY = 5;
+const BANNER_DURATION = 1500;
+const SHRINK_DURATION = 3000;
+
+const SCORE_MILESTONES: Record<number, string> = {
+  10: "npm addict",
+  25: "dependency hoarder",
+  42: "DON'T PANIC",
+  50: "half centurion",
+  69: "nice.",
+  100: "installed the internet",
+};
+
+const LEVEL_TITLES: Record<number, string> = {
+  3: "Junior Dev",
+  5: "Mid-level Dev",
+  8: "Senior Dev",
+  10: "Staff Engineer",
+  15: "Principal Engineer",
+  20: "CTO",
+};
+
+const KONAMI_SEQ = [
+  "ArrowUp",
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowLeft",
+  "ArrowRight",
+  "b",
+  "a",
+];
 
 let audioCtx: AudioContext | null = null;
 
@@ -125,6 +164,131 @@ function sfxGameOver() {
   }
 }
 
+function sfxDanger() {
+  try {
+    const c = ac();
+    const t = c.currentTime;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = "square";
+    o.frequency.setValueAtTime(480, t);
+    o.frequency.linearRampToValueAtTime(320, t + 0.15);
+    g.gain.setValueAtTime(0.08, t);
+    g.gain.linearRampToValueAtTime(0, t + 0.2);
+    o.connect(g);
+    g.connect(c.destination);
+    o.start(t);
+    o.stop(t + 0.2);
+  } catch {
+    /* */
+  }
+}
+
+function sfxGolden() {
+  try {
+    const c = ac();
+    const t = c.currentTime;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(1047, t);
+    o.frequency.linearRampToValueAtTime(2093, t + 0.15);
+    g.gain.setValueAtTime(0.07, t);
+    g.gain.linearRampToValueAtTime(0, t + 0.2);
+    o.connect(g);
+    g.connect(c.destination);
+    o.start(t);
+    o.stop(t + 0.2);
+  } catch {
+    /* */
+  }
+}
+
+function sfxNodeModules() {
+  try {
+    const c = ac();
+    const t = c.currentTime;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(120, t);
+    o.frequency.linearRampToValueAtTime(60, t + 0.3);
+    g.gain.setValueAtTime(0.1, t);
+    g.gain.linearRampToValueAtTime(0, t + 0.35);
+    o.connect(g);
+    g.connect(c.destination);
+    o.start(t);
+    o.stop(t + 0.35);
+  } catch {
+    /* */
+  }
+}
+
+function sfxLeftpad() {
+  try {
+    const c = ac();
+    const t = c.currentTime;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(800, t);
+    o.frequency.linearRampToValueAtTime(200, t + 0.15);
+    g.gain.setValueAtTime(0.06, t);
+    g.gain.linearRampToValueAtTime(0, t + 0.2);
+    o.connect(g);
+    g.connect(c.destination);
+    o.start(t);
+    o.stop(t + 0.2);
+  } catch {
+    /* */
+  }
+}
+
+function sfxDodge() {
+  try {
+    const c = ac();
+    const t = c.currentTime;
+    [784, 1047].forEach((freq, i) => {
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = "square";
+      o.frequency.value = freq;
+      const start = t + i * 0.08;
+      g.gain.setValueAtTime(0.06, start);
+      g.gain.linearRampToValueAtTime(0, start + 0.06);
+      o.connect(g);
+      g.connect(c.destination);
+      o.start(start);
+      o.stop(start + 0.06);
+    });
+  } catch {
+    /* */
+  }
+}
+
+function sfxKonami() {
+  try {
+    const c = ac();
+    const t = c.currentTime;
+    [1047, 1175, 1319, 1397, 1568, 1760, 1319].forEach((freq, i) => {
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = "square";
+      o.frequency.value = freq;
+      const start = t + i * 0.08;
+      const dur = i === 6 ? 0.16 : 0.07;
+      g.gain.setValueAtTime(0.06, start);
+      g.gain.linearRampToValueAtTime(0, start + dur);
+      o.connect(g);
+      g.connect(c.destination);
+      o.start(start);
+      o.stop(start + dur);
+    });
+  } catch {
+    /* */
+  }
+}
+
 const HS_KEY = "devpick-404-hs";
 function getHS(): number {
   try {
@@ -141,12 +305,143 @@ function saveHS(s: number) {
   }
 }
 
+function rollPkgType(level: number): PkgType {
+  const r = Math.random() * 100;
+  let threshold = 0;
+  if (level >= 4) {
+    threshold += 2;
+    if (r < threshold) return "golden";
+  }
+  if (level >= 3) {
+    threshold += 3;
+    if (r < threshold) return "node_modules";
+  }
+  if (level >= 2) {
+    threshold += 5;
+    if (r < threshold) return "leftpad";
+    threshold += 8;
+    if (r < threshold) return "danger";
+  }
+  return "normal";
+}
+
+function speedMult(type: PkgType): number {
+  switch (type) {
+    case "danger":
+      return 1.2;
+    case "node_modules":
+      return 0.5;
+    case "leftpad":
+      return 0.9;
+    case "golden":
+      return 0.8;
+    default:
+      return 1;
+  }
+}
+
+function pkgName(type: PkgType): string {
+  if (type === "danger")
+    return DANGER_NAMES[Math.floor(Math.random() * DANGER_NAMES.length)];
+  if (type === "node_modules") return "node_modules";
+  if (type === "leftpad") return "left-pad";
+  return PACKAGES[Math.floor(Math.random() * PACKAGES.length)];
+}
+
+function pkgStyle(type: PkgType): {
+  bg: string;
+  icon: string;
+  border: string;
+} {
+  switch (type) {
+    case "danger":
+      return { bg: "bg-red-900/90", icon: "💣", border: "border-red-500/60" };
+    case "node_modules":
+      return {
+        bg: "bg-blue-900/90",
+        icon: "📁",
+        border: "border-blue-700/60",
+      };
+    case "leftpad":
+      return {
+        bg: "bg-yellow-900/90",
+        icon: "⚠️",
+        border: "border-yellow-700/60",
+      };
+    case "golden":
+      return {
+        bg: "bg-amber-700/90",
+        icon: "✨",
+        border: "border-amber-400/60",
+      };
+    default:
+      return {
+        bg: "bg-zinc-800/90",
+        icon: "📦",
+        border: "border-zinc-700/60",
+      };
+  }
+}
+
+function bannerBg(color: string): string {
+  switch (color) {
+    case "violet":
+      return "bg-violet-500/90";
+    case "amber":
+      return "bg-amber-500/90";
+    case "green":
+      return "bg-green-500/90";
+    case "red":
+      return "bg-red-500/90";
+    case "blue":
+      return "bg-blue-500/90";
+    case "yellow":
+      return "bg-yellow-500/90";
+    default:
+      return "bg-zinc-500/90";
+  }
+}
+
+function setBanner(s: GS, text: string, color: string, t: number) {
+  s.bannerAt = t;
+  s.bannerText = text;
+  s.bannerColor = color;
+}
+
+function getLevelTitle(level: number): string | null {
+  let title: string | null = null;
+  const levels = Object.keys(LEVEL_TITLES)
+    .map(Number)
+    .sort((a, b) => a - b);
+  for (const lv of levels) {
+    if (level >= lv) title = LEVEL_TITLES[lv];
+  }
+  return title;
+}
+
+function checkScoreEvents(s: GS, t: number) {
+  const newLv = Math.floor(s.score / LEVEL_EVERY) + 1;
+  if (newLv > s.level) {
+    s.level = newLv;
+    sfxLevelUp();
+    if (LEVEL_TITLES[s.level]) {
+      setBanner(s, LEVEL_TITLES[s.level], "violet", t);
+    } else {
+      setBanner(s, `Level ${s.level}!`, "violet", t);
+    }
+  }
+  if (SCORE_MILESTONES[s.score]) {
+    setBanner(s, SCORE_MILESTONES[s.score], "amber", t);
+  }
+}
+
 interface Pkg {
   id: number;
   name: string;
   x: number;
   y: number;
   speed: number;
+  type: PkgType;
 }
 
 interface GS {
@@ -161,8 +456,13 @@ interface GS {
   nid: number;
   keys: Set<string>;
   lastCatch: number;
-  levelUpAt: number;
   highScore: number;
+  shrinkUntil: number;
+  konamiBuffer: string[];
+  konamiActive: boolean;
+  bannerAt: number;
+  bannerText: string;
+  bannerColor: string;
 }
 
 function fresh(): GS {
@@ -178,8 +478,13 @@ function fresh(): GS {
     nid: 0,
     keys: new Set(),
     lastCatch: 0,
-    levelUpAt: 0,
     highScore: getHS(),
+    shrinkUntil: 0,
+    konamiBuffer: [],
+    konamiActive: false,
+    bannerAt: 0,
+    bannerText: "",
+    bannerColor: "",
   };
 }
 
@@ -199,49 +504,97 @@ export default function PackageCatcher() {
       const dt = s.lt ? t - s.lt : 16;
       s.lt = t;
 
+      const isShrunk = t < s.shrinkUntil;
+      const curW = isShrunk ? CATCHER_W_SHRINK : CATCHER_W;
+
+      s.cx = Math.max(curW / 2, Math.min(100 - curW / 2, s.cx));
+
       const mv = 0.08 * dt;
       if (s.keys.has("ArrowLeft") || s.keys.has("a"))
-        s.cx = Math.max(CATCHER_W / 2, s.cx - mv);
+        s.cx = Math.max(curW / 2, s.cx - mv);
       if (s.keys.has("ArrowRight") || s.keys.has("d"))
-        s.cx = Math.min(100 - CATCHER_W / 2, s.cx + mv);
+        s.cx = Math.min(100 - curW / 2, s.cx + mv);
 
       const interval = Math.max(450, 1400 - s.level * 120);
       if (t - s.ls > interval) {
         s.ls = t;
-        const name = PACKAGES[Math.floor(Math.random() * PACKAGES.length)];
+        const type = rollPkgType(s.level);
+        const name = pkgName(type);
         const x = 4 + Math.random() * 78;
-        const speed = 0.016 + s.level * 0.004;
-        s.pkgs.push({ id: s.nid++, name, x, y: -8, speed });
+        const baseSpeed = 0.016 + s.level * 0.004;
+        const speed = baseSpeed * speedMult(type);
+        s.pkgs.push({ id: s.nid++, name, x, y: -8, speed, type });
       }
 
+      const catchR = isShrunk ? CATCH_RADIUS_SHRINK : CATCH_RADIUS;
       const next: Pkg[] = [];
       for (const p of s.pkgs) {
         p.y += p.speed * dt;
 
         if (p.y >= CATCH_Y - 6 && p.y <= CATCH_Y + 5) {
           const center = p.x + 5;
-          if (Math.abs(center - s.cx) < CATCH_RADIUS) {
-            s.score++;
+          if (Math.abs(center - s.cx) < catchR) {
             s.lastCatch = t;
-            sfxCatch();
-            const newLv = Math.floor(s.score / LEVEL_EVERY) + 1;
-            if (newLv > s.level) {
-              s.level = newLv;
-              s.levelUpAt = t;
-              sfxLevelUp();
+            switch (p.type) {
+              case "normal":
+                s.score++;
+                sfxCatch();
+                break;
+              case "danger":
+                s.lives--;
+                sfxDanger();
+                setBanner(s, "MALWARE!", "red", t);
+                if (s.lives <= 0) {
+                  s.phase = "over";
+                  saveHS(s.score);
+                  s.highScore = Math.max(s.highScore, s.score);
+                  sfxGameOver();
+                }
+                break;
+              case "node_modules":
+                s.score += 5;
+                sfxNodeModules();
+                setBanner(s, "+5 node_modules", "blue", t);
+                break;
+              case "leftpad":
+                s.score++;
+                s.shrinkUntil = t + SHRINK_DURATION;
+                sfxLeftpad();
+                setBanner(s, "LEFT-PAD!", "yellow", t);
+                break;
+              case "golden": {
+                const maxLives = s.konamiActive ? 9 : 5;
+                if (s.lives < maxLives) s.lives++;
+                sfxGolden();
+                setBanner(s, "+1 ♥", "green", t);
+                break;
+              }
             }
+            checkScoreEvents(s, t);
             continue;
           }
         }
 
         if (p.y > 105) {
-          s.lives--;
-          sfxMiss();
-          if (s.lives <= 0) {
-            s.phase = "over";
-            saveHS(s.score);
-            s.highScore = Math.max(s.highScore, s.score);
-            sfxGameOver();
+          switch (p.type) {
+            case "danger":
+              s.score += 2;
+              sfxDodge();
+              setBanner(s, "Dodged! +2", "green", t);
+              checkScoreEvents(s, t);
+              break;
+            case "golden":
+              break;
+            default:
+              s.lives--;
+              sfxMiss();
+              if (s.lives <= 0) {
+                s.phase = "over";
+                saveHS(s.score);
+                s.highScore = Math.max(s.highScore, s.score);
+                sfxGameOver();
+              }
+              break;
           }
           continue;
         }
@@ -258,9 +611,12 @@ export default function PackageCatcher() {
 
   const start = useCallback(() => {
     const hs = Math.max(getHS(), g.current.highScore);
+    const wasKonami = g.current.konamiActive;
     Object.assign(g.current, fresh(), {
       phase: "playing" as const,
       highScore: hs,
+      konamiActive: wasKonami,
+      lives: wasKonami ? 9 : 3,
     });
     kick();
     raf.current = requestAnimationFrame(loop);
@@ -270,15 +626,32 @@ export default function PackageCatcher() {
     const down = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+      const s = g.current;
+      s.konamiBuffer.push(e.key);
+      if (s.konamiBuffer.length > 10) s.konamiBuffer.shift();
+      if (
+        s.konamiBuffer.length === 10 &&
+        s.konamiBuffer.every((k, i) => k === KONAMI_SEQ[i]) &&
+        !s.konamiActive
+      ) {
+        s.konamiActive = true;
+        if (s.phase === "playing") s.lives = 9;
+        setBanner(s, "CHEAT ACTIVATED", "violet", performance.now());
+        sfxKonami();
+        kick();
+        if (s.phase !== "playing") setTimeout(() => kick(), BANNER_DURATION);
+      }
+
       if (
         (e.key === " " || e.key === "Enter") &&
-        g.current.phase !== "playing"
+        s.phase !== "playing"
       ) {
         e.preventDefault();
         start();
         return;
       }
-      g.current.keys.add(e.key);
+      s.keys.add(e.key);
     };
     const up = (e: KeyboardEvent) => g.current.keys.delete(e.key);
     window.addEventListener("keydown", down);
@@ -288,37 +661,40 @@ export default function PackageCatcher() {
       window.removeEventListener("keyup", up);
       cancelAnimationFrame(raf.current);
     };
-  }, [start]);
+  }, [start, kick]);
 
-  const onPtr = useCallback((e: React.PointerEvent) => {
-    if (g.current.phase !== "playing" || !area.current) return;
-    const r = area.current.getBoundingClientRect();
-    const pct = ((e.clientX - r.left) / r.width) * 100;
-    g.current.cx = Math.max(
-      CATCHER_W / 2,
-      Math.min(100 - CATCHER_W / 2, pct),
-    );
-  }, []);
-
-  const onPtrDown = useCallback(
+  const onPtr = useCallback(
     (e: React.PointerEvent) => {
-      if (!area.current) return;
-      area.current.setPointerCapture(e.pointerId);
-      if (g.current.phase === "playing") {
-        const r = area.current.getBoundingClientRect();
-        const pct = ((e.clientX - r.left) / r.width) * 100;
-        g.current.cx = Math.max(
-          CATCHER_W / 2,
-          Math.min(100 - CATCHER_W / 2, pct),
-        );
-      }
+      if (g.current.phase !== "playing" || !area.current) return;
+      const r = area.current.getBoundingClientRect();
+      const pct = ((e.clientX - r.left) / r.width) * 100;
+      const isShrunk = performance.now() < g.current.shrinkUntil;
+      const curW = isShrunk ? CATCHER_W_SHRINK : CATCHER_W;
+      g.current.cx = Math.max(curW / 2, Math.min(100 - curW / 2, pct));
+      kick();
     },
-    [],
+    [kick],
   );
 
+  const onPtrDown = useCallback((e: React.PointerEvent) => {
+    if (!area.current) return;
+    area.current.setPointerCapture(e.pointerId);
+    if (g.current.phase === "playing") {
+      const r = area.current.getBoundingClientRect();
+      const pct = ((e.clientX - r.left) / r.width) * 100;
+      const isShrunk = performance.now() < g.current.shrinkUntil;
+      const curW = isShrunk ? CATCHER_W_SHRINK : CATCHER_W;
+      g.current.cx = Math.max(curW / 2, Math.min(100 - curW / 2, pct));
+    }
+  }, []);
+
   const s = g.current;
+  const now = performance.now();
   const catchGlow = s.lt - s.lastCatch < 150;
-  const showLevelUp = s.lt - s.levelUpAt < 1200 && s.levelUpAt > 0;
+  const isShrunk = s.phase === "playing" && now < s.shrinkUntil;
+  const catcherW = isShrunk ? CATCHER_W_SHRINK : CATCHER_W;
+  const bannerVisible = s.bannerAt > 0 && now - s.bannerAt < BANNER_DURATION;
+  const levelTitle = getLevelTitle(s.level);
 
   return (
     <div className="mx-auto w-full max-w-3xl">
@@ -339,33 +715,38 @@ export default function PackageCatcher() {
             Lv {s.level}
           </span>
           <span className="rounded-full bg-red-500/90 px-2.5 py-1 font-mono text-xs font-bold text-white sm:py-0.5">
-            {"♥".repeat(Math.max(0, s.lives))}
-            {"♡".repeat(Math.max(0, 3 - s.lives))}
+            {s.lives > 5
+              ? `♥ ${s.lives}`
+              : `${"♥".repeat(Math.max(0, s.lives))}${"♡".repeat(Math.max(0, 3 - s.lives))}`}
           </span>
         </div>
 
-        {s.pkgs.map((p) => (
-          <div
-            key={p.id}
-            className="absolute whitespace-nowrap rounded border border-zinc-700/60 bg-zinc-800/90 px-2 py-1 font-mono text-xs text-zinc-300"
-            style={{ left: `${p.x}%`, top: `${p.y}%` }}
-          >
-            {"📦 "}
-            {p.name}
-          </div>
-        ))}
+        {s.pkgs.map((p) => {
+          const st = pkgStyle(p.type);
+          return (
+            <div
+              key={p.id}
+              className={`absolute whitespace-nowrap rounded border ${st.border} ${st.bg} px-2 py-1 font-mono text-xs text-zinc-300`}
+              style={{ left: `${p.x}%`, top: `${p.y}%` }}
+            >
+              {st.icon} {p.name}
+            </div>
+          );
+        })}
 
         {s.phase === "playing" && (
           <div
             className={`absolute flex h-10 items-center justify-center rounded-lg border-2 bg-zinc-800 transition-colors duration-100 sm:h-8 ${
-              catchGlow
-                ? "border-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.4)]"
-                : "border-zinc-600"
+              isShrunk
+                ? "animate-pulse border-yellow-400 shadow-[0_0_12px_rgba(250,204,21,0.4)]"
+                : catchGlow
+                  ? "border-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.4)]"
+                  : "border-zinc-600"
             }`}
             style={{
-              left: `${s.cx - CATCHER_W / 2}%`,
+              left: `${s.cx - catcherW / 2}%`,
               top: `${CATCH_Y}%`,
-              width: `${CATCHER_W}%`,
+              width: `${catcherW}%`,
             }}
           >
             <span className="font-mono text-sm text-green-400 sm:text-xs">
@@ -374,16 +755,27 @@ export default function PackageCatcher() {
           </div>
         )}
 
-        {showLevelUp && s.phase === "playing" && (
+        {bannerVisible && s.phase === "playing" && (
           <div className="absolute left-1/2 top-1/3 z-20 -translate-x-1/2 animate-bounce">
-            <span className="rounded-full bg-violet-500/90 px-4 py-1.5 font-mono text-sm font-bold text-white shadow-lg">
-              Level {s.level}!
+            <span
+              className={`rounded-full ${bannerBg(s.bannerColor)} px-4 py-1.5 font-mono text-sm font-bold text-white shadow-lg`}
+            >
+              {s.bannerText}
             </span>
           </div>
         )}
 
         {s.phase === "ready" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
+            {bannerVisible && (
+              <div className="animate-bounce">
+                <span
+                  className={`rounded-full ${bannerBg(s.bannerColor)} px-4 py-1.5 font-mono text-sm font-bold text-white shadow-lg`}
+                >
+                  {s.bannerText}
+                </span>
+              </div>
+            )}
             <div className="text-5xl sm:text-6xl">📦</div>
             <p className="font-mono text-base text-zinc-400 sm:text-sm">
               Tap to start
@@ -401,17 +793,30 @@ export default function PackageCatcher() {
 
         {s.phase === "over" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-zinc-900/90">
+            {bannerVisible && (
+              <div className="animate-bounce">
+                <span
+                  className={`rounded-full ${bannerBg(s.bannerColor)} px-4 py-1.5 font-mono text-sm font-bold text-white shadow-lg`}
+                >
+                  {s.bannerText}
+                </span>
+              </div>
+            )}
             <p className="font-mono text-lg font-bold text-red-400 sm:text-xl">
               npm ERR! build failed
             </p>
             <p className="text-sm text-zinc-400">
-              Level {s.level} · Caught{" "}
+              Level {s.level}
+              {levelTitle ? ` · ${levelTitle}` : ""} · Caught{" "}
               <span className="font-mono font-bold text-amber-400">
                 {s.score}
               </span>{" "}
               package
               {s.score !== 1 ? "s" : ""}
             </p>
+            {s.konamiActive && (
+              <p className="font-mono text-xs text-violet-400">konami mode</p>
+            )}
             {s.highScore > s.score && (
               <p className="font-mono text-xs text-zinc-600">
                 Best: {s.highScore}
