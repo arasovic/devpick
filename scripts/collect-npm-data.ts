@@ -98,7 +98,7 @@ async function main() {
                 : registry.license?.type ?? null
             )?.slice(0, 255) ?? null,
             homepage: registry.homepage ?? null,
-            repositoryUrl: repoUrl?.replace(/^git\+/, "").replace(/\.git$/, "") ?? null,
+            repositoryUrl: repoUrl?.replace(/^git\+/, "").replace(/\.git(#.*)?$/, "").replace(/^git:\/\//, "https://").replace(/^ssh:\/\/git@github\.com\//, "https://github.com/") ?? null,
             githubOwner: github?.owner ?? null,
             githubRepo: github?.repo ?? null,
             unpackedSize: registry.dist?.unpackedSize ?? null,
