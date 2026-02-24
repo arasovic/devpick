@@ -88,13 +88,14 @@
       "slug": "ui-components",
       "name": "UI Components",
       "packages": [
-        "@radix-ui/themes",
-        "@headlessui/react",
         "@ark-ui/react",
+        "@chakra-ui/react",
+        "@headlessui/react",
+        "@ionic/core",
         "@mantine/core",
-        "antd",
         "@mui/material",
-        "@chakra-ui/react"
+        "@radix-ui/themes",
+        "antd"
       ]
     },
     {
@@ -167,11 +168,12 @@
       "slug": "auth",
       "name": "Authentication",
       "packages": [
-        "next-auth",
-        "lucia",
         "@auth0/nextjs-auth0",
         "@clerk/nextjs",
-        "@supabase/supabase-js"
+        "@firebase/auth",
+        "@supabase/supabase-js",
+        "lucia",
+        "next-auth"
       ]
     },
     {
@@ -443,6 +445,7 @@
       "name": "Backend as a Service",
       "packages": [
         "@supabase/supabase-js",
+        "aws-amplify",
         "firebase"
       ]
     },

@@ -399,3 +399,106 @@ Return JSON in this exact structure:
 
   return { system, user, maxTokens: 600 };
 }
+
+export interface CandidateForEval {
+  name: string;
+  description: string;
+  suggestedCategory: string;
+  weeklyDownloads: number;
+  stars: number | null;
+  npmPopularity: number;
+  npmQuality: number;
+}
+
+export interface CategoryContext {
+  slug: string;
+  name: string;
+  existingPackages: { name: string; weeklyDownloads?: number | null; stars?: number | null }[];
+}
+
+export function buildCandidateEvaluationPrompt(
+  candidatesByCategory: Map<string, CandidateForEval[]>,
+  categoryContexts: Map<string, CategoryContext>,
+  maxApprovals: number,
+): { system: string; user: string; maxTokens: number } {
+  const system = `You are the package curator for devpick.co, an npm package comparison platform. Your job: decide which candidate packages to ADD to the site. Be highly selective — only approve packages that provide genuine, distinct value for developers comparing tools. Respond in English only. Output valid JSON.`;
+
+  const sections: string[] = [];
+
+  for (const [catSlug, candidates] of candidatesByCategory) {
+    const ctx = categoryContexts.get(catSlug);
+    const catName = ctx?.name ?? catSlug;
+    const existing = ctx?.existingPackages ?? [];
+
+    const existingList = existing.length > 0
+      ? existing.map((p) => {
+          const parts = [p.name];
+          if (p.weeklyDownloads != null) parts.push(`${formatNumber(p.weeklyDownloads)}/wk`);
+          if (p.stars != null) parts.push(`${formatNumber(p.stars)} stars`);
+          return parts.join(" | ");
+        }).join(", ")
+      : "(empty category)";
+
+    const candidateLines = candidates.map((c, i) => {
+      const parts = [
+        `${i + 1}. ${c.name}`,
+        `"${c.description.slice(0, 120)}"`,
+        `${formatNumber(c.weeklyDownloads)}/wk`,
+        c.stars != null ? `${formatNumber(c.stars)} stars` : "no stars data",
+        `quality: ${c.npmQuality}`,
+        `popularity: ${c.npmPopularity}`,
+      ];
+      return parts.join(" | ");
+    }).join("\n");
+
+    sections.push(`### ${catName} (${existing.length} existing: ${existingList})\n${candidateLines}`);
+  }
+
+  const totalCandidates = [...candidatesByCategory.values()].reduce((sum, c) => sum + c.length, 0);
+
+  const user = `## Site Context
+devpick.co compares npm packages side-by-side. Each category has 4-12 packages.
+Adding a package creates comparison pages with EVERY other package in that category.
+A bad addition pollutes the site with low-value comparisons.
+
+## Candidates Grouped by Category (${totalCandidates} total)
+
+${sections.join("\n\n")}
+
+## Evaluation Criteria (in priority order)
+1. UNIQUE VALUE: Does it serve a DIFFERENT use case than existing packages? Wrappers, forks, near-duplicates → REJECT.
+2. COMPARISON WORTHINESS: Would a developer realistically compare this with existing category members?
+3. ECOSYSTEM HEALTH: Active maintenance, recent updates, meaningful community adoption.
+4. CRITICAL MASS: Enough real usage that comparison data helps real developers.
+5. GAP FILLING: Prefer packages that fill empty niches over adding to crowded categories.
+
+## Mandatory Rejections
+- Thin wrappers around existing packages
+- Company-internal tools with inflated CI download counts
+- Deprecated or maintenance-mode projects (low quality + low popularity signals)
+- Too niche for a general comparison platform
+- Near-duplicates of existing packages (same API, same purpose)
+- Packages where downloads are inflated by a single dependent package
+
+## Budget
+Maximum ${maxApprovals} approvals this batch. Approving 0 is perfectly acceptable — the site's quality bar is high. A bad addition creates N low-value comparison pages that dilute the site.
+
+Return JSON:
+{
+  "decisions": [
+    { "name": "package-name", "decision": "approve" | "reject" | "blocklist", "score": 0-100, "reasoning": "1-2 sentence explanation" }
+  ],
+  "summary": "1-sentence batch summary"
+}
+
+Rules:
+- Include a decision for EVERY candidate listed above. Do not skip any.
+- Order decisions by score descending.
+- Only "approve" the top packages that score ≥70 AND fit within the budget of ${maxApprovals}.
+- Use "blocklist" for packages that should NEVER be considered again (spam, irrelevant, permanent reject).
+- When in doubt, REJECT. Quality over quantity.`;
+
+  const estimatedOutputTokens = Math.min(totalCandidates * 60 + 100, 8000);
+
+  return { system, user, maxTokens: estimatedOutputTokens };
+}

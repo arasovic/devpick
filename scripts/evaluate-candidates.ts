@@ -1,0 +1,336 @@
+import "dotenv/config";
+import { db } from "./lib/db";
+import {
+  candidates,
+  packages,
+  categories,
+  packageCategories,
+  githubStats,
+  dailyDownloads,
+} from "../src/lib/schema";
+import { eq, sql, and, gte } from "drizzle-orm";
+import { generateJSON, getUsageStats } from "./lib/openai";
+import {
+  buildCandidateEvaluationPrompt,
+  type CandidateForEval,
+  type CategoryContext,
+} from "./lib/prompts";
+import { writeFileSync } from "fs";
+import { resolve } from "path";
+
+const EVAL_MODEL = "gpt-4.1";
+const MIN_SCORE = 70;
+const DEFAULT_MAX_APPROVE = 3;
+
+interface EvalDecision {
+  name: string;
+  decision: "approve" | "reject" | "blocklist";
+  score: number;
+  reasoning: string;
+}
+
+interface EvalResponse {
+  decisions: EvalDecision[];
+  summary: string;
+}
+
+async function main() {
+  const startTime = Date.now();
+  const args = process.argv.slice(2);
+  const dryRun = args.includes("--dry-run");
+  const maxIdx = args.indexOf("--max");
+  const maxApprove =
+    maxIdx !== -1
+      ? parseInt(args[maxIdx + 1], 10)
+      : parseInt(process.env.MAX_AUTO_APPROVE ?? String(DEFAULT_MAX_APPROVE), 10);
+
+  console.log("=== Candidate Evaluation ===");
+  console.log(`Mode: ${dryRun ? "DRY RUN" : "LIVE"}`);
+  console.log(`Model: ${EVAL_MODEL}`);
+  console.log(`Max approvals: ${maxApprove}`);
+  console.log(`Min score: ${MIN_SCORE}`);
+  console.log();
+
+  const pendingCandidates = await db
+    .select()
+    .from(candidates)
+    .where(eq(candidates.status, "pending"));
+
+  if (pendingCandidates.length === 0) {
+    console.log("No pending candidates to evaluate.");
+    return;
+  }
+
+  console.log(`Pending candidates: ${pendingCandidates.length}`);
+
+  const candidatesByCategory = new Map<string, CandidateForEval[]>();
+  for (const c of pendingCandidates) {
+    const catSlug = c.suggestedCategory ?? "unknown";
+    const list = candidatesByCategory.get(catSlug) ?? [];
+    list.push({
+      name: c.name,
+      description: c.description ?? "",
+      suggestedCategory: catSlug,
+      weeklyDownloads: c.weeklyDownloads ?? 0,
+      stars: c.stars ?? null,
+      npmPopularity: c.npmPopularity ?? 0,
+      npmQuality: c.npmQuality ?? 0,
+    });
+    candidatesByCategory.set(catSlug, list);
+  }
+
+  console.log(`Categories with candidates: ${candidatesByCategory.size}\n`);
+
+  console.log("Fetching category context...");
+  const categoryContexts = new Map<string, CategoryContext>();
+
+  const allCategories = await db
+    .select({ id: categories.id, slug: categories.slug, name: categories.name })
+    .from(categories);
+
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+  for (const catSlug of candidatesByCategory.keys()) {
+    const cat = allCategories.find((c) => c.slug === catSlug);
+    if (!cat) {
+      console.warn(`  [WARN] Category "${catSlug}" not found in DB`);
+      continue;
+    }
+
+    const pkgsInCat = await db
+      .select({
+        name: packages.name,
+        stars: githubStats.stars,
+      })
+      .from(packageCategories)
+      .innerJoin(packages, eq(packages.id, packageCategories.packageId))
+      .leftJoin(githubStats, eq(githubStats.packageId, packages.id))
+      .where(eq(packageCategories.categoryId, cat.id));
+
+    const pkgsWithDownloads = await Promise.all(
+      pkgsInCat.map(async (p) => {
+        const dlRows = await db
+          .select({ total: sql<number>`sum(${dailyDownloads.downloads})` })
+          .from(dailyDownloads)
+          .innerJoin(packages, eq(packages.id, dailyDownloads.packageId))
+          .where(
+            and(
+              eq(packages.name, p.name),
+              gte(dailyDownloads.day, sevenDaysAgo.toISOString().split("T")[0]),
+            ),
+          );
+        return {
+          name: p.name,
+          weeklyDownloads: dlRows[0]?.total ?? null,
+          stars: p.stars ?? null,
+        };
+      }),
+    );
+
+    categoryContexts.set(catSlug, {
+      slug: catSlug,
+      name: cat.name,
+      existingPackages: pkgsWithDownloads,
+    });
+
+    console.log(`  ${catSlug}: ${pkgsWithDownloads.length} existing packages`);
+  }
+
+  console.log("\nCalling AI for batch evaluation...");
+  const prompt = buildCandidateEvaluationPrompt(
+    candidatesByCategory,
+    categoryContexts,
+    maxApprove,
+  );
+
+  let evalResult: EvalResponse;
+  try {
+    const { data, model, usage } = await generateJSON<EvalResponse>(
+      prompt.system,
+      prompt.user,
+      prompt.maxTokens,
+      { model: EVAL_MODEL },
+    );
+    evalResult = data;
+    console.log(`AI model: ${model}`);
+    console.log(`AI tokens: ${usage.promptTokens + usage.completionTokens}`);
+  } catch (err) {
+    console.error(`[FATAL] AI evaluation failed: ${(err as Error).message}`);
+    console.error("Fail-closed: 0 packages approved.");
+    process.exit(1);
+  }
+
+  if (!evalResult.decisions || !Array.isArray(evalResult.decisions)) {
+    console.error("[FATAL] AI returned invalid response structure.");
+    console.error("Fail-closed: 0 packages approved.");
+    process.exit(1);
+  }
+
+  if (evalResult.summary) {
+    console.log(`\nAI summary: ${evalResult.summary}`);
+  }
+  console.log(`\n=== Decisions (${evalResult.decisions.length}) ===\n`);
+
+  const candidateNames = new Set(pendingCandidates.map((c) => c.name));
+  const validDecisions = evalResult.decisions.filter((d) => candidateNames.has(d.name));
+  const missingCandidates = pendingCandidates.filter(
+    (c) => !evalResult.decisions.some((d) => d.name === c.name),
+  );
+
+  if (missingCandidates.length > 0) {
+    console.warn(`[WARN] AI skipped ${missingCandidates.length} candidates — marking as reject:`);
+    for (const c of missingCandidates) {
+      console.warn(`  - ${c.name}`);
+      validDecisions.push({
+        name: c.name,
+        decision: "reject",
+        score: 0,
+        reasoning: "AI did not return a decision for this candidate",
+      });
+    }
+  }
+
+  let approveCount = 0;
+  const approved: EvalDecision[] = [];
+  const rejected: EvalDecision[] = [];
+  const blocklisted: EvalDecision[] = [];
+
+  const sorted = validDecisions.sort((a, b) => b.score - a.score);
+
+  for (const d of sorted) {
+    if (d.decision === "approve" && d.score >= MIN_SCORE && approveCount < maxApprove) {
+      approved.push(d);
+      approveCount++;
+      console.log(`  ✓ [${d.score}] ${d.name} → APPROVE`);
+      console.log(`    ${d.reasoning}`);
+    } else if (d.decision === "blocklist") {
+      blocklisted.push(d);
+      console.log(`  ⊘ [${d.score}] ${d.name} → BLOCKLIST`);
+      console.log(`    ${d.reasoning}`);
+    } else {
+      const overrideReason =
+        d.decision === "approve" && d.score < MIN_SCORE
+          ? ` (score ${d.score} below min ${MIN_SCORE})`
+          : d.decision === "approve" && approveCount >= maxApprove
+            ? ` (budget exhausted)`
+            : "";
+      rejected.push({ ...d, decision: "reject" });
+      console.log(`  ✗ [${d.score}] ${d.name} → REJECT${overrideReason}`);
+      console.log(`    ${d.reasoning}`);
+    }
+  }
+
+  console.log(`\n=== Summary ===`);
+  console.log(`Approved: ${approved.length}`);
+  console.log(`Rejected: ${rejected.length}`);
+  console.log(`Blocklisted: ${blocklisted.length}`);
+
+  const usage = getUsageStats();
+  console.log(`AI cost: $${usage.totalCost.toFixed(4)}`);
+
+  if (dryRun) {
+    console.log("\nDRY RUN — no changes applied");
+    return;
+  }
+
+  console.log("\nUpdating DB...");
+  const now = new Date();
+  let dbErrors = 0;
+
+  for (const d of [...approved, ...rejected, ...blocklisted]) {
+    try {
+      await db
+        .update(candidates)
+        .set({
+          aiScore: d.score,
+          aiReasoning: d.reasoning,
+          ...(d.decision === "approve"
+            ? {}
+            : {
+                status: d.decision === "blocklist" ? "blocklisted" : "rejected",
+                reviewedAt: now,
+                rejectReason: d.decision === "blocklist" ? "ai_blocklist" : "ai_reject",
+              }),
+        })
+        .where(eq(candidates.name, d.name));
+    } catch (err) {
+      dbErrors++;
+      console.error(`  [ERROR] DB update ${d.name}: ${(err as Error).message}`);
+    }
+  }
+
+  if (dbErrors > 0) {
+    console.warn(`[WARN] ${dbErrors} DB update errors`);
+  }
+
+  const report = {
+    generatedAt: new Date().toISOString(),
+    batch: pendingCandidates[0]?.batchId ?? "unknown",
+    stats: {
+      totalCandidates: approved.length + rejected.length + blocklisted.length,
+      existingPackages: 0,
+      projectedNewComparisons: 0,
+    },
+    candidates: [
+      ...approved.map((d) => {
+        const c = pendingCandidates.find((p) => p.name === d.name)!;
+        return {
+          name: d.name,
+          description: c.description ?? "",
+          suggestedCategory: c.suggestedCategory ?? "",
+          weeklyDownloads: c.weeklyDownloads ?? 0,
+          stars: c.stars ?? null,
+          npmPopularity: c.npmPopularity ?? 0,
+          npmQuality: c.npmQuality ?? 0,
+          discoverySource: c.discoverySource,
+          repositoryUrl: c.repositoryUrl ?? null,
+          decision: "approve",
+        };
+      }),
+      ...rejected.map((d) => {
+        const c = pendingCandidates.find((p) => p.name === d.name)!;
+        return {
+          name: d.name,
+          description: c.description ?? "",
+          suggestedCategory: c.suggestedCategory ?? "",
+          weeklyDownloads: c.weeklyDownloads ?? 0,
+          stars: c.stars ?? null,
+          npmPopularity: c.npmPopularity ?? 0,
+          npmQuality: c.npmQuality ?? 0,
+          discoverySource: c.discoverySource,
+          repositoryUrl: c.repositoryUrl ?? null,
+          decision: "reject",
+        };
+      }),
+      ...blocklisted.map((d) => {
+        const c = pendingCandidates.find((p) => p.name === d.name)!;
+        return {
+          name: d.name,
+          description: c.description ?? "",
+          suggestedCategory: c.suggestedCategory ?? "",
+          weeklyDownloads: c.weeklyDownloads ?? 0,
+          stars: c.stars ?? null,
+          npmPopularity: c.npmPopularity ?? 0,
+          npmQuality: c.npmQuality ?? 0,
+          discoverySource: c.discoverySource,
+          repositoryUrl: c.repositoryUrl ?? null,
+          decision: "blocklist",
+        };
+      }),
+    ],
+  };
+
+  const reportPath = resolve("data/candidates.json");
+  writeFileSync(reportPath, JSON.stringify(report, null, 2) + "\n");
+  console.log(`\nReport: data/candidates.json`);
+
+  const duration = ((Date.now() - startTime) / 1000).toFixed(1);
+  console.log(`Duration: ${duration}s`);
+}
+
+main().catch((err) => {
+  console.error(`\n[FATAL] Evaluation failed: ${err.message}`);
+  if (err.stack) console.error(err.stack);
+  process.exit(1);
+});

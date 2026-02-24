@@ -200,6 +200,8 @@ export const candidates = pgTable(
     reviewedAt: timestamp("reviewed_at"),
     batchId: varchar("batch_id", { length: 50 }),
     rejectReason: varchar("reject_reason", { length: 255 }),
+    aiScore: integer("ai_score"),
+    aiReasoning: text("ai_reasoning"),
   },
   (table) => [
     uniqueIndex("uq_candidates_name").on(table.name),

@@ -1,4 +1,4 @@
-name: Weekly Package Discovery
+name: Weekly Package Discovery & Auto-Approve
 on:
   schedule:
     - cron: '0 6 * * 1'
@@ -8,9 +8,9 @@ permissions:
   contents: write
 
 jobs:
-  discover:
+  discover-and-approve:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
@@ -36,10 +36,24 @@ jobs:
           AI_MODEL: gpt-4o-mini
           AI_BUDGET_LIMIT: "1.00"
 
-      - name: Commit candidates report
+      - name: Evaluate candidates (AI)
+        run: pnpm evaluate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          AI_BUDGET_LIMIT: "0.50"
+          MAX_AUTO_APPROVE: "3"
+
+      - name: Approve selected packages
+        run: pnpm approve --auto-collect
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GITHUB_TOKEN: ${{ secrets.GH_PAT_TOKEN }}
+
+      - name: Commit changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/candidates.json
-          git diff --staged --quiet || git commit -m "chore: update package candidates $(date +%Y-W%V)"
+          git add data/
+          git diff --staged --quiet || git commit -m "auto-grow: add packages $(date +%Y-W%V)"
           git push

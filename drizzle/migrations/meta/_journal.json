@@ -64,6 +64,13 @@
       "when": 1771454585949,
       "tag": "0008_regular_jazinda",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1771897940594,
+      "tag": "0009_colorful_excalibur",
+      "breakpoints": true
     }
   ]
 }
