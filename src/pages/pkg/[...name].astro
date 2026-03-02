@@ -2,7 +2,7 @@
 import Base from "../../layouts/Base.astro";
 import DownloadChart from "../../components/DownloadChart.tsx";
 import { getAllPackagesWithData, getCachedMonthlyDownloads } from "../../lib/queries";
-import { formatBytes, formatNumber, timeAgo, formatBulletList, truncateAtSentence, safeJsonLd, getBundleSizeDisplay } from "../../lib/format";
+import { formatBytes, formatNumber, timeAgo, formatBulletList, formatProse, truncateAtSentence, safeJsonLd, getBundleSizeDisplay } from "../../lib/format";
 import type { PackagePageData, MonthlyDownloadPoint } from "../../lib/types";
 
 export async function getStaticPaths() {
@@ -195,7 +195,7 @@ const articleLd = safeJsonLd({
     <section class="mb-8">
       <h2 class="mb-4 text-xl font-bold">About {pkg.name}</h2>
       {pkg.ai?.summary && (
-        <p class="mb-4 text-stone-600 dark:text-zinc-400">{pkg.ai.summary}</p>
+        <div class="mb-4 leading-relaxed [&>p]:text-stone-600 dark:[&>p]:text-zinc-400 [&>p+p]:mt-3" set:html={formatProse(pkg.ai.summary)} />
       )}
       <div class="grid gap-4 md:grid-cols-2">
         {pkg.ai?.whenToUse && (

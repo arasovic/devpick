@@ -304,7 +304,7 @@ ${buildPackageBlock(pkg)}
 ${contextBlock}
 Return JSON in this exact structure:
 {
-  "summary": "string — 2-3 sentences",
+  "summary": "string — 4-6 short paragraphs separated by \\n\\n, 250+ words",
   "whenToUse": "string — bullet list separated by \\n",
   "whenNotToUse": "string — bullet list separated by \\n"
 }

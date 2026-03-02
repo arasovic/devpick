@@ -66,6 +66,7 @@ function pkgStat(pkg: PackageWithStats): string {
   if (sizeDisplay) parts.push(sizeDisplay.value);
   return parts.join(" · ");
 }
+
 ---
 
 <Base title={title} description={description} ogImage={`/og/best/${category.slug}.png`}>
@@ -83,7 +84,7 @@ function pkgStat(pkg: PackageWithStats): string {
       Best {category.name} Libraries
     </h1>
     {category.description && (
-      <div class="mt-3 max-w-3xl leading-relaxed [&>p]:text-stone-600 dark:[&>p]:text-zinc-400 [&>p+p]:mt-3" set:html={formatProse(category.description)} />
+      <div class="mt-3 leading-relaxed [&>p]:text-stone-600 dark:[&>p]:text-zinc-400 [&>p+p]:mt-3" set:html={formatProse(category.description)} />
     )}
   </section>
 
