@@ -20,13 +20,14 @@
       "slug": "css-framework",
       "name": "CSS Framework",
       "packages": [
-        "tailwindcss",
+        "@emotion/react",
+        "@pandacss/dev",
         "bootstrap",
         "bulma",
+        "goober",
         "sass",
         "styled-components",
-        "@emotion/react",
-        "@pandacss/dev"
+        "tailwindcss"
       ]
     },
     {
@@ -37,6 +38,7 @@
         "ava",
         "chai",
         "cypress",
+        "fast-check",
         "jasmine-core",
         "jest",
         "mocha",
@@ -416,6 +418,7 @@
       "name": "Frontend Framework",
       "packages": [
         "@angular/core",
+        "@ionic/angular",
         "alpinejs",
         "htmx.org",
         "react",
