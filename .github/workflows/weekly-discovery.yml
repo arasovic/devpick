@@ -32,7 +32,7 @@ jobs:
         run: pnpm discover
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           AI_MODEL: gpt-4o-mini
           AI_BUDGET_LIMIT: "1.00"
 
@@ -40,7 +40,7 @@ jobs:
         run: pnpm evaluate
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           AI_BUDGET_LIMIT: "0.50"
           MAX_AUTO_APPROVE: "3"
 

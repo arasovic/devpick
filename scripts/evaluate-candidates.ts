@@ -15,10 +15,9 @@ import {
   type CandidateForEval,
   type CategoryContext,
 } from "./lib/prompts";
+import { resolveModel } from "./lib/ai-overrides";
 import { writeFileSync } from "fs";
 import { resolve } from "path";
-
-const EVAL_MODEL = "gpt-4.1";
 const MIN_SCORE = 70;
 const DEFAULT_MAX_APPROVE = 3;
 
@@ -46,7 +45,8 @@ async function main() {
 
   console.log("=== Candidate Evaluation ===");
   console.log(`Mode: ${dryRun ? "DRY RUN" : "LIVE"}`);
-  console.log(`Model: ${EVAL_MODEL}`);
+  const evalOverride = resolveModel("evaluate");
+  console.log(`Model: ${evalOverride.model}`);
   console.log(`Max approvals: ${maxApprove}`);
   console.log(`Min score: ${MIN_SCORE}`);
   console.log();
@@ -150,7 +150,7 @@ async function main() {
       prompt.system,
       prompt.user,
       prompt.maxTokens,
-      { model: EVAL_MODEL },
+      evalOverride,
     );
     evalResult = data;
     console.log(`AI model: ${model}`);

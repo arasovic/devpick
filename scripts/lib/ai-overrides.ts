@@ -92,6 +92,16 @@ export function resolveModel(tier?: string): ResolvedModel {
   return { model: ref.model, baseURL: ref.baseURL, apiKey };
 }
 
+export function baseModelName(model: string): string {
+  const slash = model.lastIndexOf("/");
+  return slash === -1 ? model : model.slice(slash + 1);
+}
+
+export function sameModel(a: string | null | undefined, b: string): boolean {
+  if (!a) return false;
+  return baseModelName(a) === baseModelName(b);
+}
+
 export function getEffectiveTier(packageNames: string[]): string | undefined {
   const overrides = loadOverrides();
   for (const name of packageNames) {

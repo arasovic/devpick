@@ -11,6 +11,11 @@ const MODEL_PRICING: Record<string, { input: number; output: number }> = {
   "gpt-4o": { input: 2.5 / 1_000_000, output: 10 / 1_000_000 },
   "gemini-2.5-flash-lite": { input: 0.1 / 1_000_000, output: 0.4 / 1_000_000 },
   "gemini-2.5-flash": { input: 0.15 / 1_000_000, output: 0.6 / 1_000_000 },
+  "google/gemini-2.5-flash-lite": { input: 0.1 / 1_000_000, output: 0.4 / 1_000_000 },
+  "google/gemini-2.5-flash": { input: 0.15 / 1_000_000, output: 0.6 / 1_000_000 },
+  "openai/gpt-4.1": { input: 2.0 / 1_000_000, output: 8.0 / 1_000_000 },
+  "openai/gpt-4.1-mini": { input: 0.4 / 1_000_000, output: 1.6 / 1_000_000 },
+  "openai/gpt-4.1-nano": { input: 0.1 / 1_000_000, output: 0.4 / 1_000_000 },
 };
 
 export const AI_MODEL = process.env.AI_MODEL ?? "gpt-4o-mini";
@@ -23,7 +28,7 @@ function getClient(override?: ResolvedModel): OpenAI {
   let client = clientCache.get(cacheKey);
   if (!client) {
     client = new OpenAI({
-      apiKey: override?.apiKey ?? process.env.OPENAI_API_KEY,
+      apiKey: override?.apiKey ?? process.env.OPENROUTER_API_KEY ?? process.env.OPENAI_API_KEY,
       ...(override?.baseURL ? { baseURL: override.baseURL } : {}),
       maxRetries: 2,
       timeout: 60_000,

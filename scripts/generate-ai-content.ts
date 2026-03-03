@@ -32,6 +32,7 @@ import {
   resolveModel,
   getEffectiveTier,
   mergeContext,
+  sameModel,
 } from "./lib/ai-overrides";
 import { delay } from "./lib/api";
 import * as readline from "readline";
@@ -212,14 +213,14 @@ async function findStaleComparisons() {
   const expectedModel = resolveModel().model;
   const stale = rows.filter((row) => {
     if (FORCE || !row.verdictText) return true;
-    if (row.aiModel !== expectedModel) return true;
+    if (!sameModel(row.aiModel, expectedModel)) return true;
     return (
       pkgVersionMap.get(row.packageAId!) !== row.versionA ||
       pkgVersionMap.get(row.packageBId!) !== row.versionB
     );
   });
 
-  const modelStale = stale.filter((r) => r.aiModel !== expectedModel && r.verdictText).length;
+  const modelStale = stale.filter((r) => !sameModel(r.aiModel, expectedModel) && r.verdictText).length;
   console.log(`  Stale comparisons: ${stale.length}/${rows.length}${modelStale > 0 ? ` (${modelStale} model upgrade)` : ""}`);
   return { stale, total: rows.length };
 }
@@ -241,7 +242,7 @@ async function findStalePackages() {
     .filter((pkg) => {
       const ai = existingMap.get(pkg.id);
       if (FORCE || !ai) return true;
-      if (ai.aiModel !== expectedModel) { modelStale++; return true; }
+      if (!sameModel(ai.aiModel, expectedModel)) { modelStale++; return true; }
       return pkg.latestVersion !== ai.versionWhenGenerated;
     })
     .map((pkg) => pkg.id);
@@ -257,8 +258,8 @@ async function findStaleCategories() {
   const expectedModel = resolveModel().model;
   const stale = FORCE
     ? allCats
-    : allCats.filter((c) => !c.description || c.aiModel !== expectedModel);
-  const modelStale = stale.filter((c) => c.description && c.aiModel !== expectedModel).length;
+    : allCats.filter((c) => !c.description || !sameModel(c.aiModel, expectedModel));
+  const modelStale = stale.filter((c) => c.description && !sameModel(c.aiModel, expectedModel)).length;
   console.log(`  Stale categories: ${stale.length}/${allCats.length}${modelStale > 0 ? ` (${modelStale} model upgrade)` : ""} (${elapsed(t)})`);
   return { stale, total: allCats.length };
 }
