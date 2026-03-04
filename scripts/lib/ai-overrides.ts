@@ -21,8 +21,16 @@ const OVERRIDES_PATH = resolve(
   "../../data/ai-overrides.json",
 );
 
+const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
+
 const EMPTY: AiOverrides = {
-  models: { default: "gpt-4o-mini" },
+  models: {
+    default: {
+      model: "openai/gpt-4o-mini",
+      baseURL: OPENROUTER_BASE_URL,
+      apiKeyEnv: "OPENROUTER_API_KEY",
+    },
+  },
   packages: {},
   comparisons: {},
   categories: {},
@@ -77,16 +85,17 @@ export function resolveModel(tier?: string): ResolvedModel {
   const ref = overrides.models[tierKey] ?? overrides.models.default;
 
   if (typeof ref === "string") {
-    return { model: ref };
+    return { model: ref, baseURL: OPENROUTER_BASE_URL, apiKey: process.env.OPENROUTER_API_KEY };
   }
 
   const apiKey = process.env[ref.apiKeyEnv];
   if (!apiKey) {
-    const fallbackModel = process.env.AI_MODEL ?? "gpt-4o-mini";
+    const fallbackKey = process.env.OPENROUTER_API_KEY;
+    const fallbackModel = process.env.AI_MODEL ?? "openai/gpt-4o-mini";
     console.warn(
       `Warning: ${ref.apiKeyEnv} not set, falling back to ${fallbackModel}`,
     );
-    return { model: fallbackModel };
+    return { model: fallbackModel, baseURL: OPENROUTER_BASE_URL, apiKey: fallbackKey };
   }
 
   return { model: ref.model, baseURL: ref.baseURL, apiKey };

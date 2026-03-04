@@ -16,20 +16,24 @@ const MODEL_PRICING: Record<string, { input: number; output: number }> = {
   "openai/gpt-4.1": { input: 2.0 / 1_000_000, output: 8.0 / 1_000_000 },
   "openai/gpt-4.1-mini": { input: 0.4 / 1_000_000, output: 1.6 / 1_000_000 },
   "openai/gpt-4.1-nano": { input: 0.1 / 1_000_000, output: 0.4 / 1_000_000 },
+  "openai/gpt-4o-mini": { input: 0.15 / 1_000_000, output: 0.6 / 1_000_000 },
+  "openai/gpt-4o": { input: 2.5 / 1_000_000, output: 10 / 1_000_000 },
 };
 
-export const AI_MODEL = process.env.AI_MODEL ?? "gpt-4o-mini";
+const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
+export const AI_MODEL = process.env.AI_MODEL ?? "openai/gpt-4o-mini";
 const BUDGET_LIMIT = parseFloat(process.env.AI_BUDGET_LIMIT ?? "1.50");
 
 const clientCache = new Map<string, OpenAI>();
 
 function getClient(override?: ResolvedModel): OpenAI {
-  const cacheKey = override?.baseURL ?? "__default__";
+  const baseURL = override?.baseURL ?? OPENROUTER_BASE_URL;
+  const cacheKey = baseURL;
   let client = clientCache.get(cacheKey);
   if (!client) {
     client = new OpenAI({
-      apiKey: override?.apiKey ?? process.env.OPENROUTER_API_KEY ?? process.env.OPENAI_API_KEY,
-      ...(override?.baseURL ? { baseURL: override.baseURL } : {}),
+      apiKey: override?.apiKey ?? process.env.OPENROUTER_API_KEY,
+      baseURL,
       maxRetries: 2,
       timeout: 60_000,
     });
@@ -122,7 +126,11 @@ function trackUsage(model: string, usage: { prompt_tokens: number; completion_to
   return { promptTokens: usage.prompt_tokens, completionTokens: usage.completion_tokens };
 }
 
-const FALLBACK_MODEL: ResolvedModel = { model: AI_MODEL };
+const FALLBACK_MODEL: ResolvedModel = {
+  model: AI_MODEL,
+  baseURL: OPENROUTER_BASE_URL,
+  apiKey: process.env.OPENROUTER_API_KEY,
+};
 
 function isRateLimitError(e: unknown): boolean {
   if (e instanceof OpenAI.APIError && e.status === 429) return true;
