@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { readFileSync, writeFileSync, existsSync } from "fs";
 import { resolve } from "path";
 import { execSync } from "child_process";
+import { filterCandidate, formatFilterReason } from "./lib/package-filter";
 
 interface CandidateEntry {
   name: string;
@@ -204,6 +205,9 @@ async function main() {
     return;
   }
 
+  let filtered: CandidateEntry[] = [];
+  let actualApproved = approved;
+
   if (approved.length > 0) {
     console.log("\n--- Approved packages ---");
     const seedData = loadSeedPackages();
@@ -211,7 +215,19 @@ async function main() {
       process.exit(1);
     }
 
+    const existingNames = new Set(seedData.categories.flatMap((cat) => cat.packages));
+
     for (const c of approved) {
+      const reason = filterCandidate(c.name, c.description, existingNames);
+      if (reason) {
+        console.log(`  ⚠ ${c.name} → BLOCKED by smart filter (${formatFilterReason(reason)})`);
+        filtered.push(c);
+      }
+    }
+
+    actualApproved = approved.filter((c) => !filtered.includes(c));
+
+    for (const c of actualApproved) {
       const categorySlug = c.categoryOverride ?? c.suggestedCategory;
       let category = seedData.categories.find((cat) => cat.slug === categorySlug);
 
@@ -263,11 +279,27 @@ async function main() {
     const now = new Date();
     let dbErrors = 0;
 
-    for (const c of approved) {
+    for (const c of actualApproved) {
       try {
         await db
           .update(candidates)
           .set({ status: "approved", reviewedAt: now })
+          .where(eq(candidates.name, c.name));
+      } catch (err) {
+        dbErrors++;
+        console.error(`  [ERROR] DB update ${c.name} → ${(err as Error).message}`);
+      }
+    }
+
+    for (const c of filtered) {
+      try {
+        await db
+          .update(candidates)
+          .set({
+            status: "rejected",
+            reviewedAt: now,
+            rejectReason: "filter_override",
+          })
           .where(eq(candidates.name, c.name));
       } catch (err) {
         dbErrors++;
@@ -310,7 +342,7 @@ async function main() {
     if (dbErrors > 0) {
       console.warn(`[WARN] ${dbErrors} DB update errors`);
     } else {
-      console.log(`DB: ${approved.length + rejected.length + blocklisted.length} statuses updated`);
+      console.log(`DB: ${actualApproved.length + filtered.length + rejected.length + blocklisted.length} statuses updated`);
     }
 
     const blocklist = loadBlocklist();
@@ -326,7 +358,7 @@ async function main() {
       console.log(`Blocklist: ${blocklist.packages.length} total entries`);
     }
 
-    if (approved.length > 0) {
+    if (actualApproved.length > 0) {
       console.log("\n--- Running seed ---");
       try {
         execSync("pnpm seed", { stdio: "inherit" });
@@ -346,7 +378,7 @@ async function main() {
     writeFileSync(reportPath, JSON.stringify(emptyReport, null, 2) + "\n");
     console.log("Cleared: data/candidates.json");
 
-    if (autoCollect && approved.length > 0) {
+    if (autoCollect && actualApproved.length > 0) {
       console.log("\n--- Auto-collecting data ---");
       try {
         execSync("pnpm collect:npm && pnpm collect:github", { stdio: "inherit" });
@@ -357,14 +389,15 @@ async function main() {
     }
   }
 
+  const filterCount = filtered.length;
   console.log(
-    `\n=== Summary ===\n${approved.length} approved, ${rejected.length} rejected, ${blocklisted.length} blocklisted`,
+    `\n=== Summary ===\n${actualApproved.length} approved, ${rejected.length} rejected, ${blocklisted.length} blocklisted${filterCount > 0 ? `, ${filterCount} filter-blocked` : ""}`,
   );
 
   if (dryRun) {
     console.log("\nDRY RUN — no changes applied");
     console.log("Remove --dry-run to apply these changes");
-  } else if (approved.length > 0) {
+  } else if (actualApproved.length > 0) {
     console.log("\nNext steps:");
     console.log("  1. git add data/");
     console.log('  2. git commit -m "approve: add new packages"');
