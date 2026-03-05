@@ -1,3 +1,5 @@
+import { formatBytes, formatNumber } from "../../src/lib/format";
+
 export function buildCategoryClassificationPrompt(
   packageName: string,
   packageDescription: string,
@@ -50,17 +52,6 @@ export interface PackageData {
   categoryNames?: string[];
 }
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1000) return `${bytes} B`;
-  if (bytes < 1_000_000) return `${(bytes / 1000).toFixed(1)} kB`;
-  return `${(bytes / 1_000_000).toFixed(1)} MB`;
-}
-
-function formatNumber(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-  return String(n);
-}
 
 function truncate(str: string, max: number): string {
   return str.length > max ? str.slice(0, max) + "..." : str;

@@ -172,7 +172,7 @@ try {
     </footer>
 
     <script is:inline>
-      document.getElementById("theme-toggle").addEventListener("click", function () {
+      document.getElementById("theme-toggle")?.addEventListener("click", function () {
         var isDark = document.documentElement.classList.toggle("dark");
         localStorage.setItem("theme", isDark ? "dark" : "light");
       });

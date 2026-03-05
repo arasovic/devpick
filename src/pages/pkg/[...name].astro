@@ -49,7 +49,6 @@ if (pkg.repositoryUrl) jsonLdObj.codeRepository = pkg.repositoryUrl;
 if (pkg.firstPublished) jsonLdObj.dateCreated = new Date(pkg.firstPublished).toISOString();
 if (pkg.lastPublished) jsonLdObj.dateModified = new Date(pkg.lastPublished).toISOString();
 if (pkg.github?.topics?.length) jsonLdObj.keywords = pkg.github.topics.join(", ");
-jsonLdObj.author = { "@type": "Organization", name: "devpick", url: siteUrl };
 const jsonLd = safeJsonLd(jsonLdObj);
 
 const statItems: { label: string; value: string }[] = [];
@@ -105,7 +104,7 @@ const articleLd = safeJsonLd({
   datePublished: pkg.firstPublished ? new Date(pkg.firstPublished).toISOString() : undefined,
   dateModified: pkg.lastPublished ? new Date(pkg.lastPublished).toISOString() : undefined,
   author: { "@type": "Organization", name: "devpick", url: siteUrl },
-  publisher: { "@type": "Organization", name: "devpick", url: siteUrl },
+  publisher: { "@type": "Organization", name: "devpick", url: siteUrl, logo: { "@type": "ImageObject", url: `${siteUrl}/favicon.svg` } },
 });
 ---
 

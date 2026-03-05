@@ -28,7 +28,12 @@ interface EnrichmentMaps {
 function once<T>(fn: () => Promise<T>): () => Promise<T> {
   let promise: Promise<T> | undefined;
   return () => {
-    if (!promise) promise = fn();
+    if (!promise) {
+      promise = fn().catch((err) => {
+        promise = undefined;
+        throw err;
+      });
+    }
     return promise;
   };
 }

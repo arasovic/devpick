@@ -185,7 +185,7 @@ const articleLd = safeJsonLd({
   datePublished: comparison.createdAt ?? undefined,
   dateModified: comparison.generatedAt ?? comparison.createdAt ?? undefined,
   author: { "@type": "Organization", name: "devpick", url: siteUrl },
-  publisher: { "@type": "Organization", name: "devpick", url: siteUrl },
+  publisher: { "@type": "Organization", name: "devpick", url: siteUrl, logo: { "@type": "ImageObject", url: `${siteUrl}/favicon.svg` } },
 });
 
 const title = `${pkgA.name} vs ${pkgB.name} (${new Date().getFullYear()}) | devpick`;

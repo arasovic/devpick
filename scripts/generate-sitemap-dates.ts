@@ -11,7 +11,7 @@ function formatDate(date: string | Date): string {
 async function main() {
   const dates: Record<string, string> = {};
 
-  const [comparisons, packages, categories] = await Promise.all([
+  const [comparisons, packages, categories, compMaxDate, pkgMaxDate] = await Promise.all([
     sql`
       SELECT slug, COALESCE(generated_at, updated_at, created_at) as last_modified
       FROM comparisons
@@ -31,6 +31,16 @@ async function main() {
       SELECT slug, COALESCE(generated_at, created_at) as last_modified
       FROM categories
     `,
+    sql`
+      SELECT MAX(COALESCE(generated_at, updated_at, created_at)) as max_date
+      FROM comparisons
+      WHERE comparison_data IS NOT NULL
+    `,
+    sql`
+      SELECT MAX(COALESCE(ai.generated_at, p.updated_at, p.created_at)) as max_date
+      FROM packages p
+      LEFT JOIN package_ai_content ai ON ai.package_id = p.id
+    `,
   ]);
 
   for (const row of comparisons) {
@@ -45,8 +55,22 @@ async function main() {
     dates[`/best/${row.slug}`] = formatDate(row.last_modified);
   }
 
+  const compMax = compMaxDate[0]?.max_date;
+  const pkgMax = pkgMaxDate[0]?.max_date;
+  if (compMax) {
+    dates["/"] = formatDate(compMax);
+    dates["/comparisons"] = formatDate(compMax);
+  }
+  if (pkgMax) {
+    dates["/packages"] = formatDate(pkgMax);
+  }
+  dates["/about"] = "2026-02-15";
+
   writeFileSync("sitemap-dates.json", JSON.stringify(dates, null, 2));
   console.log(`Generated sitemap dates for ${Object.keys(dates).length} pages`);
 }
 
-main();
+main().catch((err) => {
+  console.error("generate-sitemap-dates failed:", err);
+  process.exit(1);
+});

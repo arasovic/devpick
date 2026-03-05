@@ -61,8 +61,7 @@ async function main() {
     try {
       const registry = await fetchRegistryData(pkg.name);
 
-      let firstPublished: Date | null = null;
-      let lastPublished: Date | null = null;
+      let fetchedDates = false;
 
       if (registry) {
         const repoUrl =
@@ -71,14 +70,6 @@ async function main() {
             : registry.repository?.url ?? null;
 
         const github = parseGithubUrl(repoUrl);
-
-        const timeData = registry.time ?? {};
-        firstPublished = timeData.created
-          ? new Date(timeData.created)
-          : null;
-        lastPublished = timeData.modified
-          ? new Date(timeData.modified)
-          : null;
 
         if (pkg.latestVersion && pkg.latestVersion !== registry.version) {
           console.log(
@@ -104,16 +95,15 @@ async function main() {
             unpackedSize: registry.dist?.unpackedSize ?? null,
             registryKeywords: registry.keywords ?? null,
             deprecated: registry.deprecated ?? null,
-            firstPublished,
-            lastPublished,
             updatedAt: new Date(),
           })
           .where(eq(packages.id, pkg.id));
       }
 
-      if (!firstPublished) {
+      if (!pkg.firstPublished || !pkg.lastPublished) {
         const dates = await fetchPackageDates(pkg.name);
         if (dates) {
+          fetchedDates = true;
           await db.update(packages)
             .set({ firstPublished: dates.created, lastPublished: dates.modified })
             .where(eq(packages.id, pkg.id));
@@ -159,7 +149,7 @@ async function main() {
       }
 
       success++;
-      const dateTag = !firstPublished ? " +dates" : "";
+      const dateTag = fetchedDates ? " +dates" : "";
       console.log(
         `  [${success + errors}/${allPackages.length}] ${pkg.name} ✓ (${daily.length} days${dateTag})`,
       );

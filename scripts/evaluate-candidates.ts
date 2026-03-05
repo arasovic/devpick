@@ -246,7 +246,7 @@ async function main() {
           aiScore: d.score,
           aiReasoning: d.reasoning,
           ...(d.decision === "approve"
-            ? {}
+            ? { status: "evaluated" as const, reviewedAt: now }
             : {
                 status: d.decision === "blocklist" ? "blocklisted" : "rejected",
                 reviewedAt: now,

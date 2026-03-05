@@ -53,7 +53,6 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          AI_MODEL: gpt-4o-mini
           AI_BUDGET_LIMIT: "5.00"
 
       - name: Audit and fix metric violations
