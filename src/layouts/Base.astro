@@ -21,7 +21,7 @@ const ogImageUrl = ogImage ? `${siteUrl}${ogImage}` : `${siteUrl}/og/default.png
 let footerCategories: { slug: string; name: string; count: number }[] = [];
 try {
   footerCategories = await getCachedFooterCategories();
-} catch {}
+} catch (err) { console.error("Footer categories failed:", err); }
 ---
 
 <html lang="en" dir="ltr" class="antialiased">

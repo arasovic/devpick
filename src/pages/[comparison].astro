@@ -186,6 +186,7 @@ const articleLd = safeJsonLd({
   dateModified: comparison.generatedAt ?? comparison.createdAt ?? undefined,
   author: { "@type": "Organization", name: "devpick", url: siteUrl },
   publisher: { "@type": "Organization", name: "devpick", url: siteUrl, logo: { "@type": "ImageObject", url: `${siteUrl}/favicon.svg` } },
+  mainEntityOfPage: { "@type": "WebPage", "@id": pageUrl },
 });
 
 const title = `${pkgA.name} vs ${pkgB.name} (${new Date().getFullYear()}) | devpick`;
@@ -198,7 +199,7 @@ const description = truncateAtSentence(`Compare ${pkgA.name} and ${pkgB.name} si
   <Fragment slot="head" set:html={`<script type="application/ld+json">${breadcrumbLd}</script>`} />
   <Fragment slot="head" set:html={`<script type="application/ld+json">${articleLd}</script>`} />
 
-  <nav class="mb-6 text-sm text-stone-500 dark:text-zinc-400">
+  <nav aria-label="Breadcrumb" class="mb-6 text-sm text-stone-500 dark:text-zinc-400">
     <a href="/" class="hover:text-accent-500 dark:hover:text-accent-400">Home</a>
     <span class="mx-1.5">/</span>
     <span class="text-stone-900 dark:text-zinc-100">{pkgA.name} vs {pkgB.name}</span>
@@ -302,6 +303,7 @@ const description = truncateAtSentence(`Compare ${pkgA.name} and ${pkgB.name} si
       <h2 class="mb-4 text-xl font-bold">{pkgA.name} vs {pkgB.name}: Feature Comparison</h2>
       <div class="overflow-x-auto rounded-xl border border-stone-200 dark:border-zinc-800">
         <table class="w-full min-w-[500px] text-sm">
+          <caption class="sr-only">Feature comparison between {pkgA.name} and {pkgB.name}</caption>
           <thead>
             <tr class="border-b border-stone-200 dark:border-zinc-800">
               <th class="px-4 py-3 text-left font-semibold text-stone-500 dark:text-zinc-400">Criteria</th>

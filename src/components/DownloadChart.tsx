@@ -42,8 +42,16 @@ export default function DownloadChart({ series }: Props) {
   const [hovered, setHovered] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
-  const months = series[0]?.data.map((d) => d.month) ?? [];
+  const monthSet = new Set<string>();
+  for (const s of series) for (const d of s.data) monthSet.add(d.month);
+  const months = [...monthSet].sort();
   if (months.length < 2) return null;
+
+  const seriesMaps = series.map((s) => {
+    const map = new Map<string, number>();
+    for (const d of s.data) map.set(d.month, d.downloads);
+    return map;
+  });
 
   const maxVal = Math.max(
     ...series.flatMap((s) => s.data.map((d) => d.downloads)),
@@ -179,11 +187,18 @@ export default function DownloadChart({ series }: Props) {
         )}
 
         {series.map((s, si) => {
-          const pts = s.data.map((d, i) => `${x(i)},${y(d.downloads)}`);
+          const pts: string[] = [];
+          months.forEach((m, i) => {
+            const val = seriesMaps[si].get(m);
+            if (val != null) pts.push(`${x(i)},${y(val)}`);
+          });
+          if (pts.length === 0) return null;
+          const firstIdx = months.findIndex((m) => seriesMaps[si].has(m));
+          const lastIdx = months.length - 1 - [...months].reverse().findIndex((m) => seriesMaps[si].has(m));
           return (
             <g key={s.name}>
               <path
-                d={`M${x(0)},${PAD.top + CH} L${pts.join(" L")} L${x(months.length - 1)},${PAD.top + CH} Z`}
+                d={`M${x(firstIdx)},${PAD.top + CH} L${pts.join(" L")} L${x(lastIdx)},${PAD.top + CH} Z`}
                 fill={`url(#area-${si})`}
               />
               <path
@@ -209,17 +224,18 @@ export default function DownloadChart({ series }: Props) {
               strokeOpacity={0.15}
               strokeDasharray="4,4"
             />
-            {series.map((s) =>
-              hovered < s.data.length ? (
+            {series.map((s, si) => {
+              const val = seriesMaps[si].get(months[hovered]);
+              return val != null ? (
                 <circle
                   key={s.name}
                   cx={x(hovered)}
-                  cy={y(s.data[hovered]?.downloads ?? 0)}
+                  cy={y(val)}
                   r={5}
                   fill={s.color}
                 />
-              ) : null,
-            )}
+              ) : null;
+            })}
           </>
         )}
 
@@ -248,7 +264,8 @@ export default function DownloadChart({ series }: Props) {
         >
           <div className="mb-1 opacity-50">{fmtMonth(months[hovered])}</div>
           {[...series]
-            .sort((a, b) => (b.data[hovered]?.downloads ?? 0) - (a.data[hovered]?.downloads ?? 0))
+            .map((s, si) => ({ ...s, dlVal: seriesMaps[si].get(months[hovered]) ?? 0 }))
+            .sort((a, b) => b.dlVal - a.dlVal)
             .map((s) => (
             <div key={s.name} className="flex items-center gap-2">
               <span
@@ -257,7 +274,7 @@ export default function DownloadChart({ series }: Props) {
               />
               <span className="opacity-60">{s.name}:</span>
               <span className="font-semibold">
-                {fmtNum(s.data[hovered]?.downloads ?? 0)}
+                {fmtNum(s.dlVal)}
               </span>
             </div>
           ))}

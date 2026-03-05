@@ -111,18 +111,16 @@ interface FilterStats {
   deprecated: number;
   lowDownloads: number;
   lowStarRatio: number;
-  stalePackage: number;
   passed: number;
 }
 
 function getWeekId(): string {
   const now = new Date();
-  const jan1 = new Date(now.getFullYear(), 0, 1);
-  const dayOfYear = Math.floor(
-    (now.getTime() - jan1.getTime()) / 86_400_000,
-  );
-  const weekNum = Math.ceil((dayOfYear + jan1.getDay() + 1) / 7);
-  return `${now.getFullYear()}-W${String(weekNum).padStart(2, "0")}`;
+  const target = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  target.setUTCDate(target.getUTCDate() + 4 - (target.getUTCDay() || 7));
+  const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
+  const weekNum = Math.ceil(((target.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
+  return `${target.getUTCFullYear()}-W${String(weekNum).padStart(2, "0")}`;
 }
 
 async function searchNpm(query: string): Promise<NpmSearchResult[]> {
@@ -146,7 +144,6 @@ async function fetchPackageDetails(
 ): Promise<{
   deprecated?: string;
   weeklyDownloads: number;
-  lastPublish: Date | null;
   repositoryUrl: string | null;
 } | null> {
   const encodedName = name.replaceAll("/", "%2f");
@@ -176,15 +173,9 @@ async function fetchPackageDetails(
         ? registry.repository
         : registry.repository?.url ?? null;
 
-    let lastPublish: Date | null = null;
-    if (registry.time?.modified) {
-      lastPublish = new Date(registry.time.modified);
-    }
-
     return {
       deprecated: registry.deprecated,
       weeklyDownloads: downloads?.downloads ?? 0,
-      lastPublish,
       repositoryUrl: parseGithubUrl(repoUrl)
         ? `https://github.com/${parseGithubUrl(repoUrl)!.owner}/${parseGithubUrl(repoUrl)!.repo}`
         : null,
@@ -256,7 +247,6 @@ function printFilterStats(stats: FilterStats) {
   if (stats.deprecated > 0) console.log(`  Deprecated:              ${stats.deprecated}`);
   if (stats.lowDownloads > 0) console.log(`  Low downloads (<10K/wk): ${stats.lowDownloads}`);
   if (stats.lowStarRatio > 0) console.log(`  Inflated downloads:      ${stats.lowStarRatio}`);
-  if (stats.stalePackage > 0) console.log(`  Stale (>2yr no publish): ${stats.stalePackage}`);
   console.log(`  Passed all filters:      ${stats.passed}`);
 }
 
@@ -348,7 +338,6 @@ async function main() {
     deprecated: 0,
     lowDownloads: 0,
     lowStarRatio: 0,
-    stalePackage: 0,
     passed: 0,
   };
 
@@ -474,14 +463,6 @@ async function main() {
     if (details.weeklyDownloads < 10_000) {
       filterStats.lowDownloads++;
       console.log(`  ✗ ${candidate.name} → ${details.weeklyDownloads.toLocaleString()}/wk (below 10K threshold)`);
-      continue;
-    }
-
-    const twoYearsAgo = new Date();
-    twoYearsAgo.setFullYear(twoYearsAgo.getFullYear() - 2);
-    if (details.lastPublish && details.lastPublish < twoYearsAgo) {
-      filterStats.stalePackage++;
-      console.log(`  ✗ ${candidate.name} → last published ${details.lastPublish.toISOString().split("T")[0]} (stale)`);
       continue;
     }
 

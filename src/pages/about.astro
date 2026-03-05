@@ -1,6 +1,15 @@
 ---
 import Base from "../layouts/Base.astro";
 import { safeJsonLd } from "../lib/format";
+import { getHomePageData } from "../lib/queries";
+
+let statsText = "hundreds of comparisons across many packages in dozens of categories";
+try {
+  const data = await getHomePageData();
+  statsText = `${data.stats.comparisonCount} comparisons across ${data.stats.packageCount} packages in ${data.stats.categoryCount} categories`;
+} catch (err) {
+  console.error("About page stats failed:", err);
+}
 
 const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
 const pageUrl = `${siteUrl}/about`;
@@ -22,7 +31,7 @@ const breadcrumbLd = safeJsonLd({
 <Base title={title} description={description}>
   <Fragment slot="head" set:html={`<script type="application/ld+json">${breadcrumbLd}</script>`} />
 
-  <nav class="mb-6 text-sm text-stone-500 dark:text-zinc-400">
+  <nav aria-label="Breadcrumb" class="mb-6 text-sm text-stone-500 dark:text-zinc-400">
     <a href="/" class="hover:text-accent-500 dark:hover:text-accent-400">Home</a>
     <span class="mx-1.5">/</span>
     <span class="text-stone-900 dark:text-zinc-100">About</span>
@@ -34,7 +43,7 @@ const breadcrumbLd = safeJsonLd({
     <section class="mb-8">
       <p class="leading-relaxed text-stone-600 dark:text-zinc-400">
         devpick is a data-driven platform that helps developers compare npm packages side by side.
-        With 433 comparisons across 198 packages in 45 categories, devpick surfaces real metrics — downloads,
+        With {statsText}, devpick surfaces real metrics — downloads,
         bundle size, GitHub activity, and dependency count — so you can make informed decisions about
         which packages to use in your projects.
       </p>
@@ -83,6 +92,7 @@ const breadcrumbLd = safeJsonLd({
       <h2 class="mb-4 text-xl font-bold">Update Frequency</h2>
       <div class="overflow-x-auto">
         <table class="w-full text-sm">
+          <caption class="sr-only">Data update frequency</caption>
           <thead>
             <tr class="border-b border-stone-200 dark:border-zinc-800">
               <th class="py-2 pr-4 text-left font-semibold">Data</th>

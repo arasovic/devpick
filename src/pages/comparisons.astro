@@ -42,7 +42,7 @@ const collectionLd = safeJsonLd({
   <Fragment slot="head" set:html={`<script type="application/ld+json">${breadcrumbLd}</script>`} />
   <Fragment slot="head" set:html={`<script type="application/ld+json">${collectionLd}</script>`} />
 
-  <nav class="mb-6 text-sm text-stone-500 dark:text-zinc-400">
+  <nav aria-label="Breadcrumb" class="mb-6 text-sm text-stone-500 dark:text-zinc-400">
     <a href="/" class="hover:text-accent-500 dark:hover:text-accent-400">Home</a>
     <span class="mx-1.5">/</span>
     <span class="text-stone-900 dark:text-zinc-100">All Comparisons</span>

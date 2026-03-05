@@ -39,7 +39,7 @@ const jsonLdObj: Record<string, unknown> = {
   "@context": "https://schema.org",
   "@type": "SoftwareSourceCode",
   name: pkg.name,
-  programmingLanguage: "JavaScript",
+  programmingLanguage: pkg.github?.language ?? "JavaScript",
   downloadUrl: `https://www.npmjs.com/package/${pkg.name}`,
 };
 if (pkg.description) jsonLdObj.description = pkg.description;
@@ -105,6 +105,7 @@ const articleLd = safeJsonLd({
   dateModified: pkg.lastPublished ? new Date(pkg.lastPublished).toISOString() : undefined,
   author: { "@type": "Organization", name: "devpick", url: siteUrl },
   publisher: { "@type": "Organization", name: "devpick", url: siteUrl, logo: { "@type": "ImageObject", url: `${siteUrl}/favicon.svg` } },
+  mainEntityOfPage: { "@type": "WebPage", "@id": pageUrl },
 });
 ---
 
@@ -115,7 +116,7 @@ const articleLd = safeJsonLd({
   <Fragment slot="head" set:html={`<script type="application/ld+json">${jsonLd}</script>`} />
   <Fragment slot="head" set:html={`<script type="application/ld+json">${articleLd}</script>`} />
 
-  <nav class="mb-6 text-sm text-stone-500 dark:text-zinc-400">
+  <nav aria-label="Breadcrumb" class="mb-6 text-sm text-stone-500 dark:text-zinc-400">
     <a href="/" class="hover:text-accent-500 dark:hover:text-accent-400">Home</a>
     <span class="mx-1.5">/</span>
     <a href="/packages" class="hover:text-accent-500 dark:hover:text-accent-400">All Packages</a>
