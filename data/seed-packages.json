@@ -21,6 +21,7 @@
       "name": "CSS Framework",
       "packages": [
         "@emotion/react",
+        "@linaria/core",
         "@pandacss/dev",
         "bootstrap",
         "bulma",
@@ -77,13 +78,14 @@
       "slug": "validation",
       "name": "Validation",
       "packages": [
-        "zod",
-        "yup",
-        "joi",
-        "valibot",
+        "@sinclair/typebox",
         "ajv",
+        "joi",
+        "ow",
         "superstruct",
-        "@sinclair/typebox"
+        "valibot",
+        "yup",
+        "zod"
       ]
     },
     {
@@ -172,6 +174,7 @@
         "@auth0/nextjs-auth0",
         "@clerk/nextjs",
         "@supabase/supabase-js",
+        "jose",
         "lucia",
         "next-auth"
       ]
