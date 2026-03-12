@@ -4,7 +4,6 @@
       "slug": "state-management",
       "name": "State Management",
       "packages": [
-        "@mantine/hooks",
         "@reduxjs/toolkit",
         "jotai",
         "mobx",
@@ -419,7 +418,6 @@
       "name": "Frontend Framework",
       "packages": [
         "@angular/core",
-        "@ionic/angular",
         "alpinejs",
         "htmx.org",
         "react",

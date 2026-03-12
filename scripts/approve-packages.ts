@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { db } from "./lib/db";
 import { candidates } from "../src/lib/schema";
-import { eq } from "drizzle-orm";
+import { eq, and, ne } from "drizzle-orm";
 import { readFileSync, writeFileSync, existsSync } from "fs";
 import { resolve } from "path";
 import { execSync } from "child_process";
@@ -100,7 +100,9 @@ function loadCandidates(): CandidatesReport | null {
   try {
     return JSON.parse(readFileSync(path, "utf-8"));
   } catch (err) {
-    console.error(`[ERROR] Failed to parse data/candidates.json: ${(err as Error).message}`);
+    console.error(
+      `[ERROR] Failed to parse data/candidates.json: ${(err as Error).message}`,
+    );
     return null;
   }
 }
@@ -114,7 +116,9 @@ function loadSeedPackages(): SeedData | null {
   try {
     return JSON.parse(readFileSync(path, "utf-8"));
   } catch (err) {
-    console.error(`[ERROR] Failed to parse data/seed-packages.json: ${(err as Error).message}`);
+    console.error(
+      `[ERROR] Failed to parse data/seed-packages.json: ${(err as Error).message}`,
+    );
     return null;
   }
 }
@@ -122,13 +126,17 @@ function loadSeedPackages(): SeedData | null {
 function loadBlocklist(): { packages: string[] } {
   const path = resolve("data/blocklist.json");
   if (!existsSync(path)) {
-    console.warn("[WARN] data/blocklist.json not found, creating empty blocklist");
+    console.warn(
+      "[WARN] data/blocklist.json not found, creating empty blocklist",
+    );
     return { packages: [] };
   }
   try {
     return JSON.parse(readFileSync(path, "utf-8"));
   } catch (err) {
-    console.error(`[ERROR] Failed to parse data/blocklist.json: ${(err as Error).message}`);
+    console.error(
+      `[ERROR] Failed to parse data/blocklist.json: ${(err as Error).message}`,
+    );
     return { packages: [] };
   }
 }
@@ -168,7 +176,9 @@ async function main() {
   for (const c of report.candidates) {
     if (!validDecisions.has(c.decision)) {
       invalid.push(c);
-      console.warn(`  [WARN] "${c.name}" has invalid decision "${c.decision}" — skipping`);
+      console.warn(
+        `  [WARN] "${c.name}" has invalid decision "${c.decision}" — skipping`,
+      );
       continue;
     }
     switch (c.decision) {
@@ -191,17 +201,26 @@ async function main() {
   console.log(`  reject:    ${rejected.length}`);
   console.log(`  blocklist: ${blocklisted.length}`);
   console.log(`  pending:   ${pending.length} (skipped)`);
-  if (invalid.length > 0) console.log(`  invalid:   ${invalid.length} (skipped)`);
+  if (invalid.length > 0)
+    console.log(`  invalid:   ${invalid.length} (skipped)`);
 
   if (pending.length > 0) {
-    console.log(`\n[INFO] ${pending.length} pending candidates will not be processed`);
+    console.log(
+      `\n[INFO] ${pending.length} pending candidates will not be processed`,
+    );
     for (const c of pending) {
       console.log(`  - ${c.name} (${c.suggestedCategory})`);
     }
   }
 
-  if (approved.length === 0 && rejected.length === 0 && blocklisted.length === 0) {
-    console.log("\nNothing to process. Set decisions in data/candidates.json first.");
+  if (
+    approved.length === 0 &&
+    rejected.length === 0 &&
+    blocklisted.length === 0
+  ) {
+    console.log(
+      "\nNothing to process. Set decisions in data/candidates.json first.",
+    );
     return;
   }
 
@@ -215,12 +234,16 @@ async function main() {
       process.exit(1);
     }
 
-    const existingNames = new Set(seedData.categories.flatMap((cat) => cat.packages));
+    const existingNames = new Set(
+      seedData.categories.flatMap((cat) => cat.packages),
+    );
 
     for (const c of approved) {
       const reason = filterCandidate(c.name, c.description, existingNames);
       if (reason) {
-        console.log(`  ⚠ ${c.name} → BLOCKED by smart filter (${formatFilterReason(reason)})`);
+        console.log(
+          `  ⚠ ${c.name} → BLOCKED by smart filter (${formatFilterReason(reason)})`,
+        );
         filtered.push(c);
       }
     }
@@ -229,7 +252,9 @@ async function main() {
 
     for (const c of actualApproved) {
       const categorySlug = c.categoryOverride ?? c.suggestedCategory;
-      let category = seedData.categories.find((cat) => cat.slug === categorySlug);
+      let category = seedData.categories.find(
+        (cat) => cat.slug === categorySlug,
+      );
 
       if (!category) {
         const categoryName =
@@ -247,7 +272,9 @@ async function main() {
       if (!category.packages.includes(c.name)) {
         category.packages.push(c.name);
         category.packages.sort();
-        console.log(`  ✓ ${c.name} → ${categorySlug} (${category.packages.length} packages)`);
+        console.log(
+          `  ✓ ${c.name} → ${categorySlug} (${category.packages.length} packages)`,
+        );
       } else {
         console.log(`  ⊘ ${c.name} already in ${categorySlug}`);
       }
@@ -287,7 +314,9 @@ async function main() {
           .where(eq(candidates.name, c.name));
       } catch (err) {
         dbErrors++;
-        console.error(`  [ERROR] DB update ${c.name} → ${(err as Error).message}`);
+        console.error(
+          `  [ERROR] DB update ${c.name} → ${(err as Error).message}`,
+        );
       }
     }
 
@@ -303,7 +332,9 @@ async function main() {
           .where(eq(candidates.name, c.name));
       } catch (err) {
         dbErrors++;
-        console.error(`  [ERROR] DB update ${c.name} → ${(err as Error).message}`);
+        console.error(
+          `  [ERROR] DB update ${c.name} → ${(err as Error).message}`,
+        );
       }
     }
 
@@ -316,10 +347,14 @@ async function main() {
             reviewedAt: now,
             rejectReason: "manual_reject",
           })
-          .where(eq(candidates.name, c.name));
+          .where(
+            and(eq(candidates.name, c.name), ne(candidates.status, "rejected")),
+          );
       } catch (err) {
         dbErrors++;
-        console.error(`  [ERROR] DB update ${c.name} → ${(err as Error).message}`);
+        console.error(
+          `  [ERROR] DB update ${c.name} → ${(err as Error).message}`,
+        );
       }
     }
 
@@ -335,14 +370,18 @@ async function main() {
           .where(eq(candidates.name, c.name));
       } catch (err) {
         dbErrors++;
-        console.error(`  [ERROR] DB update ${c.name} → ${(err as Error).message}`);
+        console.error(
+          `  [ERROR] DB update ${c.name} → ${(err as Error).message}`,
+        );
       }
     }
 
     if (dbErrors > 0) {
       console.warn(`[WARN] ${dbErrors} DB update errors`);
     } else {
-      console.log(`DB: ${actualApproved.length + filtered.length + rejected.length + blocklisted.length} statuses updated`);
+      console.log(
+        `DB: ${actualApproved.length + filtered.length + rejected.length + blocklisted.length} statuses updated`,
+      );
     }
 
     const blocklist = loadBlocklist();
@@ -371,7 +410,11 @@ async function main() {
     const emptyReport: CandidatesReport = {
       generatedAt: new Date().toISOString(),
       batch: report.batch,
-      stats: { totalCandidates: 0, existingPackages: 0, projectedNewComparisons: 0 },
+      stats: {
+        totalCandidates: 0,
+        existingPackages: 0,
+        projectedNewComparisons: 0,
+      },
       candidates: [],
     };
     const reportPath = resolve("data/candidates.json");
@@ -381,10 +424,14 @@ async function main() {
     if (autoCollect && actualApproved.length > 0) {
       console.log("\n--- Auto-collecting data ---");
       try {
-        execSync("pnpm collect:npm && pnpm collect:github", { stdio: "inherit" });
+        execSync("pnpm collect:npm && pnpm collect:github", {
+          stdio: "inherit",
+        });
       } catch (err) {
         console.error(`[ERROR] Auto-collect failed: ${(err as Error).message}`);
-        console.error("You can run 'pnpm collect:npm && pnpm collect:github' manually");
+        console.error(
+          "You can run 'pnpm collect:npm && pnpm collect:github' manually",
+        );
       }
     }
   }

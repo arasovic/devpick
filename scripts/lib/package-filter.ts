@@ -42,6 +42,7 @@ const VENDOR_SCOPES = new Set([
   "@getmocha",
   "@babel",
   "@stencil",
+  "@ionic",
 ]);
 
 const INFRA_SUFFIXES = [
@@ -122,7 +123,10 @@ function hasStandaloneSignal(description: string): boolean {
   return STANDALONE_SIGNALS.some((re) => re.test(description));
 }
 
-function isSubPackageOf(candidateName: string, existingNames: Set<string>): boolean {
+function isSubPackageOf(
+  candidateName: string,
+  existingNames: Set<string>,
+): boolean {
   const candidateBase = getBaseName(candidateName);
   const candidateScope = getScope(candidateName);
 
