@@ -42,6 +42,7 @@
         "jasmine-core",
         "jest",
         "mocha",
+        "nightwatch",
         "playwright",
         "selenium-webdriver",
         "vitest"
@@ -428,6 +429,7 @@
       "slug": "backend-framework",
       "name": "Backend Framework",
       "packages": [
+        "@adonisjs/core",
         "express",
         "fastify",
         "hono",
