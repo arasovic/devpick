@@ -80,6 +80,7 @@
       "packages": [
         "@sinclair/typebox",
         "ajv",
+        "class-validator",
         "joi",
         "ow",
         "superstruct",
@@ -105,13 +106,14 @@
       "slug": "meta-framework",
       "name": "Meta Framework",
       "packages": [
-        "next",
+        "@analogjs/platform",
+        "@builder.io/qwik",
         "@remix-run/react",
-        "nuxt",
         "astro",
-        "svelte",
+        "next",
+        "nuxt",
         "solid-js",
-        "@builder.io/qwik"
+        "svelte"
       ]
     },
     {
@@ -130,11 +132,12 @@
       "slug": "date-time",
       "name": "Date & Time",
       "packages": [
-        "dayjs",
+        "@formkit/tempo",
+        "@js-joda/core",
         "date-fns",
+        "dayjs",
         "luxon",
-        "moment",
-        "@formkit/tempo"
+        "moment"
       ]
     },
     {
