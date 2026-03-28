@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  actions: write  # Required for cache save
 
 jobs:
   update-and-deploy:
@@ -27,6 +28,16 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Restore OG cache
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4
+        with:
+          path: |
+            .og-cache/
+            public/og/
+          key: og-${{ hashFiles('src/lib/og-templates.tsx', 'src/lib/og.ts') }}-${{ github.run_id }}
+          restore-keys: |
+            og-${{ hashFiles('src/lib/og-templates.tsx', 'src/lib/og.ts') }}-
 
       - name: Collect npm data
         run: pnpm collect:npm
