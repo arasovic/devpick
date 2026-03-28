@@ -1,6 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import DownloadChart from "../../components/DownloadChart.tsx";
+import { ErrorBoundary } from "../../components/ErrorBoundary.tsx";
 import { getAllPackagesWithData, getCachedMonthlyDownloads } from "../../lib/queries";
 import {
   formatBytes,
@@ -231,7 +232,9 @@ const articleLd = safeJsonLd({
       <section class="mb-8">
         <h2 class="mb-4 text-xl font-bold">{pkg.name} Download Trends</h2>
         <div class="rounded-xl border border-stone-200 p-4 dark:border-zinc-800">
-          <DownloadChart client:visible series={chartSeries} />
+          <ErrorBoundary client:visible>
+            <DownloadChart client:visible series={chartSeries} />
+          </ErrorBoundary>
         </div>
       </section>
     )

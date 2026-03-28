@@ -2,6 +2,7 @@
 import Base from "../layouts/Base.astro";
 import SearchBar from "../components/SearchBar.tsx";
 import PackageCatcher from "../components/PackageCatcher.tsx";
+import { ErrorBoundary } from "../components/ErrorBoundary.tsx";
 import { getHomePageData } from "../lib/queries";
 
 let topComparisons: { slug: string; packageAName: string; packageBName: string }[] = [];
@@ -30,10 +31,14 @@ try {
     </div>
 
     <div class="w-full max-w-lg">
-      <SearchBar client:load />
+      <ErrorBoundary client:load>
+        <SearchBar client:load />
+      </ErrorBoundary>
     </div>
 
-    <PackageCatcher client:idle />
+    <ErrorBoundary client:idle>
+      <PackageCatcher client:idle />
+    </ErrorBoundary>
 
     {
       topComparisons.length > 0 && (

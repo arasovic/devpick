@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import SearchBar from "../components/SearchBar.tsx";
+import { ErrorBoundary } from "../components/ErrorBoundary.tsx";
 import { getHomePageData } from "../lib/queries";
 import { formatNumber, safeJsonLd } from "../lib/format";
 
@@ -42,7 +43,9 @@ const description =
     <p class="max-w-lg text-lg text-stone-500 dark:text-zinc-400">
       Data-driven npm package comparisons. Real stats, no guesswork.
     </p>
-    <SearchBar client:idle />
+    <ErrorBoundary client:idle>
+      <SearchBar client:idle />
+    </ErrorBoundary>
   </section>
 
   <section class="mb-14">
