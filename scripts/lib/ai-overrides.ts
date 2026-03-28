@@ -26,7 +26,7 @@ const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 const EMPTY: AiOverrides = {
   models: {
     default: {
-      model: "openai/gpt-4o-mini",
+      model: "google/gemini-2.5-flash-lite",
       baseURL: OPENROUTER_BASE_URL,
       apiKeyEnv: "OPENROUTER_API_KEY",
     },
@@ -91,7 +91,7 @@ export function resolveModel(tier?: string): ResolvedModel {
   const apiKey = process.env[ref.apiKeyEnv];
   if (!apiKey) {
     const fallbackKey = process.env.OPENROUTER_API_KEY;
-    const fallbackModel = process.env.AI_MODEL ?? "openai/gpt-4o-mini";
+    const fallbackModel = process.env.AI_MODEL ?? "google/gemini-2.5-flash-lite";
     console.warn(
       `Warning: ${ref.apiKeyEnv} not set, falling back to ${fallbackModel}`,
     );

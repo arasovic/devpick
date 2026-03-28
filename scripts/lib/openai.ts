@@ -4,7 +4,6 @@ import { jsonrepair } from "jsonrepair";
 import type { ResolvedModel } from "./ai-overrides.ts";
 
 const MODEL_PRICING: Record<string, { input: number; output: number }> = {
-  "gpt-4o-mini": { input: 0.15 / 1_000_000, output: 0.6 / 1_000_000 },
   "gpt-4.1-nano": { input: 0.1 / 1_000_000, output: 0.4 / 1_000_000 },
   "gpt-4.1-mini": { input: 0.4 / 1_000_000, output: 1.6 / 1_000_000 },
   "gpt-4.1": { input: 2.0 / 1_000_000, output: 8.0 / 1_000_000 },
@@ -16,12 +15,11 @@ const MODEL_PRICING: Record<string, { input: number; output: number }> = {
   "openai/gpt-4.1": { input: 2.0 / 1_000_000, output: 8.0 / 1_000_000 },
   "openai/gpt-4.1-mini": { input: 0.4 / 1_000_000, output: 1.6 / 1_000_000 },
   "openai/gpt-4.1-nano": { input: 0.1 / 1_000_000, output: 0.4 / 1_000_000 },
-  "openai/gpt-4o-mini": { input: 0.15 / 1_000_000, output: 0.6 / 1_000_000 },
   "openai/gpt-4o": { input: 2.5 / 1_000_000, output: 10 / 1_000_000 },
 };
 
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
-export const AI_MODEL = process.env.AI_MODEL ?? "openai/gpt-4o-mini";
+export const AI_MODEL = process.env.AI_MODEL ?? "google/gemini-2.5-flash-lite";
 const BUDGET_LIMIT = parseFloat(process.env.AI_BUDGET_LIMIT ?? "1.50");
 
 const clientCache = new Map<string, OpenAI>();
@@ -78,7 +76,7 @@ export function estimateCost(
   model?: string,
 ): number {
   const pricing =
-    MODEL_PRICING[model ?? AI_MODEL] ?? MODEL_PRICING["gpt-4o-mini"];
+    MODEL_PRICING[model ?? AI_MODEL] ?? MODEL_PRICING["google/gemini-2.5-flash-lite"];
   const inputTokens = Math.ceil(promptChars / 4);
   return inputTokens * pricing.input + maxOutputTokens * pricing.output;
 }
@@ -115,7 +113,7 @@ function parseJsonSafe<T>(raw: string): T {
 }
 
 function trackUsage(model: string, usage: { prompt_tokens: number; completion_tokens: number }) {
-  const pricing = MODEL_PRICING[model] ?? MODEL_PRICING["gpt-4o-mini"];
+  const pricing = MODEL_PRICING[model] ?? MODEL_PRICING["google/gemini-2.5-flash-lite"];
   const callCost = usage.prompt_tokens * pricing.input + usage.completion_tokens * pricing.output;
   totalPromptTokens += usage.prompt_tokens;
   totalCompletionTokens += usage.completion_tokens;
