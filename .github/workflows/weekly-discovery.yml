@@ -50,10 +50,12 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           GITHUB_TOKEN: ${{ secrets.GH_PAT_TOKEN }}
 
-      - name: Commit changes
+      - name: Commit and push changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data/
           git diff --staged --quiet || git commit -m "auto-grow: add packages $(date +%Y-W%V)"
+          # Pull with rebase to handle race conditions (e.g., manual pushes between discover and push)
+          git pull --rebase origin main || (git rebase --abort && exit 1)
           git push
