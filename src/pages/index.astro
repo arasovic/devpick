@@ -28,7 +28,8 @@ const jsonLd = safeJsonLd({
 });
 
 const title = "devpick — Data-Driven npm Package Comparisons";
-const description = "Compare npm packages side by side with real data: downloads, bundle size, GitHub stars, and AI-powered recommendations. Find the right package for your project.";
+const description =
+  "Compare npm packages side by side with real data: downloads, bundle size, GitHub stars, and AI-powered recommendations. Find the right package for your project.";
 ---
 
 <Base title={title} description={description}>
@@ -49,21 +50,23 @@ const description = "Compare npm packages side by side with real data: downloads
       <h2 class="text-xl font-bold">Popular Comparisons</h2>
     </div>
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {topComparisons.map((comp) => (
-        <a
-          href={`/${comp.slug}`}
-          class="group flex items-center justify-between rounded-xl border border-stone-200 px-5 py-4 transition-colors hover:border-accent-500/50 dark:border-zinc-800 dark:hover:border-accent-400/50"
-        >
-          <span class="font-mono text-sm font-medium group-hover:text-accent-500 dark:group-hover:text-accent-400">
-            {comp.packageAName}
-            <span class="mx-1.5 text-stone-400 dark:text-zinc-600">vs</span>
-            {comp.packageBName}
-          </span>
-          <span class="ml-3 shrink-0 font-mono text-xs text-stone-400 dark:text-zinc-500">
-            &#9733; {formatNumber(comp.totalStars)}
-          </span>
-        </a>
-      ))}
+      {
+        topComparisons.map((comp) => (
+          <a
+            href={`/${comp.slug}`}
+            class="group flex items-center justify-between rounded-xl border border-stone-200 px-5 py-4 transition-colors hover:border-accent-500/50 dark:border-zinc-800 dark:hover:border-accent-400/50"
+          >
+            <span class="font-mono text-sm font-medium group-hover:text-accent-500 dark:group-hover:text-accent-400">
+              {comp.packageAName}
+              <span class="mx-1.5 text-stone-400 dark:text-zinc-600">vs</span>
+              {comp.packageBName}
+            </span>
+            <span class="ml-3 shrink-0 font-mono text-xs text-stone-400 dark:text-zinc-500">
+              &#9733; {formatNumber(comp.totalStars)}
+            </span>
+          </a>
+        ))
+      }
     </div>
   </section>
 
@@ -72,56 +75,70 @@ const description = "Compare npm packages side by side with real data: downloads
       <h2 class="text-xl font-bold">Popular Packages</h2>
     </div>
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-      {topPackages.map((pkg) => (
-        <a
-          href={`/pkg/${pkg.name}`}
-          class="group rounded-xl border border-stone-200 px-4 py-3.5 transition-colors hover:border-accent-500/50 dark:border-zinc-800 dark:hover:border-accent-400/50"
-        >
-          <div class="font-mono text-sm font-semibold group-hover:text-accent-500 dark:group-hover:text-accent-400 truncate">
-            {pkg.name}
-          </div>
-          <div class="mt-1 font-mono text-xs text-stone-400 dark:text-zinc-500">
-            {formatNumber(pkg.weeklyDownloads)}/wk
-          </div>
-        </a>
-      ))}
+      {
+        topPackages.map((pkg) => (
+          <a
+            href={`/pkg/${pkg.name}`}
+            class="group rounded-xl border border-stone-200 px-4 py-3.5 transition-colors hover:border-accent-500/50 dark:border-zinc-800 dark:hover:border-accent-400/50"
+          >
+            <div class="font-mono text-sm font-semibold group-hover:text-accent-500 dark:group-hover:text-accent-400 truncate">
+              {pkg.name}
+            </div>
+            <div class="mt-1 font-mono text-xs text-stone-400 dark:text-zinc-500">
+              {formatNumber(pkg.weeklyDownloads)}/wk
+            </div>
+          </a>
+        ))
+      }
     </div>
   </section>
 
   <section class="mb-14">
     <div class="mb-6 flex items-baseline justify-between">
       <h2 class="text-xl font-bold">Categories</h2>
-      <span class="text-sm text-stone-400 dark:text-zinc-500">{data.categories.length} categories</span>
+      <span class="text-sm text-stone-400 dark:text-zinc-500"
+        >{data.categories.length} categories</span
+      >
     </div>
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {data.categories.map((cat) => (
-        <a
-          href={`/best/${cat.slug}`}
-          class="group rounded-xl border border-stone-200 px-4 py-3.5 transition-colors hover:border-accent-500/50 dark:border-zinc-800 dark:hover:border-accent-400/50"
-        >
-          <div class="text-sm font-semibold group-hover:text-accent-500 dark:group-hover:text-accent-400">
-            {cat.name}
-          </div>
-          <div class="mt-1 font-mono text-xs text-stone-400 dark:text-zinc-500">
-            {cat.packageCount} packages
-          </div>
-        </a>
-      ))}
+      {
+        data.categories.map((cat) => (
+          <a
+            href={`/best/${cat.slug}`}
+            class="group rounded-xl border border-stone-200 px-4 py-3.5 transition-colors hover:border-accent-500/50 dark:border-zinc-800 dark:hover:border-accent-400/50"
+          >
+            <div class="text-sm font-semibold group-hover:text-accent-500 dark:group-hover:text-accent-400">
+              {cat.name}
+            </div>
+            <div class="mt-1 font-mono text-xs text-stone-400 dark:text-zinc-500">
+              {cat.packageCount} packages
+            </div>
+          </a>
+        ))
+      }
     </div>
   </section>
 
   <section class="mb-8">
-    <div class="grid grid-cols-1 gap-4 rounded-xl border border-stone-200 px-6 py-5 sm:grid-cols-3 dark:border-zinc-800">
+    <div
+      class="grid grid-cols-1 gap-4 rounded-xl border border-stone-200 px-6 py-5 sm:grid-cols-3 dark:border-zinc-800"
+    >
       <div class="text-center">
-        <div class="font-mono text-2xl font-bold text-accent-500">{formatNumber(data.stats.packageCount)}</div>
+        <div class="font-mono text-2xl font-bold text-accent-500">
+          {formatNumber(data.stats.packageCount)}
+        </div>
         <div class="mt-1 text-sm text-stone-500 dark:text-zinc-400">Packages</div>
       </div>
       <div class="text-center">
-        <div class="font-mono text-2xl font-bold text-accent-500">{formatNumber(data.stats.comparisonCount)}</div>
+        <div class="font-mono text-2xl font-bold text-accent-500">
+          {formatNumber(data.stats.comparisonCount)}
+        </div>
         <div class="mt-1 text-sm text-stone-500 dark:text-zinc-400">Comparisons</div>
       </div>
       <div class="text-center">
-        <div class="font-mono text-2xl font-bold text-accent-500">{formatNumber(data.stats.categoryCount)}</div>
+        <div class="font-mono text-2xl font-bold text-accent-500">
+          {formatNumber(data.stats.categoryCount)}
+        </div>
         <div class="mt-1 text-sm text-stone-500 dark:text-zinc-400">Categories</div>
       </div>
     </div>

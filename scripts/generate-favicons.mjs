@@ -12,10 +12,7 @@ const sizes = [16, 32, 48, 180, 192, 512];
 
 async function generate() {
   for (const size of sizes) {
-    const png = await sharp(svgPath)
-      .resize(size, size)
-      .png()
-      .toBuffer();
+    const png = await sharp(svgPath).resize(size, size).png().toBuffer();
 
     if (size === 180) {
       writeFileSync(join(publicDir, "apple-touch-icon.png"), png);

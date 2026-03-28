@@ -12,10 +12,7 @@ import { formatNumber, formatBytes } from "../src/lib/format";
 const ROOT = process.cwd();
 const CACHE_DIR = join(ROOT, ".og-cache");
 const MANIFEST_PATH = join(CACHE_DIR, "manifest.json");
-const TEMPLATE_FILES = [
-  join(ROOT, "src/lib/og-templates.tsx"),
-  join(ROOT, "src/lib/og.ts"),
-];
+const TEMPLATE_FILES = [join(ROOT, "src/lib/og-templates.tsx"), join(ROOT, "src/lib/og.ts")];
 
 const isDryRun = process.argv.includes("--dry-run");
 const isForce = process.argv.includes("--force");
@@ -62,7 +59,7 @@ function shouldRegenerate(
   manifest: Manifest | null,
   templateHash: string,
   path: string,
-  dataHash: string,
+  dataHash: string
 ): boolean {
   if (isForce) return true;
   if (!manifest) return true;
@@ -77,10 +74,11 @@ type StatEntry = { label: string; value: string };
 function buildComparisonStats(
   weeklyDownloads: number | null,
   stars: number | null,
-  gzipSizeBytes: number | null,
+  gzipSizeBytes: number | null
 ): StatEntry[] {
   const out: StatEntry[] = [];
-  if (weeklyDownloads != null) out.push({ label: "Downloads/wk", value: formatNumber(weeklyDownloads) });
+  if (weeklyDownloads != null)
+    out.push({ label: "Downloads/wk", value: formatNumber(weeklyDownloads) });
   if (stars != null) out.push({ label: "Stars", value: formatNumber(stars) });
   if (gzipSizeBytes != null) out.push({ label: "Gzip", value: formatBytes(gzipSizeBytes) });
   return out.slice(0, 3);
@@ -90,10 +88,11 @@ function buildPackageStats(
   weeklyDownloads: number | null,
   stars: number | null,
   gzipSizeBytes: number | null,
-  forks: number | null,
+  forks: number | null
 ): StatEntry[] {
   const out: StatEntry[] = [];
-  if (weeklyDownloads != null) out.push({ label: "Downloads/wk", value: formatNumber(weeklyDownloads) });
+  if (weeklyDownloads != null)
+    out.push({ label: "Downloads/wk", value: formatNumber(weeklyDownloads) });
   if (stars != null) out.push({ label: "Stars", value: formatNumber(stars) });
   if (gzipSizeBytes != null) out.push({ label: "Gzip", value: formatBytes(gzipSizeBytes) });
   if (forks != null) out.push({ label: "Forks", value: formatNumber(forks) });
@@ -101,27 +100,58 @@ function buildPackageStats(
 }
 
 async function fetchOgData() {
-  const [packages, githubRows, bundleRows, weeklyRows, comparisons, cats, pkgCats] = await Promise.all([
-    db.select({ id: s.packages.id, name: s.packages.name, description: s.packages.description }).from(s.packages),
-    db.select({ packageId: s.githubStats.packageId, stars: s.githubStats.stars, forks: s.githubStats.forks }).from(s.githubStats),
-    db.select({ packageId: s.bundleStats.packageId, gzipSizeBytes: s.bundleStats.gzipSizeBytes }).from(s.bundleStats),
-    db
-      .select({
-        packageId: s.dailyDownloads.packageId,
-        total: sql<number>`cast(sum(${s.dailyDownloads.downloads}) as integer)`,
-      })
-      .from(s.dailyDownloads)
-      .where(sql`${s.dailyDownloads.day} >= current_date - 7`)
-      .groupBy(s.dailyDownloads.packageId),
-    db.select({ id: s.comparisons.id, slug: s.comparisons.slug, packageAId: s.comparisons.packageAId, packageBId: s.comparisons.packageBId }).from(s.comparisons),
-    db.select({ id: s.categories.id, slug: s.categories.slug, name: s.categories.name }).from(s.categories),
-    db.select({ packageId: s.packageCategories.packageId, categoryId: s.packageCategories.categoryId }).from(s.packageCategories),
-  ]);
+  const [packages, githubRows, bundleRows, weeklyRows, comparisons, cats, pkgCats] =
+    await Promise.all([
+      db
+        .select({ id: s.packages.id, name: s.packages.name, description: s.packages.description })
+        .from(s.packages),
+      db
+        .select({
+          packageId: s.githubStats.packageId,
+          stars: s.githubStats.stars,
+          forks: s.githubStats.forks,
+        })
+        .from(s.githubStats),
+      db
+        .select({ packageId: s.bundleStats.packageId, gzipSizeBytes: s.bundleStats.gzipSizeBytes })
+        .from(s.bundleStats),
+      db
+        .select({
+          packageId: s.dailyDownloads.packageId,
+          total: sql<number>`cast(sum(${s.dailyDownloads.downloads}) as integer)`,
+        })
+        .from(s.dailyDownloads)
+        .where(sql`${s.dailyDownloads.day} >= current_date - 7`)
+        .groupBy(s.dailyDownloads.packageId),
+      db
+        .select({
+          id: s.comparisons.id,
+          slug: s.comparisons.slug,
+          packageAId: s.comparisons.packageAId,
+          packageBId: s.comparisons.packageBId,
+        })
+        .from(s.comparisons),
+      db
+        .select({ id: s.categories.id, slug: s.categories.slug, name: s.categories.name })
+        .from(s.categories),
+      db
+        .select({
+          packageId: s.packageCategories.packageId,
+          categoryId: s.packageCategories.categoryId,
+        })
+        .from(s.packageCategories),
+    ]);
 
   const pkgMap = new Map(packages.map((p) => [p.id, p]));
-  const github = new Map(githubRows.filter((r) => r.packageId != null).map((r) => [r.packageId!, r]));
-  const bundle = new Map(bundleRows.filter((r) => r.packageId != null).map((r) => [r.packageId!, r]));
-  const weekly = new Map(weeklyRows.filter((r) => r.packageId != null).map((r) => [r.packageId!, r.total]));
+  const github = new Map(
+    githubRows.filter((r) => r.packageId != null).map((r) => [r.packageId!, r])
+  );
+  const bundle = new Map(
+    bundleRows.filter((r) => r.packageId != null).map((r) => [r.packageId!, r])
+  );
+  const weekly = new Map(
+    weeklyRows.filter((r) => r.packageId != null).map((r) => [r.packageId!, r.total])
+  );
 
   const catPkgIds = new Map<number, number[]>();
   for (const pc of pkgCats) {
@@ -135,7 +165,13 @@ async function fetchOgData() {
 
 async function main() {
   console.log("OG Image Generator — Hash Cache");
-  console.log(isDryRun ? "Mode: dry-run (no rendering)" : isForce ? "Mode: force (ignore cache)" : "Mode: normal (cache-aware)");
+  console.log(
+    isDryRun
+      ? "Mode: dry-run (no rendering)"
+      : isForce
+        ? "Mode: force (ignore cache)"
+        : "Mode: normal (cache-aware)"
+  );
   console.log();
 
   const templateHash = computeTemplateHash();
@@ -149,7 +185,9 @@ async function main() {
 
   console.log("Fetching data from database...");
   const data = await fetchOgData();
-  console.log(`  ${data.packages.length} packages, ${data.comparisons.length} comparisons, ${data.cats.length} categories`);
+  console.log(
+    `  ${data.packages.length} packages, ${data.comparisons.length} comparisons, ${data.cats.length} categories`
+  );
   console.log();
 
   const tasks: OgTask[] = [];
@@ -163,12 +201,12 @@ async function main() {
     const statsA = buildComparisonStats(
       data.weekly.get(comp.packageAId) ?? null,
       data.github.get(comp.packageAId)?.stars ?? null,
-      data.bundle.get(comp.packageAId)?.gzipSizeBytes ?? null,
+      data.bundle.get(comp.packageAId)?.gzipSizeBytes ?? null
     );
     const statsB = buildComparisonStats(
       data.weekly.get(comp.packageBId) ?? null,
       data.github.get(comp.packageBId)?.stars ?? null,
-      data.bundle.get(comp.packageBId)?.gzipSizeBytes ?? null,
+      data.bundle.get(comp.packageBId)?.gzipSizeBytes ?? null
     );
 
     const props = { pkgAName: pkgA.name, pkgBName: pkgB.name, statsA, statsB };
@@ -188,7 +226,7 @@ async function main() {
       data.weekly.get(pkg.id) ?? null,
       gh?.stars ?? null,
       bu?.gzipSizeBytes ?? null,
-      gh?.forks ?? null,
+      gh?.forks ?? null
     );
     const description = pkg.description
       ? pkg.description.length > 120
@@ -211,7 +249,10 @@ async function main() {
     const sorted = pkgIds
       .map((id) => ({ id, downloads: data.weekly.get(id) ?? 0 }))
       .sort((a, b) => b.downloads - a.downloads);
-    const topNames = sorted.slice(0, 4).map((p) => data.pkgMap.get(p.id)?.name).filter((n): n is string => n != null);
+    const topNames = sorted
+      .slice(0, 4)
+      .map((p) => data.pkgMap.get(p.id)?.name)
+      .filter((n): n is string => n != null);
 
     const props = { name: cat.name, packageCount: pkgIds.length, topPackageNames: topNames };
     const path = `og/best/${cat.slug}.png`;
@@ -224,7 +265,10 @@ async function main() {
   }
 
   {
-    const props = { totalPackages: data.packages.length, totalComparisons: data.comparisons.length };
+    const props = {
+      totalPackages: data.packages.length,
+      totalComparisons: data.comparisons.length,
+    };
     tasks.push({
       path: "og/default.png",
       dataHash: computeDataHash(templateHash, props),
@@ -263,7 +307,9 @@ async function main() {
       process.stdout.write(`  [${i + 1}/${tasks.length}] ${task.path} ✓\n`);
     } catch (err) {
       errors++;
-      process.stdout.write(`  [${i + 1}/${tasks.length}] ${task.path} ✗ ${err instanceof Error ? err.message : err}\n`);
+      process.stdout.write(
+        `  [${i + 1}/${tasks.length}] ${task.path} ✗ ${err instanceof Error ? err.message : err}\n`
+      );
     }
   }
 
@@ -272,7 +318,9 @@ async function main() {
   }
 
   console.log();
-  console.log(`Done: ${tasks.length} total, ${hits} cached, ${misses} generated${errors > 0 ? `, ${errors} errors` : ""}`);
+  console.log(
+    `Done: ${tasks.length} total, ${hits} cached, ${misses} generated${errors > 0 ? `, ${errors} errors` : ""}`
+  );
 
   if (errors > 0) process.exit(1);
 }

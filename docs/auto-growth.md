@@ -6,12 +6,12 @@ A semi-automatic system that discovers new npm packages weekly and adds them to 
 
 ## What runs automatically vs. what you do manually
 
-| Step | Who/What | When |
-|---|---|---|
-| 1. Discovery | GitHub Actions (automatic) | Monday 06:00 UTC |
-| 2. Review | **You** (manual) | Anytime after Monday |
-| 3. Approve | **You** (manual) | After review |
-| 4. Data collection + build + deploy | GitHub Actions (automatic) | Nightly 03:00 UTC |
+| Step                                | Who/What                   | When                 |
+| ----------------------------------- | -------------------------- | -------------------- |
+| 1. Discovery                        | GitHub Actions (automatic) | Monday 06:00 UTC     |
+| 2. Review                           | **You** (manual)           | Anytime after Monday |
+| 3. Approve                          | **You** (manual)           | After review         |
+| 4. Data collection + build + deploy | GitHub Actions (automatic) | Nightly 03:00 UTC    |
 
 ## The Full Workflow
 
@@ -53,12 +53,12 @@ The file looks like this:
 
 For each candidate, change `"decision"` to one of:
 
-| Decision | What happens |
-|---|---|
-| `"approve"` | Added to the site. Goes into `seed-packages.json` → nightly builds it. |
-| `"reject"` | Skipped this time. Won't be suggested again in future batches. |
-| `"blocklist"` | Permanently excluded. Never suggested again. |
-| `"pending"` | Skipped (no action taken). |
+| Decision      | What happens                                                           |
+| ------------- | ---------------------------------------------------------------------- |
+| `"approve"`   | Added to the site. Goes into `seed-packages.json` → nightly builds it. |
+| `"reject"`    | Skipped this time. Won't be suggested again in future batches.         |
+| `"blocklist"` | Permanently excluded. Never suggested again.                           |
+| `"pending"`   | Skipped (no action taken).                                             |
 
 Optional: add `"categoryOverride": "validation"` to override the AI's suggested category.
 
@@ -69,6 +69,7 @@ pnpm approve
 ```
 
 This does:
+
 1. Reads your decisions from `candidates.json`
 2. Adds approved packages to `data/seed-packages.json` (alphabetically)
 3. Runs `pnpm seed` to insert new packages into the database
@@ -86,6 +87,7 @@ git push
 ### Step 4: Nightly build (automatic)
 
 The existing nightly workflow (03:00 UTC) automatically:
+
 1. Collects npm/GitHub/bundle data for all packages (including new ones)
 2. Generates AI content (comparisons, summaries) for new packages
 3. Generates OG images for new pages
@@ -140,29 +142,35 @@ Next morning:
 ## Troubleshooting
 
 ### "No candidates to process"
+
 `candidates.json` is empty or all decisions are still `"pending"`. Run `pnpm discover` first or set decisions.
 
 ### Discovery finds 0 candidates
+
 All discoverable packages are already in the DB, blocklist, or rejected. The site has good coverage for the current categories.
 
 ### Want to re-discover after clearing rejections
+
 Rejected packages won't be suggested again. To reset, delete rows from the `candidates` table in Neon with `status = 'rejected'`.
 
 ### Want to add a package manually (skip discovery)
+
 Just edit `data/seed-packages.json` directly, add the package name to the right category, then:
+
 ```bash
 pnpm seed && git add data/ && git commit -m "add: package-name" && git push
 ```
+
 The nightly build will collect data and generate content for it.
 
 ## File Reference
 
-| File | Purpose |
-|---|---|
-| `data/candidates.json` | Discovery output. You edit decisions here. |
-| `data/seed-packages.json` | Master package list. Approve adds packages here. |
-| `data/blocklist.json` | Permanently excluded packages. |
-| `scripts/discover-packages.ts` | Discovery script. |
-| `scripts/approve-packages.ts` | Approval script. |
-| `.github/workflows/weekly-discovery.yml` | Monday cron job. |
-| `.github/workflows/nightly-update.yml` | Nightly build + deploy. |
+| File                                     | Purpose                                          |
+| ---------------------------------------- | ------------------------------------------------ |
+| `data/candidates.json`                   | Discovery output. You edit decisions here.       |
+| `data/seed-packages.json`                | Master package list. Approve adds packages here. |
+| `data/blocklist.json`                    | Permanently excluded packages.                   |
+| `scripts/discover-packages.ts`           | Discovery script.                                |
+| `scripts/approve-packages.ts`            | Approval script.                                 |
+| `.github/workflows/weekly-discovery.yml` | Monday cron job.                                 |
+| `.github/workflows/nightly-update.yml`   | Nightly build + deploy.                          |

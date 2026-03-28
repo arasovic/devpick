@@ -9,6 +9,8 @@
     "astro": "astro",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio",
+    "db:push": "drizzle-kit push",
     "seed": "tsx scripts/seed.ts",
     "collect:npm": "tsx scripts/collect-npm-data.ts",
     "collect:github": "tsx scripts/collect-github-data.ts",
@@ -33,6 +35,12 @@
     "generate:sitemap-dates": "tsx scripts/generate-sitemap-dates.ts",
     "audit:comparisons": "tsx scripts/audit-comparisons.ts",
     "audit:comparisons:fix": "tsx scripts/audit-comparisons.ts --fix",
+    "lint": "astro check",
+    "lint:fix": "prettier --write .",
+    "format": "prettier --check .",
+    "format:fix": "prettier --write .",
+    "clean": "rm -rf dist/ .og-cache/ public/og/",
+    "typecheck": "tsc --noEmit",
     "build": "pnpm generate:redirects && pnpm generate:og && pnpm generate:sitemap-dates && astro build"
   },
   "dependencies": {
@@ -65,6 +73,8 @@
     "dotenv": "^17.2.4",
     "drizzle-kit": "^0.31.8",
     "esbuild": "^0.27.3",
+    "prettier": "^3.5.3",
+    "prettier-plugin-astro": "^0.14.1",
     "sharp": "^0.34.5",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3"

@@ -27,4 +27,3 @@ export async function renderOgImage(element: React.ReactNode): Promise<Buffer> {
 
   return resvg.render().asPng();
 }
-

@@ -48,12 +48,9 @@ export const packages = pgTable(
     updatedAt: timestamp("updated_at").defaultNow(),
   },
   (table) => [
-    uniqueIndex("uq_packages_ecosystem_name").on(
-      table.ecosystemId,
-      table.name,
-    ),
+    uniqueIndex("uq_packages_ecosystem_name").on(table.ecosystemId, table.name),
     index("idx_packages_name").on(table.name),
-  ],
+  ]
 );
 
 export const githubStats = pgTable(
@@ -71,7 +68,7 @@ export const githubStats = pgTable(
     archived: boolean("archived"),
     fetchedAt: timestamp("fetched_at").defaultNow(),
   },
-  (table) => [uniqueIndex("uq_github_stats_pkg").on(table.packageId)],
+  (table) => [uniqueIndex("uq_github_stats_pkg").on(table.packageId)]
 );
 
 export const bundleStats = pgTable(
@@ -87,7 +84,7 @@ export const bundleStats = pgTable(
     source: varchar("source", { length: 50 }),
     fetchedAt: timestamp("fetched_at").defaultNow(),
   },
-  (table) => [uniqueIndex("uq_bundle_stats_pkg").on(table.packageId)],
+  (table) => [uniqueIndex("uq_bundle_stats_pkg").on(table.packageId)]
 );
 
 export const dailyDownloads = pgTable(
@@ -98,9 +95,7 @@ export const dailyDownloads = pgTable(
     day: date("day").notNull(),
     downloads: integer("downloads").notNull(),
   },
-  (table) => [
-    uniqueIndex("uq_daily_downloads_pkg_day").on(table.packageId, table.day),
-  ],
+  (table) => [uniqueIndex("uq_daily_downloads_pkg_day").on(table.packageId, table.day)]
 );
 
 export const monthlyDownloads = pgTable(
@@ -111,12 +106,7 @@ export const monthlyDownloads = pgTable(
     month: date("month").notNull(),
     downloads: integer("downloads").notNull(),
   },
-  (table) => [
-    uniqueIndex("uq_monthly_downloads_pkg_month").on(
-      table.packageId,
-      table.month,
-    ),
-  ],
+  (table) => [uniqueIndex("uq_monthly_downloads_pkg_month").on(table.packageId, table.month)]
 );
 
 export const comparisons = pgTable(
@@ -135,12 +125,7 @@ export const comparisons = pgTable(
     createdAt: timestamp("created_at").defaultNow(),
     updatedAt: timestamp("updated_at").defaultNow(),
   },
-  (table) => [
-    uniqueIndex("uq_comparisons_packages").on(
-      table.packageAId,
-      table.packageBId,
-    ),
-  ],
+  (table) => [uniqueIndex("uq_comparisons_packages").on(table.packageAId, table.packageBId)]
 );
 
 export const packageAiContent = pgTable("package_ai_content", {
@@ -177,9 +162,7 @@ export const packageCategories = pgTable(
       .notNull(),
     rank: integer("rank"),
   },
-  (table) => [
-    primaryKey({ columns: [table.packageId, table.categoryId] }),
-  ],
+  (table) => [primaryKey({ columns: [table.packageId, table.categoryId] })]
 );
 
 export const candidates = pgTable(
@@ -206,7 +189,7 @@ export const candidates = pgTable(
   (table) => [
     uniqueIndex("uq_candidates_name").on(table.name),
     index("idx_candidates_status").on(table.status),
-  ],
+  ]
 );
 
 export const feedback = pgTable("feedback", {

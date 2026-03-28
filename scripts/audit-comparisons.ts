@@ -96,7 +96,9 @@ async function main() {
     }
   }
 
-  console.log(`Audited ${comparisons.length} comparisons: ${clean} clean, ${violated} with violations${FIX && violated > 0 ? " (fixed)" : ""}`);
+  console.log(
+    `Audited ${comparisons.length} comparisons: ${clean} clean, ${violated} with violations${FIX && violated > 0 ? " (fixed)" : ""}`
+  );
 }
 
 main().catch((err) => {

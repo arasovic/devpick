@@ -44,8 +44,8 @@ pnpm generate:ai     # AI content generation (~$0.20)
 
 ## Automated Workflows
 
-| Workflow | Schedule | Purpose |
-|---|---|---|
-| `nightly-update.yml` | Daily 03:00 UTC | Data collection + build + deploy |
-| `weekly-discovery.yml` | Monday 06:00 UTC | Discover new package candidates |
-| `weekly-backup.yml` | Sunday 03:00 UTC | pg_dump → Google Drive |
+| Workflow               | Schedule         | Purpose                          |
+| ---------------------- | ---------------- | -------------------------------- |
+| `nightly-update.yml`   | Daily 03:00 UTC  | Data collection + build + deploy |
+| `weekly-discovery.yml` | Monday 06:00 UTC | Discover new package candidates  |
+| `weekly-backup.yml`    | Sunday 03:00 UTC | pg_dump → Google Drive           |

@@ -346,8 +346,7 @@ function speedMult(type: PkgType): number {
 }
 
 function pkgName(type: PkgType): string {
-  if (type === "danger")
-    return DANGER_NAMES[Math.floor(Math.random() * DANGER_NAMES.length)];
+  if (type === "danger") return DANGER_NAMES[Math.floor(Math.random() * DANGER_NAMES.length)];
   if (type === "node_modules") return "node_modules";
   if (type === "leftpad") return "left-pad";
   return PACKAGES[Math.floor(Math.random() * PACKAGES.length)];
@@ -534,10 +533,8 @@ export default function PackageCatcher() {
       s.cx = Math.max(curW / 2, Math.min(100 - curW / 2, s.cx));
 
       const mv = 0.08 * dt;
-      if (s.keys.has("ArrowLeft") || s.keys.has("a"))
-        s.cx = Math.max(curW / 2, s.cx - mv);
-      if (s.keys.has("ArrowRight") || s.keys.has("d"))
-        s.cx = Math.min(100 - curW / 2, s.cx + mv);
+      if (s.keys.has("ArrowLeft") || s.keys.has("a")) s.cx = Math.max(curW / 2, s.cx - mv);
+      if (s.keys.has("ArrowRight") || s.keys.has("d")) s.cx = Math.min(100 - curW / 2, s.cx + mv);
 
       const interval = Math.max(450, 1400 - s.level * 120);
       if (t - s.ls > interval) {
@@ -632,7 +629,7 @@ export default function PackageCatcher() {
       kick();
       if (s.phase === "playing") raf.current = requestAnimationFrame(loop);
     },
-    [kick],
+    [kick]
   );
 
   const start = useCallback(() => {
@@ -679,10 +676,7 @@ export default function PackageCatcher() {
         if (s.phase !== "playing") setTimeout(() => kick(), BANNER_DURATION);
       }
 
-      if (
-        (e.key === " " || e.key === "Enter") &&
-        s.phase !== "playing"
-      ) {
+      if ((e.key === " " || e.key === "Enter") && s.phase !== "playing") {
         e.preventDefault();
         start();
         return;
@@ -716,7 +710,7 @@ export default function PackageCatcher() {
       g.current.cx = Math.max(curW / 2, Math.min(100 - curW / 2, pct));
       kick();
     },
-    [kick, getCurW],
+    [kick, getCurW]
   );
 
   const onPtrDown = useCallback(
@@ -730,7 +724,7 @@ export default function PackageCatcher() {
         g.current.cx = Math.max(curW / 2, Math.min(100 - curW / 2, pct));
       }
     },
-    [getCurW],
+    [getCurW]
   );
 
   const s = g.current;
@@ -744,19 +738,11 @@ export default function PackageCatcher() {
   const levelTitle = getLevelTitle(s.level);
 
   return (
-    <div
-      className={
-        expanded
-          ? "fixed inset-0 z-50"
-          : "mx-auto w-full max-w-3xl"
-      }
-    >
+    <div className={expanded ? "fixed inset-0 z-50" : "mx-auto w-full max-w-3xl"}>
       <div
         ref={area}
         className={`relative select-none overflow-hidden bg-zinc-900 ${
-          expanded
-            ? "h-full w-full"
-            : "aspect-[16/9] rounded-2xl sm:aspect-[8/5]"
+          expanded ? "h-full w-full" : "aspect-[16/9] rounded-2xl sm:aspect-[8/5]"
         }`}
         style={{ touchAction: "none" }}
         onPointerMove={onPtr}
@@ -821,9 +807,7 @@ export default function PackageCatcher() {
               width: `${catcherW}%`,
             }}
           >
-            <span className="font-mono text-sm text-green-400 sm:text-xs">
-              {"> _"}
-            </span>
+            <span className="font-mono text-sm text-green-400 sm:text-xs">{"> _"}</span>
           </div>
         )}
 
@@ -849,12 +833,8 @@ export default function PackageCatcher() {
               </div>
             )}
             <div className="text-2xl sm:text-6xl">📦</div>
-            <p className="font-mono text-xs text-zinc-400 sm:text-sm">
-              Tap to start
-            </p>
-            <p className="hidden text-xs text-zinc-600 sm:block">
-              Drag or ← → to move
-            </p>
+            <p className="font-mono text-xs text-zinc-400 sm:text-sm">Tap to start</p>
+            <p className="hidden text-xs text-zinc-600 sm:block">Drag or ← → to move</p>
             {s.highScore > 0 && (
               <p className="font-mono text-[10px] text-amber-500/70 sm:text-xs">
                 Best: {s.highScore}
@@ -880,24 +860,15 @@ export default function PackageCatcher() {
             <p className="text-sm text-zinc-400">
               Level {s.level}
               {levelTitle ? ` · ${levelTitle}` : ""} · Caught{" "}
-              <span className="font-mono font-bold text-amber-400">
-                {s.score}
-              </span>{" "}
-              package
+              <span className="font-mono font-bold text-amber-400">{s.score}</span> package
               {s.score !== 1 ? "s" : ""}
             </p>
-            {s.konamiActive && (
-              <p className="font-mono text-xs text-violet-400">konami mode</p>
-            )}
+            {s.konamiActive && <p className="font-mono text-xs text-violet-400">konami mode</p>}
             {s.highScore > s.score && (
-              <p className="font-mono text-xs text-zinc-600">
-                Best: {s.highScore}
-              </p>
+              <p className="font-mono text-xs text-zinc-600">Best: {s.highScore}</p>
             )}
             {s.score >= s.highScore && s.score > 0 && (
-              <p className="font-mono text-xs text-amber-400">
-                New high score!
-              </p>
+              <p className="font-mono text-xs text-amber-400">New high score!</p>
             )}
             <div className="mt-2 flex gap-3">
               <button

@@ -50,36 +50,40 @@ const collectionLd = safeJsonLd({
     <span class="text-stone-900 dark:text-zinc-100">All Packages</span>
   </nav>
 
-  <h1 class="mb-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
-    All Packages
-  </h1>
+  <h1 class="mb-2 text-3xl font-extrabold tracking-tight sm:text-4xl">All Packages</h1>
   <p class="mb-10 text-stone-500 dark:text-zinc-400">
     {totalPackages} npm packages across {categoriesWithPkgs.length} categories.
   </p>
 
-  {categoriesWithPkgs.map((cat) => (
-    <section class="mb-10">
-      <h2 class="mb-4 text-xl font-bold">
-        <a href={`/best/${cat.slug}`} class="hover:text-accent-500 dark:hover:text-accent-400">
-          {cat.name}
-        </a>
-        <span class="ml-2 text-base font-normal text-stone-400 dark:text-zinc-500">
-          ({cat.packages.length})
-        </span>
-      </h2>
-      <div class="flex flex-wrap gap-2">
-        {[...cat.packages].sort((a, b) => (b.weeklyDownloads ?? 0) - (a.weeklyDownloads ?? 0)).map((pkg) => (
-          <a
-            href={`/pkg/${pkg.name}`}
-            class="rounded-full border border-stone-200 px-4 py-2 font-mono text-sm transition-colors hover:border-accent-500 hover:text-accent-500 dark:border-zinc-700 dark:hover:border-accent-400 dark:hover:text-accent-400"
-          >
-            {pkg.name}
-            {pkg.weeklyDownloads != null && (
-              <span class="ml-1.5 text-stone-400 dark:text-zinc-500">{formatNumber(pkg.weeklyDownloads)}/wk</span>
-            )}
+  {
+    categoriesWithPkgs.map((cat) => (
+      <section class="mb-10">
+        <h2 class="mb-4 text-xl font-bold">
+          <a href={`/best/${cat.slug}`} class="hover:text-accent-500 dark:hover:text-accent-400">
+            {cat.name}
           </a>
-        ))}
-      </div>
-    </section>
-  ))}
+          <span class="ml-2 text-base font-normal text-stone-400 dark:text-zinc-500">
+            ({cat.packages.length})
+          </span>
+        </h2>
+        <div class="flex flex-wrap gap-2">
+          {[...cat.packages]
+            .sort((a, b) => (b.weeklyDownloads ?? 0) - (a.weeklyDownloads ?? 0))
+            .map((pkg) => (
+              <a
+                href={`/pkg/${pkg.name}`}
+                class="rounded-full border border-stone-200 px-4 py-2 font-mono text-sm transition-colors hover:border-accent-500 hover:text-accent-500 dark:border-zinc-700 dark:hover:border-accent-400 dark:hover:text-accent-400"
+              >
+                {pkg.name}
+                {pkg.weeklyDownloads != null && (
+                  <span class="ml-1.5 text-stone-400 dark:text-zinc-500">
+                    {formatNumber(pkg.weeklyDownloads)}/wk
+                  </span>
+                )}
+              </a>
+            ))}
+        </div>
+      </section>
+    ))
+  }
 </Base>

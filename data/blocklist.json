@@ -1,5 +1,3 @@
 {
-  "packages": [
-    "registry-auth-token"
-  ]
+  "packages": ["registry-auth-token"]
 }

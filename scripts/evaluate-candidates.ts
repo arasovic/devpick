@@ -42,10 +42,7 @@ async function main() {
   const maxApprove =
     maxIdx !== -1
       ? parseInt(args[maxIdx + 1], 10)
-      : parseInt(
-          process.env.MAX_AUTO_APPROVE ?? String(DEFAULT_MAX_APPROVE),
-          10,
-        );
+      : parseInt(process.env.MAX_AUTO_APPROVE ?? String(DEFAULT_MAX_APPROVE), 10);
 
   console.log("=== Candidate Evaluation ===");
   console.log(`Mode: ${dryRun ? "DRY RUN" : "LIVE"}`);
@@ -121,15 +118,15 @@ async function main() {
           .where(
             and(
               eq(packages.name, p.name),
-              gte(dailyDownloads.day, sevenDaysAgo.toISOString().split("T")[0]),
-            ),
+              gte(dailyDownloads.day, sevenDaysAgo.toISOString().split("T")[0])
+            )
           );
         return {
           name: p.name,
           weeklyDownloads: dlRows[0]?.total ?? null,
           stars: p.stars ?? null,
         };
-      }),
+      })
     );
 
     categoryContexts.set(catSlug, {
@@ -142,11 +139,7 @@ async function main() {
   }
 
   console.log("\nCalling AI for batch evaluation...");
-  const prompt = buildCandidateEvaluationPrompt(
-    candidatesByCategory,
-    categoryContexts,
-    maxApprove,
-  );
+  const prompt = buildCandidateEvaluationPrompt(candidatesByCategory, categoryContexts, maxApprove);
 
   let evalResult: EvalResponse;
   try {
@@ -154,7 +147,7 @@ async function main() {
       prompt.system,
       prompt.user,
       prompt.maxTokens,
-      evalOverride,
+      evalOverride
     );
     evalResult = data;
     console.log(`AI model: ${model}`);
@@ -177,17 +170,13 @@ async function main() {
   console.log(`\n=== Decisions (${evalResult.decisions.length}) ===\n`);
 
   const candidateNames = new Set(pendingCandidates.map((c) => c.name));
-  const validDecisions = evalResult.decisions.filter((d) =>
-    candidateNames.has(d.name),
-  );
+  const validDecisions = evalResult.decisions.filter((d) => candidateNames.has(d.name));
   const missingCandidates = pendingCandidates.filter(
-    (c) => !evalResult.decisions.some((d) => d.name === c.name),
+    (c) => !evalResult.decisions.some((d) => d.name === c.name)
   );
 
   if (missingCandidates.length > 0) {
-    console.warn(
-      `[WARN] AI skipped ${missingCandidates.length} candidates — marking as reject:`,
-    );
+    console.warn(`[WARN] AI skipped ${missingCandidates.length} candidates — marking as reject:`);
     for (const c of missingCandidates) {
       console.warn(`  - ${c.name}`);
       validDecisions.push({
@@ -207,16 +196,10 @@ async function main() {
   const sorted = validDecisions.sort((a, b) => b.score - a.score);
 
   for (const d of sorted) {
-    if (
-      d.decision === "approve" &&
-      d.score >= MIN_SCORE &&
-      approveCount < maxApprove
-    ) {
+    if (d.decision === "approve" && d.score >= MIN_SCORE && approveCount < maxApprove) {
       approved.push(d);
       approveCount++;
-      const catNote = d.categoryOverride
-        ? ` (category → ${d.categoryOverride})`
-        : "";
+      const catNote = d.categoryOverride ? ` (category → ${d.categoryOverride})` : "";
       console.log(`  ✓ [${d.score}] ${d.name} → APPROVE${catNote}`);
       console.log(`    ${d.reasoning}`);
     } else if (d.decision === "blocklist") {
@@ -265,8 +248,7 @@ async function main() {
             : {
                 status: d.decision === "blocklist" ? "blocklisted" : "rejected",
                 reviewedAt: now,
-                rejectReason:
-                  d.decision === "blocklist" ? "ai_blocklist" : "ai_reject",
+                rejectReason: d.decision === "blocklist" ? "ai_blocklist" : "ai_reject",
               }),
         })
         .where(eq(candidates.name, d.name));
@@ -302,9 +284,7 @@ async function main() {
           discoverySource: c.discoverySource,
           repositoryUrl: c.repositoryUrl ?? null,
           decision: "approve",
-          ...(d.categoryOverride
-            ? { categoryOverride: d.categoryOverride }
-            : {}),
+          ...(d.categoryOverride ? { categoryOverride: d.categoryOverride } : {}),
         };
       }),
       ...rejected.map((d) => {

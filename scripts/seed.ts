@@ -1,10 +1,5 @@
 import { db } from "./lib/db";
-import {
-  ecosystems,
-  categories,
-  packages,
-  packageCategories,
-} from "../src/lib/schema";
+import { ecosystems, categories, packages, packageCategories } from "../src/lib/schema";
 import seedData from "../data/seed-packages.json";
 
 async function main() {
@@ -67,7 +62,7 @@ async function main() {
   }
 
   console.log(
-    `Done: 1 ecosystem, ${categoryCount} categories, ${packageCount} packages, ${linkCount} links`,
+    `Done: 1 ecosystem, ${categoryCount} categories, ${packageCount} packages, ${linkCount} links`
   );
 }
 

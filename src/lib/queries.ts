@@ -96,16 +96,13 @@ const getCachedPackages = once(() => db.select().from(s.packages));
 const getCachedComparisons = once(() => db.select().from(s.comparisons));
 const getCachedCategories = once(() => db.select().from(s.categories));
 const getCachedPkgCats = once(() =>
-  db.select().from(s.packageCategories).orderBy(asc(s.packageCategories.rank)),
+  db.select().from(s.packageCategories).orderBy(asc(s.packageCategories.rank))
 );
 
 export const getCachedMonthlyDownloads = once(() => getMonthlyDownloads());
 
 export const getCachedFooterCategories = once(async () => {
-  const [allCats, allPkgCats] = await Promise.all([
-    getCachedCategories(),
-    getCachedPkgCats(),
-  ]);
+  const [allCats, allPkgCats] = await Promise.all([getCachedCategories(), getCachedPkgCats()]);
   const countMap = new Map<number, number>();
   for (const pc of allPkgCats) {
     countMap.set(pc.categoryId, (countMap.get(pc.categoryId) ?? 0) + 1);
@@ -279,7 +276,7 @@ export async function getAllCategoriesWithData(): Promise<CategoryPageData[]> {
           c.packageAId != null &&
           c.packageBId != null &&
           pkgIds.has(c.packageAId) &&
-          pkgIds.has(c.packageBId),
+          pkgIds.has(c.packageBId)
       )
       .map((c) => ({
         slug: c.slug,
@@ -316,8 +313,7 @@ export async function getHomePageData(): Promise<HomePageData> {
         (maps.weeklyDownloads.get(c.packageAId!) ?? 0) +
         (maps.weeklyDownloads.get(c.packageBId!) ?? 0);
       const totalStars =
-        (maps.github.get(c.packageAId!)?.stars ?? 0) +
-        (maps.github.get(c.packageBId!)?.stars ?? 0);
+        (maps.github.get(c.packageAId!)?.stars ?? 0) + (maps.github.get(c.packageBId!)?.stars ?? 0);
       return {
         slug: c.slug,
         packageAName: pkgNameMap.get(c.packageAId!) ?? "",
@@ -420,7 +416,7 @@ export async function getSearchIndexData(): Promise<SearchIndexItem[]> {
 }
 
 export async function getMonthlyDownloads(
-  packageIds?: number[],
+  packageIds?: number[]
 ): Promise<Map<number, MonthlyDownloadPoint[]>> {
   const rows =
     packageIds && packageIds.length > 0
@@ -429,10 +425,7 @@ export async function getMonthlyDownloads(
           .from(s.monthlyDownloads)
           .where(inArray(s.monthlyDownloads.packageId, packageIds))
           .orderBy(asc(s.monthlyDownloads.month))
-      : await db
-          .select()
-          .from(s.monthlyDownloads)
-          .orderBy(asc(s.monthlyDownloads.month));
+      : await db.select().from(s.monthlyDownloads).orderBy(asc(s.monthlyDownloads.month));
 
   const result = new Map<number, MonthlyDownloadPoint[]>();
   for (const row of rows) {

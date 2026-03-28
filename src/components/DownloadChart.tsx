@@ -53,10 +53,7 @@ export default function DownloadChart({ series }: Props) {
     return map;
   });
 
-  const maxVal = Math.max(
-    ...series.flatMap((s) => s.data.map((d) => d.downloads)),
-    1,
-  );
+  const maxVal = Math.max(...series.flatMap((s) => s.data.map((d) => d.downloads)), 1);
 
   const x = (i: number) => PAD.left + (i / (months.length - 1)) * CW;
   const y = (v: number) => PAD.top + CH - (v / maxVal) * CH;
@@ -73,10 +70,7 @@ export default function DownloadChart({ series }: Props) {
     const svgX = ((clientX - rect.left) / rect.width) * W;
     return Math.max(
       0,
-      Math.min(
-        months.length - 1,
-        Math.round(((svgX - PAD.left) / CW) * (months.length - 1)),
-      ),
+      Math.min(months.length - 1, Math.round(((svgX - PAD.left) / CW) * (months.length - 1)))
     );
   };
 
@@ -86,7 +80,7 @@ export default function DownloadChart({ series }: Props) {
       if (!svg) return null;
       return calcIndex(clientX, svg);
     },
-    [months.length],
+    [months.length]
   );
 
   useEffect(() => {
@@ -131,14 +125,7 @@ export default function DownloadChart({ series }: Props) {
         <title>{ariaLabel}</title>
         <defs>
           {series.map((s, i) => (
-            <linearGradient
-              key={i}
-              id={`area-${i}`}
-              x1="0"
-              y1="0"
-              x2="0"
-              y2="1"
-            >
+            <linearGradient key={i} id={`area-${i}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={s.color} stopOpacity={0.15} />
               <stop offset="100%" stopColor={s.color} stopOpacity={0} />
             </linearGradient>
@@ -183,7 +170,7 @@ export default function DownloadChart({ series }: Props) {
             >
               {fmtAxisLabel(m, i === 0 || i === months.length - 1)}
             </text>
-          ) : null,
+          ) : null
         )}
 
         {series.map((s, si) => {
@@ -194,7 +181,8 @@ export default function DownloadChart({ series }: Props) {
           });
           if (pts.length === 0) return null;
           const firstIdx = months.findIndex((m) => seriesMaps[si].has(m));
-          const lastIdx = months.length - 1 - [...months].reverse().findIndex((m) => seriesMaps[si].has(m));
+          const lastIdx =
+            months.length - 1 - [...months].reverse().findIndex((m) => seriesMaps[si].has(m));
           return (
             <g key={s.name}>
               <path
@@ -227,13 +215,7 @@ export default function DownloadChart({ series }: Props) {
             {series.map((s, si) => {
               const val = seriesMaps[si].get(months[hovered]);
               return val != null ? (
-                <circle
-                  key={s.name}
-                  cx={x(hovered)}
-                  cy={y(val)}
-                  r={5}
-                  fill={s.color}
-                />
+                <circle key={s.name} cx={x(hovered)} cy={y(val)} r={5} fill={s.color} />
               ) : null;
             })}
           </>
@@ -267,30 +249,20 @@ export default function DownloadChart({ series }: Props) {
             .map((s, si) => ({ ...s, dlVal: seriesMaps[si].get(months[hovered]) ?? 0 }))
             .sort((a, b) => b.dlVal - a.dlVal)
             .map((s) => (
-            <div key={s.name} className="flex items-center gap-2">
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: s.color }}
-              />
-              <span className="opacity-60">{s.name}:</span>
-              <span className="font-semibold">
-                {fmtNum(s.dlVal)}
-              </span>
-            </div>
-          ))}
+              <div key={s.name} className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: s.color }} />
+                <span className="opacity-60">{s.name}:</span>
+                <span className="font-semibold">{fmtNum(s.dlVal)}</span>
+              </div>
+            ))}
         </div>
       )}
 
       <div className="mt-3 flex items-center justify-center gap-5">
         {series.map((s) => (
           <div key={s.name} className="flex items-center gap-1.5 text-sm">
-            <span
-              className="h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: s.color }}
-            />
-            <span className="font-mono text-stone-500 dark:text-zinc-400">
-              {s.name}
-            </span>
+            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: s.color }} />
+            <span className="font-mono text-stone-500 dark:text-zinc-400">{s.name}</span>
           </div>
         ))}
       </div>

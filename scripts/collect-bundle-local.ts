@@ -1,13 +1,6 @@
 import "dotenv/config";
 import { execFileSync } from "child_process";
-import {
-  mkdtempSync,
-  rmSync,
-  readFileSync,
-  readdirSync,
-  statSync,
-  existsSync,
-} from "fs";
+import { mkdtempSync, rmSync, readFileSync, readdirSync, statSync, existsSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
 import { gzipSync } from "zlib";
@@ -68,9 +61,7 @@ const isDryRun = process.argv.includes("--dry-run");
 const isForce = process.argv.includes("--force");
 
 async function getTargetPackages() {
-  const failCutoff = new Date(
-    Date.now() - FAIL_CACHE_DAYS * 24 * 60 * 60 * 1000,
-  );
+  const failCutoff = new Date(Date.now() - FAIL_CACHE_DAYS * 24 * 60 * 60 * 1000);
 
   const allPkgs = await db
     .select({
@@ -116,7 +107,7 @@ function npmInstall(name: string, dir: string): boolean {
     execFileSync(
       "npm",
       ["install", name, "--ignore-scripts", "--no-audit", "--no-fund", "--no-package-lock"],
-      { cwd: dir, timeout: 60_000, stdio: "pipe" },
+      { cwd: dir, timeout: 60_000, stdio: "pipe" }
     );
     return true;
   } catch {
@@ -133,19 +124,15 @@ function resolveEntryPoint(name: string, dir: string): string | null {
 
     if (pkgJson.exports) {
       const root = pkgJson.exports["."];
-      if (typeof root === "string")
-        return join(dir, "node_modules", name, root);
+      if (typeof root === "string") return join(dir, "node_modules", name, root);
       if (root?.import) {
-        const imp =
-          typeof root.import === "string" ? root.import : root.import?.default;
+        const imp = typeof root.import === "string" ? root.import : root.import?.default;
         if (imp) return join(dir, "node_modules", name, imp);
       }
-      if (root?.default)
-        return join(dir, "node_modules", name, root.default);
+      if (root?.default) return join(dir, "node_modules", name, root.default);
     }
 
-    if (pkgJson.module)
-      return join(dir, "node_modules", name, pkgJson.module);
+    if (pkgJson.module) return join(dir, "node_modules", name, pkgJson.module);
     if (pkgJson.main) return join(dir, "node_modules", name, pkgJson.main);
 
     const indexPath = join(dir, "node_modules", name, "index.js");
@@ -159,7 +146,7 @@ function resolveEntryPoint(name: string, dir: string): string | null {
 
 async function tryEsbuildBrowser(
   entry: string,
-  dir: string,
+  dir: string
 ): Promise<{ minBytes: number; gzipBytes: number } | null> {
   try {
     const result = await esbuild.build({
@@ -185,13 +172,10 @@ async function tryEsbuildBrowser(
 
 async function tryEsbuildNode(
   entry: string,
-  dir: string,
+  dir: string
 ): Promise<{ minBytes: number; gzipBytes: number } | null> {
   try {
-    const external = [
-      ...NODE_BUILTINS,
-      ...NODE_BUILTINS.map((b) => `node:${b}`),
-    ];
+    const external = [...NODE_BUILTINS, ...NODE_BUILTINS.map((b) => `node:${b}`)];
 
     const result = await esbuild.build({
       entryPoints: [entry],
@@ -309,16 +293,14 @@ async function processPackage(pkg: {
 async function main() {
   const targets = await getTargetPackages();
   console.log(
-    `Found ${targets.length} packages without bundle data${isForce ? " (force mode)" : ""}`,
+    `Found ${targets.length} packages without bundle data${isForce ? " (force mode)" : ""}`
   );
 
   if (isDryRun) {
     for (const pkg of targets) {
       console.log(`  ${pkg.name}`);
     }
-    console.log(
-      `\nDry run complete. ${targets.length} packages would be processed.`,
-    );
+    console.log(`\nDry run complete. ${targets.length} packages would be processed.`);
     return;
   }
 
@@ -360,9 +342,7 @@ async function main() {
 
       if (result.source === "local-esbuild-failed") {
         failed++;
-        console.log(
-          `  [${success + failed}/${targets.length}] ${pkg.name} — cached as failed`,
-        );
+        console.log(`  [${success + failed}/${targets.length}] ${pkg.name} — cached as failed`);
       } else {
         success++;
         const label =
@@ -370,15 +350,12 @@ async function main() {
             ? `gzip: ${(result.gzipSizeBytes / 1000).toFixed(1)} kB`
             : `install: ${((result.installSizeBytes ?? 0) / 1000).toFixed(1)} kB`;
         console.log(
-          `  [${success + failed}/${targets.length}] ${pkg.name} ✓ [${result.source}] (${label})`,
+          `  [${success + failed}/${targets.length}] ${pkg.name} ✓ [${result.source}] (${label})`
         );
       }
     } catch (err) {
       failed++;
-      console.error(
-        `  [${success + failed}/${targets.length}] ${pkg.name} ✗`,
-        err,
-      );
+      console.error(`  [${success + failed}/${targets.length}] ${pkg.name} ✗`, err);
     }
 
     await delay(500);

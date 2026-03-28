@@ -4,13 +4,11 @@ export function buildCategoryClassificationPrompt(
   packageName: string,
   packageDescription: string,
   packageKeywords: string[],
-  existingCategories: { slug: string; name: string }[],
+  existingCategories: { slug: string; name: string }[]
 ): { system: string; user: string; maxTokens: number } {
   const system = `You are a package classification system for devpick.co. Given an npm package, classify it into the most appropriate existing category. Respond in English only. Output valid JSON.`;
 
-  const categoryList = existingCategories
-    .map((c) => `  - ${c.slug}: ${c.name}`)
-    .join("\n");
+  const categoryList = existingCategories.map((c) => `  - ${c.slug}: ${c.name}`).join("\n");
 
   const user = `Classify this npm package into one of the existing categories.
 
@@ -61,27 +59,20 @@ function buildPackageBlock(pkg: PackageData, label?: string): string {
   const prefix = label ? `${label}: ` : "";
 
   lines.push(`${prefix}${pkg.name}`);
-  if (pkg.description)
-    lines.push(`  Description: ${truncate(pkg.description, 500)}`);
+  if (pkg.description) lines.push(`  Description: ${truncate(pkg.description, 500)}`);
   if (pkg.latestVersion) lines.push(`  Version: ${pkg.latestVersion}`);
   if (pkg.license) lines.push(`  License: ${pkg.license}`);
   if (pkg.weeklyDownloads != null)
     lines.push(`  Weekly downloads: ${formatNumber(pkg.weeklyDownloads)}`);
-  if (pkg.stars != null)
-    lines.push(`  GitHub stars: ${formatNumber(pkg.stars)}`);
-  if (pkg.forks != null)
-    lines.push(`  GitHub forks: ${formatNumber(pkg.forks)}`);
-  if (pkg.openIssues != null)
-    lines.push(`  Open issues: ${formatNumber(pkg.openIssues)}`);
-  if (pkg.lastPush)
-    lines.push(`  Last updated: ${pkg.lastPush.toISOString().split("T")[0]}`);
-  if (pkg.unpackedSize != null)
-    lines.push(`  Unpacked size: ${formatBytes(pkg.unpackedSize)}`);
+  if (pkg.stars != null) lines.push(`  GitHub stars: ${formatNumber(pkg.stars)}`);
+  if (pkg.forks != null) lines.push(`  GitHub forks: ${formatNumber(pkg.forks)}`);
+  if (pkg.openIssues != null) lines.push(`  Open issues: ${formatNumber(pkg.openIssues)}`);
+  if (pkg.lastPush) lines.push(`  Last updated: ${pkg.lastPush.toISOString().split("T")[0]}`);
+  if (pkg.unpackedSize != null) lines.push(`  Unpacked size: ${formatBytes(pkg.unpackedSize)}`);
   if (pkg.gzipSizeBytes != null)
     lines.push(`  Bundle size (gzip): ${formatBytes(pkg.gzipSizeBytes)}`);
   if (pkg.topics?.length) lines.push(`  Topics: ${pkg.topics.join(", ")}`);
-  if (pkg.categoryNames?.length)
-    lines.push(`  Categories: ${pkg.categoryNames.join(", ")}`);
+  if (pkg.categoryNames?.length) lines.push(`  Categories: ${pkg.categoryNames.join(", ")}`);
 
   return lines.join("\n");
 }
@@ -104,7 +95,7 @@ function buildMetricFacts(pkgA: PackageData, pkgB: PackageData): MetricFact[] {
     a: number | null | undefined,
     b: number | null | undefined,
     higherIsBetter: boolean,
-    fmt: (n: number) => string = formatNumber,
+    fmt: (n: number) => string = formatNumber
   ) {
     if (a == null || b == null || a === b) return;
     const aWins = higherIsBetter ? a > b : a < b;
@@ -123,30 +114,18 @@ function buildMetricFacts(pkgA: PackageData, pkgB: PackageData): MetricFact[] {
     ["download", "downloaded", "weekly download", "npm download"],
     pkgA.weeklyDownloads,
     pkgB.weeklyDownloads,
-    true,
+    true
   );
-  add(
-    "stars",
-    ["star", "github star", "starred"],
-    pkgA.stars,
-    pkgB.stars,
-    true,
-  );
+  add("stars", ["star", "github star", "starred"], pkgA.stars, pkgB.stars, true);
   add("forks", ["fork", "forked"], pkgA.forks, pkgB.forks, true);
-  add(
-    "issues",
-    ["issue", "open issue"],
-    pkgA.openIssues,
-    pkgB.openIssues,
-    false,
-  );
+  add("issues", ["issue", "open issue"], pkgA.openIssues, pkgB.openIssues, false);
   add(
     "unpacked size",
     ["unpacked", "install size", "package size"],
     pkgA.unpackedSize,
     pkgB.unpackedSize,
     false,
-    formatBytes,
+    formatBytes
   );
   add(
     "bundle size",
@@ -154,7 +133,7 @@ function buildMetricFacts(pkgA: PackageData, pkgB: PackageData): MetricFact[] {
     pkgA.gzipSizeBytes,
     pkgB.gzipSizeBytes,
     false,
-    formatBytes,
+    formatBytes
   );
 
   return facts;
@@ -163,8 +142,7 @@ function buildMetricFacts(pkgA: PackageData, pkgB: PackageData): MetricFact[] {
 function buildMetricComparison(facts: MetricFact[]): string {
   if (facts.length === 0) return "";
   const lines = facts.map(
-    (f) =>
-      `  ${f.keyword}: ${f.leader} leads (${f.leaderVal} vs ${f.loserVal})`,
+    (f) => `  ${f.keyword}: ${f.leader} leads (${f.leaderVal} vs ${f.loserVal})`
   );
   return `\n═══ DATA COMPARISON (ground truth — do not contradict) ═══\n${lines.join("\n")}\nThese comparisons are computed from real data. Your text MUST be consistent with them.\n`;
 }
@@ -172,7 +150,7 @@ function buildMetricComparison(facts: MetricFact[]): string {
 export function validateMetricClaims(
   text: string,
   pkgA: PackageData,
-  pkgB: PackageData,
+  pkgB: PackageData
 ): { valid: boolean; violations: string[] } {
   const facts = buildMetricFacts(pkgA, pkgB);
   const violations: string[] = [];
@@ -200,24 +178,22 @@ export function validateMetricClaims(
       if (violated) break;
       const lower = sentence.toLowerCase();
 
-      const mentionsMetric = allKeywords.some((kw) =>
-        lower.includes(kw.toLowerCase()),
-      );
+      const mentionsMetric = allKeywords.some((kw) => lower.includes(kw.toLowerCase()));
       if (!mentionsMetric) continue;
 
       if (lower.includes(loserLower)) {
         const loserLeadPatterns = [
           new RegExp(
             `${loserRe}\\b[\\s\\S]*?\\b(?:leads?|leading|ahead|dominant|surpass(?:es|ing)?|exceed(?:s|ing)?|outperform(?:s|ing)?|outpac(?:es|ing)?)\\b`,
-            "i",
+            "i"
           ),
           new RegExp(
             `${loserRe}\\b[\\s\\S]*?\\bhaving\\s+(?:a\\s+)?(?:notable|significant|clear|strong)?\\s*lead`,
-            "i",
+            "i"
           ),
           new RegExp(
             `\\b(?:notable|significant|clear|strong)\\s+lead[\\s\\S]*?\\b${loserRe}\\b`,
-            "i",
+            "i"
           ),
         ];
 
@@ -232,7 +208,7 @@ export function validateMetricClaims(
 
           if (!loserLeadsElsewhere) {
             violations.push(
-              `WRONG: Text claims ${fact.loser} leads in ${fact.keyword}, but ${fact.leader} actually leads (${fact.leaderVal} vs ${fact.loserVal})`,
+              `WRONG: Text claims ${fact.loser} leads in ${fact.keyword}, but ${fact.leader} actually leads (${fact.leaderVal} vs ${fact.loserVal})`
             );
             violated = true;
           }
@@ -241,10 +217,7 @@ export function validateMetricClaims(
 
       if (!violated && lower.includes(leaderLower)) {
         const leaderBehindPatterns = [
-          new RegExp(
-            `${leaderRe}\\b[\\s\\S]*?\\b(?:behind|trail(?:s|ing)?|los(?:es|ing))\\b`,
-            "i",
-          ),
+          new RegExp(`${leaderRe}\\b[\\s\\S]*?\\b(?:behind|trail(?:s|ing)?|los(?:es|ing))\\b`, "i"),
         ];
 
         if (leaderBehindPatterns.some((p) => p.test(sentence))) {
@@ -258,7 +231,7 @@ export function validateMetricClaims(
 
           if (!leaderTrailsElsewhere) {
             violations.push(
-              `WRONG: Text claims ${fact.leader} is behind in ${fact.keyword}, but ${fact.leader} actually leads (${fact.leaderVal} vs ${fact.loserVal})`,
+              `WRONG: Text claims ${fact.leader} is behind in ${fact.keyword}, but ${fact.leader} actually leads (${fact.leaderVal} vs ${fact.loserVal})`
             );
             violated = true;
           }
@@ -272,7 +245,7 @@ export function validateMetricClaims(
 
 export function buildCorrectionPrompt(
   originalPrompt: { system: string; user: string; maxTokens: number },
-  violations: string[],
+  violations: string[]
 ): { system: string; user: string; maxTokens: number } {
   return {
     system: originalPrompt.system,
@@ -287,11 +260,7 @@ Regenerate the ENTIRE JSON response with these errors fixed. Do not repeat the s
   };
 }
 
-export function buildComparisonPrompt(
-  pkgA: PackageData,
-  pkgB: PackageData,
-  context?: string,
-) {
+export function buildComparisonPrompt(pkgA: PackageData, pkgB: PackageData, context?: string) {
   const system = `You are a senior developer writing npm package comparisons for devpick.co, a developer tools comparison website. Your audience is developers evaluating which package to adopt. Write objectively and concisely. Respond in English only. Output valid JSON.`;
 
   const contextBlock = context
@@ -417,16 +386,13 @@ Return JSON in this exact structure:
 export function buildCategoryOverviewPrompt(
   categoryName: string,
   packageList: { name: string; weeklyDownloads?: number | null }[],
-  context?: string,
+  context?: string
 ) {
   const system = `You are a senior developer writing category overviews for devpick.co, a developer tools comparison website. Write concisely and objectively. Respond in English only. Output valid JSON.`;
 
   const pkgLines = packageList
     .map((p) => {
-      const dl =
-        p.weeklyDownloads != null
-          ? ` (${formatNumber(p.weeklyDownloads)}/week)`
-          : "";
+      const dl = p.weeklyDownloads != null ? ` (${formatNumber(p.weeklyDownloads)}/week)` : "";
       return `  - ${p.name}${dl}`;
     })
     .join("\n");
@@ -489,7 +455,7 @@ export interface CategoryContext {
 export function buildCandidateEvaluationPrompt(
   candidatesByCategory: Map<string, CandidateForEval[]>,
   categoryContexts: Map<string, CategoryContext>,
-  maxApprovals: number,
+  maxApprovals: number
 ): { system: string; user: string; maxTokens: number } {
   const system = `You are the package curator for devpick.co, an npm package comparison platform. Your job: decide which candidate packages to ADD to the site. Be highly selective — only approve packages that provide genuine, distinct value for developers comparing tools. Respond in English only. Output valid JSON.`;
 
@@ -505,8 +471,7 @@ export function buildCandidateEvaluationPrompt(
         ? existing
             .map((p) => {
               const parts = [p.name];
-              if (p.weeklyDownloads != null)
-                parts.push(`${formatNumber(p.weeklyDownloads)}/wk`);
+              if (p.weeklyDownloads != null) parts.push(`${formatNumber(p.weeklyDownloads)}/wk`);
               if (p.stars != null) parts.push(`${formatNumber(p.stars)} stars`);
               return parts.join(" | ");
             })
@@ -528,14 +493,11 @@ export function buildCandidateEvaluationPrompt(
       .join("\n");
 
     sections.push(
-      `### ${catName} (${existing.length} existing: ${existingList})\n${candidateLines}`,
+      `### ${catName} (${existing.length} existing: ${existingList})\n${candidateLines}`
     );
   }
 
-  const totalCandidates = [...candidatesByCategory.values()].reduce(
-    (sum, c) => sum + c.length,
-    0,
-  );
+  const totalCandidates = [...candidatesByCategory.values()].reduce((sum, c) => sum + c.length, 0);
 
   const user = `## Site Context
 devpick.co compares npm packages side-by-side. Each category has 4-12 packages.

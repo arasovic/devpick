@@ -2,7 +2,15 @@
 import Base from "../layouts/Base.astro";
 import DownloadChart from "../components/DownloadChart.tsx";
 import { getAllComparisonsWithData, getCachedMonthlyDownloads } from "../lib/queries";
-import { formatBytes, formatNumber, timeAgo, formatProse, truncateAtSentence, safeJsonLd, getBundleSizeDisplay } from "../lib/format";
+import {
+  formatBytes,
+  formatNumber,
+  timeAgo,
+  formatProse,
+  truncateAtSentence,
+  safeJsonLd,
+  getBundleSizeDisplay,
+} from "../lib/format";
 import type { ComparisonPageData, MonthlyDownloadPoint } from "../lib/types";
 
 export async function getStaticPaths() {
@@ -59,7 +67,11 @@ const chartSeries = hasChart
   : [];
 
 type CompareMode = "higher" | "lower";
-function winner(a: number | null | undefined, b: number | null | undefined, mode: CompareMode): "a" | "b" | null {
+function winner(
+  a: number | null | undefined,
+  b: number | null | undefined,
+  mode: CompareMode
+): "a" | "b" | null {
   if (a == null || b == null) return null;
   if (a === b) return null;
   if (mode === "higher") return a > b ? "a" : "b";
@@ -120,7 +132,7 @@ if (lastA != null || lastB != null) {
     winner: winner(
       lastA != null ? new Date(lastA).getTime() : null,
       lastB != null ? new Date(lastB).getTime() : null,
-      "higher",
+      "higher"
     ),
   });
 }
@@ -143,7 +155,8 @@ if (pkgA.github?.forks != null || pkgB.github?.forks != null) {
   });
 }
 
-const showUnpacked = (sizeA && sizeA.label !== "Publish Size") || (sizeB && sizeB.label !== "Publish Size");
+const showUnpacked =
+  (sizeA && sizeA.label !== "Publish Size") || (sizeB && sizeB.label !== "Publish Size");
 if (showUnpacked && (pkgA.unpackedSize != null || pkgB.unpackedSize != null)) {
   stats.push({
     label: "Unpacked Size",
@@ -185,17 +198,30 @@ const articleLd = safeJsonLd({
   datePublished: comparison.createdAt ?? undefined,
   dateModified: comparison.generatedAt ?? comparison.createdAt ?? undefined,
   author: { "@type": "Organization", name: "devpick", url: siteUrl },
-  publisher: { "@type": "Organization", name: "devpick", url: siteUrl, logo: { "@type": "ImageObject", url: `${siteUrl}/favicon.svg` } },
+  publisher: {
+    "@type": "Organization",
+    name: "devpick",
+    url: siteUrl,
+    logo: { "@type": "ImageObject", url: `${siteUrl}/favicon.svg` },
+  },
   mainEntityOfPage: { "@type": "WebPage", "@id": pageUrl },
 });
 
 const title = `${pkgA.name} vs ${pkgB.name} (${new Date().getFullYear()}) | devpick`;
-const description = truncateAtSentence(`Compare ${pkgA.name} and ${pkgB.name} side by side. See which npm package wins on bundle size, weekly downloads, GitHub stars, dependencies, and community activity.`, 155);
+const description = truncateAtSentence(
+  `Compare ${pkgA.name} and ${pkgB.name} side by side. See which npm package wins on bundle size, weekly downloads, GitHub stars, dependencies, and community activity.`,
+  155
+);
 ---
 
-<Base title={title} description={description} ogImage={`/og/${comparison.slug}.png`} ogType="article"
+<Base
+  title={title}
+  description={description}
+  ogImage={`/og/${comparison.slug}.png`}
+  ogType="article"
   publishedTime={comparison.createdAt ?? undefined}
-  modifiedTime={comparison.generatedAt ?? comparison.createdAt ?? undefined}>
+  modifiedTime={comparison.generatedAt ?? comparison.createdAt ?? undefined}
+>
   <Fragment slot="head" set:html={`<script type="application/ld+json">${breadcrumbLd}</script>`} />
   <Fragment slot="head" set:html={`<script type="application/ld+json">${articleLd}</script>`} />
 
@@ -207,9 +233,15 @@ const description = truncateAtSentence(`Compare ${pkgA.name} and ${pkgB.name} si
 
   <section class="mb-10">
     <h1 class="text-3xl font-extrabold tracking-tight sm:text-4xl">
-      <a href={`/pkg/${pkgA.name}`} class="font-mono hover:text-accent-500 dark:hover:text-accent-400">{pkgA.name}</a>
+      <a
+        href={`/pkg/${pkgA.name}`}
+        class="font-mono hover:text-accent-500 dark:hover:text-accent-400">{pkgA.name}</a
+      >
       <span class="mx-2 text-stone-400 dark:text-zinc-600">vs</span>
-      <a href={`/pkg/${pkgB.name}`} class="font-mono hover:text-accent-500 dark:hover:text-accent-400">{pkgB.name}</a>
+      <a
+        href={`/pkg/${pkgB.name}`}
+        class="font-mono hover:text-accent-500 dark:hover:text-accent-400">{pkgB.name}</a
+      >
     </h1>
     <p class="mt-2 text-stone-500 dark:text-zinc-400">
       Side-by-side comparison of {pkgA.name} and {pkgB.name}
@@ -220,128 +252,185 @@ const description = truncateAtSentence(`Compare ${pkgA.name} and ${pkgB.name} si
     <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
       <div class="rounded-xl border border-stone-200 p-5 dark:border-zinc-800">
         <div class="mb-4 flex flex-wrap items-baseline gap-3">
-          <a href={`/pkg/${pkgA.name}`} class="font-mono text-lg font-bold hover:text-accent-500 dark:hover:text-accent-400">{pkgA.name}</a>
-          {pkgA.latestVersion && (
-            <span class="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-xs text-stone-500 dark:bg-zinc-800 dark:text-zinc-400">
-              v{pkgA.latestVersion}
-            </span>
-          )}
-          {pkgA.license && (
-            <span class="rounded bg-stone-100 px-1.5 py-0.5 text-xs text-stone-500 dark:bg-zinc-800 dark:text-zinc-400">
-              {pkgA.license}
-            </span>
-          )}
-          {(pkgA.deprecated || pkgA.github?.archived) && (
-            <span class="rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400">
-              {pkgA.deprecated ? "Deprecated" : "Archived"}
-            </span>
-          )}
+          <a
+            href={`/pkg/${pkgA.name}`}
+            class="font-mono text-lg font-bold hover:text-accent-500 dark:hover:text-accent-400"
+            >{pkgA.name}</a
+          >
+          {
+            pkgA.latestVersion && (
+              <span class="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-xs text-stone-500 dark:bg-zinc-800 dark:text-zinc-400">
+                v{pkgA.latestVersion}
+              </span>
+            )
+          }
+          {
+            pkgA.license && (
+              <span class="rounded bg-stone-100 px-1.5 py-0.5 text-xs text-stone-500 dark:bg-zinc-800 dark:text-zinc-400">
+                {pkgA.license}
+              </span>
+            )
+          }
+          {
+            (pkgA.deprecated || pkgA.github?.archived) && (
+              <span class="rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400">
+                {pkgA.deprecated ? "Deprecated" : "Archived"}
+              </span>
+            )
+          }
         </div>
         <dl class="space-y-3" aria-label={`${pkgA.name} statistics`}>
-          {stats.map((row) => (
-            <div class="flex items-center justify-between">
-              <dt class="text-sm text-stone-500 dark:text-zinc-400">{row.label}</dt>
-              <dd class={`font-mono text-sm font-semibold ${row.winner === "a" ? "text-emerald-600 dark:text-emerald-400" : ""}`}>
-                {row.a ?? "—"}
-              </dd>
-            </div>
-          ))}
+          {
+            stats.map((row) => (
+              <div class="flex items-center justify-between">
+                <dt class="text-sm text-stone-500 dark:text-zinc-400">{row.label}</dt>
+                <dd
+                  class={`font-mono text-sm font-semibold ${row.winner === "a" ? "text-emerald-600 dark:text-emerald-400" : ""}`}
+                >
+                  {row.a ?? "—"}
+                </dd>
+              </div>
+            ))
+          }
         </dl>
       </div>
 
       <div class="rounded-xl border border-stone-200 p-5 dark:border-zinc-800">
         <div class="mb-4 flex flex-wrap items-baseline gap-3">
-          <a href={`/pkg/${pkgB.name}`} class="font-mono text-lg font-bold hover:text-accent-500 dark:hover:text-accent-400">{pkgB.name}</a>
-          {pkgB.latestVersion && (
-            <span class="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-xs text-stone-500 dark:bg-zinc-800 dark:text-zinc-400">
-              v{pkgB.latestVersion}
-            </span>
-          )}
-          {pkgB.license && (
-            <span class="rounded bg-stone-100 px-1.5 py-0.5 text-xs text-stone-500 dark:bg-zinc-800 dark:text-zinc-400">
-              {pkgB.license}
-            </span>
-          )}
-          {(pkgB.deprecated || pkgB.github?.archived) && (
-            <span class="rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400">
-              {pkgB.deprecated ? "Deprecated" : "Archived"}
-            </span>
-          )}
+          <a
+            href={`/pkg/${pkgB.name}`}
+            class="font-mono text-lg font-bold hover:text-accent-500 dark:hover:text-accent-400"
+            >{pkgB.name}</a
+          >
+          {
+            pkgB.latestVersion && (
+              <span class="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-xs text-stone-500 dark:bg-zinc-800 dark:text-zinc-400">
+                v{pkgB.latestVersion}
+              </span>
+            )
+          }
+          {
+            pkgB.license && (
+              <span class="rounded bg-stone-100 px-1.5 py-0.5 text-xs text-stone-500 dark:bg-zinc-800 dark:text-zinc-400">
+                {pkgB.license}
+              </span>
+            )
+          }
+          {
+            (pkgB.deprecated || pkgB.github?.archived) && (
+              <span class="rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400">
+                {pkgB.deprecated ? "Deprecated" : "Archived"}
+              </span>
+            )
+          }
         </div>
         <dl class="space-y-3" aria-label={`${pkgB.name} statistics`}>
-          {stats.map((row) => (
-            <div class="flex items-center justify-between">
-              <dt class="text-sm text-stone-500 dark:text-zinc-400">{row.label}</dt>
-              <dd class={`font-mono text-sm font-semibold ${row.winner === "b" ? "text-emerald-600 dark:text-emerald-400" : ""}`}>
-                {row.b ?? "—"}
-              </dd>
-            </div>
-          ))}
+          {
+            stats.map((row) => (
+              <div class="flex items-center justify-between">
+                <dt class="text-sm text-stone-500 dark:text-zinc-400">{row.label}</dt>
+                <dd
+                  class={`font-mono text-sm font-semibold ${row.winner === "b" ? "text-emerald-600 dark:text-emerald-400" : ""}`}
+                >
+                  {row.b ?? "—"}
+                </dd>
+              </div>
+            ))
+          }
         </dl>
       </div>
     </div>
   </section>
 
-  {hasChart && (
-    <section class="mb-10">
-      <h2 class="mb-4 text-xl font-bold">{pkgA.name} vs {pkgB.name} Download Trends</h2>
-      <div class="rounded-xl border border-stone-200 p-4 dark:border-zinc-800">
-        <DownloadChart client:visible series={chartSeries} />
-      </div>
-    </section>
-  )}
+  {
+    hasChart && (
+      <section class="mb-10">
+        <h2 class="mb-4 text-xl font-bold">
+          {pkgA.name} vs {pkgB.name} Download Trends
+        </h2>
+        <div class="rounded-xl border border-stone-200 p-4 dark:border-zinc-800">
+          <DownloadChart client:visible series={chartSeries} />
+        </div>
+      </section>
+    )
+  }
 
-  {verdictText && (
-    <section class="mb-10">
-      <h2 class="mb-4 text-xl font-bold">{pkgA.name} vs {pkgB.name}: Verdict</h2>
-      <div class="rounded-xl border-l-4 border-accent-500 bg-stone-50 p-5 dark:bg-zinc-900/50 [&>p]:text-stone-700 dark:[&>p]:text-zinc-300 [&>p+p]:mt-3" set:html={formatProse(verdictText)} />
-    </section>
-  )}
+  {
+    verdictText && (
+      <section class="mb-10">
+        <h2 class="mb-4 text-xl font-bold">
+          {pkgA.name} vs {pkgB.name}: Verdict
+        </h2>
+        <div
+          class="rounded-xl border-l-4 border-accent-500 bg-stone-50 p-5 dark:bg-zinc-900/50 [&>p]:text-stone-700 dark:[&>p]:text-zinc-300 [&>p+p]:mt-3"
+          set:html={formatProse(verdictText)}
+        />
+      </section>
+    )
+  }
 
-  {criteriaEntries.length > 0 && (
-    <section class="mb-10">
-      <h2 class="mb-4 text-xl font-bold">{pkgA.name} vs {pkgB.name}: Feature Comparison</h2>
-      <div class="overflow-x-auto rounded-xl border border-stone-200 dark:border-zinc-800">
-        <table class="w-full min-w-[500px] text-sm">
-          <caption class="sr-only">Feature comparison between {pkgA.name} and {pkgB.name}</caption>
-          <thead>
-            <tr class="border-b border-stone-200 dark:border-zinc-800">
-              <th class="px-4 py-3 text-left font-semibold text-stone-500 dark:text-zinc-400">Criteria</th>
-              <th class="px-4 py-3 text-left font-mono font-semibold">{pkgA.name}</th>
-              <th class="px-4 py-3 text-left font-mono font-semibold">{pkgB.name}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {criteriaEntries.map(([name, c]) => (
-              <tr class="border-b border-stone-100 last:border-0 dark:border-zinc-800/50">
-                <td class="px-4 py-3 font-medium">{name}</td>
-                <td class={`px-4 py-3 ${c.winner === "a" ? "text-emerald-600 dark:text-emerald-400" : "text-stone-600 dark:text-zinc-400"}`}>
-                  {c.winner === "a" && <span class="mr-1">✓</span>}{c.a}
-                </td>
-                <td class={`px-4 py-3 ${c.winner === "b" ? "text-emerald-600 dark:text-emerald-400" : "text-stone-600 dark:text-zinc-400"}`}>
-                  {c.winner === "b" && <span class="mr-1">✓</span>}{c.b}
-                </td>
+  {
+    criteriaEntries.length > 0 && (
+      <section class="mb-10">
+        <h2 class="mb-4 text-xl font-bold">
+          {pkgA.name} vs {pkgB.name}: Feature Comparison
+        </h2>
+        <div class="overflow-x-auto rounded-xl border border-stone-200 dark:border-zinc-800">
+          <table class="w-full min-w-[500px] text-sm">
+            <caption class="sr-only">
+              Feature comparison between {pkgA.name} and {pkgB.name}
+            </caption>
+            <thead>
+              <tr class="border-b border-stone-200 dark:border-zinc-800">
+                <th class="px-4 py-3 text-left font-semibold text-stone-500 dark:text-zinc-400">
+                  Criteria
+                </th>
+                <th class="px-4 py-3 text-left font-mono font-semibold">{pkgA.name}</th>
+                <th class="px-4 py-3 text-left font-mono font-semibold">{pkgB.name}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  )}
+            </thead>
+            <tbody>
+              {criteriaEntries.map(([name, c]) => (
+                <tr class="border-b border-stone-100 last:border-0 dark:border-zinc-800/50">
+                  <td class="px-4 py-3 font-medium">{name}</td>
+                  <td
+                    class={`px-4 py-3 ${c.winner === "a" ? "text-emerald-600 dark:text-emerald-400" : "text-stone-600 dark:text-zinc-400"}`}
+                  >
+                    {c.winner === "a" && <span class="mr-1">✓</span>}
+                    {c.a}
+                  </td>
+                  <td
+                    class={`px-4 py-3 ${c.winner === "b" ? "text-emerald-600 dark:text-emerald-400" : "text-stone-600 dark:text-zinc-400"}`}
+                  >
+                    {c.winner === "b" && <span class="mr-1">✓</span>}
+                    {c.b}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )
+  }
 
-  {relatedComparisons.length > 0 && (
-    <section>
-      <h2 class="mb-4 text-xl font-bold">Related {pkgA.name} & {pkgB.name} Comparisons</h2>
-      <div class="flex flex-wrap gap-2">
-        {relatedComparisons.map((rc) => (
-          <a
-            href={`/${rc.slug}`}
-            class="rounded-full border border-stone-200 px-4 py-2 font-mono text-sm transition-colors hover:border-accent-500 hover:text-accent-500 dark:border-zinc-700 dark:hover:border-accent-400 dark:hover:text-accent-400"
-          >
-            {rc.aName} vs {rc.bName}
-          </a>
-        ))}
-      </div>
-    </section>
-  )}
+  {
+    relatedComparisons.length > 0 && (
+      <section>
+        <h2 class="mb-4 text-xl font-bold">
+          Related {pkgA.name} & {pkgB.name} Comparisons
+        </h2>
+        <div class="flex flex-wrap gap-2">
+          {relatedComparisons.map((rc) => (
+            <a
+              href={`/${rc.slug}`}
+              class="rounded-full border border-stone-200 px-4 py-2 font-mono text-sm transition-colors hover:border-accent-500 hover:text-accent-500 dark:border-zinc-700 dark:hover:border-accent-400 dark:hover:text-accent-400"
+            >
+              {rc.aName} vs {rc.bName}
+            </a>
+          ))}
+        </div>
+      </section>
+    )
+  }
 </Base>

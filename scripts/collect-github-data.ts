@@ -20,13 +20,9 @@ async function main() {
   const githubPackages = await db
     .select()
     .from(packages)
-    .where(
-      and(isNotNull(packages.githubOwner), isNotNull(packages.githubRepo)),
-    );
+    .where(and(isNotNull(packages.githubOwner), isNotNull(packages.githubRepo)));
 
-  console.log(
-    `Collecting GitHub data for ${githubPackages.length} packages...`,
-  );
+  console.log(`Collecting GitHub data for ${githubPackages.length} packages...`);
 
   let success = 0;
   let errors = 0;
@@ -36,12 +32,9 @@ async function main() {
       const url = `https://api.github.com/repos/${pkg.githubOwner}/${pkg.githubRepo}`;
       const res = await fetchWithRetry(url, { headers });
 
-      const remaining = parseInt(
-        res.headers.get("x-ratelimit-remaining") ?? "5000",
-      );
+      const remaining = parseInt(res.headers.get("x-ratelimit-remaining") ?? "5000");
       if (remaining < 100) {
-        const resetAt =
-          parseInt(res.headers.get("x-ratelimit-reset") ?? "0") * 1000;
+        const resetAt = parseInt(res.headers.get("x-ratelimit-reset") ?? "0") * 1000;
         const waitMs = Math.max(resetAt - Date.now(), 0) + 1000;
         console.warn(`Rate limit low (${remaining}), waiting ${waitMs}ms`);
         await delay(waitMs);
@@ -50,7 +43,7 @@ async function main() {
       if (!res.ok) {
         errors++;
         console.error(
-          `  [${success + errors}/${githubPackages.length}] ${pkg.name} ✗ (${res.status})`,
+          `  [${success + errors}/${githubPackages.length}] ${pkg.name} ✗ (${res.status})`
         );
         await delay(100);
         continue;
@@ -88,14 +81,11 @@ async function main() {
 
       success++;
       console.log(
-        `  [${success + errors}/${githubPackages.length}] ${pkg.name} ✓ (★ ${data.stargazers_count})`,
+        `  [${success + errors}/${githubPackages.length}] ${pkg.name} ✓ (★ ${data.stargazers_count})`
       );
     } catch (err) {
       errors++;
-      console.error(
-        `  [${success + errors}/${githubPackages.length}] ${pkg.name} ✗`,
-        err,
-      );
+      console.error(`  [${success + errors}/${githubPackages.length}] ${pkg.name} ✗`, err);
     }
 
     await delay(100);
@@ -104,7 +94,7 @@ async function main() {
   const total = success + errors;
   const errorRate = total > 0 ? errors / total : 0;
   console.log(
-    `\nDone: ${success} success, ${errors} errors (error rate: ${(errorRate * 100).toFixed(1)}%)`,
+    `\nDone: ${success} success, ${errors} errors (error rate: ${(errorRate * 100).toFixed(1)}%)`
   );
 
   if (errorRate > 0.2) {

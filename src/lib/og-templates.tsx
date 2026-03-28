@@ -31,7 +31,15 @@ function Layout({ children }: { children: ReactNode }) {
           alignItems: "center",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", fontFamily: "JetBrains Mono", fontSize: "24px", fontWeight: 700 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            fontFamily: "JetBrains Mono",
+            fontSize: "24px",
+            fontWeight: 700,
+          }}
+        >
           <span style={{ color: ACCENT }}>dev</span>
           <span style={{ color: TEXT }}>pick</span>
         </div>
@@ -59,7 +67,11 @@ function StatBox({ label, value }: StatBoxProps) {
       }}
     >
       <span style={{ color: SECONDARY, fontSize: "16px" }}>{label}</span>
-      <span style={{ color: TEXT, fontSize: "22px", fontWeight: 700, fontFamily: "JetBrains Mono" }}>{value}</span>
+      <span
+        style={{ color: TEXT, fontSize: "22px", fontWeight: 700, fontFamily: "JetBrains Mono" }}
+      >
+        {value}
+      </span>
     </div>
   );
 }
@@ -74,11 +86,28 @@ interface ComparisonOgProps {
 export function comparisonOg({ pkgAName, pkgBName, statsA, statsB }: ComparisonOgProps) {
   return (
     <Layout>
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1, justifyContent: "center", gap: "40px" }}>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          flex: 1,
+          justifyContent: "center",
+          gap: "40px",
+        }}
+      >
         <div style={{ display: "flex", alignItems: "center", gap: "24px" }}>
-          <span style={{ color: TEXT, fontSize: "48px", fontWeight: 700, fontFamily: "JetBrains Mono" }}>{pkgAName}</span>
+          <span
+            style={{ color: TEXT, fontSize: "48px", fontWeight: 700, fontFamily: "JetBrains Mono" }}
+          >
+            {pkgAName}
+          </span>
           <span style={{ color: ACCENT, fontSize: "40px", fontWeight: 700 }}>vs</span>
-          <span style={{ color: TEXT, fontSize: "48px", fontWeight: 700, fontFamily: "JetBrains Mono" }}>{pkgBName}</span>
+          <span
+            style={{ color: TEXT, fontSize: "48px", fontWeight: 700, fontFamily: "JetBrains Mono" }}
+          >
+            {pkgBName}
+          </span>
         </div>
         <div style={{ display: "flex", gap: "40px", width: "100%" }}>
           <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: "10px" }}>
@@ -106,8 +135,20 @@ interface PackageOgProps {
 export function packageOg({ name, description, stats }: PackageOgProps) {
   return (
     <Layout>
-      <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center", gap: "30px" }}>
-        <span style={{ color: TEXT, fontSize: "52px", fontWeight: 700, fontFamily: "JetBrains Mono" }}>{name}</span>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          flex: 1,
+          justifyContent: "center",
+          gap: "30px",
+        }}
+      >
+        <span
+          style={{ color: TEXT, fontSize: "52px", fontWeight: 700, fontFamily: "JetBrains Mono" }}
+        >
+          {name}
+        </span>
         {description && (
           <span style={{ color: SECONDARY, fontSize: "24px", lineHeight: "1.4" }}>
             {description.length > 120 ? description.slice(0, 117) + "..." : description}
@@ -132,11 +173,29 @@ interface CategoryOgProps {
 export function categoryOg({ name, packageCount, topPackageNames }: CategoryOgProps) {
   return (
     <Layout>
-      <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center", gap: "32px" }}>
-        <span style={{ color: ACCENT, fontSize: "24px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "2px" }}>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          flex: 1,
+          justifyContent: "center",
+          gap: "32px",
+        }}
+      >
+        <span
+          style={{
+            color: ACCENT,
+            fontSize: "24px",
+            fontWeight: 700,
+            textTransform: "uppercase",
+            letterSpacing: "2px",
+          }}
+        >
           Best Libraries
         </span>
-        <span style={{ color: TEXT, fontSize: "52px", fontWeight: 700, lineHeight: "1.1" }}>{name}</span>
+        <span style={{ color: TEXT, fontSize: "52px", fontWeight: 700, lineHeight: "1.1" }}>
+          {name}
+        </span>
         <span style={{ color: SECONDARY, fontSize: "22px" }}>{packageCount} packages compared</span>
         <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
           {topPackageNames.map((pkg) => (
@@ -170,8 +229,24 @@ interface DefaultOgProps {
 export function defaultOg({ totalPackages, totalComparisons }: DefaultOgProps) {
   return (
     <Layout>
-      <div style={{ display: "flex", flexDirection: "column", flex: 1, alignItems: "center", justifyContent: "center", gap: "32px" }}>
-        <div style={{ display: "flex", fontFamily: "JetBrains Mono", fontSize: "64px", fontWeight: 700 }}>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          flex: 1,
+          alignItems: "center",
+          justifyContent: "center",
+          gap: "32px",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            fontFamily: "JetBrains Mono",
+            fontSize: "64px",
+            fontWeight: 700,
+          }}
+        >
           <span style={{ color: ACCENT }}>dev</span>
           <span style={{ color: TEXT }}>pick</span>
         </div>

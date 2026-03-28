@@ -70,20 +70,13 @@ export function getUsageStats() {
   };
 }
 
-export function estimateCost(
-  promptChars: number,
-  maxOutputTokens: number,
-  model?: string,
-): number {
-  const pricing =
-    MODEL_PRICING[model ?? AI_MODEL] ?? MODEL_PRICING["google/gemini-2.5-flash-lite"];
+export function estimateCost(promptChars: number, maxOutputTokens: number, model?: string): number {
+  const pricing = MODEL_PRICING[model ?? AI_MODEL] ?? MODEL_PRICING["google/gemini-2.5-flash-lite"];
   const inputTokens = Math.ceil(promptChars / 4);
   return inputTokens * pricing.input + maxOutputTokens * pricing.output;
 }
 
-export async function validateModel(
-  override?: ResolvedModel,
-): Promise<boolean> {
+export async function validateModel(override?: ResolvedModel): Promise<boolean> {
   try {
     const model = override?.model ?? AI_MODEL;
     const client = getClient(override);
@@ -140,7 +133,7 @@ async function callModel<T>(
   systemPrompt: string,
   userPrompt: string,
   maxTokens: number,
-  override?: ResolvedModel,
+  override?: ResolvedModel
 ): Promise<{ data: T; model: string; usage: { promptTokens: number; completionTokens: number } }> {
   const model = override?.model ?? AI_MODEL;
   const client = getClient(override);
@@ -167,7 +160,9 @@ async function callModel<T>(
     } catch (e) {
       if (!isRateLimitError(e) || attempt === maxRetries) throw e;
       const waitSec = 10 * (attempt + 1);
-      console.warn(`    ↳ 429 rate limit, waiting ${waitSec}s (retry ${attempt + 1}/${maxRetries})...`);
+      console.warn(
+        `    ↳ 429 rate limit, waiting ${waitSec}s (retry ${attempt + 1}/${maxRetries})...`
+      );
       await new Promise((r) => setTimeout(r, waitSec * 1000));
     }
   }
@@ -179,7 +174,7 @@ export async function generateJSON<T>(
   systemPrompt: string,
   userPrompt: string,
   maxTokens: number,
-  override?: ResolvedModel,
+  override?: ResolvedModel
 ): Promise<{
   data: T;
   model: string;
@@ -194,7 +189,9 @@ export async function generateJSON<T>(
     const fallbackModel = FALLBACK_MODEL.model;
     if (primaryModel === fallbackModel) throw e;
 
-    console.warn(`    ↳ ${primaryModel} failed (${(e as Error).message.slice(0, 80)}), retrying with ${fallbackModel}...`);
+    console.warn(
+      `    ↳ ${primaryModel} failed (${(e as Error).message.slice(0, 80)}), retrying with ${fallbackModel}...`
+    );
     return await callModel<T>(systemPrompt, userPrompt, maxTokens, FALLBACK_MODEL);
   }
 }
@@ -202,7 +199,7 @@ export async function generateJSON<T>(
 export class BudgetExceededError extends Error {
   constructor(
     public spent: number,
-    public limit: number,
+    public limit: number
   ) {
     super(`Budget exceeded ($${spent.toFixed(4)} / $${limit.toFixed(2)})`);
     this.name = "BudgetExceededError";

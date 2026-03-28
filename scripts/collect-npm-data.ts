@@ -1,12 +1,7 @@
 import { db } from "./lib/db";
 import { packages, dailyDownloads, monthlyDownloads } from "../src/lib/schema";
 import { eq, sql } from "drizzle-orm";
-import {
-  delay,
-  encodePackageName,
-  parseGithubUrl,
-  fetchWithRetry,
-} from "./lib/api";
+import { delay, encodePackageName, parseGithubUrl, fetchWithRetry } from "./lib/api";
 
 async function fetchRegistryData(name: string) {
   const url = `https://registry.npmjs.org/${encodePackageName(name)}/latest`;
@@ -25,9 +20,7 @@ async function fetchPackageDates(name: string): Promise<{ created: Date; modifie
   return { created: new Date(time.created), modified: new Date(time.modified) };
 }
 
-async function fetchDownloads(
-  name: string,
-): Promise<{ day: string; downloads: number }[]> {
+async function fetchDownloads(name: string): Promise<{ day: string; downloads: number }[]> {
   const url = `https://api.npmjs.org/downloads/range/last-year/${encodePackageName(name)}`;
   const res = await fetchWithRetry(url);
   if (!res.ok) return [];
@@ -36,7 +29,7 @@ async function fetchDownloads(
 }
 
 function aggregateMonthly(
-  daily: { day: string; downloads: number }[],
+  daily: { day: string; downloads: number }[]
 ): { month: string; downloads: number }[] {
   const monthMap = new Map<string, number>();
   for (const d of daily) {
@@ -67,14 +60,12 @@ async function main() {
         const repoUrl =
           typeof registry.repository === "string"
             ? registry.repository
-            : registry.repository?.url ?? null;
+            : (registry.repository?.url ?? null);
 
         const github = parseGithubUrl(repoUrl);
 
         if (pkg.latestVersion && pkg.latestVersion !== registry.version) {
-          console.log(
-            `  Version change: ${pkg.name} ${pkg.latestVersion} → ${registry.version}`,
-          );
+          console.log(`  Version change: ${pkg.name} ${pkg.latestVersion} → ${registry.version}`);
           versionChanges++;
         }
 
@@ -83,13 +74,18 @@ async function main() {
           .set({
             description: registry.description ?? null,
             latestVersion: registry.version ?? null,
-            license: (
-              typeof registry.license === "string"
+            license:
+              (typeof registry.license === "string"
                 ? registry.license
-                : registry.license?.type ?? null
-            )?.slice(0, 255) ?? null,
+                : (registry.license?.type ?? null)
+              )?.slice(0, 255) ?? null,
             homepage: registry.homepage ?? null,
-            repositoryUrl: repoUrl?.replace(/^git\+/, "").replace(/\.git(#.*)?$/, "").replace(/^git:\/\//, "https://").replace(/^ssh:\/\/git@github\.com\//, "https://github.com/") ?? null,
+            repositoryUrl:
+              repoUrl
+                ?.replace(/^git\+/, "")
+                .replace(/\.git(#.*)?$/, "")
+                .replace(/^git:\/\//, "https://")
+                .replace(/^ssh:\/\/git@github\.com\//, "https://github.com/") ?? null,
             githubOwner: github?.owner ?? null,
             githubRepo: github?.repo ?? null,
             unpackedSize: registry.dist?.unpackedSize ?? null,
@@ -104,7 +100,8 @@ async function main() {
         const dates = await fetchPackageDates(pkg.name);
         if (dates) {
           fetchedDates = true;
-          await db.update(packages)
+          await db
+            .update(packages)
             .set({ firstPublished: dates.created, lastPublished: dates.modified })
             .where(eq(packages.id, pkg.id));
         }
@@ -124,7 +121,7 @@ async function main() {
                 packageId: pkg.id,
                 day: d.day,
                 downloads: d.downloads,
-              })),
+              }))
             )
             .onConflictDoUpdate({
               target: [dailyDownloads.packageId, dailyDownloads.day],
@@ -140,7 +137,7 @@ async function main() {
               packageId: pkg.id,
               month: m.month,
               downloads: m.downloads,
-            })),
+            }))
           )
           .onConflictDoUpdate({
             target: [monthlyDownloads.packageId, monthlyDownloads.month],
@@ -151,7 +148,7 @@ async function main() {
       success++;
       const dateTag = fetchedDates ? " +dates" : "";
       console.log(
-        `  [${success + errors}/${allPackages.length}] ${pkg.name} ✓ (${daily.length} days${dateTag})`,
+        `  [${success + errors}/${allPackages.length}] ${pkg.name} ✓ (${daily.length} days${dateTag})`
       );
     } catch (err) {
       errors++;
@@ -164,7 +161,7 @@ async function main() {
   const total = success + errors;
   const errorRate = total > 0 ? errors / total : 0;
   console.log(
-    `\nDone: ${success} success, ${errors} errors, ${versionChanges} version changes (error rate: ${(errorRate * 100).toFixed(1)}%)`,
+    `\nDone: ${success} success, ${errors} errors, ${versionChanges} version changes (error rate: ${(errorRate * 100).toFixed(1)}%)`
   );
 
   if (errorRate > 0.2) {

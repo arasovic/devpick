@@ -16,10 +16,7 @@ interface AiOverrides {
   categories: Record<string, { context?: string }>;
 }
 
-const OVERRIDES_PATH = resolve(
-  import.meta.dirname,
-  "../../data/ai-overrides.json",
-);
+const OVERRIDES_PATH = resolve(import.meta.dirname, "../../data/ai-overrides.json");
 
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 
@@ -92,9 +89,7 @@ export function resolveModel(tier?: string): ResolvedModel {
   if (!apiKey) {
     const fallbackKey = process.env.OPENROUTER_API_KEY;
     const fallbackModel = process.env.AI_MODEL ?? "google/gemini-2.5-flash-lite";
-    console.warn(
-      `Warning: ${ref.apiKeyEnv} not set, falling back to ${fallbackModel}`,
-    );
+    console.warn(`Warning: ${ref.apiKeyEnv} not set, falling back to ${fallbackModel}`);
     return { model: fallbackModel, baseURL: OPENROUTER_BASE_URL, apiKey: fallbackKey };
   }
 
@@ -120,9 +115,7 @@ export function getEffectiveTier(packageNames: string[]): string | undefined {
   return undefined;
 }
 
-export function mergeContext(
-  ...parts: (string | undefined | null)[]
-): string | undefined {
+export function mergeContext(...parts: (string | undefined | null)[]): string | undefined {
   const filtered = parts.filter(Boolean) as string[];
   return filtered.length > 0 ? filtered.join("\n") : undefined;
 }

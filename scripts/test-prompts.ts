@@ -119,7 +119,7 @@ async function testComparison(slug: string, modelOverride?: string) {
   const context = mergeContext(
     pkgACtx ? `About ${pkgARow.name}: ${pkgACtx}` : undefined,
     pkgBCtx ? `About ${pkgBRow.name}: ${pkgBCtx}` : undefined,
-    compOverride?.context,
+    compOverride?.context
   );
 
   const prompt = buildComparisonPrompt(pkgAData, pkgBData, context);
@@ -130,7 +130,7 @@ async function testComparison(slug: string, modelOverride?: string) {
     prompt.system,
     prompt.user,
     prompt.maxTokens,
-    modelConfig,
+    modelConfig
   );
 
   const verdictWords = wordCount(data.verdict);
@@ -168,9 +168,7 @@ async function testPackage(name: string, modelOverride?: string) {
   }
 
   const override = getPackageOverride(name);
-  const modelConfig = modelOverride
-    ? { model: modelOverride }
-    : resolveModel(override?.tier);
+  const modelConfig = modelOverride ? { model: modelOverride } : resolveModel(override?.tier);
   const pkgData = await getPackageData(pkgRow);
   const prompt = buildPackageSummaryPrompt(pkgData, override?.context);
 
@@ -180,7 +178,7 @@ async function testPackage(name: string, modelOverride?: string) {
     prompt.system,
     prompt.user,
     prompt.maxTokens,
-    modelConfig,
+    modelConfig
   );
 
   const summaryWords = wordCount(data.summary);
@@ -222,7 +220,7 @@ async function testCategory(slug: string, modelOverride?: string) {
     pkgRows.map(async (p) => ({
       name: p.name,
       weeklyDownloads: await getWeeklyDownloads(p.id),
-    })),
+    }))
   );
 
   const modelConfig = modelOverride
@@ -237,7 +235,7 @@ async function testCategory(slug: string, modelOverride?: string) {
     prompt.system,
     prompt.user,
     prompt.maxTokens,
-    modelConfig,
+    modelConfig
   );
 
   const overviewWords = wordCount(data.overview);
@@ -265,7 +263,9 @@ async function main() {
 
   console.log("=== AI Prompt Test ===");
   console.log(`Model override: ${modelOverride ?? "none (using tier defaults)"}`);
-  console.log(`Testing ${testComparisons.length} comparisons, ${testPackages.length} packages, ${testCategories.length} categories\n`);
+  console.log(
+    `Testing ${testComparisons.length} comparisons, ${testPackages.length} packages, ${testCategories.length} categories\n`
+  );
 
   const compResults = [];
   for (const slug of testComparisons) {
@@ -275,7 +275,17 @@ async function main() {
       if (r) compResults.push({ ...r, timeMs: Date.now() - t });
     } catch (e) {
       console.log(`\n  ERROR in comparison "${slug}": ${(e as Error).message}`);
-      compResults.push({ slug, model: "?", verdictWords: 0, criteriaCount: 0, validationPass: false, violations: 0, tokens: 0, error: true, timeMs: Date.now() - t });
+      compResults.push({
+        slug,
+        model: "?",
+        verdictWords: 0,
+        criteriaCount: 0,
+        validationPass: false,
+        violations: 0,
+        tokens: 0,
+        error: true,
+        timeMs: Date.now() - t,
+      });
     }
   }
 
@@ -287,7 +297,16 @@ async function main() {
       if (r) pkgResults.push({ ...r, timeMs: Date.now() - t });
     } catch (e) {
       console.log(`\n  ERROR in package "${name}": ${(e as Error).message}`);
-      pkgResults.push({ name, model: "?", summaryWords: 0, useCount: 0, notUseCount: 0, tokens: 0, error: true, timeMs: Date.now() - t });
+      pkgResults.push({
+        name,
+        model: "?",
+        summaryWords: 0,
+        useCount: 0,
+        notUseCount: 0,
+        tokens: 0,
+        error: true,
+        timeMs: Date.now() - t,
+      });
     }
   }
 
@@ -299,18 +318,29 @@ async function main() {
       if (r) catResults.push({ ...r, timeMs: Date.now() - t });
     } catch (e) {
       console.log(`\n  ERROR in category "${slug}": ${(e as Error).message}`);
-      catResults.push({ slug, model: "?", overviewWords: 0, tokens: 0, error: true, timeMs: Date.now() - t });
+      catResults.push({
+        slug,
+        model: "?",
+        overviewWords: 0,
+        tokens: 0,
+        error: true,
+        timeMs: Date.now() - t,
+      });
     }
   }
 
   divider("SUMMARY");
 
   console.log("COMPARISONS:");
-  console.log("  Slug                          | Model              | Words | Criteria | Valid | Time");
+  console.log(
+    "  Slug                          | Model              | Words | Criteria | Valid | Time"
+  );
   console.log("  " + "-".repeat(90));
   for (const r of compResults) {
     const time = "timeMs" in r ? `${((r.timeMs as number) / 1000).toFixed(1)}s` : "?";
-    console.log(`  ${r.slug.padEnd(30)} | ${r.model.padEnd(18)} | ${String(r.verdictWords).padStart(5)} | ${String(r.criteriaCount).padStart(8)} | ${(r.validationPass ? "PASS" : "FAIL").padStart(5)} | ${time}`);
+    console.log(
+      `  ${r.slug.padEnd(30)} | ${r.model.padEnd(18)} | ${String(r.verdictWords).padStart(5)} | ${String(r.criteriaCount).padStart(8)} | ${(r.validationPass ? "PASS" : "FAIL").padStart(5)} | ${time}`
+    );
   }
 
   console.log("\nPACKAGES:");
@@ -318,7 +348,9 @@ async function main() {
   console.log("  " + "-".repeat(85));
   for (const r of pkgResults) {
     const time = "timeMs" in r ? `${((r.timeMs as number) / 1000).toFixed(1)}s` : "?";
-    console.log(`  ${r.name.padEnd(30)} | ${r.model.padEnd(18)} | ${String(r.summaryWords).padStart(5)} | ${String(r.useCount).padStart(3)} | ${String(r.notUseCount).padStart(6)} | ${time}`);
+    console.log(
+      `  ${r.name.padEnd(30)} | ${r.model.padEnd(18)} | ${String(r.summaryWords).padStart(5)} | ${String(r.useCount).padStart(3)} | ${String(r.notUseCount).padStart(6)} | ${time}`
+    );
   }
 
   console.log("\nCATEGORIES:");
@@ -326,7 +358,9 @@ async function main() {
   console.log("  " + "-".repeat(70));
   for (const r of catResults) {
     const time = "timeMs" in r ? `${((r.timeMs as number) / 1000).toFixed(1)}s` : "?";
-    console.log(`  ${r.slug.padEnd(30)} | ${r.model.padEnd(18)} | ${String(r.overviewWords).padStart(5)} | ${time}`);
+    console.log(
+      `  ${r.slug.padEnd(30)} | ${r.model.padEnd(18)} | ${String(r.overviewWords).padStart(5)} | ${time}`
+    );
   }
 
   const usage = getUsageStats();

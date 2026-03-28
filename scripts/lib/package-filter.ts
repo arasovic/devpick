@@ -123,10 +123,7 @@ function hasStandaloneSignal(description: string): boolean {
   return STANDALONE_SIGNALS.some((re) => re.test(description));
 }
 
-function isSubPackageOf(
-  candidateName: string,
-  existingNames: Set<string>,
-): boolean {
+function isSubPackageOf(candidateName: string, existingNames: Set<string>): boolean {
   const candidateBase = getBaseName(candidateName);
   const candidateScope = getScope(candidateName);
 
@@ -145,10 +142,7 @@ function isSubPackageOf(
   return false;
 }
 
-function hasLowStarRatio(
-  weeklyDownloads: number,
-  stars: number | null,
-): boolean {
+function hasLowStarRatio(weeklyDownloads: number, stars: number | null): boolean {
   if (stars === null) return false;
   if (weeklyDownloads < 100_000) return false;
   const ratio = stars / (weeklyDownloads / 1000);
@@ -160,7 +154,7 @@ export function filterCandidate(
   description: string,
   existingNames: Set<string>,
   weeklyDownloads?: number,
-  stars?: number | null,
+  stars?: number | null
 ): FilterReason {
   if (isVendorScope(name)) return "vendor_scope";
 

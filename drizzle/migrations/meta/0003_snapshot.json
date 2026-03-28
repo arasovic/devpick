@@ -70,12 +70,8 @@
           "name": "bundle_stats_package_id_packages_id_fk",
           "tableFrom": "bundle_stats",
           "tableTo": "packages",
-          "columnsFrom": [
-            "package_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["package_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -129,9 +125,7 @@
         "categories_slug_unique": {
           "name": "categories_slug_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "slug"
-          ]
+          "columns": ["slug"]
         }
       },
       "policies": {},
@@ -260,12 +254,8 @@
           "name": "comparisons_package_a_id_packages_id_fk",
           "tableFrom": "comparisons",
           "tableTo": "packages",
-          "columnsFrom": [
-            "package_a_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["package_a_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -273,12 +263,8 @@
           "name": "comparisons_package_b_id_packages_id_fk",
           "tableFrom": "comparisons",
           "tableTo": "packages",
-          "columnsFrom": [
-            "package_b_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["package_b_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -288,9 +274,7 @@
         "comparisons_slug_unique": {
           "name": "comparisons_slug_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "slug"
-          ]
+          "columns": ["slug"]
         }
       },
       "policies": {},
@@ -375,12 +359,8 @@
           "name": "daily_downloads_package_id_packages_id_fk",
           "tableFrom": "daily_downloads",
           "tableTo": "packages",
-          "columnsFrom": [
-            "package_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["package_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -447,9 +427,7 @@
         "ecosystems_slug_unique": {
           "name": "ecosystems_slug_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "slug"
-          ]
+          "columns": ["slug"]
         }
       },
       "policies": {},
@@ -591,12 +569,8 @@
           "name": "github_stats_package_id_packages_id_fk",
           "tableFrom": "github_stats",
           "tableTo": "packages",
-          "columnsFrom": [
-            "package_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["package_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -664,12 +638,8 @@
           "name": "monthly_downloads_package_id_packages_id_fk",
           "tableFrom": "monthly_downloads",
           "tableTo": "packages",
-          "columnsFrom": [
-            "package_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["package_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -739,12 +709,8 @@
           "name": "package_ai_content_package_id_packages_id_fk",
           "tableFrom": "package_ai_content",
           "tableTo": "packages",
-          "columnsFrom": [
-            "package_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["package_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -754,9 +720,7 @@
         "package_ai_content_package_id_unique": {
           "name": "package_ai_content_package_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "package_id"
-          ]
+          "columns": ["package_id"]
         }
       },
       "policies": {},
@@ -792,12 +756,8 @@
           "name": "package_categories_package_id_packages_id_fk",
           "tableFrom": "package_categories",
           "tableTo": "packages",
-          "columnsFrom": [
-            "package_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["package_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -805,12 +765,8 @@
           "name": "package_categories_category_id_categories_id_fk",
           "tableFrom": "package_categories",
           "tableTo": "categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -818,10 +774,7 @@
       "compositePrimaryKeys": {
         "package_categories_package_id_category_id_pk": {
           "name": "package_categories_package_id_category_id_pk",
-          "columns": [
-            "package_id",
-            "category_id"
-          ]
+          "columns": ["package_id", "category_id"]
         }
       },
       "uniqueConstraints": {},
@@ -981,12 +934,8 @@
           "name": "packages_ecosystem_id_ecosystems_id_fk",
           "tableFrom": "packages",
           "tableTo": "ecosystems",
-          "columnsFrom": [
-            "ecosystem_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ecosystem_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }

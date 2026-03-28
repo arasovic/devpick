@@ -15,9 +15,7 @@ function reverseSlug(slug: string): string {
 }
 
 async function main() {
-  const comparisons = await db
-    .select({ slug: s.comparisons.slug })
-    .from(s.comparisons);
+  const comparisons = await db.select({ slug: s.comparisons.slug }).from(s.comparisons);
 
   const reverseRules: string[] = [];
   let skipped = 0;

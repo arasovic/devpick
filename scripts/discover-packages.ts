@@ -1,11 +1,6 @@
 import "dotenv/config";
 import { db } from "./lib/db";
-import {
-  packages,
-  categories,
-  candidates,
-  packageCategories,
-} from "../src/lib/schema";
+import { packages, categories, candidates, packageCategories } from "../src/lib/schema";
 import { sql } from "drizzle-orm";
 import { fetchWithRetry, delay, parseGithubUrl } from "./lib/api";
 import { buildCategoryClassificationPrompt } from "./lib/prompts";
@@ -139,9 +134,7 @@ async function searchNpm(query: string): Promise<NpmSearchResult[]> {
   }
 }
 
-async function fetchPackageDetails(
-  name: string,
-): Promise<{
+async function fetchPackageDetails(name: string): Promise<{
   deprecated?: string;
   weeklyDownloads: number;
   repositoryUrl: string | null;
@@ -151,13 +144,13 @@ async function fetchPackageDetails(
   try {
     const [registryRes, downloadsRes] = await Promise.all([
       fetchWithRetry(`https://registry.npmjs.org/${encodedName}/latest`),
-      fetchWithRetry(
-        `https://api.npmjs.org/downloads/point/last-week/${encodedName}`,
-      ),
+      fetchWithRetry(`https://api.npmjs.org/downloads/point/last-week/${encodedName}`),
     ]);
 
     if (!registryRes.ok) {
-      console.error(`  [ERROR] registry ${name} → HTTP ${registryRes.status} ${registryRes.statusText}`);
+      console.error(
+        `  [ERROR] registry ${name} → HTTP ${registryRes.status} ${registryRes.statusText}`
+      );
       return null;
     }
 
@@ -171,7 +164,7 @@ async function fetchPackageDetails(
     const repoUrl =
       typeof registry.repository === "string"
         ? registry.repository
-        : registry.repository?.url ?? null;
+        : (registry.repository?.url ?? null);
 
     return {
       deprecated: registry.deprecated,
@@ -199,7 +192,7 @@ async function fetchGithubStars(repoUrl: string): Promise<number | null> {
   try {
     const res = await fetchWithRetry(
       `https://api.github.com/repos/${parsed.owner}/${parsed.repo}`,
-      { headers },
+      { headers }
     );
 
     if (!res.ok) {
@@ -209,7 +202,9 @@ async function fetchGithubStars(repoUrl: string): Promise<number | null> {
     const data = await res.json();
     return data.stargazers_count ?? null;
   } catch (err) {
-    console.warn(`  [WARN] GitHub stars ${parsed.owner}/${parsed.repo} → ${(err as Error).message}`);
+    console.warn(
+      `  [WARN] GitHub stars ${parsed.owner}/${parsed.repo} → ${(err as Error).message}`
+    );
     return null;
   }
 }
@@ -236,12 +231,14 @@ function printFilterStats(stats: FilterStats) {
   if (stats.typesPackage > 0) console.log(`  @types/* package:        ${stats.typesPackage}`);
   if (stats.vendorScope > 0) console.log(`  Vendor/platform SDK:     ${stats.vendorScope}`);
   if (stats.infraSuffix > 0) console.log(`  Infra suffix:            ${stats.infraSuffix}`);
-  if (stats.infraDescription > 0) console.log(`  Infra description:       ${stats.infraDescription}`);
+  if (stats.infraDescription > 0)
+    console.log(`  Infra description:       ${stats.infraDescription}`);
   if (stats.subPackage > 0) console.log(`  Sub-package of existing: ${stats.subPackage}`);
   if (stats.lowPopularity > 0) console.log(`  Low popularity (<0.3):   ${stats.lowPopularity}`);
   if (stats.lowQuality > 0) console.log(`  Low quality (<0.3):      ${stats.lowQuality}`);
   if (stats.alreadyExists > 0) console.log(`  Already in packages:     ${stats.alreadyExists}`);
-  if (stats.alreadyCandidate > 0) console.log(`  Already a candidate:     ${stats.alreadyCandidate}`);
+  if (stats.alreadyCandidate > 0)
+    console.log(`  Already a candidate:     ${stats.alreadyCandidate}`);
   if (stats.blocked > 0) console.log(`  Blocklisted/rejected:    ${stats.blocked}`);
   if (stats.registryFailed > 0) console.log(`  Registry fetch failed:   ${stats.registryFailed}`);
   if (stats.deprecated > 0) console.log(`  Deprecated:              ${stats.deprecated}`);
@@ -255,8 +252,7 @@ async function main() {
   const args = process.argv.slice(2);
   const dryRun = args.includes("--dry-run");
   const maxIdx = args.indexOf("--max");
-  const maxCandidates =
-    maxIdx !== -1 ? parseInt(args[maxIdx + 1], 10) : DEFAULT_MAX_CANDIDATES;
+  const maxCandidates = maxIdx !== -1 ? parseInt(args[maxIdx + 1], 10) : DEFAULT_MAX_CANDIDATES;
   const catIdx = args.indexOf("--category");
   const singleCategory = catIdx !== -1 ? args[catIdx + 1] : null;
 
@@ -271,42 +267,43 @@ async function main() {
   console.log("Connecting to database...");
   let allPackages, allCategories, existingCandidates, categoryPackageCounts;
   try {
-    [allPackages, allCategories, existingCandidates, categoryPackageCounts] =
-      await Promise.all([
-        db.select({ name: packages.name }).from(packages),
-        db
-          .select({ id: categories.id, slug: categories.slug, name: categories.name })
-          .from(categories),
-        db
-          .select({ name: candidates.name, status: candidates.status })
-          .from(candidates),
-        db
-          .select({
-            categoryId: packageCategories.categoryId,
-            count: sql<number>`count(*)`.as("count"),
-          })
-          .from(packageCategories)
-          .groupBy(packageCategories.categoryId),
-      ]);
+    [allPackages, allCategories, existingCandidates, categoryPackageCounts] = await Promise.all([
+      db.select({ name: packages.name }).from(packages),
+      db
+        .select({ id: categories.id, slug: categories.slug, name: categories.name })
+        .from(categories),
+      db.select({ name: candidates.name, status: candidates.status }).from(candidates),
+      db
+        .select({
+          categoryId: packageCategories.categoryId,
+          count: sql<number>`count(*)`.as("count"),
+        })
+        .from(packageCategories)
+        .groupBy(packageCategories.categoryId),
+    ]);
   } catch (err) {
     console.error(`[FATAL] Database connection failed: ${(err as Error).message}`);
     console.error("Check DATABASE_URL environment variable");
     process.exit(1);
   }
 
-  console.log(`Database: ${allPackages.length} packages, ${allCategories.length} categories, ${existingCandidates.length} existing candidates`);
+  console.log(
+    `Database: ${allPackages.length} packages, ${allCategories.length} categories, ${existingCandidates.length} existing candidates`
+  );
 
   const existingNames = new Set(allPackages.map((p) => p.name));
   const candidateNames = new Set(existingCandidates.map((c) => c.name));
   const blockedNames = new Set(
     existingCandidates
       .filter((c) => c.status === "blocklisted" || c.status === "rejected")
-      .map((c) => c.name),
+      .map((c) => c.name)
   );
   const fileBlocklist = loadBlocklist();
   for (const name of fileBlocklist) blockedNames.add(name);
 
-  console.log(`Exclusions: ${existingNames.size} existing + ${candidateNames.size} candidates + ${blockedNames.size} blocked\n`);
+  console.log(
+    `Exclusions: ${existingNames.size} existing + ${candidateNames.size} candidates + ${blockedNames.size} blocked\n`
+  );
 
   const categoryCountMap = new Map<number, number>();
   for (const row of categoryPackageCounts) {
@@ -354,9 +351,7 @@ async function main() {
     repositoryUrl: string | null;
   }[] = [];
 
-  console.log(
-    `Searching npm: ${categoriesToSearch.length} categories × 2 terms\n`,
-  );
+  console.log(`Searching npm: ${categoriesToSearch.length} categories × 2 terms\n`);
 
   for (const cat of categoriesToSearch) {
     const terms = CATEGORY_SEARCH_TERMS[cat.slug];
@@ -405,13 +400,15 @@ async function main() {
         const description = result.package.description ?? "";
         const smartFilter = filterCandidate(name, description, existingNames);
         if (smartFilter) {
-          const key = ({
-            vendor_scope: "vendorScope",
-            infra_suffix: "infraSuffix",
-            infra_description: "infraDescription",
-            sub_package: "subPackage",
-            low_star_ratio: "lowStarRatio",
-          } as const)[smartFilter];
+          const key = (
+            {
+              vendor_scope: "vendorScope",
+              infra_suffix: "infraSuffix",
+              infra_description: "infraDescription",
+              sub_package: "subPackage",
+              low_star_ratio: "lowStarRatio",
+            } as const
+          )[smartFilter];
           filterStats[key]++;
           continue;
         }
@@ -428,9 +425,7 @@ async function main() {
     }
   }
 
-  console.log(
-    `Raw: ${rawCount} → Dedup: ${dedupCount} → Pre-filter: ${filteredCandidates.length}`,
-  );
+  console.log(`Raw: ${rawCount} → Dedup: ${dedupCount} → Pre-filter: ${filteredCandidates.length}`);
   if (searchErrors > 0) console.warn(`[WARN] ${searchErrors} search queries returned 0 results`);
 
   const detailedCandidates: {
@@ -462,7 +457,9 @@ async function main() {
     }
     if (details.weeklyDownloads < 10_000) {
       filterStats.lowDownloads++;
-      console.log(`  ✗ ${candidate.name} → ${details.weeklyDownloads.toLocaleString()}/wk (below 10K threshold)`);
+      console.log(
+        `  ✗ ${candidate.name} → ${details.weeklyDownloads.toLocaleString()}/wk (below 10K threshold)`
+      );
       continue;
     }
 
@@ -477,12 +474,12 @@ async function main() {
       candidate.description,
       existingNames,
       details.weeklyDownloads,
-      stars,
+      stars
     );
     if (starCheck === "low_star_ratio") {
       filterStats.lowStarRatio++;
       console.log(
-        `  ✗ ${candidate.name} → ${details.weeklyDownloads.toLocaleString()}/wk but only ${stars?.toLocaleString() ?? 0} stars (inflated downloads)`,
+        `  ✗ ${candidate.name} → ${details.weeklyDownloads.toLocaleString()}/wk but only ${stars?.toLocaleString() ?? 0} stars (inflated downloads)`
       );
       continue;
     }
@@ -497,7 +494,7 @@ async function main() {
     });
 
     console.log(
-      `  ✓ ${candidate.name} (${details.weeklyDownloads.toLocaleString()}/wk${stars != null ? `, ${stars.toLocaleString()} stars` : ""})`,
+      `  ✓ ${candidate.name} (${details.weeklyDownloads.toLocaleString()}/wk${stars != null ? `, ${stars.toLocaleString()} stars` : ""})`
     );
   }
 
@@ -509,7 +506,11 @@ async function main() {
     const report = {
       generatedAt: new Date().toISOString(),
       batch: batchId,
-      stats: { totalCandidates: 0, existingPackages: existingNames.size, projectedNewComparisons: 0 },
+      stats: {
+        totalCandidates: 0,
+        existingPackages: existingNames.size,
+        projectedNewComparisons: 0,
+      },
       candidates: [],
     };
     writeFileSync(resolve("data/candidates.json"), JSON.stringify(report, null, 2) + "\n");
@@ -531,7 +532,7 @@ async function main() {
       candidate.name,
       candidate.description,
       candidate.keywords,
-      allCategories.map((c) => ({ slug: c.slug, name: c.name })),
+      allCategories.map((c) => ({ slug: c.slug, name: c.name }))
     );
 
     try {
@@ -542,7 +543,9 @@ async function main() {
 
       if (data.category === "none" || data.confidence === "low") {
         aiSkippedNoCategory++;
-        console.log(`  ✗ ${candidate.name} → no matching category (confidence: ${data.confidence})`);
+        console.log(
+          `  ✗ ${candidate.name} → no matching category (confidence: ${data.confidence})`
+        );
         continue;
       }
 
@@ -558,15 +561,12 @@ async function main() {
       if (currentCount + pendingCount >= MAX_PACKAGES_PER_CATEGORY) {
         aiSkippedFull++;
         console.log(
-          `  ✗ ${candidate.name} → ${data.category} FULL (${currentCount + pendingCount}/${MAX_PACKAGES_PER_CATEGORY})`,
+          `  ✗ ${candidate.name} → ${data.category} FULL (${currentCount + pendingCount}/${MAX_PACKAGES_PER_CATEGORY})`
         );
         continue;
       }
 
-      categoryDistribution.set(
-        data.category,
-        pendingCount + 1,
-      );
+      categoryDistribution.set(data.category, pendingCount + 1);
 
       classifiedCandidates.push({
         name: candidate.name,
@@ -581,14 +581,10 @@ async function main() {
         decision: "pending",
       });
 
-      console.log(
-        `  ✓ ${candidate.name} → ${data.category} (${data.confidence})`,
-      );
+      console.log(`  ✓ ${candidate.name} → ${data.category} (${data.confidence})`);
     } catch (err) {
       aiErrors++;
-      console.error(
-        `  [ERROR] AI classification ${candidate.name} → ${(err as Error).message}`,
-      );
+      console.error(`  [ERROR] AI classification ${candidate.name} → ${(err as Error).message}`);
     }
   }
 
@@ -607,14 +603,18 @@ async function main() {
   if (aiErrors > 0) console.log(`AI errors: ${aiErrors}`);
   if (aiSkippedNoCategory > 0) console.log(`AI no-category: ${aiSkippedNoCategory}`);
   if (aiSkippedFull > 0) console.log(`AI category-full: ${aiSkippedFull}`);
-  console.log(`AI cost: $${usage.totalCost.toFixed(4)} (${usage.promptTokens + usage.completionTokens} tokens)`);
+  console.log(
+    `AI cost: $${usage.totalCost.toFixed(4)} (${usage.promptTokens + usage.completionTokens} tokens)`
+  );
   console.log(`\nCategory distribution:`);
   for (const [slug, count] of categoryDistribution.entries()) {
     const cat = allCategories.find((c) => c.slug === slug);
     const existing = cat ? (categoryCountMap.get(cat.id) ?? 0) : 0;
     const total = existing + count;
     const fullLabel = total >= MAX_PACKAGES_PER_CATEGORY ? " — FULL" : "";
-    console.log(`  ${slug}: ${count} new (would be ${total}/${MAX_PACKAGES_PER_CATEGORY}${fullLabel})`);
+    console.log(
+      `  ${slug}: ${count} new (would be ${total}/${MAX_PACKAGES_PER_CATEGORY}${fullLabel})`
+    );
   }
   console.log(`Projected new comparisons: ~${projectedComparisons}`);
 
@@ -661,7 +661,9 @@ async function main() {
         console.error(`  [ERROR] DB write ${row.name} → ${(err as Error).message}`);
       }
     }
-    console.log(`Written: ${dbWritten} candidates to DB${dbErrors > 0 ? ` (${dbErrors} errors)` : ""}`);
+    console.log(
+      `Written: ${dbWritten} candidates to DB${dbErrors > 0 ? ` (${dbErrors} errors)` : ""}`
+    );
   }
 
   const report = {

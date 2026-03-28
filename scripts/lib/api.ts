@@ -7,7 +7,7 @@ export function encodePackageName(name: string): string {
 }
 
 export function parseGithubUrl(
-  repoUrl: string | null | undefined,
+  repoUrl: string | null | undefined
 ): { owner: string; repo: string } | null {
   if (!repoUrl) return null;
   const match = repoUrl.match(/github\.com\/([^/]+)\/([^/#]+?)(?:\.git)?$/);
@@ -19,7 +19,7 @@ export async function fetchWithRetry(
   url: string,
   options: RequestInit = {},
   retries = 3,
-  timeoutMs = 15_000,
+  timeoutMs = 15_000
 ): Promise<Response> {
   let lastResponse: Response | null = null;
 
@@ -36,7 +36,7 @@ export async function fetchWithRetry(
       if (response.status === 429 || response.status >= 500) {
         const backoff = Math.pow(2, attempt) * 1000;
         console.warn(
-          `Retry ${attempt + 1}/${retries} for ${url} (${response.status}), waiting ${backoff}ms`,
+          `Retry ${attempt + 1}/${retries} for ${url} (${response.status}), waiting ${backoff}ms`
         );
         await delay(backoff);
         continue;
@@ -50,7 +50,7 @@ export async function fetchWithRetry(
       }
       const backoff = Math.pow(2, attempt) * 1000;
       console.warn(
-        `Retry ${attempt + 1}/${retries} for ${url} (network error), waiting ${backoff}ms`,
+        `Retry ${attempt + 1}/${retries} for ${url} (network error), waiting ${backoff}ms`
       );
       await delay(backoff);
     }

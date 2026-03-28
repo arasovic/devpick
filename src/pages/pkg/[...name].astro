@@ -2,7 +2,16 @@
 import Base from "../../layouts/Base.astro";
 import DownloadChart from "../../components/DownloadChart.tsx";
 import { getAllPackagesWithData, getCachedMonthlyDownloads } from "../../lib/queries";
-import { formatBytes, formatNumber, timeAgo, formatBulletList, formatProse, truncateAtSentence, safeJsonLd, getBundleSizeDisplay } from "../../lib/format";
+import {
+  formatBytes,
+  formatNumber,
+  timeAgo,
+  formatBulletList,
+  formatProse,
+  truncateAtSentence,
+  safeJsonLd,
+  getBundleSizeDisplay,
+} from "../../lib/format";
 import type { PackagePageData, MonthlyDownloadPoint } from "../../lib/types";
 
 export async function getStaticPaths() {
@@ -28,9 +37,7 @@ interface Props {
 const { pkg, downloads } = Astro.props;
 
 const hasChart = downloads.length > 1;
-const chartSeries = hasChart
-  ? [{ name: pkg.name, color: "#f59e0b", data: downloads }]
-  : [];
+const chartSeries = hasChart ? [{ name: pkg.name, color: "#f59e0b", data: downloads }] : [];
 
 const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
 const pageUrl = `${siteUrl}/pkg/${pkg.name}`;
@@ -61,8 +68,7 @@ if (pkg.github?.forks != null)
 if (pkg.github?.openIssues != null)
   statItems.push({ label: "Open Issues", value: formatNumber(pkg.github.openIssues) });
 const bundleDisplay = getBundleSizeDisplay(pkg.bundle, pkg.unpackedSize);
-if (bundleDisplay)
-  statItems.push({ label: bundleDisplay.label, value: bundleDisplay.value });
+if (bundleDisplay) statItems.push({ label: bundleDisplay.label, value: bundleDisplay.value });
 if (bundleDisplay && bundleDisplay.label !== "Publish Size" && pkg.unpackedSize != null)
   statItems.push({ label: "Unpacked Size", value: formatBytes(pkg.unpackedSize) });
 if (pkg.bundle?.dependencyCount != null)
@@ -81,13 +87,16 @@ const breadcrumbLd = safeJsonLd({
 });
 
 function linkifyUrls(text: string): string {
-  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const esc = (s: string) =>
+    s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const parts = text.split(/(https?:\/\/[^\s<>]*[^\s<>.,;:!?'")\]])/g);
-  return parts.map((part, i) =>
-    i % 2 === 1
-      ? `<a href="${esc(part)}" target="_blank" rel="noopener noreferrer" class="underline hover:text-red-800 dark:hover:text-red-300">${esc(part)}</a>`
-      : esc(part)
-  ).join('');
+  return parts
+    .map((part, i) =>
+      i % 2 === 1
+        ? `<a href="${esc(part)}" target="_blank" rel="noopener noreferrer" class="underline hover:text-red-800 dark:hover:text-red-300">${esc(part)}</a>`
+        : esc(part)
+    )
+    .join("");
 }
 
 const title = `${pkg.name} — npm Package Stats (${new Date().getFullYear()}) | devpick`;
@@ -104,14 +113,24 @@ const articleLd = safeJsonLd({
   datePublished: pkg.firstPublished ? new Date(pkg.firstPublished).toISOString() : undefined,
   dateModified: pkg.lastPublished ? new Date(pkg.lastPublished).toISOString() : undefined,
   author: { "@type": "Organization", name: "devpick", url: siteUrl },
-  publisher: { "@type": "Organization", name: "devpick", url: siteUrl, logo: { "@type": "ImageObject", url: `${siteUrl}/favicon.svg` } },
+  publisher: {
+    "@type": "Organization",
+    name: "devpick",
+    url: siteUrl,
+    logo: { "@type": "ImageObject", url: `${siteUrl}/favicon.svg` },
+  },
   mainEntityOfPage: { "@type": "WebPage", "@id": pageUrl },
 });
 ---
 
-<Base title={title} description={description} ogImage={`/og/pkg/${pkg.name}.png`} ogType="article"
+<Base
+  title={title}
+  description={description}
+  ogImage={`/og/pkg/${pkg.name}.png`}
+  ogType="article"
   publishedTime={pkg.firstPublished ? new Date(pkg.firstPublished).toISOString() : undefined}
-  modifiedTime={pkg.lastPublished ? new Date(pkg.lastPublished).toISOString() : undefined}>
+  modifiedTime={pkg.lastPublished ? new Date(pkg.lastPublished).toISOString() : undefined}
+>
   <Fragment slot="head" set:html={`<script type="application/ld+json">${breadcrumbLd}</script>`} />
   <Fragment slot="head" set:html={`<script type="application/ld+json">${jsonLd}</script>`} />
   <Fragment slot="head" set:html={`<script type="application/ld+json">${articleLd}</script>`} />
@@ -127,122 +146,164 @@ const articleLd = safeJsonLd({
   <section class="mb-8">
     <div class="flex flex-wrap items-baseline gap-3">
       <h1 class="font-mono text-2xl font-bold sm:text-3xl">{pkg.name}</h1>
-      {pkg.latestVersion && (
-        <span class="rounded bg-stone-100 px-2 py-0.5 font-mono text-xs text-stone-500 dark:bg-zinc-800 dark:text-zinc-400">
-          v{pkg.latestVersion}
-        </span>
-      )}
-      {pkg.license && (
-        <span class="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-500 dark:bg-zinc-800 dark:text-zinc-400">
-          {pkg.license}
-        </span>
-      )}
-      {(pkg.deprecated || pkg.github?.archived) && (
-        <span class="rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400">
-          {pkg.deprecated ? "Deprecated" : "Archived"}
-        </span>
-      )}
+      {
+        pkg.latestVersion && (
+          <span class="rounded bg-stone-100 px-2 py-0.5 font-mono text-xs text-stone-500 dark:bg-zinc-800 dark:text-zinc-400">
+            v{pkg.latestVersion}
+          </span>
+        )
+      }
+      {
+        pkg.license && (
+          <span class="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-500 dark:bg-zinc-800 dark:text-zinc-400">
+            {pkg.license}
+          </span>
+        )
+      }
+      {
+        (pkg.deprecated || pkg.github?.archived) && (
+          <span class="rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400">
+            {pkg.deprecated ? "Deprecated" : "Archived"}
+          </span>
+        )
+      }
     </div>
-    {pkg.deprecated && (
-      <p class="mt-1 text-sm text-red-600 dark:text-red-400" set:html={linkifyUrls(pkg.deprecated)} />
-    )}
-    {pkg.description && (
-      <p class="mt-2 text-stone-600 dark:text-zinc-400">{pkg.description}</p>
-    )}
+    {
+      pkg.deprecated && (
+        <p
+          class="mt-1 text-sm text-red-600 dark:text-red-400"
+          set:html={linkifyUrls(pkg.deprecated)}
+        />
+      )
+    }
+    {pkg.description && <p class="mt-2 text-stone-600 dark:text-zinc-400">{pkg.description}</p>}
     <div class="mt-3 flex gap-3 text-sm">
       <a
         href={`https://www.npmjs.com/package/${pkg.name}`}
         target="_blank"
         rel="noopener noreferrer"
-        class="text-accent-500 hover:underline"
-      >npm</a>
-      {pkg.repositoryUrl && (
-        <a href={pkg.repositoryUrl} target="_blank" rel="noopener noreferrer" class="text-accent-500 hover:underline">
-          GitHub
-        </a>
-      )}
-      {pkg.homepage && pkg.homepage !== pkg.repositoryUrl && (
-        <a href={pkg.homepage} target="_blank" rel="noopener noreferrer" class="text-accent-500 hover:underline">
-          Website
-        </a>
-      )}
+        class="text-accent-500 hover:underline">npm</a
+      >
+      {
+        pkg.repositoryUrl && (
+          <a
+            href={pkg.repositoryUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-accent-500 hover:underline"
+          >
+            GitHub
+          </a>
+        )
+      }
+      {
+        pkg.homepage && pkg.homepage !== pkg.repositoryUrl && (
+          <a
+            href={pkg.homepage}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-accent-500 hover:underline"
+          >
+            Website
+          </a>
+        )
+      }
     </div>
   </section>
 
-  {statItems.length > 0 && (
-    <section class="mb-8">
-      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {statItems.map((stat) => (
-          <div class="rounded-lg border border-stone-200 p-3 dark:border-zinc-800">
-            <dt class="text-xs text-stone-500 dark:text-zinc-400">{stat.label}</dt>
-            <dd class="mt-1 font-mono text-lg font-semibold">{stat.value}</dd>
-          </div>
-        ))}
-      </div>
-    </section>
-  )}
+  {
+    statItems.length > 0 && (
+      <section class="mb-8">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {statItems.map((stat) => (
+            <div class="rounded-lg border border-stone-200 p-3 dark:border-zinc-800">
+              <dt class="text-xs text-stone-500 dark:text-zinc-400">{stat.label}</dt>
+              <dd class="mt-1 font-mono text-lg font-semibold">{stat.value}</dd>
+            </div>
+          ))}
+        </div>
+      </section>
+    )
+  }
 
-  {hasChart && (
-    <section class="mb-8">
-      <h2 class="mb-4 text-xl font-bold">{pkg.name} Download Trends</h2>
-      <div class="rounded-xl border border-stone-200 p-4 dark:border-zinc-800">
-        <DownloadChart client:visible series={chartSeries} />
-      </div>
-    </section>
-  )}
+  {
+    hasChart && (
+      <section class="mb-8">
+        <h2 class="mb-4 text-xl font-bold">{pkg.name} Download Trends</h2>
+        <div class="rounded-xl border border-stone-200 p-4 dark:border-zinc-800">
+          <DownloadChart client:visible series={chartSeries} />
+        </div>
+      </section>
+    )
+  }
 
-  {(pkg.ai?.summary || pkg.ai?.whenToUse || pkg.ai?.whenNotToUse) && (
-    <section class="mb-8">
-      <h2 class="mb-4 text-xl font-bold">About {pkg.name}</h2>
-      {pkg.ai?.summary && (
-        <div class="mb-4 leading-relaxed [&>p]:text-stone-600 dark:[&>p]:text-zinc-400 [&>p+p]:mt-3" set:html={formatProse(pkg.ai.summary)} />
-      )}
-      <div class="grid gap-4 md:grid-cols-2">
-        {pkg.ai?.whenToUse && (
-          <div class="rounded-xl border-l-4 border-emerald-500 bg-emerald-50/50 p-4 dark:bg-emerald-950/20">
-            <h3 class="mb-2 font-semibold text-emerald-700 dark:text-emerald-400">When to use</h3>
-            <div class="text-sm text-stone-600 dark:text-zinc-400 [&>ul]:list-disc [&>ul]:space-y-1 [&>ul]:pl-5" set:html={formatBulletList(pkg.ai.whenToUse)} />
-          </div>
+  {
+    (pkg.ai?.summary || pkg.ai?.whenToUse || pkg.ai?.whenNotToUse) && (
+      <section class="mb-8">
+        <h2 class="mb-4 text-xl font-bold">About {pkg.name}</h2>
+        {pkg.ai?.summary && (
+          <div
+            class="mb-4 leading-relaxed [&>p]:text-stone-600 dark:[&>p]:text-zinc-400 [&>p+p]:mt-3"
+            set:html={formatProse(pkg.ai.summary)}
+          />
         )}
-        {pkg.ai?.whenNotToUse && (
-          <div class="rounded-xl border-l-4 border-red-500 bg-red-50/50 p-4 dark:bg-red-950/20">
-            <h3 class="mb-2 font-semibold text-red-700 dark:text-red-400">When NOT to use</h3>
-            <div class="text-sm text-stone-600 dark:text-zinc-400 [&>ul]:list-disc [&>ul]:space-y-1 [&>ul]:pl-5" set:html={formatBulletList(pkg.ai.whenNotToUse)} />
-          </div>
-        )}
-      </div>
-    </section>
-  )}
+        <div class="grid gap-4 md:grid-cols-2">
+          {pkg.ai?.whenToUse && (
+            <div class="rounded-xl border-l-4 border-emerald-500 bg-emerald-50/50 p-4 dark:bg-emerald-950/20">
+              <h3 class="mb-2 font-semibold text-emerald-700 dark:text-emerald-400">When to use</h3>
+              <div
+                class="text-sm text-stone-600 dark:text-zinc-400 [&>ul]:list-disc [&>ul]:space-y-1 [&>ul]:pl-5"
+                set:html={formatBulletList(pkg.ai.whenToUse)}
+              />
+            </div>
+          )}
+          {pkg.ai?.whenNotToUse && (
+            <div class="rounded-xl border-l-4 border-red-500 bg-red-50/50 p-4 dark:bg-red-950/20">
+              <h3 class="mb-2 font-semibold text-red-700 dark:text-red-400">When NOT to use</h3>
+              <div
+                class="text-sm text-stone-600 dark:text-zinc-400 [&>ul]:list-disc [&>ul]:space-y-1 [&>ul]:pl-5"
+                set:html={formatBulletList(pkg.ai.whenNotToUse)}
+              />
+            </div>
+          )}
+        </div>
+      </section>
+    )
+  }
 
-  {pkg.relatedComparisons.length > 0 && (
-    <section class="mb-8">
-      <h2 class="mb-4 text-xl font-bold">{pkg.name} Alternatives</h2>
-      <div class="flex flex-wrap gap-2">
-        {pkg.relatedComparisons.map((rc) => (
-          <a
-            href={`/${rc.slug}`}
-            class="rounded-full border border-stone-200 px-4 py-2 font-mono text-sm transition-colors hover:border-accent-500 hover:text-accent-500 dark:border-zinc-700 dark:hover:border-accent-400 dark:hover:text-accent-400"
-          >
-            vs {rc.otherPackageName}
-          </a>
-        ))}
-      </div>
-    </section>
-  )}
+  {
+    pkg.relatedComparisons.length > 0 && (
+      <section class="mb-8">
+        <h2 class="mb-4 text-xl font-bold">{pkg.name} Alternatives</h2>
+        <div class="flex flex-wrap gap-2">
+          {pkg.relatedComparisons.map((rc) => (
+            <a
+              href={`/${rc.slug}`}
+              class="rounded-full border border-stone-200 px-4 py-2 font-mono text-sm transition-colors hover:border-accent-500 hover:text-accent-500 dark:border-zinc-700 dark:hover:border-accent-400 dark:hover:text-accent-400"
+            >
+              vs {rc.otherPackageName}
+            </a>
+          ))}
+        </div>
+      </section>
+    )
+  }
 
-  {pkg.categories.length > 0 && (
-    <section>
-      <h2 class="mb-4 text-xl font-bold">{pkg.name} Categories</h2>
-      <div class="flex flex-wrap gap-2">
-        {pkg.categories.map((cat) => (
-          <a
-            href={`/best/${cat.slug}`}
-            class="rounded-full bg-accent-500/10 px-4 py-2 text-sm font-medium text-accent-500 transition-colors hover:bg-accent-500/20"
-          >
-            {cat.name}
-          </a>
-        ))}
-      </div>
-    </section>
-  )}
+  {
+    pkg.categories.length > 0 && (
+      <section>
+        <h2 class="mb-4 text-xl font-bold">{pkg.name} Categories</h2>
+        <div class="flex flex-wrap gap-2">
+          {pkg.categories.map((cat) => (
+            <a
+              href={`/best/${cat.slug}`}
+              class="rounded-full bg-accent-500/10 px-4 py-2 text-sm font-medium text-accent-500 transition-colors hover:bg-accent-500/20"
+            >
+              {cat.name}
+            </a>
+          ))}
+        </div>
+      </section>
+    )
+  }
 </Base>

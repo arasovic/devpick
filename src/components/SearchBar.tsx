@@ -160,7 +160,9 @@ export default function SearchBar() {
           aria-activedescendant={activeId}
           aria-autocomplete="list"
           aria-label="Search packages, categories, and comparisons"
-          placeholder={isLoading ? "Loading search index..." : "Search packages, categories, comparisons..."}
+          placeholder={
+            isLoading ? "Loading search index..." : "Search packages, categories, comparisons..."
+          }
           value={query}
           onChange={(e) => handleChange(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -209,9 +211,7 @@ export default function SearchBar() {
                 {TYPE_LABELS[item.type]}
               </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate font-mono text-sm font-medium">
-                  {item.name}
-                </div>
+                <div className="truncate font-mono text-sm font-medium">{item.name}</div>
                 {item.description && (
                   <div className="truncate text-xs text-stone-500 dark:text-zinc-400">
                     {item.description}

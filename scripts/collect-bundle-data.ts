@@ -33,19 +33,14 @@ async function tryBundlejs(name: string): Promise<BundleResult | null> {
   return {
     minSizeBytes: data.size?.rawUncompressedSize ?? null,
     gzipSizeBytes: data.size?.rawCompressedSize ?? null,
-    installSizeBytes: data.installSize?.total
-      ? parseSize(data.installSize.total)
-      : null,
+    installSizeBytes: data.installSize?.total ? parseSize(data.installSize.total) : null,
     dependencyCount: data.installSize?.packages?.length ?? null,
     version: data.version?.split("@").pop() ?? null,
     source: "bundlejs",
   };
 }
 
-async function tryBundlephobia(
-  name: string,
-  version: string | null,
-): Promise<BundleResult | null> {
+async function tryBundlephobia(name: string, version: string | null): Promise<BundleResult | null> {
   const pkg = version ? `${name}@${version}` : name;
   const url = `https://bundlephobia.com/api/size?package=${encodePackageName(pkg)}`;
   const res = await fetchWithRetry(url, {}, 1);
@@ -75,7 +70,7 @@ async function main() {
   const startTime = Date.now();
   const allPackages = await db.select().from(packages);
   console.log(
-    `Collecting bundle data for ${allPackages.length} packages (time budget: ${(timeBudget / 1000).toFixed(0)}s)...`,
+    `Collecting bundle data for ${allPackages.length} packages (time budget: ${(timeBudget / 1000).toFixed(0)}s)...`
   );
 
   let success = 0;
@@ -86,7 +81,9 @@ async function main() {
   for (const pkg of allPackages) {
     if (Date.now() - startTime > timeBudget) {
       stopped = true;
-      console.log(`\nTime budget exhausted after ${success + skipped + errors}/${allPackages.length} packages`);
+      console.log(
+        `\nTime budget exhausted after ${success + skipped + errors}/${allPackages.length} packages`
+      );
       break;
     }
     try {
@@ -94,7 +91,7 @@ async function main() {
       if (existing && existing.version === pkg.latestVersion) {
         skipped++;
         console.log(
-          `  [${success + skipped + errors}/${allPackages.length}] ${pkg.name} — skipped (same version)`,
+          `  [${success + skipped + errors}/${allPackages.length}] ${pkg.name} — skipped (same version)`
         );
         await delay(100);
         continue;
@@ -110,7 +107,7 @@ async function main() {
       if (!result) {
         errors++;
         console.error(
-          `  [${success + skipped + errors}/${allPackages.length}] ${pkg.name} ✗ (all sources failed)`,
+          `  [${success + skipped + errors}/${allPackages.length}] ${pkg.name} ✗ (all sources failed)`
         );
         await delay(200);
         continue;
@@ -146,14 +143,11 @@ async function main() {
           ? `gzip: ${(result.gzipSizeBytes / 1000).toFixed(1)} kB`
           : "no gzip";
       console.log(
-        `  [${success + skipped + errors}/${allPackages.length}] ${pkg.name} ✓ [${result.source}] (${sizeLabel})`,
+        `  [${success + skipped + errors}/${allPackages.length}] ${pkg.name} ✓ [${result.source}] (${sizeLabel})`
       );
     } catch (err) {
       errors++;
-      console.error(
-        `  [${success + skipped + errors}/${allPackages.length}] ${pkg.name} ✗`,
-        err,
-      );
+      console.error(`  [${success + skipped + errors}/${allPackages.length}] ${pkg.name} ✗`, err);
     }
 
     await delay(200);
@@ -162,7 +156,7 @@ async function main() {
   const attempted = success + errors;
   const errorRate = attempted > 0 ? errors / attempted : 0;
   console.log(
-    `\nDone: ${success} success, ${skipped} skipped, ${errors} errors (error rate: ${(errorRate * 100).toFixed(1)}%)${stopped ? " [time budget]" : ""}`,
+    `\nDone: ${success} success, ${skipped} skipped, ${errors} errors (error rate: ${(errorRate * 100).toFixed(1)}%)${stopped ? " [time budget]" : ""}`
   );
 }
 

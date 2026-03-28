@@ -11,7 +11,8 @@ interface Props {
   modifiedTime?: string;
 }
 
-const { title, description, canonicalUrl, ogImage, ogType, publishedTime, modifiedTime } = Astro.props;
+const { title, description, canonicalUrl, ogImage, ogType, publishedTime, modifiedTime } =
+  Astro.props;
 const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
 const cleanPath = Astro.url.pathname.replace(/\.html$/, "");
 const is404 = cleanPath === "/404" || cleanPath === "/404/";
@@ -21,7 +22,9 @@ const ogImageUrl = ogImage ? `${siteUrl}${ogImage}` : `${siteUrl}/og/default.png
 let footerCategories: { slug: string; name: string; count: number }[] = [];
 try {
   footerCategories = await getCachedFooterCategories();
-} catch (err) { console.error("Footer categories failed:", err); }
+} catch (err) {
+  console.error("Footer categories failed:", err);
+}
 ---
 
 <html lang="en" dir="ltr" class="antialiased">
@@ -40,26 +43,28 @@ try {
     {canonical && <link rel="canonical" href={canonical} />}
     <slot name="head" />
 
-    {!is404 && (
-      <>
-        <meta property="og:type" content={ogType ?? "website"} />
-        {canonical && <meta property="og:url" content={canonical} />}
-        <meta property="og:title" content={title} />
-        <meta property="og:description" content={description} />
-        <meta property="og:image" content={ogImageUrl} />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
-        <meta property="og:site_name" content="devpick" />
-        <meta property="og:locale" content="en_US" />
-        {publishedTime && <meta property="article:published_time" content={publishedTime} />}
-        {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
+    {
+      !is404 && (
+        <>
+          <meta property="og:type" content={ogType ?? "website"} />
+          {canonical && <meta property="og:url" content={canonical} />}
+          <meta property="og:title" content={title} />
+          <meta property="og:description" content={description} />
+          <meta property="og:image" content={ogImageUrl} />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+          <meta property="og:site_name" content="devpick" />
+          <meta property="og:locale" content="en_US" />
+          {publishedTime && <meta property="article:published_time" content={publishedTime} />}
+          {modifiedTime && <meta property="article:modified_time" content={modifiedTime} />}
 
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={title} />
-        <meta name="twitter:description" content={description} />
-        <meta name="twitter:image" content={ogImageUrl} />
-      </>
-    )}
+          <meta name="twitter:card" content="summary_large_image" />
+          <meta name="twitter:title" content={title} />
+          <meta name="twitter:description" content={description} />
+          <meta name="twitter:image" content={ogImageUrl} />
+        </>
+      )
+    }
 
     <link rel="preload" as="font" type="font/woff2" href="/fonts/Manrope.woff2" crossorigin />
     <link rel="preload" as="font" type="font/woff2" href="/fonts/JetBrainsMono.woff2" crossorigin />
@@ -134,39 +139,63 @@ try {
 
     <footer class="border-t border-stone-200/60 dark:border-zinc-800/60">
       <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <nav class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:flex sm:flex-wrap sm:items-center sm:gap-x-1.5 sm:gap-y-1">
-          {footerCategories.map((cat, i) => (
-            <>
-              <a
-                href={`/best/${cat.slug}`}
-                class="text-stone-500 transition-colors hover:text-accent-500 dark:text-zinc-400 dark:hover:text-accent-400"
-              >
-                {cat.name}
-              </a>
-              {i < footerCategories.length - 1 && (
-                <span class="hidden text-stone-300 sm:inline dark:text-zinc-700">&middot;</span>
-              )}
-            </>
-          ))}
+        <nav
+          class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:flex sm:flex-wrap sm:items-center sm:gap-x-1.5 sm:gap-y-1"
+        >
+          {
+            footerCategories.map((cat, i) => (
+              <>
+                <a
+                  href={`/best/${cat.slug}`}
+                  class="text-stone-500 transition-colors hover:text-accent-500 dark:text-zinc-400 dark:hover:text-accent-400"
+                >
+                  {cat.name}
+                </a>
+                {i < footerCategories.length - 1 && (
+                  <span class="hidden text-stone-300 sm:inline dark:text-zinc-700">&middot;</span>
+                )}
+              </>
+            ))
+          }
           <span class="hidden text-stone-300 sm:inline dark:text-zinc-700">&middot;</span>
-          <a href="/comparisons" class="text-stone-500 transition-colors hover:text-accent-500 dark:text-zinc-400 dark:hover:text-accent-400">
+          <a
+            href="/comparisons"
+            class="text-stone-500 transition-colors hover:text-accent-500 dark:text-zinc-400 dark:hover:text-accent-400"
+          >
             All Comparisons
           </a>
           <span class="hidden text-stone-300 sm:inline dark:text-zinc-700">&middot;</span>
-          <a href="/packages" class="text-stone-500 transition-colors hover:text-accent-500 dark:text-zinc-400 dark:hover:text-accent-400">
+          <a
+            href="/packages"
+            class="text-stone-500 transition-colors hover:text-accent-500 dark:text-zinc-400 dark:hover:text-accent-400"
+          >
             All Packages
           </a>
           <span class="hidden text-stone-300 sm:inline dark:text-zinc-700">&middot;</span>
-          <a href="/about" class="text-stone-500 transition-colors hover:text-accent-500 dark:text-zinc-400 dark:hover:text-accent-400">
+          <a
+            href="/about"
+            class="text-stone-500 transition-colors hover:text-accent-500 dark:text-zinc-400 dark:hover:text-accent-400"
+          >
             About
           </a>
         </nav>
 
-        <div class="mt-6 flex flex-col items-center gap-3 border-t border-stone-200/60 pt-6 text-sm text-stone-500 sm:flex-row sm:justify-between dark:border-zinc-800/60 dark:text-zinc-500">
+        <div
+          class="mt-6 flex flex-col items-center gap-3 border-t border-stone-200/60 pt-6 text-sm text-stone-500 sm:flex-row sm:justify-between dark:border-zinc-800/60 dark:text-zinc-500"
+        >
           <a href="/" class="font-mono font-semibold tracking-tight">
-            <span class="text-accent-500">dev</span><span class="text-stone-700 dark:text-zinc-300">pick</span>
+            <span class="text-accent-500">dev</span><span class="text-stone-700 dark:text-zinc-300"
+              >pick</span
+            >
           </a>
-          <p>Data from npm, GitHub &amp; bundlejs &middot; by <a href="https://arasmehmet.com" target="_blank" rel="noopener noreferrer" class="underline decoration-stone-400/50 underline-offset-2 hover:text-stone-700 dark:decoration-zinc-600/50 dark:hover:text-zinc-300">Mehmet Aras</a></p>
+          <p>
+            Data from npm, GitHub &amp; bundlejs &middot; by <a
+              href="https://arasmehmet.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="underline decoration-stone-400/50 underline-offset-2 hover:text-stone-700 dark:decoration-zinc-600/50 dark:hover:text-zinc-300"
+              >Mehmet Aras</a>
+          </p>
         </div>
       </div>
     </footer>

@@ -42,7 +42,12 @@ const DRY_RUN = args.includes("--dry-run");
 const FORCE = args.includes("--force-regenerate");
 const YES = args.includes("--yes");
 const TIER_FILTER = args.find((a) => a.startsWith("--tier="))?.split("=")[1] ?? null;
-const ONLY = new Set(args.find((a) => a.startsWith("--only="))?.split("=")[1]?.split(",") ?? []);
+const ONLY = new Set(
+  args
+    .find((a) => a.startsWith("--only="))
+    ?.split("=")[1]
+    ?.split(",") ?? []
+);
 
 function matchesTier(tier: string | undefined, filter: string): boolean {
   if (filter === "default") return !tier || tier === "default";
@@ -101,24 +106,18 @@ async function getWeeklyDownloads(packageId: number): Promise<number | null> {
 }
 
 async function getPackageData(pkgRow: typeof packages.$inferSelect) {
-  const [gh, bundle, weekly, cats] = await dbRetry(() => Promise.all([
-    db
-      .select()
-      .from(githubStats)
-      .where(eq(githubStats.packageId, pkgRow.id))
-      .limit(1),
-    db
-      .select()
-      .from(bundleStats)
-      .where(eq(bundleStats.packageId, pkgRow.id))
-      .limit(1),
-    getWeeklyDownloads(pkgRow.id),
-    db
-      .select({ name: categories.name })
-      .from(packageCategories)
-      .innerJoin(categories, eq(packageCategories.categoryId, categories.id))
-      .where(eq(packageCategories.packageId, pkgRow.id)),
-  ]));
+  const [gh, bundle, weekly, cats] = await dbRetry(() =>
+    Promise.all([
+      db.select().from(githubStats).where(eq(githubStats.packageId, pkgRow.id)).limit(1),
+      db.select().from(bundleStats).where(eq(bundleStats.packageId, pkgRow.id)).limit(1),
+      getWeeklyDownloads(pkgRow.id),
+      db
+        .select({ name: categories.name })
+        .from(packageCategories)
+        .innerJoin(categories, eq(packageCategories.categoryId, categories.id))
+        .where(eq(packageCategories.packageId, pkgRow.id)),
+    ])
+  );
 
   return {
     name: pkgRow.name,
@@ -157,9 +156,7 @@ async function ensureComparisonPairs() {
     for (let i = 0; i < pkgRows.length; i++) {
       for (let j = i + 1; j < pkgRows.length; j++) {
         const [a, b] =
-          pkgRows[i].name < pkgRows[j].name
-            ? [pkgRows[i], pkgRows[j]]
-            : [pkgRows[j], pkgRows[i]];
+          pkgRows[i].name < pkgRows[j].name ? [pkgRows[i], pkgRows[j]] : [pkgRows[j], pkgRows[i]];
 
         const key = `${a.id}:${b.id}`;
         if (!pairMap.has(key)) {
@@ -182,7 +179,9 @@ async function ensureComparisonPairs() {
       .insert(comparisons)
       .values(batch.map((p) => ({ packageAId: p.aId, packageBId: p.bId, slug: p.slug })))
       .onConflictDoNothing({ target: [comparisons.packageAId, comparisons.packageBId] });
-    console.log(`  Inserted batch ${Math.floor(i / BATCH) + 1}/${Math.ceil(allPairs.length / BATCH)} (${elapsed(t)})`);
+    console.log(
+      `  Inserted batch ${Math.floor(i / BATCH) + 1}/${Math.ceil(allPairs.length / BATCH)} (${elapsed(t)})`
+    );
   }
 
   return allPairs.length;
@@ -220,8 +219,12 @@ async function findStaleComparisons() {
     );
   });
 
-  const modelStale = stale.filter((r) => !sameModel(r.aiModel, expectedModel) && r.verdictText).length;
-  console.log(`  Stale comparisons: ${stale.length}/${rows.length}${modelStale > 0 ? ` (${modelStale} model upgrade)` : ""}`);
+  const modelStale = stale.filter(
+    (r) => !sameModel(r.aiModel, expectedModel) && r.verdictText
+  ).length;
+  console.log(
+    `  Stale comparisons: ${stale.length}/${rows.length}${modelStale > 0 ? ` (${modelStale} model upgrade)` : ""}`
+  );
   return { stale, total: rows.length };
 }
 
@@ -242,12 +245,17 @@ async function findStalePackages() {
     .filter((pkg) => {
       const ai = existingMap.get(pkg.id);
       if (FORCE || !ai) return true;
-      if (!sameModel(ai.aiModel, expectedModel)) { modelStale++; return true; }
+      if (!sameModel(ai.aiModel, expectedModel)) {
+        modelStale++;
+        return true;
+      }
       return pkg.latestVersion !== ai.versionWhenGenerated;
     })
     .map((pkg) => pkg.id);
 
-  console.log(`  Stale packages: ${stale.length}/${allPkgs.length}${modelStale > 0 ? ` (${modelStale} model upgrade)` : ""}`);
+  console.log(
+    `  Stale packages: ${stale.length}/${allPkgs.length}${modelStale > 0 ? ` (${modelStale} model upgrade)` : ""}`
+  );
   return { stale, total: allPkgs.length };
 }
 
@@ -259,8 +267,12 @@ async function findStaleCategories() {
   const stale = FORCE
     ? allCats
     : allCats.filter((c) => !c.description || !sameModel(c.aiModel, expectedModel));
-  const modelStale = stale.filter((c) => c.description && !sameModel(c.aiModel, expectedModel)).length;
-  console.log(`  Stale categories: ${stale.length}/${allCats.length}${modelStale > 0 ? ` (${modelStale} model upgrade)` : ""} (${elapsed(t)})`);
+  const modelStale = stale.filter(
+    (c) => c.description && !sameModel(c.aiModel, expectedModel)
+  ).length;
+  console.log(
+    `  Stale categories: ${stale.length}/${allCats.length}${modelStale > 0 ? ` (${modelStale} model upgrade)` : ""} (${elapsed(t)})`
+  );
   return { stale, total: allCats.length };
 }
 
@@ -268,7 +280,7 @@ function estimateTokens(
   compCount: number,
   pkgCount: number,
   catCount: number,
-  model?: string,
+  model?: string
 ): { tokens: number; cost: number; minutes: number } {
   const compInput = compCount * 750;
   const compOutput = compCount * 2500;
@@ -303,7 +315,7 @@ async function confirm(message: string): Promise<boolean> {
 }
 
 async function generateComparisons(
-  staleRows: Awaited<ReturnType<typeof findStaleComparisons>>["stale"],
+  staleRows: Awaited<ReturnType<typeof findStaleComparisons>>["stale"]
 ) {
   let success = 0;
   let errors = 0;
@@ -318,8 +330,14 @@ async function generateComparisons(
 
       const tier = getEffectiveTier([pkgARow.name, pkgBRow.name]);
       const modelConfig = resolveModel(tier);
-      const hasContext = !!(getComparisonOverride(row.slug)?.context || getPackageOverride(pkgARow.name)?.context || getPackageOverride(pkgBRow.name)?.context);
-      console.log(`  [${i + 1}/${staleRows.length}] ${row.slug} — ${modelConfig.model}${hasContext ? " +context" : ""}`);
+      const hasContext = !!(
+        getComparisonOverride(row.slug)?.context ||
+        getPackageOverride(pkgARow.name)?.context ||
+        getPackageOverride(pkgBRow.name)?.context
+      );
+      console.log(
+        `  [${i + 1}/${staleRows.length}] ${row.slug} — ${modelConfig.model}${hasContext ? " +context" : ""}`
+      );
 
       const [pkgAData, pkgBData] = await Promise.all([
         getPackageData(pkgARow),
@@ -332,7 +350,7 @@ async function generateComparisons(
       const context = mergeContext(
         pkgACtx ? `About ${pkgARow.name}: ${pkgACtx}` : undefined,
         pkgBCtx ? `About ${pkgBRow.name}: ${pkgBCtx}` : undefined,
-        compOverride?.context,
+        compOverride?.context
       );
 
       const prompt = buildComparisonPrompt(pkgAData, pkgBData, context);
@@ -340,18 +358,22 @@ async function generateComparisons(
         prompt.system,
         prompt.user,
         prompt.maxTokens,
-        modelConfig,
+        modelConfig
       );
 
       if (!data.verdict || !data.criteria) {
-        console.warn(`  [${i + 1}/${staleRows.length}] SKIP ${row.slug} — invalid response (${elapsed(t)})`);
+        console.warn(
+          `  [${i + 1}/${staleRows.length}] SKIP ${row.slug} — invalid response (${elapsed(t)})`
+        );
         errors++;
         continue;
       }
 
       const validation = validateMetricClaims(data.verdict, pkgAData, pkgBData);
       if (!validation.valid) {
-        console.warn(`  [${i + 1}/${staleRows.length}] ⚠ ${row.slug} — ${validation.violations.length} metric violation(s), retrying...`);
+        console.warn(
+          `  [${i + 1}/${staleRows.length}] ⚠ ${row.slug} — ${validation.violations.length} metric violation(s), retrying...`
+        );
         for (const v of validation.violations) console.warn(`    ${v}`);
 
         const corrected = buildCorrectionPrompt(prompt, validation.violations);
@@ -359,7 +381,7 @@ async function generateComparisons(
           corrected.system,
           corrected.user,
           corrected.maxTokens,
-          modelConfig,
+          modelConfig
         );
 
         if (retry.data.verdict && retry.data.criteria) {
@@ -368,15 +390,22 @@ async function generateComparisons(
             console.log(`  [${i + 1}/${staleRows.length}] ✓ retry fixed violations`);
             data = retry.data;
             model = retry.model;
-            usage = { promptTokens: usage.promptTokens + retry.usage.promptTokens, completionTokens: usage.completionTokens + retry.usage.completionTokens };
+            usage = {
+              promptTokens: usage.promptTokens + retry.usage.promptTokens,
+              completionTokens: usage.completionTokens + retry.usage.completionTokens,
+            };
           } else {
-            console.warn(`  [${i + 1}/${staleRows.length}] SKIP ${row.slug} — retry still has ${retryValidation.violations.length} violation(s)`);
+            console.warn(
+              `  [${i + 1}/${staleRows.length}] SKIP ${row.slug} — retry still has ${retryValidation.violations.length} violation(s)`
+            );
             for (const v of retryValidation.violations) console.warn(`    ${v}`);
             errors++;
             continue;
           }
         } else {
-          console.warn(`  [${i + 1}/${staleRows.length}] SKIP ${row.slug} — retry returned invalid response`);
+          console.warn(
+            `  [${i + 1}/${staleRows.length}] SKIP ${row.slug} — retry returned invalid response`
+          );
           errors++;
           continue;
         }
@@ -398,12 +427,16 @@ async function generateComparisons(
       success++;
       const criteriaCount = Object.keys(data.criteria).length;
       const stats = getUsageStats();
-      console.log(`  [${i + 1}/${staleRows.length}] ✓ ${row.slug} — ${criteriaCount} criteria, ${usage.promptTokens}+${usage.completionTokens} tok, $${stats.totalCost.toFixed(4)} cumul (${elapsed(t)})`);
+      console.log(
+        `  [${i + 1}/${staleRows.length}] ✓ ${row.slug} — ${criteriaCount} criteria, ${usage.promptTokens}+${usage.completionTokens} tok, $${stats.totalCost.toFixed(4)} cumul (${elapsed(t)})`
+      );
 
       if (i < staleRows.length - 1) await delay(500);
     } catch (e) {
       if (e instanceof BudgetExceededError) throw e;
-      console.warn(`  [${i + 1}/${staleRows.length}] ERR ${row.slug}: ${(e as Error).message} (${elapsed(t)})`);
+      console.warn(
+        `  [${i + 1}/${staleRows.length}] ERR ${row.slug}: ${(e as Error).message} (${elapsed(t)})`
+      );
       errors++;
     }
   }
@@ -427,7 +460,9 @@ async function generatePackageSummaries(staleIds: number[]) {
       const tier = override?.tier;
 
       const modelConfig = resolveModel(tier);
-      console.log(`  [${i + 1}/${staleIds.length}] ${pkgRow.name} — ${modelConfig.model}${override?.context ? " +context" : ""}`);
+      console.log(
+        `  [${i + 1}/${staleIds.length}] ${pkgRow.name} — ${modelConfig.model}${override?.context ? " +context" : ""}`
+      );
 
       const pkgData = await getPackageData(pkgRow);
       const prompt = buildPackageSummaryPrompt(pkgData, override?.context);
@@ -435,11 +470,13 @@ async function generatePackageSummaries(staleIds: number[]) {
         prompt.system,
         prompt.user,
         prompt.maxTokens,
-        modelConfig,
+        modelConfig
       );
 
       if (!data.summary || !data.whenToUse || !data.whenNotToUse) {
-        console.warn(`  [${i + 1}/${staleIds.length}] SKIP ${pkgRow.name} — invalid response (${elapsed(t)})`);
+        console.warn(
+          `  [${i + 1}/${staleIds.length}] SKIP ${pkgRow.name} — invalid response (${elapsed(t)})`
+        );
         errors++;
         continue;
       }
@@ -469,12 +506,16 @@ async function generatePackageSummaries(staleIds: number[]) {
 
       success++;
       const stats = getUsageStats();
-      console.log(`  [${i + 1}/${staleIds.length}] ✓ ${pkgRow.name} — ${usage.promptTokens}+${usage.completionTokens} tok, $${stats.totalCost.toFixed(4)} cumul (${elapsed(t)})`);
+      console.log(
+        `  [${i + 1}/${staleIds.length}] ✓ ${pkgRow.name} — ${usage.promptTokens}+${usage.completionTokens} tok, $${stats.totalCost.toFixed(4)} cumul (${elapsed(t)})`
+      );
 
       if (i < staleIds.length - 1) await delay(500);
     } catch (e) {
       if (e instanceof BudgetExceededError) throw e;
-      console.warn(`  [${i + 1}/${staleIds.length}] ERR pkg#${pkgId}: ${(e as Error).message} (${elapsed(t)})`);
+      console.warn(
+        `  [${i + 1}/${staleIds.length}] ERR pkg#${pkgId}: ${(e as Error).message} (${elapsed(t)})`
+      );
       errors++;
     }
   }
@@ -484,7 +525,7 @@ async function generatePackageSummaries(staleIds: number[]) {
 }
 
 async function generateCategoryOverviews(
-  staleCats: Awaited<ReturnType<typeof findStaleCategories>>["stale"],
+  staleCats: Awaited<ReturnType<typeof findStaleCategories>>["stale"]
 ) {
   let success = 0;
   let errors = 0;
@@ -504,24 +545,28 @@ async function generateCategoryOverviews(
         pkgRows.map(async (p) => ({
           name: p.name,
           weeklyDownloads: await getWeeklyDownloads(p.id),
-        })),
+        }))
       );
 
       const catTier = getEffectiveTier(pkgRows.map((p) => p.name));
 
       const catOverride = getCategoryOverride(cat.slug);
       const modelConfig = resolveModel(catTier);
-      console.log(`  [${i + 1}/${staleCats.length}] ${cat.slug} — ${pkgRows.length} pkgs, ${modelConfig.model}${catOverride?.context ? " +context" : ""}`);
+      console.log(
+        `  [${i + 1}/${staleCats.length}] ${cat.slug} — ${pkgRows.length} pkgs, ${modelConfig.model}${catOverride?.context ? " +context" : ""}`
+      );
       const prompt = buildCategoryOverviewPrompt(cat.name, packageList, catOverride?.context);
       const { data, model, usage } = await generateJSON<CategoryOverviewResult>(
         prompt.system,
         prompt.user,
         prompt.maxTokens,
-        modelConfig,
+        modelConfig
       );
 
       if (!data.overview) {
-        console.warn(`  [${i + 1}/${staleCats.length}] SKIP ${cat.slug} — invalid response (${elapsed(t)})`);
+        console.warn(
+          `  [${i + 1}/${staleCats.length}] SKIP ${cat.slug} — invalid response (${elapsed(t)})`
+        );
         errors++;
         continue;
       }
@@ -537,12 +582,16 @@ async function generateCategoryOverviews(
 
       success++;
       const stats = getUsageStats();
-      console.log(`  [${i + 1}/${staleCats.length}] ✓ ${cat.slug} — ${usage.promptTokens}+${usage.completionTokens} tok, $${stats.totalCost.toFixed(4)} cumul (${elapsed(t)})`);
+      console.log(
+        `  [${i + 1}/${staleCats.length}] ✓ ${cat.slug} — ${usage.promptTokens}+${usage.completionTokens} tok, $${stats.totalCost.toFixed(4)} cumul (${elapsed(t)})`
+      );
 
       if (i < staleCats.length - 1) await delay(500);
     } catch (e) {
       if (e instanceof BudgetExceededError) throw e;
-      console.warn(`  [${i + 1}/${staleCats.length}] ERR ${cat.slug}: ${(e as Error).message} (${elapsed(t)})`);
+      console.warn(
+        `  [${i + 1}/${staleCats.length}] ERR ${cat.slug}: ${(e as Error).message} (${elapsed(t)})`
+      );
       errors++;
     }
   }
@@ -561,7 +610,9 @@ async function main() {
   const tier1PkgCount = Object.values(overrides.packages).filter((p) => p.tier === "tier1").length;
 
   console.log(`Default model: ${defaultModel.model}`);
-  console.log(`Tier 1 model:  ${tier1Model.model}${tier1Model.baseURL ? ` (${new URL(tier1Model.baseURL).hostname})` : ""}`);
+  console.log(
+    `Tier 1 model:  ${tier1Model.model}${tier1Model.baseURL ? ` (${new URL(tier1Model.baseURL).hostname})` : ""}`
+  );
   console.log(`Tier 1 packages: ${tier1PkgCount}`);
   console.log(`Budget limit: $${parseFloat(process.env.AI_BUDGET_LIMIT ?? "1.50").toFixed(2)}`);
   if (TIER_FILTER) console.log(`Tier filter: ${TIER_FILTER}`);
@@ -637,9 +688,15 @@ async function main() {
       return matchesTier(getEffectiveTier(names), TIER_FILTER);
     });
 
-    console.log(`  Comparisons:  ${compResult.stale.length} stale → ${filteredComps.length} matching`);
-    console.log(`  Packages:     ${pkgResult.stale.length} stale → ${filteredPkgIds.length} matching`);
-    console.log(`  Categories:   ${catResult.stale.length} stale → ${filteredCats.length} matching`);
+    console.log(
+      `  Comparisons:  ${compResult.stale.length} stale → ${filteredComps.length} matching`
+    );
+    console.log(
+      `  Packages:     ${pkgResult.stale.length} stale → ${filteredPkgIds.length} matching`
+    );
+    console.log(
+      `  Categories:   ${catResult.stale.length} stale → ${filteredCats.length} matching`
+    );
     console.log(`  (${elapsed(t)})`);
   }
 
@@ -650,16 +707,24 @@ async function main() {
 
   const estModel = TIER_FILTER ? resolveModel(TIER_FILTER).model : undefined;
   if (!TIER_FILTER && estCompCount > 0) {
-    console.log("  Note: Cost estimate uses default model pricing — actual cost may vary with tier mixing");
+    console.log(
+      "  Note: Cost estimate uses default model pricing — actual cost may vary with tier mixing"
+    );
   }
   const est = estimateTokens(estCompCount, estPkgCount, estCatCount, estModel);
 
   console.log();
   if (ONLY.size > 0) console.log(`Filter: --only=${[...ONLY].join(",")}`);
   console.log("Items to generate:");
-  console.log(`  Comparisons:        ${estCompCount} (of ${compResult.total} total)${estCompCount === 0 && filteredComps.length > 0 ? " [skipped]" : ""}`);
-  console.log(`  Package summaries:  ${estPkgCount} (of ${pkgResult.total} total)${estPkgCount === 0 && filteredPkgIds.length > 0 ? " [skipped]" : ""}`);
-  console.log(`  Category overviews: ${estCatCount} (of ${catResult.total} total)${estCatCount === 0 && filteredCats.length > 0 ? " [skipped]" : ""}`);
+  console.log(
+    `  Comparisons:        ${estCompCount} (of ${compResult.total} total)${estCompCount === 0 && filteredComps.length > 0 ? " [skipped]" : ""}`
+  );
+  console.log(
+    `  Package summaries:  ${estPkgCount} (of ${pkgResult.total} total)${estPkgCount === 0 && filteredPkgIds.length > 0 ? " [skipped]" : ""}`
+  );
+  console.log(
+    `  Category overviews: ${estCatCount} (of ${catResult.total} total)${estCatCount === 0 && filteredCats.length > 0 ? " [skipped]" : ""}`
+  );
   console.log();
   console.log(`Estimated tokens: ~${Math.round(est.tokens / 1000)}K`);
   console.log(`Estimated cost:   ~$${est.cost.toFixed(2)}`);
@@ -717,7 +782,9 @@ async function main() {
   console.log(`Package summaries:  ${pkgStats.success} OK, ${pkgStats.errors} errors`);
   console.log(`Category overviews: ${catStats.success} OK, ${catStats.errors} errors`);
   console.log();
-  console.log(`Tokens used: ${usage.promptTokens.toLocaleString()} input + ${usage.completionTokens.toLocaleString()} output`);
+  console.log(
+    `Tokens used: ${usage.promptTokens.toLocaleString()} input + ${usage.completionTokens.toLocaleString()} output`
+  );
   console.log(`Total cost:  $${usage.totalCost.toFixed(4)}`);
   console.log(`Budget:      $${usage.totalCost.toFixed(4)} / $${usage.budgetLimit.toFixed(2)}`);
   console.log(`Total time:  ${elapsed(mainStart)}`);

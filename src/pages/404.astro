@@ -35,24 +35,26 @@ try {
 
     <PackageCatcher client:idle />
 
-    {topComparisons.length > 0 && (
-      <div class="w-full max-w-2xl">
-        <h2 class="mb-4 text-center text-lg font-bold">Popular Comparisons</h2>
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {topComparisons.map((comp) => (
-            <a
-              href={`/${comp.slug}`}
-              class="group rounded-xl border border-stone-200 px-4 py-3 font-mono text-sm transition-colors hover:border-accent-500/50 dark:border-zinc-800 dark:hover:border-accent-400/50"
-            >
-              <span class="group-hover:text-accent-500 dark:group-hover:text-accent-400">
-                {comp.packageAName}
-                <span class="mx-1.5 text-stone-400 dark:text-zinc-600">vs</span>
-                {comp.packageBName}
-              </span>
-            </a>
-          ))}
+    {
+      topComparisons.length > 0 && (
+        <div class="w-full max-w-2xl">
+          <h2 class="mb-4 text-center text-lg font-bold">Popular Comparisons</h2>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {topComparisons.map((comp) => (
+              <a
+                href={`/${comp.slug}`}
+                class="group rounded-xl border border-stone-200 px-4 py-3 font-mono text-sm transition-colors hover:border-accent-500/50 dark:border-zinc-800 dark:hover:border-accent-400/50"
+              >
+                <span class="group-hover:text-accent-500 dark:group-hover:text-accent-400">
+                  {comp.packageAName}
+                  <span class="mx-1.5 text-stone-400 dark:text-zinc-600">vs</span>
+                  {comp.packageBName}
+                </span>
+              </a>
+            ))}
+          </div>
         </div>
-      </div>
-    )}
+      )
+    }
   </section>
 </Base>

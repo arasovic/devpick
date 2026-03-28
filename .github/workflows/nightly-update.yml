@@ -1,12 +1,12 @@
 name: Nightly Data Update & Deploy
 on:
   schedule:
-    - cron: '0 3 * * *'
+    - cron: "0 3 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
-  actions: write  # Required for cache save
+  actions: write # Required for cache save
 
 jobs:
   update-and-deploy:
