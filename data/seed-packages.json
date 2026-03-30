@@ -51,12 +51,28 @@
     {
       "slug": "http-client",
       "name": "HTTP Client",
-      "packages": ["axios", "ky", "got", "node-fetch", "undici", "ofetch", "superagent"]
+      "packages": [
+        "axios",
+        "ky",
+        "got",
+        "node-fetch",
+        "undici",
+        "ofetch",
+        "superagent"
+      ]
     },
     {
       "slug": "orm-database",
       "name": "ORM & Database",
-      "packages": ["prisma", "drizzle-orm", "typeorm", "sequelize", "knex", "kysely", "mongoose"]
+      "packages": [
+        "prisma",
+        "drizzle-orm",
+        "typeorm",
+        "sequelize",
+        "knex",
+        "kysely",
+        "mongoose"
+      ]
     },
     {
       "slug": "validation",
@@ -79,6 +95,7 @@
       "packages": [
         "@ark-ui/react",
         "@chakra-ui/react",
+        "@floating-ui/react",
         "@headlessui/react",
         "@mantine/core",
         "@mui/material",
@@ -103,27 +120,57 @@
     {
       "slug": "bundler",
       "name": "Bundler",
-      "packages": ["vite", "webpack", "esbuild", "rollup", "@rspack/core", "parcel"]
+      "packages": [
+        "vite",
+        "webpack",
+        "esbuild",
+        "rollup",
+        "@rspack/core",
+        "parcel"
+      ]
     },
     {
       "slug": "date-time",
       "name": "Date & Time",
-      "packages": ["@formkit/tempo", "@js-joda/core", "date-fns", "dayjs", "luxon", "moment"]
+      "packages": [
+        "@formkit/tempo",
+        "@js-joda/core",
+        "date-fns",
+        "dayjs",
+        "luxon",
+        "moment"
+      ]
     },
     {
       "slug": "animation",
       "name": "Animation",
-      "packages": ["framer-motion", "gsap", "motion", "@formkit/auto-animate", "animejs"]
+      "packages": [
+        "framer-motion",
+        "gsap",
+        "motion",
+        "@formkit/auto-animate",
+        "animejs"
+      ]
     },
     {
       "slug": "form",
       "name": "Form",
-      "packages": ["react-hook-form", "formik", "@tanstack/react-form", "final-form"]
+      "packages": [
+        "react-hook-form",
+        "formik",
+        "@tanstack/react-form",
+        "final-form"
+      ]
     },
     {
       "slug": "routing",
       "name": "Routing",
-      "packages": ["react-router", "@tanstack/react-router", "wouter"]
+      "packages": [
+        "@remix-run/router",
+        "@tanstack/react-router",
+        "react-router",
+        "wouter"
+      ]
     },
     {
       "slug": "auth",
@@ -140,37 +187,71 @@
     {
       "slug": "package-manager",
       "name": "Package Manager",
-      "packages": ["bun", "npm", "pnpm", "yarn"]
+      "packages": [
+        "bun",
+        "npm",
+        "pnpm",
+        "yarn"
+      ]
     },
     {
       "slug": "linting",
       "name": "Linting & Formatting",
-      "packages": ["eslint", "@biomejs/biome", "oxlint", "prettier"]
+      "packages": [
+        "eslint",
+        "@biomejs/biome",
+        "oxlint",
+        "prettier"
+      ]
     },
     {
       "slug": "monorepo",
       "name": "Monorepo",
-      "packages": ["turbo", "nx", "lerna"]
+      "packages": [
+        "turbo",
+        "nx",
+        "lerna"
+      ]
     },
     {
       "slug": "api",
       "name": "API",
-      "packages": ["@trpc/server", "graphql", "openapi-typescript"]
+      "packages": [
+        "@trpc/server",
+        "graphql",
+        "openapi-typescript"
+      ]
     },
     {
       "slug": "file-upload",
       "name": "File Upload",
-      "packages": ["multer", "formidable", "busboy", "uploadthing"]
+      "packages": [
+        "multer",
+        "formidable",
+        "busboy",
+        "uploadthing"
+      ]
     },
     {
       "slug": "email",
       "name": "Email",
-      "packages": ["nodemailer", "resend", "@react-email/components", "@sendgrid/mail"]
+      "packages": [
+        "nodemailer",
+        "resend",
+        "@react-email/components",
+        "@sendgrid/mail"
+      ]
     },
     {
       "slug": "pdf",
       "name": "PDF",
-      "packages": ["@react-pdf/renderer", "jspdf", "pdfjs-dist", "pdfkit", "puppeteer"]
+      "packages": [
+        "@react-pdf/renderer",
+        "jspdf",
+        "pdfjs-dist",
+        "pdfkit",
+        "puppeteer"
+      ]
     },
     {
       "slug": "icons",
@@ -185,117 +266,222 @@
     {
       "slug": "markdown",
       "name": "Markdown",
-      "packages": ["@mdx-js/react", "remark", "rehype", "marked", "shiki"]
+      "packages": [
+        "@mdx-js/react",
+        "remark",
+        "rehype",
+        "marked",
+        "shiki"
+      ]
     },
     {
       "slug": "websocket",
       "name": "WebSocket",
-      "packages": ["socket.io", "ws", "pusher", "ably"]
+      "packages": [
+        "socket.io",
+        "ws",
+        "pusher",
+        "ably"
+      ]
     },
     {
       "slug": "image",
       "name": "Image Processing",
-      "packages": ["sharp", "jimp", "cloudinary"]
+      "packages": [
+        "sharp",
+        "jimp",
+        "cloudinary"
+      ]
     },
     {
       "slug": "logging",
       "name": "Logging",
-      "packages": ["winston", "pino", "consola"]
+      "packages": [
+        "winston",
+        "pino",
+        "consola"
+      ]
     },
     {
       "slug": "cli",
       "name": "CLI",
-      "packages": ["commander", "yargs", "citty", "cac"]
+      "packages": [
+        "commander",
+        "yargs",
+        "citty",
+        "cac"
+      ]
     },
     {
       "slug": "i18n",
       "name": "Internationalization",
-      "packages": ["next-intl", "i18next", "@lingui/core", "@formatjs/intl"]
+      "packages": [
+        "next-intl",
+        "i18next",
+        "@lingui/core",
+        "@formatjs/intl"
+      ]
     },
     {
       "slug": "charts",
       "name": "Charts",
-      "packages": ["@nivo/core", "@visx/visx", "chart.js", "d3", "echarts", "recharts"]
+      "packages": [
+        "@nivo/core",
+        "@visx/visx",
+        "chart.js",
+        "d3",
+        "echarts",
+        "recharts"
+      ]
     },
     {
       "slug": "table",
       "name": "Table",
-      "packages": ["@tanstack/react-table", "ag-grid-community", "react-virtualized"]
+      "packages": [
+        "@tanstack/react-table",
+        "ag-grid-community",
+        "react-virtualized"
+      ]
     },
     {
       "slug": "rich-text-editor",
       "name": "Rich Text Editor",
-      "packages": ["@tiptap/core", "prosemirror-state", "slate", "quill", "lexical"]
+      "packages": [
+        "@tiptap/core",
+        "prosemirror-state",
+        "slate",
+        "quill",
+        "lexical"
+      ]
     },
     {
       "slug": "drag-drop",
       "name": "Drag & Drop",
-      "packages": ["@dnd-kit/core", "react-beautiful-dnd", "@atlaskit/pragmatic-drag-and-drop"]
+      "packages": [
+        "@dnd-kit/core",
+        "react-beautiful-dnd",
+        "@atlaskit/pragmatic-drag-and-drop"
+      ]
     },
     {
       "slug": "toast-notification",
       "name": "Toast & Notification",
-      "packages": ["sonner", "react-hot-toast", "react-toastify", "notistack"]
+      "packages": [
+        "sonner",
+        "react-hot-toast",
+        "react-toastify",
+        "notistack"
+      ]
     },
     {
       "slug": "modal-dialog",
       "name": "Modal & Dialog",
-      "packages": ["@radix-ui/react-dialog", "@headlessui/react", "@ariakit/react"]
+      "packages": [
+        "@radix-ui/react-dialog",
+        "@headlessui/react",
+        "@ariakit/react"
+      ]
     },
     {
       "slug": "search",
       "name": "Search",
-      "packages": ["fuse.js", "minisearch", "flexsearch", "meilisearch"]
+      "packages": [
+        "fuse.js",
+        "minisearch",
+        "flexsearch",
+        "meilisearch"
+      ]
     },
     {
       "slug": "caching",
       "name": "Caching",
-      "packages": ["ioredis", "keyv", "unstorage"]
+      "packages": [
+        "ioredis",
+        "keyv",
+        "unstorage"
+      ]
     },
     {
       "slug": "queue",
       "name": "Queue",
-      "packages": ["bullmq", "bee-queue", "agenda"]
+      "packages": [
+        "bullmq",
+        "bee-queue",
+        "agenda"
+      ]
     },
     {
       "slug": "data-fetching",
       "name": "Data Fetching",
-      "packages": ["@tanstack/react-query", "swr", "apollo-client"]
+      "packages": [
+        "@tanstack/react-query",
+        "swr",
+        "apollo-client"
+      ]
     },
     {
       "slug": "frontend-framework",
       "name": "Frontend Framework",
-      "packages": ["@angular/core", "alpinejs", "htmx.org", "react", "vue"]
+      "packages": [
+        "@angular/core",
+        "alpinejs",
+        "htmx.org",
+        "react",
+        "vue"
+      ]
     },
     {
       "slug": "backend-framework",
       "name": "Backend Framework",
-      "packages": ["@adonisjs/core", "express", "fastify", "hono", "koa"]
+      "packages": [
+        "@adonisjs/core",
+        "express",
+        "fastify",
+        "hono",
+        "koa"
+      ]
     },
     {
       "slug": "runtime",
       "name": "JavaScript Runtime",
-      "packages": ["bun", "deno"]
+      "packages": [
+        "bun",
+        "deno"
+      ]
     },
     {
       "slug": "baas",
       "name": "Backend as a Service",
-      "packages": ["@supabase/supabase-js", "aws-amplify", "firebase"]
+      "packages": [
+        "@supabase/supabase-js",
+        "aws-amplify",
+        "firebase"
+      ]
     },
     {
       "slug": "payment",
       "name": "Payment",
-      "packages": ["@lemonsqueezy/lemonsqueezy.js", "stripe"]
+      "packages": [
+        "@lemonsqueezy/lemonsqueezy.js",
+        "stripe"
+      ]
     },
     {
       "slug": "serverless-db",
       "name": "Serverless Database",
-      "packages": ["@libsql/client", "@neondatabase/serverless", "@planetscale/database"]
+      "packages": [
+        "@libsql/client",
+        "@neondatabase/serverless",
+        "@planetscale/database",
+        "@tursodatabase/serverless"
+      ]
     },
     {
       "slug": "auth-management",
       "name": "Auth Management",
-      "packages": ["auth0"]
+      "packages": [
+        "auth0"
+      ]
     }
   ]
 }
