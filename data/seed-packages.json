@@ -176,6 +176,7 @@
       "slug": "auth",
       "name": "Authentication",
       "packages": [
+        "@auth/core",
         "@auth0/nextjs-auth0",
         "@clerk/nextjs",
         "@supabase/supabase-js",
@@ -198,8 +199,9 @@
       "slug": "linting",
       "name": "Linting & Formatting",
       "packages": [
-        "eslint",
         "@biomejs/biome",
+        "dprint-node",
+        "eslint",
         "oxlint",
         "prettier"
       ]
@@ -217,6 +219,7 @@
       "slug": "api",
       "name": "API",
       "packages": [
+        "@google/genai",
         "@trpc/server",
         "graphql",
         "openapi-typescript"
