@@ -81,6 +81,7 @@
         "@sinclair/typebox",
         "ajv",
         "class-validator",
+        "fast-xml-parser",
         "joi",
         "ow",
         "superstruct",
@@ -181,6 +182,7 @@
         "@clerk/nextjs",
         "@supabase/supabase-js",
         "jose",
+        "jwt-decode",
         "lucia",
         "next-auth"
       ]
@@ -222,6 +224,7 @@
         "@google/genai",
         "@trpc/server",
         "graphql",
+        "msw",
         "openapi-typescript"
       ]
     },
