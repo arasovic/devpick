@@ -8,7 +8,11 @@ import {
   safeJsonLd,
   getBundleSizeDisplay,
 } from "../../lib/format";
-import type { CategoryPageData, PackageWithStats } from "../../lib/types";
+import type { CategoryPageData } from "../../lib/types";
+import EyebrowLabel from "../../components/primitives/EyebrowLabel.astro";
+import PackageRow from "../../components/primitives/PackageRow.astro";
+import ComparisonRow from "../../components/primitives/ComparisonRow.astro";
+import { getPackageStatus } from "../../lib/status";
 
 export async function getStaticPaths() {
   const categories = await getAllCategoriesWithData();
@@ -63,77 +67,64 @@ const collectionLd = safeJsonLd({
     })),
   },
 });
-
-function pkgStat(pkg: PackageWithStats): string {
-  const parts: string[] = [];
-  if (pkg.weeklyDownloads != null) parts.push(`${formatNumber(pkg.weeklyDownloads)}/wk`);
-  if (pkg.github?.stars != null) parts.push(`${formatNumber(pkg.github.stars)} stars`);
-  const sizeDisplay = getBundleSizeDisplay(pkg.bundle, pkg.unpackedSize);
-  if (sizeDisplay) parts.push(sizeDisplay.value);
-  return parts.join(" · ");
-}
 ---
 
-<Base title={title} description={description} ogImage={`/og/best/${category.slug}.png`}>
+<Base title={title} description={description} ogImage={`/og/best/${category.slug}.png`} contentWidth="wide">
   <Fragment slot="head" set:html={`<script type="application/ld+json">${breadcrumbLd}</script>`} />
   <Fragment slot="head" set:html={`<script type="application/ld+json">${collectionLd}</script>`} />
 
-  <nav aria-label="Breadcrumb" class="mb-6 text-sm text-stone-500 dark:text-zinc-400">
-    <a href="/" class="hover:text-accent-500 dark:hover:text-accent-400">Home</a>
-    <span class="mx-1.5">/</span>
-    <span class="text-stone-900 dark:text-zinc-100">{category.name}</span>
+  <nav aria-label="Breadcrumb" class="mb-6 type-mono text-[11px] text-mute dark:text-mute-dark">
+    <a href="/" class="hover:text-amber">Home</a>
+    <span class="mx-1.5 opacity-50">/</span>
+    <span class="text-ink dark:text-bone">{category.name}</span>
   </nav>
 
   <section class="mb-10">
-    <h1 class="text-3xl font-extrabold tracking-tight sm:text-4xl">
+    <EyebrowLabel>CATEGORY</EyebrowLabel>
+    <h1 class="type-display text-[36px] leading-[1.0] mt-2">
       Best {category.name} Libraries
     </h1>
     {
       category.description && (
         <div
-          class="mt-3 leading-relaxed [&>p]:text-stone-600 dark:[&>p]:text-zinc-400 [&>p+p]:mt-3"
+          class="type-body text-[16px] leading-[1.6] mt-4 text-ink dark:text-bone [&>p]:my-0 [&>p+p]:mt-3 max-w-[860px]"
           set:html={formatProse(category.description)}
         />
       )
     }
+    <p class="type-mono text-[12px] text-mute dark:text-mute-dark mt-4">
+      {sortedPackages.length} packages · sorted by weekly downloads
+    </p>
   </section>
 
   {
     sortedPackages.length > 0 && (
       <section class="mb-10">
-        <h2 class="mb-5 text-xl font-bold">
-          Packages
-          <span class="ml-2 text-base font-normal text-stone-400 dark:text-zinc-500">
-            ({sortedPackages.length})
+        <div class="flex items-baseline justify-between mb-3 border-b border-rule-strong dark:border-bone pb-2">
+          <span class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-55">PACKAGES</span>
+          <span class="type-mono text-[11px] text-mute dark:text-mute-dark">
+            {sortedPackages.length}
           </span>
-        </h2>
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {sortedPackages.map((pkg) => (
-            <a
-              href={`/pkg/${pkg.name}`}
-              class="group rounded-xl border border-stone-200 p-5 transition-colors hover:border-accent-500/50 dark:border-zinc-800 dark:hover:border-accent-400/50"
-            >
-              <div class="mb-2 font-mono text-sm font-bold group-hover:text-accent-500 dark:group-hover:text-accent-400">
-                {pkg.name}
-                {(pkg.deprecated || pkg.github?.archived) && (
-                  <span class="ml-1.5 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400">
-                    {pkg.deprecated ? "Deprecated" : "Archived"}
-                  </span>
-                )}
-              </div>
-              {pkg.description && (
-                <p class="mb-3 line-clamp-2 text-sm text-stone-500 dark:text-zinc-400">
-                  {pkg.description}
-                </p>
-              )}
-              {pkgStat(pkg) !== "" && (
-                <div class="font-mono text-xs text-stone-400 dark:text-zinc-500">
-                  {pkgStat(pkg)}
-                </div>
-              )}
-            </a>
-          ))}
         </div>
+        <div class="grid grid-cols-[2fr_1fr_1fr_90px] gap-2.5 py-1.5 border-b border-rule dark:border-rule-dark">
+          <span class="type-mono-strong text-[9.5px] tracking-[0.14em] uppercase opacity-55">Package</span>
+          <span class="type-mono-strong text-[9.5px] tracking-[0.14em] uppercase opacity-55 text-right">DL / week</span>
+          <span class="type-mono-strong text-[9.5px] tracking-[0.14em] uppercase opacity-55 text-right">Bundle</span>
+          <span class="type-mono-strong text-[9.5px] tracking-[0.14em] uppercase opacity-55 text-right">Status</span>
+        </div>
+        {sortedPackages.map((pkg) => {
+          const sizeDisplay = getBundleSizeDisplay(pkg.bundle, pkg.unpackedSize);
+          return (
+            <PackageRow
+              href={`/pkg/${pkg.name}`}
+              name={pkg.name}
+              tagline={pkg.description ?? undefined}
+              stat1={pkg.weeklyDownloads != null ? formatNumber(pkg.weeklyDownloads) : ""}
+              stat2={sizeDisplay ? sizeDisplay.value : ""}
+              status={getPackageStatus(pkg)}
+            />
+          );
+        })}
       </section>
     )
   }
@@ -141,20 +132,20 @@ function pkgStat(pkg: PackageWithStats): string {
   {
     category.comparisons.length > 0 && (
       <section>
-        <h2 class="mb-5 text-xl font-bold">
-          Comparisons
-          <span class="ml-2 text-base font-normal text-stone-400 dark:text-zinc-500">
-            ({category.comparisons.length})
+        <div class="flex items-baseline justify-between mb-3 border-b border-rule-strong dark:border-bone pb-2">
+          <span class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-55">COMPARISONS</span>
+          <span class="type-mono text-[11px] text-mute dark:text-mute-dark">
+            {category.comparisons.length}
           </span>
-        </h2>
-        <div class="flex flex-wrap gap-2">
+        </div>
+        <div>
           {category.comparisons.map((comp) => (
-            <a
+            <ComparisonRow
               href={`/${comp.slug}`}
-              class="rounded-full border border-stone-200 px-4 py-2 font-mono text-sm transition-colors hover:border-accent-500 hover:text-accent-500 dark:border-zinc-700 dark:hover:border-accent-400 dark:hover:text-accent-400"
-            >
-              {comp.packageAName} vs {comp.packageBName}
-            </a>
+              packageA={comp.packageAName}
+              packageB={comp.packageBName}
+              meta={`★ ${formatNumber(comp.totalStars)} · ${formatNumber(comp.totalDownloads)}/wk`}
+            />
           ))}
         </div>
       </section>

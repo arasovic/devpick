@@ -2,11 +2,16 @@
 import Base from "../layouts/Base.astro";
 import SearchBar from "../components/SearchBar.tsx";
 import { ErrorBoundary } from "../components/ErrorBoundary.tsx";
+import EyebrowLabel from "../components/primitives/EyebrowLabel.astro";
+import ComparisonRow from "../components/primitives/ComparisonRow.astro";
+import PackageRow from "../components/primitives/PackageRow.astro";
 import { getHomePageData } from "../lib/queries";
+import { getPackageStatus } from "../lib/status";
 import { formatNumber, safeJsonLd } from "../lib/format";
 
 const data = await getHomePageData();
 const topComparisons = data.popularComparisons.slice(0, 12);
+const alsoPopular = data.popularComparisons.slice(12, 18);
 const topPackages = data.popularPackages;
 
 const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
@@ -20,130 +25,99 @@ const jsonLd = safeJsonLd({
   publisher: { "@type": "Organization", name: "devpick", url: siteUrl },
   potentialAction: {
     "@type": "SearchAction",
-    target: {
-      "@type": "EntryPoint",
-      urlTemplate: `${siteUrl}/?q={search_term_string}`,
-    },
+    target: { "@type": "EntryPoint", urlTemplate: `${siteUrl}/?q={search_term_string}` },
     "query-input": "required name=search_term_string",
   },
 });
 
 const title = "devpick — Data-Driven npm Package Comparisons";
 const description =
-  "Compare npm packages side by side with real data: downloads, bundle size, GitHub stars, and AI-powered recommendations. Find the right package for your project.";
+  "Compare npm packages side by side with real data: downloads, bundle size, GitHub stars, and verdicts. Find the right package for your project.";
 ---
 
-<Base title={title} description={description}>
+<Base title={title} description={description} contentWidth="wide">
   <Fragment slot="head" set:html={`<script type="application/ld+json">${jsonLd}</script>`} />
 
-  <section class="flex flex-col items-center gap-6 pb-16 pt-12 text-center sm:pt-20">
-    <h1 class="text-4xl font-extrabold tracking-tight sm:text-5xl">
-      Which npm package should you use?
-    </h1>
-    <p class="max-w-lg text-lg text-stone-500 dark:text-zinc-400">
-      Data-driven npm package comparisons. Real stats, no guesswork.
-    </p>
-    <ErrorBoundary client:idle>
-      <SearchBar client:idle />
-    </ErrorBoundary>
-  </section>
-
-  <section class="mb-14">
-    <div class="mb-6 flex items-baseline justify-between">
-      <h2 class="text-xl font-bold">Popular Comparisons</h2>
+  <section class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-10 pt-12 pb-14">
+    <div>
+      <h1 class="type-display text-[44px] leading-[1.0] tracking-[-0.025em]">
+        Find the right <span class="type-display-italic text-scarlet">npm</span> package.
+      </h1>
+      <p class="type-mono text-[12px] opacity-65 mt-3">
+        {formatNumber(data.stats.packageCount)} packages · {formatNumber(data.stats.comparisonCount)} comparisons · {formatNumber(data.stats.categoryCount)} categories
+      </p>
+      <div class="mt-6">
+        <ErrorBoundary client:idle>
+          <SearchBar client:idle />
+        </ErrorBoundary>
+      </div>
     </div>
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {
-        topComparisons.map((comp) => (
-          <a
-            href={`/${comp.slug}`}
-            class="group flex items-center justify-between rounded-xl border border-stone-200 px-5 py-4 transition-colors hover:border-accent-500/50 dark:border-zinc-800 dark:hover:border-accent-400/50"
-          >
-            <span class="font-mono text-sm font-medium group-hover:text-accent-500 dark:group-hover:text-accent-400">
+
+    {alsoPopular.length > 0 && (
+      <aside class="lg:border-l lg:border-rule lg:dark:border-rule-dark lg:pl-8 lg:pt-2">
+        <EyebrowLabel>ALSO POPULAR</EyebrowLabel>
+        <div class="mt-3 space-y-1">
+          {alsoPopular.map((comp) => (
+            <a
+              href={`/${comp.slug}`}
+              class="block py-1 type-display text-[14px] hover:text-amber"
+            >
               {comp.packageAName}
-              <span class="mx-1.5 text-stone-400 dark:text-zinc-600">vs</span>
+              <span class="type-display-italic text-scarlet px-1">vs</span>
               {comp.packageBName}
-            </span>
-            <span class="ml-3 shrink-0 font-mono text-xs text-stone-400 dark:text-zinc-500">
-              &#9733; {formatNumber(comp.totalStars)}
-            </span>
-          </a>
-        ))
-      }
-    </div>
+            </a>
+          ))}
+        </div>
+      </aside>
+    )}
   </section>
 
-  <section class="mb-14">
-    <div class="mb-6 flex items-baseline justify-between">
-      <h2 class="text-xl font-bold">Popular Packages</h2>
+  <section class="mb-12">
+    <div class="flex items-baseline justify-between mb-3">
+      <EyebrowLabel>POPULAR CATEGORIES</EyebrowLabel>
+      <a href="/best" class="type-mono text-[10px] opacity-50 hover:opacity-100">SEE ALL · {data.categories.length}</a>
     </div>
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-      {
-        topPackages.map((pkg) => (
-          <a
-            href={`/pkg/${pkg.name}`}
-            class="group rounded-xl border border-stone-200 px-4 py-3.5 transition-colors hover:border-accent-500/50 dark:border-zinc-800 dark:hover:border-accent-400/50"
-          >
-            <div class="font-mono text-sm font-semibold group-hover:text-accent-500 dark:group-hover:text-accent-400 truncate">
-              {pkg.name}
-            </div>
-            <div class="mt-1 font-mono text-xs text-stone-400 dark:text-zinc-500">
-              {formatNumber(pkg.weeklyDownloads)}/wk
-            </div>
-          </a>
-        ))
-      }
-    </div>
-  </section>
-
-  <section class="mb-14">
-    <div class="mb-6 flex items-baseline justify-between">
-      <h2 class="text-xl font-bold">Categories</h2>
-      <span class="text-sm text-stone-400 dark:text-zinc-500"
-        >{data.categories.length} categories</span
+    {data.categories.slice(0, 6).map((cat) => (
+      <a
+        href={`/best/${cat.slug}`}
+        class="grid grid-cols-[2fr_1fr_90px] items-baseline gap-2.5 border-b border-dotted border-rule dark:border-rule-dark py-1.5 hover:bg-ink/5 dark:hover:bg-bone/5"
       >
-    </div>
-    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {
-        data.categories.map((cat) => (
-          <a
-            href={`/best/${cat.slug}`}
-            class="group rounded-xl border border-stone-200 px-4 py-3.5 transition-colors hover:border-accent-500/50 dark:border-zinc-800 dark:hover:border-accent-400/50"
-          >
-            <div class="text-sm font-semibold group-hover:text-accent-500 dark:group-hover:text-accent-400">
-              {cat.name}
-            </div>
-            <div class="mt-1 font-mono text-xs text-stone-400 dark:text-zinc-500">
-              {cat.packageCount} packages
-            </div>
-          </a>
-        ))
-      }
-    </div>
+        <span class="type-display text-[13.5px]">{cat.name}</span>
+        <span class="type-mono-strong text-[11.5px] text-right">{cat.packageCount} packages</span>
+        <span class="type-mono-strong text-[10px] tracking-[0.12em] text-amber text-right">→</span>
+      </a>
+    ))}
   </section>
 
-  <section class="mb-8">
-    <div
-      class="grid grid-cols-1 gap-4 rounded-xl border border-stone-200 px-6 py-5 sm:grid-cols-3 dark:border-zinc-800"
-    >
-      <div class="text-center">
-        <div class="font-mono text-2xl font-bold text-accent-500">
-          {formatNumber(data.stats.packageCount)}
-        </div>
-        <div class="mt-1 text-sm text-stone-500 dark:text-zinc-400">Packages</div>
-      </div>
-      <div class="text-center">
-        <div class="font-mono text-2xl font-bold text-accent-500">
-          {formatNumber(data.stats.comparisonCount)}
-        </div>
-        <div class="mt-1 text-sm text-stone-500 dark:text-zinc-400">Comparisons</div>
-      </div>
-      <div class="text-center">
-        <div class="font-mono text-2xl font-bold text-accent-500">
-          {formatNumber(data.stats.categoryCount)}
-        </div>
-        <div class="mt-1 text-sm text-stone-500 dark:text-zinc-400">Categories</div>
-      </div>
+  <section class="mb-12">
+    <div class="flex items-baseline justify-between mb-3">
+      <EyebrowLabel>POPULAR COMPARISONS</EyebrowLabel>
+      <span class="type-mono text-[10px] opacity-50">{formatNumber(data.stats.comparisonCount)} TOTAL</span>
     </div>
+    {topComparisons.map((comp) => (
+      <ComparisonRow
+        href={`/${comp.slug}`}
+        packageA={comp.packageAName}
+        packageB={comp.packageBName}
+        meta={`★ ${formatNumber(comp.totalStars)} · ${formatNumber(comp.totalDownloads)}/wk`}
+      />
+    ))}
+  </section>
+
+  <section class="mb-12">
+    <div class="flex items-baseline justify-between mb-3">
+      <EyebrowLabel>POPULAR PACKAGES</EyebrowLabel>
+      <span class="type-mono text-[10px] opacity-50">{formatNumber(data.stats.packageCount)} TOTAL</span>
+    </div>
+    {topPackages.map((pkg) => (
+      <PackageRow
+        href={`/pkg/${pkg.name}`}
+        name={pkg.name}
+        stat1={`${formatNumber(pkg.weeklyDownloads)} dl/wk`}
+        stat2={pkg.stars ? `★ ${formatNumber(pkg.stars)}` : ""}
+        status={getPackageStatus(pkg)}
+        popular={true}
+      />
+    ))}
   </section>
 </Base>

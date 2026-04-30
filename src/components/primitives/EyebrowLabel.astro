@@ -1,0 +1,11 @@
+---
+interface Props {
+  color?: "amber" | "scarlet";
+  class?: string;
+}
+
+const { color = "amber", class: className = "" } = Astro.props;
+const cls = color === "scarlet" ? "type-eyebrow-scarlet" : "type-eyebrow";
+---
+
+<div class={`${cls} ${className}`}><slot /></div>

@@ -1,0 +1,35 @@
+---
+interface Props {
+  /** Numeric delta. Positive renders ▲ green, negative ▼ scarlet, zero hidden. */
+  value?: number;
+  /** Display format. */
+  format?: "percent" | "ratio" | "absolute";
+  /** Override raw text (e.g. "−9.1×" for bundle ratio). */
+  text?: string;
+  /** Force color regardless of sign — used for ratios where smaller-is-better. */
+  forceSign?: "pos" | "neg";
+}
+
+const { value, format = "percent", text, forceSign } = Astro.props;
+
+let sign: "pos" | "neg" | "zero" = "zero";
+if (forceSign) {
+  sign = forceSign;
+} else if (typeof value === "number") {
+  if (value > 0) sign = "pos";
+  else if (value < 0) sign = "neg";
+}
+
+let display = text ?? "";
+if (!text && typeof value === "number") {
+  const abs = Math.abs(value);
+  if (format === "percent") display = `${sign === "neg" ? "▼" : "▲"} ${abs.toFixed(1)}%`;
+  else if (format === "ratio") display = `${sign === "neg" ? "▼" : "▲"} ${abs.toFixed(1)}×`;
+  else display = `${sign === "neg" ? "▼" : "▲"} ${abs}`;
+}
+
+const colorClass =
+  sign === "pos" ? "text-go" : sign === "neg" ? "text-scarlet" : "opacity-40";
+---
+
+{display && <span class={`type-mono text-[11px] ${colorClass}`}>{display}</span>}

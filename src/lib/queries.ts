@@ -223,18 +223,31 @@ export async function getAllPackagesWithData(): Promise<PackagePageData[]> {
   const pkgNameMap = new Map<number, string>();
   for (const pkg of allPackages) pkgNameMap.set(pkg.id, pkg.name);
 
-  const compsByPkg = new Map<number, { slug: string; otherPackageName: string }[]>();
+  const compsByPkg = new Map<
+    number,
+    { slug: string; otherPackageName: string; otherStars: number; otherWeekly: number }[]
+  >();
   for (const comp of allComparisons) {
     if (comp.packageAId == null || comp.packageBId == null) continue;
     const aName = pkgNameMap.get(comp.packageAId) ?? "";
     const bName = pkgNameMap.get(comp.packageBId) ?? "";
 
     const listA = compsByPkg.get(comp.packageAId) ?? [];
-    listA.push({ slug: comp.slug, otherPackageName: bName });
+    listA.push({
+      slug: comp.slug,
+      otherPackageName: bName,
+      otherStars: maps.github.get(comp.packageBId)?.stars ?? 0,
+      otherWeekly: maps.weeklyDownloads.get(comp.packageBId) ?? 0,
+    });
     compsByPkg.set(comp.packageAId, listA);
 
     const listB = compsByPkg.get(comp.packageBId) ?? [];
-    listB.push({ slug: comp.slug, otherPackageName: aName });
+    listB.push({
+      slug: comp.slug,
+      otherPackageName: aName,
+      otherStars: maps.github.get(comp.packageAId)?.stars ?? 0,
+      otherWeekly: maps.weeklyDownloads.get(comp.packageAId) ?? 0,
+    });
     compsByPkg.set(comp.packageBId, listB);
   }
 
@@ -278,11 +291,21 @@ export async function getAllCategoriesWithData(): Promise<CategoryPageData[]> {
           pkgIds.has(c.packageAId) &&
           pkgIds.has(c.packageBId)
       )
-      .map((c) => ({
-        slug: c.slug,
-        packageAName: pkgMap.get(c.packageAId!)?.name ?? "",
-        packageBName: pkgMap.get(c.packageBId!)?.name ?? "",
-      }));
+      .map((c) => {
+        const totalDownloads =
+          (maps.weeklyDownloads.get(c.packageAId!) ?? 0) +
+          (maps.weeklyDownloads.get(c.packageBId!) ?? 0);
+        const totalStars =
+          (maps.github.get(c.packageAId!)?.stars ?? 0) +
+          (maps.github.get(c.packageBId!)?.stars ?? 0);
+        return {
+          slug: c.slug,
+          packageAName: pkgMap.get(c.packageAId!)?.name ?? "",
+          packageBName: pkgMap.get(c.packageBId!)?.name ?? "",
+          totalStars,
+          totalDownloads,
+        };
+      });
 
     return {
       slug: cat.slug,
@@ -341,6 +364,10 @@ export async function getHomePageData(): Promise<HomePageData> {
     .map((pkg) => ({
       name: pkg.name,
       weeklyDownloads: maps.weeklyDownloads.get(pkg.id) ?? 0,
+      stars: maps.github.get(pkg.id)?.stars ?? 0,
+      deprecated: pkg.deprecated,
+      archived: maps.github.get(pkg.id)?.archived ?? false,
+      lastPublished: pkg.lastPublished ?? null,
     }))
     .sort((a, b) => b.weeklyDownloads - a.weeklyDownloads)
     .slice(0, 16);

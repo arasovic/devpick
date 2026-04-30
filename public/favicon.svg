@@ -1,5 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="7" fill="#f59e0b"/>
-  <rect x="7" y="7" width="7" height="18" rx="2" fill="white"/>
-  <rect x="18" y="13" width="7" height="12" rx="2" fill="white" opacity="0.65"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <rect width="32" height="32" fill="#13161a"/>
+  <text
+    x="16"
+    y="23"
+    font-family="Recursive, Georgia, serif"
+    font-size="20"
+    font-style="italic"
+    font-weight="500"
+    font-variation-settings="'CASL' 0.7"
+    fill="#c4322c"
+    text-anchor="middle"
+  >vs.</text>
 </svg>

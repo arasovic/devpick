@@ -359,30 +359,30 @@ function pkgStyle(type: PkgType): {
 } {
   switch (type) {
     case "danger":
-      return { bg: "bg-red-900/90", icon: "💣", border: "border-red-500/60" };
+      return { bg: "bg-scarlet/10", icon: "💣", border: "border-scarlet" };
     case "node_modules":
       return {
-        bg: "bg-blue-900/90",
+        bg: "bg-coal",
         icon: "📁",
-        border: "border-blue-700/60",
+        border: "border-rule-strong",
       };
     case "leftpad":
       return {
-        bg: "bg-yellow-900/90",
+        bg: "bg-coal",
         icon: "⚠️",
-        border: "border-yellow-700/60",
+        border: "border-amber",
       };
     case "golden":
       return {
-        bg: "bg-amber-700/90",
+        bg: "bg-coal",
         icon: "✨",
-        border: "border-amber-400/60",
+        border: "border-amber",
       };
     default:
       return {
-        bg: "bg-zinc-800/90",
+        bg: "bg-coal",
         icon: "📦",
-        border: "border-zinc-700/60",
+        border: "border-bone",
       };
   }
 }
@@ -390,19 +390,19 @@ function pkgStyle(type: PkgType): {
 function bannerBg(color: string): string {
   switch (color) {
     case "violet":
-      return "bg-violet-500/90";
+      return "bg-amber text-coal";
     case "amber":
-      return "bg-amber-500/90";
+      return "bg-amber text-coal";
     case "green":
-      return "bg-green-500/90";
+      return "bg-go text-coal";
     case "red":
-      return "bg-red-500/90";
+      return "bg-scarlet text-lab";
     case "blue":
-      return "bg-blue-500/90";
+      return "bg-amber text-coal";
     case "yellow":
-      return "bg-yellow-500/90";
+      return "bg-amber text-coal";
     default:
-      return "bg-zinc-500/90";
+      return "bg-bone text-coal";
   }
 }
 
@@ -741,8 +741,8 @@ export default function PackageCatcher() {
     <div className={expanded ? "fixed inset-0 z-50" : "mx-auto w-full max-w-3xl"}>
       <div
         ref={area}
-        className={`relative select-none overflow-hidden bg-zinc-900 ${
-          expanded ? "h-full w-full" : "aspect-[16/9] rounded-2xl sm:aspect-[8/5]"
+        className={`relative select-none overflow-hidden bg-coal border border-rule-dark ${
+          expanded ? "h-full w-full" : "aspect-[16/9] sm:aspect-[8/5]"
         }`}
         style={{ touchAction: "none" }}
         onPointerMove={onPtr}
@@ -751,7 +751,7 @@ export default function PackageCatcher() {
       >
         {expanded && (
           <button
-            className="absolute right-3 top-3 z-30 rounded-full bg-zinc-800/80 px-2.5 py-1 font-mono text-xs text-zinc-400 transition-colors hover:bg-zinc-700 hover:text-white"
+            className="absolute right-3 top-3 z-30 border border-bone bg-coal px-2.5 py-1 type-mono text-[11px] text-mute-dark hover:bg-bone hover:text-coal"
             onClick={(e) => {
               e.stopPropagation();
               collapse();
@@ -763,14 +763,14 @@ export default function PackageCatcher() {
 
         {s.phase === "playing" && (
           <div className="absolute left-3 top-3 z-10 flex gap-2">
-            <span className="rounded-full bg-amber-500/90 px-2.5 py-1 font-mono text-xs font-bold text-white sm:py-0.5">
+            <span className="border border-amber bg-coal px-2.5 py-1 type-mono-strong text-[11px] text-amber sm:py-0.5">
               {"⭐ "}
               {s.score}
             </span>
-            <span className="rounded-full bg-violet-500/90 px-2.5 py-1 font-mono text-xs font-bold text-white sm:py-0.5">
+            <span className="border border-bone bg-coal px-2.5 py-1 type-mono-strong text-[11px] text-bone sm:py-0.5">
               Lv {s.level}
             </span>
-            <span className="rounded-full bg-red-500/90 px-2.5 py-1 font-mono text-xs font-bold text-white sm:py-0.5">
+            <span className="border border-scarlet bg-coal px-2.5 py-1 type-mono-strong text-[11px] text-scarlet sm:py-0.5">
               {s.lives > 5
                 ? `♥ ${s.lives}`
                 : `${"♥".repeat(Math.max(0, s.lives))}${"♡".repeat(Math.max(0, 3 - s.lives))}`}
@@ -784,7 +784,7 @@ export default function PackageCatcher() {
             return (
               <div
                 key={p.id}
-                className={`absolute whitespace-nowrap rounded border ${st.border} ${st.bg} px-2 py-1 font-mono text-xs text-zinc-300`}
+                className={`absolute whitespace-nowrap border ${st.border} ${st.bg} px-2 py-1 type-mono text-[11px] text-bone`}
                 style={{ left: `${p.x}%`, top: `${p.y}%` }}
               >
                 {st.icon} {p.name}
@@ -794,12 +794,12 @@ export default function PackageCatcher() {
 
         {s.phase === "playing" && (
           <div
-            className={`absolute flex h-10 items-center justify-center rounded-lg border-2 bg-zinc-800 transition-colors duration-100 sm:h-8 ${
+            className={`absolute flex h-10 items-center justify-center border-2 bg-amber/10 sm:h-8 ${
               isShrunk
-                ? "animate-pulse border-yellow-400 shadow-[0_0_12px_rgba(250,204,21,0.4)]"
+                ? "animate-pulse border-amber shadow-[0_0_14px_rgba(217,124,46,0.45)]"
                 : catchGlow
-                  ? "border-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.4)]"
-                  : "border-zinc-600"
+                  ? "border-amber shadow-[0_0_18px_rgba(217,124,46,0.65)]"
+                  : "border-amber"
             }`}
             style={{
               left: `${s.cx - catcherW / 2}%`,
@@ -807,14 +807,14 @@ export default function PackageCatcher() {
               width: `${catcherW}%`,
             }}
           >
-            <span className="font-mono text-sm text-green-400 sm:text-xs">{"> _"}</span>
+            <span className="type-mono-strong text-[12px] text-go sm:text-[11px]">{"> _"}</span>
           </div>
         )}
 
         {bannerVisible && s.phase === "playing" && (
           <div className="absolute left-1/2 top-1/3 z-20 -translate-x-1/2 animate-bounce">
             <span
-              className={`rounded-full ${bannerBg(s.bannerColor)} px-4 py-1.5 font-mono text-sm font-bold text-white shadow-lg`}
+              className={`${bannerBg(s.bannerColor)} px-4 py-1.5 type-mono-strong text-[12px] shadow-[0_4px_18px_rgba(19,22,26,0.55)]`}
             >
               {s.bannerText}
             </span>
@@ -826,17 +826,17 @@ export default function PackageCatcher() {
             {bannerVisible && (
               <div className="animate-bounce">
                 <span
-                  className={`rounded-full ${bannerBg(s.bannerColor)} px-3 py-1 font-mono text-xs font-bold text-white shadow-lg sm:px-4 sm:py-1.5 sm:text-sm`}
+                  className={`${bannerBg(s.bannerColor)} px-3 py-1 type-mono-strong text-[11px] sm:px-4 sm:py-1.5 sm:text-[12px] shadow-[0_4px_16px_rgba(19,22,26,0.5)]`}
                 >
                   {s.bannerText}
                 </span>
               </div>
             )}
             <div className="text-2xl sm:text-6xl">📦</div>
-            <p className="font-mono text-xs text-zinc-400 sm:text-sm">Tap to start</p>
-            <p className="hidden text-xs text-zinc-600 sm:block">Drag or ← → to move</p>
+            <p className="type-mono text-[11px] text-mute-dark sm:text-[12px]">Tap to start</p>
+            <p className="hidden type-mono text-[11px] text-mute-dark sm:block">Drag or ← → to move</p>
             {s.highScore > 0 && (
-              <p className="font-mono text-[10px] text-amber-500/70 sm:text-xs">
+              <p className="type-mono text-[10px] text-amber sm:text-[11px]">
                 Best: {s.highScore}
               </p>
             )}
@@ -844,35 +844,35 @@ export default function PackageCatcher() {
         )}
 
         {s.phase === "over" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-zinc-900">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-coal">
             {bannerVisible && (
               <div className="animate-bounce">
                 <span
-                  className={`rounded-full ${bannerBg(s.bannerColor)} px-4 py-1.5 font-mono text-sm font-bold text-white shadow-lg`}
+                  className={`${bannerBg(s.bannerColor)} px-4 py-1.5 type-mono-strong text-[12px] shadow-[0_4px_18px_rgba(19,22,26,0.55)]`}
                 >
                   {s.bannerText}
                 </span>
               </div>
             )}
-            <p className="font-mono text-lg font-bold text-red-400 sm:text-xl">
+            <p className="type-mono-strong text-[18px] text-scarlet sm:text-[20px]">
               npm ERR! build failed
             </p>
-            <p className="text-sm text-zinc-400">
+            <p className="type-body text-[13px] text-mute-dark">
               Level {s.level}
               {levelTitle ? ` · ${levelTitle}` : ""} · Caught{" "}
-              <span className="font-mono font-bold text-amber-400">{s.score}</span> package
+              <span className="type-mono-strong text-amber">{s.score}</span> package
               {s.score !== 1 ? "s" : ""}
             </p>
-            {s.konamiActive && <p className="font-mono text-xs text-violet-400">konami mode</p>}
+            {s.konamiActive && <p className="type-mono text-[11px] text-amber">konami mode</p>}
             {s.highScore > s.score && (
-              <p className="font-mono text-xs text-zinc-600">Best: {s.highScore}</p>
+              <p className="type-mono text-[11px] text-mute-dark">Best: {s.highScore}</p>
             )}
             {s.score >= s.highScore && s.score > 0 && (
-              <p className="font-mono text-xs text-amber-400">New high score!</p>
+              <p className="type-mono text-[11px] text-amber">New high score!</p>
             )}
             <div className="mt-2 flex gap-3">
               <button
-                className="rounded-lg bg-accent-500 px-6 py-3 font-mono text-sm font-bold text-white transition-colors hover:bg-accent-400 sm:px-5 sm:py-2.5"
+                className="border border-bone bg-coal px-6 py-3 type-mono-strong text-[12px] text-bone hover:bg-bone hover:text-coal sm:px-5 sm:py-2.5"
                 onClick={(e) => {
                   e.stopPropagation();
                   start();
@@ -882,7 +882,7 @@ export default function PackageCatcher() {
               </button>
               {expanded && (
                 <button
-                  className="rounded-lg border border-zinc-600 bg-zinc-800 px-5 py-3 font-mono text-sm text-zinc-400 transition-colors hover:border-zinc-500 hover:text-white sm:py-2.5"
+                  className="border border-rule-dark bg-coal px-5 py-3 type-mono text-[12px] text-mute-dark hover:border-bone hover:text-bone sm:py-2.5"
                   onClick={(e) => {
                     e.stopPropagation();
                     collapse();
@@ -896,7 +896,7 @@ export default function PackageCatcher() {
         )}
 
         {s.phase === "playing" && (
-          <p className="absolute bottom-1.5 w-full text-center text-[11px] text-zinc-700 sm:text-[10px]">
+          <p className="absolute bottom-1.5 w-full text-center type-mono text-[11px] text-mute-dark sm:text-[10px]">
             Catch the falling packages!
           </p>
         )}

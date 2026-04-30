@@ -3,9 +3,12 @@ import Base from "../layouts/Base.astro";
 import SearchBar from "../components/SearchBar.tsx";
 import PackageCatcher from "../components/PackageCatcher.tsx";
 import { ErrorBoundary } from "../components/ErrorBoundary.tsx";
+import EyebrowLabel from "../components/primitives/EyebrowLabel.astro";
+import ComparisonRow from "../components/primitives/ComparisonRow.astro";
 import { getHomePageData } from "../lib/queries";
+import { formatNumber } from "../lib/format";
 
-let topComparisons: { slug: string; packageAName: string; packageBName: string }[] = [];
+let topComparisons: { slug: string; packageAName: string; packageBName: string; totalStars: number; totalDownloads: number }[] = [];
 try {
   const data = await getHomePageData();
   topComparisons = data.popularComparisons.slice(0, 6);
@@ -17,49 +20,53 @@ try {
 <Base
   title="Page Not Found | devpick"
   description="The page you're looking for doesn't exist. Search for npm packages, comparisons, and categories."
+  contentWidth="wide"
 >
   <meta slot="head" name="robots" content="noindex, nofollow" />
 
-  <section class="mx-auto flex max-w-3xl flex-col items-center gap-8 py-6 text-center sm:py-10">
-    <div class="flex flex-col items-center gap-3">
-      <h1 class="font-mono text-2xl font-extrabold tracking-tight sm:text-3xl">
-        404 — <span class="text-accent-500">Package not found</span>
-      </h1>
-      <p class="max-w-md text-stone-500 dark:text-zinc-400">
-        The dependency you're looking for doesn't exist. Try searching for it below.
-      </p>
-    </div>
+  <section class="pt-12 pb-10">
+    <EyebrowLabel color="scarlet">ERROR · 404</EyebrowLabel>
+    <h1 class="type-display text-[40px] leading-[1.0] tracking-[-0.02em] mt-2">
+      Package not found
+    </h1>
+    <p class="type-body text-[15px] text-ink/70 dark:text-bone/70 mt-3 max-w-[520px]">
+      The dependency you're looking for doesn't exist on devpick. Try searching for it, or catch some falling packages while you're here.
+    </p>
+    <a
+      href="/"
+      class="type-mono text-[12px] mt-4 inline-block underline underline-offset-2 decoration-rule-strong/30 hover:text-amber"
+    >
+      ← back to devpick
+    </a>
+  </section>
 
-    <div class="w-full max-w-lg">
-      <ErrorBoundary client:load>
-        <SearchBar client:load />
-      </ErrorBoundary>
-    </div>
+  <section class="mb-10">
+    <ErrorBoundary client:load>
+      <SearchBar client:load />
+    </ErrorBoundary>
+  </section>
 
+  <section class="mb-10">
     <ErrorBoundary client:idle>
       <PackageCatcher client:idle />
     </ErrorBoundary>
-
-    {
-      topComparisons.length > 0 && (
-        <div class="w-full max-w-2xl">
-          <h2 class="mb-4 text-center text-lg font-bold">Popular Comparisons</h2>
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {topComparisons.map((comp) => (
-              <a
-                href={`/${comp.slug}`}
-                class="group rounded-xl border border-stone-200 px-4 py-3 font-mono text-sm transition-colors hover:border-accent-500/50 dark:border-zinc-800 dark:hover:border-accent-400/50"
-              >
-                <span class="group-hover:text-accent-500 dark:group-hover:text-accent-400">
-                  {comp.packageAName}
-                  <span class="mx-1.5 text-stone-400 dark:text-zinc-600">vs</span>
-                  {comp.packageBName}
-                </span>
-              </a>
-            ))}
-          </div>
-        </div>
-      )
-    }
   </section>
+
+  {
+    topComparisons.length > 0 && (
+      <section class="mb-10">
+        <EyebrowLabel>POPULAR COMPARISONS</EyebrowLabel>
+        <div class="mt-3">
+          {topComparisons.map((comp) => (
+            <ComparisonRow
+              href={`/${comp.slug}`}
+              packageA={comp.packageAName}
+              packageB={comp.packageBName}
+              meta={`★ ${formatNumber(comp.totalStars)} · ${formatNumber(comp.totalDownloads)}/wk`}
+            />
+          ))}
+        </div>
+      </section>
+    )
+  }
 </Base>

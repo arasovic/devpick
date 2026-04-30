@@ -1,0 +1,19 @@
+---
+import type { PackageStatus } from "../../lib/status";
+
+interface Props {
+  status: PackageStatus;
+  /** When true, prefix with ★ marker for popular active packages. */
+  popular?: boolean;
+}
+
+const { status, popular = false } = Astro.props;
+
+const text = status === "active" ? "ACTIVE" : status === "stale" ? "STALE" : "DEPRECATED";
+const color =
+  status === "active" ? "text-go" : status === "stale" ? "text-amber" : "text-scarlet";
+---
+
+<span class={`type-mono-strong text-[9.5px] tracking-[0.12em] ${color}`}>
+  {popular && status === "active" && <span>★ </span>}{text}
+</span>

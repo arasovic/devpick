@@ -5,7 +5,7 @@ import { sql } from "drizzle-orm";
 import { fetchWithRetry, delay, parseGithubUrl } from "./lib/api";
 import { buildCategoryClassificationPrompt } from "./lib/prompts";
 import { generateJSON, getUsageStats } from "./lib/openai";
-import { filterCandidate, formatFilterReason } from "./lib/package-filter";
+import { filterCandidate } from "./lib/package-filter";
 import { readFileSync, writeFileSync, existsSync } from "fs";
 import { resolve } from "path";
 

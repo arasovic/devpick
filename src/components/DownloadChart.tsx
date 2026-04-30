@@ -113,7 +113,7 @@ export default function DownloadChart({ series }: Props) {
         : "translateX(-50%)";
 
   return (
-    <div className="relative aspect-[8/3]">
+    <div className="relative aspect-[8/3]" style={{ cursor: "crosshair" }}>
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
@@ -122,7 +122,6 @@ export default function DownloadChart({ series }: Props) {
         role="img"
         aria-label={ariaLabel}
       >
-        <title>{ariaLabel}</title>
         <defs>
           {series.map((s, i) => (
             <linearGradient key={i} id={`area-${i}`} x1="0" y1="0" x2="0" y2="1">
@@ -133,7 +132,7 @@ export default function DownloadChart({ series }: Props) {
         </defs>
 
         {yTicks.map((t) => (
-          <g key={t.value}>
+          <g key={t.value} style={{ pointerEvents: "none" }}>
             <line
               x1={PAD.left}
               y1={t.y}
@@ -156,22 +155,29 @@ export default function DownloadChart({ series }: Props) {
           </g>
         ))}
 
-        {months.map((m, i) =>
-          i % labelStep === 0 || i === months.length - 1 ? (
+        {months.map((m, i) => {
+          const isLast = i === months.length - 1;
+          const isFirst = i === 0;
+          const isStep = i % labelStep === 0;
+          const tooCloseToLast = !isLast && months.length - 1 - i < Math.ceil(labelStep / 2);
+          if (!isFirst && !isLast && !isStep) return null;
+          if (tooCloseToLast) return null;
+          return (
             <text
               key={m}
               x={x(i)}
               y={H - 8}
-              textAnchor={i === 0 ? "start" : i === months.length - 1 ? "end" : "middle"}
+              textAnchor={isFirst ? "start" : isLast ? "end" : "middle"}
               fill="currentColor"
               fillOpacity={0.4}
               fontSize={11}
               fontFamily="var(--font-mono)"
+              style={{ pointerEvents: "none" }}
             >
-              {fmtAxisLabel(m, i === 0 || i === months.length - 1)}
+              {fmtAxisLabel(m, isFirst || isLast)}
             </text>
-          ) : null
-        )}
+          );
+        })}
 
         {series.map((s, si) => {
           const pts: string[] = [];
@@ -184,7 +190,7 @@ export default function DownloadChart({ series }: Props) {
           const lastIdx =
             months.length - 1 - [...months].reverse().findIndex((m) => seriesMaps[si].has(m));
           return (
-            <g key={s.name}>
+            <g key={s.name} style={{ pointerEvents: "none" }}>
               <path
                 d={`M${x(firstIdx)},${PAD.top + CH} L${pts.join(" L")} L${x(lastIdx)},${PAD.top + CH} Z`}
                 fill={`url(#area-${si})`}
@@ -202,7 +208,7 @@ export default function DownloadChart({ series }: Props) {
         })}
 
         {hovered !== null && (
-          <>
+          <g style={{ pointerEvents: "none" }}>
             <line
               x1={x(hovered)}
               y1={PAD.top}
@@ -218,7 +224,7 @@ export default function DownloadChart({ series }: Props) {
                 <circle key={s.name} cx={x(hovered)} cy={y(val)} r={5} fill={s.color} />
               ) : null;
             })}
-          </>
+          </g>
         )}
 
         <rect
@@ -227,6 +233,7 @@ export default function DownloadChart({ series }: Props) {
           width={CW}
           height={CH}
           fill="transparent"
+          style={{ pointerEvents: "all" }}
           onMouseMove={(e) => {
             const svg = e.currentTarget.ownerSVGElement;
             if (svg) setHovered(calcIndex(e.clientX, svg));
@@ -237,22 +244,22 @@ export default function DownloadChart({ series }: Props) {
 
       {hovered !== null && (
         <div
-          className="pointer-events-none absolute rounded-lg border border-stone-200 bg-white px-3 py-2 font-mono text-xs shadow-lg dark:border-zinc-700 dark:bg-surface-800"
+          className="pointer-events-none absolute z-10 border border-ink bg-coal text-bone dark:border-bone dark:bg-bone dark:text-ink px-3 py-2 type-mono text-[11px] shadow-[0_8px_24px_rgba(0,0,0,0.5)]"
           style={{
             left: `${tooltipLeft}%`,
             top: "0",
             transform: tooltipTransform,
           }}
         >
-          <div className="mb-1 opacity-50">{fmtMonth(months[hovered])}</div>
+          <div className="mb-1 opacity-50 whitespace-nowrap">{fmtMonth(months[hovered])}</div>
           {[...series]
             .map((s, si) => ({ ...s, dlVal: seriesMaps[si].get(months[hovered]) ?? 0 }))
             .sort((a, b) => b.dlVal - a.dlVal)
             .map((s) => (
-              <div key={s.name} className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: s.color }} />
+              <div key={s.name} className="flex items-center gap-2 whitespace-nowrap">
+                <span className="h-2 w-2 shrink-0" style={{ backgroundColor: s.color }} />
                 <span className="opacity-60">{s.name}:</span>
-                <span className="font-semibold">{fmtNum(s.dlVal)}</span>
+                <span className="type-mono-strong ml-auto">{fmtNum(s.dlVal)}</span>
               </div>
             ))}
         </div>
@@ -260,9 +267,9 @@ export default function DownloadChart({ series }: Props) {
 
       <div className="mt-3 flex items-center justify-center gap-5">
         {series.map((s) => (
-          <div key={s.name} className="flex items-center gap-1.5 text-sm">
-            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: s.color }} />
-            <span className="font-mono text-stone-500 dark:text-zinc-400">{s.name}</span>
+          <div key={s.name} className="flex items-center gap-1.5 type-mono text-[12px]">
+            <span className="h-2.5 w-2.5" style={{ backgroundColor: s.color }} />
+            <span className="text-mute dark:text-mute-dark">{s.name}</span>
           </div>
         ))}
       </div>

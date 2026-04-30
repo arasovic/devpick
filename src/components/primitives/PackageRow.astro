@@ -1,0 +1,31 @@
+---
+import StatusBadge from "./StatusBadge.astro";
+import type { PackageStatus } from "../../lib/status";
+
+interface Props {
+  href: string;
+  name: string;
+  tagline?: string;
+  /** Primary stat shown in column 2 (e.g. "9.6M") */
+  stat1?: string;
+  /** Secondary stat shown in column 3 (e.g. "10.2 kB") */
+  stat2?: string;
+  status: PackageStatus;
+  popular?: boolean;
+}
+
+const { href, name, tagline, stat1, stat2, status, popular } = Astro.props;
+---
+
+<a
+  href={href}
+  class="grid grid-cols-[2fr_1fr_1fr_90px] items-baseline gap-2.5 border-b border-dotted border-rule dark:border-rule-dark py-1.5 hover:bg-ink/5 dark:hover:bg-bone/5"
+>
+  <span>
+    <span class="type-display text-[13.5px]">{name}</span>
+    {tagline && <span class="type-body text-[11px] opacity-60 ml-1.5">{tagline}</span>}
+  </span>
+  <span class="type-mono-strong text-[11.5px] text-right">{stat1}</span>
+  <span class="type-mono-strong text-[11.5px] text-right">{stat2}</span>
+  <span class="text-right"><StatusBadge status={status} popular={popular} /></span>
+</a>

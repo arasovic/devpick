@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { readFileSync, writeFileSync } from "fs";
+import { readFileSync } from "fs";
 import { join } from "path";
 
 const svgBuffer = readFileSync("public/favicon.svg");

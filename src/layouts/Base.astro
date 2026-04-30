@@ -9,10 +9,17 @@ interface Props {
   ogType?: string;
   publishedTime?: string;
   modifiedTime?: string;
+  contentWidth?: "wide" | "detail" | "narrow" | "small";
 }
 
-const { title, description, canonicalUrl, ogImage, ogType, publishedTime, modifiedTime } =
+const { title, description, canonicalUrl, ogImage, ogType, publishedTime, modifiedTime, contentWidth = "wide" } =
   Astro.props;
+
+const widthClass =
+  contentWidth === "wide" ? "max-w-[1100px]" :
+  contentWidth === "detail" ? "max-w-[920px]" :
+  contentWidth === "narrow" ? "max-w-[640px]" :
+  "max-w-[720px]";
 const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
 const cleanPath = Astro.url.pathname.replace(/\.html$/, "");
 const is404 = cleanPath === "/404" || cleanPath === "/404/";
@@ -37,7 +44,7 @@ try {
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" content="#13161a" />
 
     <title>{title}</title>
     <meta name="description" content={description} />
@@ -67,8 +74,7 @@ try {
       )
     }
 
-    <link rel="preload" as="font" type="font/woff2" href="/fonts/Manrope.woff2" crossorigin />
-    <link rel="preload" as="font" type="font/woff2" href="/fonts/JetBrainsMono.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/Recursive.woff2" crossorigin />
 
     <script is:inline>
       (function () {
@@ -86,14 +92,12 @@ try {
   </head>
 
   <body
-    class="min-h-screen bg-surface-50 text-stone-900 font-sans transition-colors duration-200 dark:bg-surface-950 dark:text-zinc-100"
+    class="min-h-screen bg-lab text-ink font-sans dark:bg-coal dark:text-bone"
   >
-    <nav
-      class="sticky top-0 z-50 border-b border-stone-200/60 bg-surface-50/80 backdrop-blur-lg dark:border-zinc-800/60 dark:bg-surface-950/80"
-    >
-      <div class="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <a href="/" class="flex items-center gap-1.5 font-mono text-lg font-bold tracking-tight">
-          <span class="text-accent-500">dev</span><span>pick</span>
+    <nav class="border-b border-rule dark:border-rule-dark">
+      <div class={`mx-auto flex h-12 ${widthClass} items-center justify-between px-6`}>
+        <a href="/" class="type-display text-[15px]">
+          devpick<span class="text-amber"> · </span><span class="type-mono text-[11px] opacity-65">npm comparisons</span>
         </a>
 
         <div class="flex items-center gap-3">
@@ -101,7 +105,7 @@ try {
             id="theme-toggle"
             type="button"
             aria-label="Toggle dark mode"
-            class="rounded-lg p-2 text-stone-500 transition-colors hover:bg-stone-200/60 hover:text-stone-700 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-200"
+            class="p-2 text-mute hover:bg-ink/5 dark:text-mute-dark dark:hover:bg-bone/5"
           >
             <svg
               class="hidden h-5 w-5 dark:block"
@@ -134,68 +138,48 @@ try {
       </div>
     </nav>
 
-    <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <main class={`mx-auto ${widthClass} px-6 py-10`}>
       <slot />
     </main>
 
-    <footer class="border-t border-stone-200/60 dark:border-zinc-800/60">
-      <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <nav
-          class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:flex sm:flex-wrap sm:items-center sm:gap-x-1.5 sm:gap-y-1"
-        >
+    <footer class="border-t border-rule dark:border-rule-dark mt-16">
+      <div class={`mx-auto ${widthClass} px-6 py-10`}>
+        <nav class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] type-body">
           {
             footerCategories.map((cat, i) => (
               <>
                 <a
                   href={`/best/${cat.slug}`}
-                  class="text-stone-500 transition-colors hover:text-accent-500 dark:text-zinc-400 dark:hover:text-accent-400"
+                  class="text-mute hover:text-amber dark:text-mute-dark"
                 >
                   {cat.name}
                 </a>
                 {i < footerCategories.length - 1 && (
-                  <span class="hidden text-stone-300 sm:inline dark:text-zinc-700">&middot;</span>
+                  <span class="opacity-30">·</span>
                 )}
               </>
             ))
           }
-          <span class="hidden text-stone-300 sm:inline dark:text-zinc-700">&middot;</span>
-          <a
-            href="/comparisons"
-            class="text-stone-500 transition-colors hover:text-accent-500 dark:text-zinc-400 dark:hover:text-accent-400"
-          >
-            All Comparisons
-          </a>
-          <span class="hidden text-stone-300 sm:inline dark:text-zinc-700">&middot;</span>
-          <a
-            href="/packages"
-            class="text-stone-500 transition-colors hover:text-accent-500 dark:text-zinc-400 dark:hover:text-accent-400"
-          >
-            All Packages
-          </a>
-          <span class="hidden text-stone-300 sm:inline dark:text-zinc-700">&middot;</span>
-          <a
-            href="/about"
-            class="text-stone-500 transition-colors hover:text-accent-500 dark:text-zinc-400 dark:hover:text-accent-400"
-          >
-            About
-          </a>
+          <span class="opacity-30">·</span>
+          <a href="/comparisons" class="text-mute hover:text-amber dark:text-mute-dark">All Comparisons</a>
+          <span class="opacity-30">·</span>
+          <a href="/packages" class="text-mute hover:text-amber dark:text-mute-dark">All Packages</a>
+          <span class="opacity-30">·</span>
+          <a href="/about" class="text-mute hover:text-amber dark:text-mute-dark">About</a>
         </nav>
 
-        <div
-          class="mt-6 flex flex-col items-center gap-3 border-t border-stone-200/60 pt-6 text-sm text-stone-500 sm:flex-row sm:justify-between dark:border-zinc-800/60 dark:text-zinc-500"
-        >
-          <a href="/" class="font-mono font-semibold tracking-tight">
-            <span class="text-accent-500">dev</span><span class="text-stone-700 dark:text-zinc-300"
-              >pick</span
-            >
+        <div class="mt-8 flex flex-col items-start gap-3 border-t border-rule dark:border-rule-dark pt-6 text-[12.5px] text-mute dark:text-mute-dark sm:flex-row sm:justify-between">
+          <a href="/" class="type-display text-[14px] text-ink dark:text-bone">
+            devpick<span class="text-amber"> · </span><span class="type-mono text-[11px]">npm comparisons</span>
           </a>
-          <p>
-            Data from npm, GitHub &amp; bundlejs &middot; by <a
+          <p class="type-body">
+            Data from npm, GitHub &amp; bundlejs · by
+            <a
               href="https://arasmehmet.com"
               target="_blank"
               rel="noopener noreferrer"
-              class="underline decoration-stone-400/50 underline-offset-2 hover:text-stone-700 dark:decoration-zinc-600/50 dark:hover:text-zinc-300"
-              >Mehmet Aras</a>
+              class="underline decoration-rule-strong/30 underline-offset-2 hover:text-ink dark:hover:text-bone"
+            >Mehmet Aras</a>
           </p>
         </div>
       </div>

@@ -37,7 +37,12 @@ export interface PackageWithStats {
 }
 
 export interface PackagePageData extends PackageWithStats {
-  relatedComparisons: { slug: string; otherPackageName: string }[];
+  relatedComparisons: {
+    slug: string;
+    otherPackageName: string;
+    otherStars: number;
+    otherWeekly: number;
+  }[];
 }
 
 export interface ComparisonCriterion {
@@ -65,6 +70,8 @@ export interface CategoryPageData {
     slug: string;
     packageAName: string;
     packageBName: string;
+    totalStars: number;
+    totalDownloads: number;
   }[];
 }
 
@@ -92,6 +99,10 @@ export interface HomePageData {
   popularPackages: {
     name: string;
     weeklyDownloads: number;
+    stars: number;
+    deprecated: string | null;
+    archived: boolean;
+    lastPublished: Date | string | null;
   }[];
   categories: {
     slug: string;

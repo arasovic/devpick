@@ -16,9 +16,9 @@ const TYPE_LABELS: Record<SearchItem["type"], string> = {
 };
 
 const TYPE_COLORS: Record<SearchItem["type"], string> = {
-  package: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
-  category: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
-  comparison: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
+  package: "border border-amber/40 text-amber",
+  category: "border border-rule-strong/30 text-mute dark:text-mute-dark dark:border-bone/30",
+  comparison: "border border-go/40 text-go",
 };
 
 const MAX_RESULTS = 8;
@@ -136,10 +136,10 @@ export default function SearchBar() {
   const activeId = activeIndex >= 0 ? `search-result-${activeIndex}` : undefined;
 
   return (
-    <div className="relative w-full max-w-xl">
+    <div className="relative w-full">
       <div className="relative">
         <svg
-          className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-stone-400 dark:text-zinc-500"
+          className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-mute dark:text-mute-dark"
           fill="none"
           viewBox="0 0 24 24"
           strokeWidth={2}
@@ -169,12 +169,12 @@ export default function SearchBar() {
           onFocus={() => {
             if (results.length > 0) setIsOpen(true);
           }}
-          className="w-full rounded-xl border border-stone-300 bg-white py-3 pl-12 pr-4 font-mono text-sm outline-none transition-all placeholder:text-stone-400 focus:border-accent-500 focus:ring-2 focus:ring-accent-500/20 dark:border-zinc-700 dark:bg-surface-900 dark:placeholder:text-zinc-500 dark:focus:border-accent-400 dark:focus:ring-accent-400/20"
+          className="w-full border border-rule-strong bg-transparent py-3 pl-12 pr-4 type-mono text-[13px] outline-none placeholder:text-mute dark:placeholder:text-mute-dark focus:border-amber dark:border-bone dark:focus:border-amber"
         />
       </div>
 
       {fetchError && (
-        <p className="mt-2 text-center text-sm text-red-500 dark:text-red-400">
+        <p className="mt-2 text-center text-sm text-scarlet">
           Search unavailable
         </p>
       )}
@@ -184,7 +184,7 @@ export default function SearchBar() {
           ref={listRef}
           id="search-listbox"
           role="listbox"
-          className="absolute z-50 mt-2 w-full overflow-hidden rounded-xl border border-stone-200 bg-white shadow-xl dark:border-zinc-700 dark:bg-surface-900"
+          className="absolute z-50 mt-1 w-full overflow-hidden border border-ink dark:border-bone bg-lab dark:bg-coal max-h-[420px] overflow-y-auto"
         >
           {results.map((item, i) => (
             <li
@@ -192,12 +192,12 @@ export default function SearchBar() {
               id={`search-result-${i}`}
               role="option"
               aria-selected={i === activeIndex}
-              className={`flex cursor-pointer items-center gap-3 px-4 py-3 transition-colors ${
+              className={`grid grid-cols-[auto_1fr_auto] cursor-pointer items-baseline gap-3 px-3 py-2 border-b border-dotted border-rule dark:border-rule-dark last:border-b-0 ${
                 navigatingUrl === item.url
-                  ? "bg-accent-500/10 opacity-70"
+                  ? "bg-ink/10 dark:bg-bone/10"
                   : i === activeIndex
-                    ? "bg-stone-100 dark:bg-zinc-800"
-                    : "hover:bg-stone-50 dark:hover:bg-zinc-800/50"
+                    ? "bg-ink/5 dark:bg-bone/5"
+                    : "hover:bg-ink/5 dark:hover:bg-bone/5"
               }`}
               onMouseEnter={() => setActiveIndex(i)}
               onMouseDown={(e) => {
@@ -206,14 +206,29 @@ export default function SearchBar() {
               }}
             >
               <span
-                className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider ${TYPE_COLORS[item.type]}`}
+                className={`shrink-0 px-2 py-0.5 type-mono-strong text-[9.5px] uppercase tracking-[0.12em] ${TYPE_COLORS[item.type]}`}
               >
                 {TYPE_LABELS[item.type]}
               </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate font-mono text-sm font-medium">{item.name}</div>
+                <div className="truncate type-mono-strong text-[13px]">
+                  {item.type === "comparison" && item.name.includes(" vs ") ? (
+                    (() => {
+                      const [aName, bName] = item.name.split(" vs ");
+                      return (
+                        <>
+                          {aName}
+                          <span className="type-display-italic text-scarlet px-1">vs</span>
+                          {bName}
+                        </>
+                      );
+                    })()
+                  ) : (
+                    item.name
+                  )}
+                </div>
                 {item.description && (
-                  <div className="truncate text-xs text-stone-500 dark:text-zinc-400">
+                  <div className="truncate type-body text-[11px] text-mute dark:text-mute-dark">
                     {item.description}
                   </div>
                 )}
