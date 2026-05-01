@@ -65,6 +65,10 @@ export function comparisonOg({
     (l) => statsB.find((s) => s.label === l) ?? { label: l, value: "—" }
   );
 
+  const nameFontSize = "64px";
+  const vsFontSize = "48px";
+  const headlineGap = "20px";
+
   return (
     <div
       style={{
@@ -107,13 +111,14 @@ export function comparisonOg({
         <div
           style={{
             display: "flex",
-            alignItems: "baseline",
+            flexDirection: "column",
+            alignItems: "center",
             justifyContent: "center",
             color: BONE,
-            fontSize: "88px",
+            fontSize: nameFontSize,
             fontWeight: 700,
             letterSpacing: "-0.015em",
-            gap: "24px",
+            gap: headlineGap,
           }}
         >
           <span>{pkgAName}</span>
@@ -122,7 +127,7 @@ export function comparisonOg({
               color: SCARLET,
               fontStyle: "italic",
               fontWeight: 500,
-              fontSize: "72px",
+              fontSize: vsFontSize,
             }}
           >
             vs.
@@ -500,17 +505,13 @@ export function defaultOg({
           style={{
             display: "flex",
             color: BONE,
-            fontSize: "76px",
+            fontSize: "56px",
             fontWeight: 700,
             letterSpacing: "-0.015em",
             lineHeight: 1.05,
           }}
         >
-          <span>The{" "}</span>
-          <span style={{ color: SCARLET, fontStyle: "italic", fontWeight: 500 }}>
-            decision
-          </span>
-          <span>{" "}engine for packages.</span>
+          <span>{"The "}<span style={{ color: SCARLET, fontStyle: "italic", fontWeight: 500, marginLeft: "0.2em", marginRight: "0.2em" }}>decision engine</span>{" for packages."}</span>
         </div>
         <div
           style={{
