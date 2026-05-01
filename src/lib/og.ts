@@ -5,8 +5,11 @@ import { join } from "node:path";
 
 const fontsDir = join(process.cwd(), "src/assets/fonts");
 
-const manropeBold = readFileSync(join(fontsDir, "Manrope-Bold.ttf"));
-const jetbrainsMonoBold = readFileSync(join(fontsDir, "JetBrainsMono-Bold.ttf"));
+const sansMedium = readFileSync(join(fontsDir, "Recursive-SansMedium.ttf"));
+const sansBold = readFileSync(join(fontsDir, "Recursive-SansBold.ttf"));
+const monoMedium = readFileSync(join(fontsDir, "Recursive-MonoMedium.ttf"));
+const monoBold = readFileSync(join(fontsDir, "Recursive-MonoBold.ttf"));
+const casualItalic = readFileSync(join(fontsDir, "Recursive-CasualItalic.ttf"));
 
 const WIDTH = 1200;
 const HEIGHT = 630;
@@ -16,8 +19,11 @@ export async function renderOgImage(element: React.ReactNode): Promise<Buffer> {
     width: WIDTH,
     height: HEIGHT,
     fonts: [
-      { name: "Manrope", data: manropeBold, weight: 700, style: "normal" },
-      { name: "JetBrains Mono", data: jetbrainsMonoBold, weight: 700, style: "normal" },
+      { name: "Recursive Sans", data: sansMedium, weight: 500, style: "normal" },
+      { name: "Recursive Sans", data: sansBold, weight: 700, style: "normal" },
+      { name: "Recursive Sans", data: casualItalic, weight: 500, style: "italic" },
+      { name: "Recursive Mono", data: monoMedium, weight: 500, style: "normal" },
+      { name: "Recursive Mono", data: monoBold, weight: 700, style: "normal" },
     ],
   });
 

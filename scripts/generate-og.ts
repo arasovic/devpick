@@ -160,7 +160,45 @@ async function fetchOgData() {
     catPkgIds.set(pc.categoryId, list);
   }
 
-  return { packages, pkgMap, github, bundle, weekly, comparisons, cats, catPkgIds };
+  const catNameById = new Map(cats.map((c) => [c.id, c.name]));
+  const pkgCategories = new Map<number, string[]>();
+  for (const pc of pkgCats) {
+    const name = catNameById.get(pc.categoryId);
+    if (!name) continue;
+    const list = pkgCategories.get(pc.packageId) ?? [];
+    list.push(name);
+    pkgCategories.set(pc.packageId, list);
+  }
+
+  return {
+    packages,
+    pkgMap,
+    github,
+    bundle,
+    weekly,
+    comparisons,
+    cats,
+    catPkgIds,
+    pkgCategories,
+  };
+}
+
+function pickComparisonCategory(
+  pkgAId: number,
+  pkgBId: number,
+  pkgCategories: Map<number, string[]>
+): string {
+  const a = pkgCategories.get(pkgAId) ?? [];
+  const b = pkgCategories.get(pkgBId) ?? [];
+  const shared = a.find((c) => b.includes(c));
+  return shared ?? a[0] ?? b[0] ?? "Comparison";
+}
+
+function pickPackageCategory(
+  pkgId: number,
+  pkgCategories: Map<number, string[]>
+): string {
+  return pkgCategories.get(pkgId)?.[0] ?? "Package";
 }
 
 async function main() {
@@ -209,7 +247,8 @@ async function main() {
       data.bundle.get(comp.packageBId)?.gzipSizeBytes ?? null
     );
 
-    const props = { pkgAName: pkgA.name, pkgBName: pkgB.name, statsA, statsB };
+    const categoryName = pickComparisonCategory(comp.packageAId, comp.packageBId, data.pkgCategories);
+    const props = { pkgAName: pkgA.name, pkgBName: pkgB.name, categoryName, statsA, statsB };
     const path = `og/${comp.slug}.png`;
 
     tasks.push({
@@ -234,7 +273,8 @@ async function main() {
         : pkg.description
       : null;
 
-    const props = { name: pkg.name, description, stats };
+    const categoryName = pickPackageCategory(pkg.id, data.pkgCategories);
+    const props = { name: pkg.name, description, categoryName, stats };
     const path = `og/pkg/${pkg.name}.png`;
 
     tasks.push({

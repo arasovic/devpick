@@ -26,6 +26,7 @@
     "generate:og": "tsx scripts/generate-og.ts",
     "generate:og:dry-run": "tsx scripts/generate-og.ts --dry-run",
     "generate:og:force": "tsx scripts/generate-og.ts --force",
+    "preview:og": "tsx scripts/preview-og.ts",
     "discover": "tsx scripts/discover-packages.ts",
     "discover:dry-run": "tsx scripts/discover-packages.ts --dry-run",
     "approve": "tsx scripts/approve-packages.ts",

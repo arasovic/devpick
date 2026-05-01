@@ -22,3 +22,5 @@ public/_redirects
 .og-cache/
 *.dump
 sitemap-dates.json
+
+public/og-preview/
