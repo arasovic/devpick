@@ -483,7 +483,7 @@ export function defaultOg({
             textTransform: "uppercase",
           }}
         >
-          npm comparisons
+          package comparisons
         </span>
       </div>
 
@@ -506,11 +506,11 @@ export function defaultOg({
             lineHeight: 1.05,
           }}
         >
-          <span>Find the right{" "}</span>
+          <span>The{" "}</span>
           <span style={{ color: SCARLET, fontStyle: "italic", fontWeight: 500 }}>
-            npm
+            decision
           </span>
-          <span>{" "}package.</span>
+          <span>{" "}engine for packages.</span>
         </div>
         <div
           style={{

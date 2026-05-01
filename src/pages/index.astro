@@ -11,7 +11,7 @@ import { formatNumber, safeJsonLd } from "../lib/format";
 
 const data = await getHomePageData();
 const topComparisons = data.popularComparisons.slice(0, 12);
-const alsoPopular = data.popularComparisons.slice(12, 18);
+const alsoPopular = data.popularComparisons.slice(12, 16);
 const topPackages = data.popularPackages;
 
 const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
@@ -40,8 +40,8 @@ const description =
 
   <section class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-10 pt-12 pb-14">
     <div>
-      <h1 class="type-display text-[44px] leading-[1.0] tracking-[-0.025em]">
-        Find the right <span class="type-display-italic text-scarlet">npm</span> package.
+      <h1 class="type-display text-[36px] leading-[1.0] tracking-[-0.025em]">
+        The <span class="type-display-italic text-scarlet">decision engine</span> for packages.
       </h1>
       <p class="type-mono text-[12px] opacity-65 mt-3">
         {formatNumber(data.stats.packageCount)} packages · {formatNumber(data.stats.comparisonCount)} comparisons · {formatNumber(data.stats.categoryCount)} categories
