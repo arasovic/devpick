@@ -18,8 +18,8 @@ const { label, value, deltaValue, deltaText, deltaForceSign, isLast = false } = 
 const borderCls = isLast ? "" : "border-b border-dotted border-rule dark:border-rule-dark";
 const hasDelta = typeof deltaValue === "number" || !!deltaText;
 const gridCls = hasDelta
-  ? "grid-cols-[80px_1fr_auto] sm:grid-cols-[100px_1fr_auto]"
-  : "grid-cols-[80px_1fr] sm:grid-cols-[100px_1fr]";
+  ? "grid-cols-[80px_1fr_auto] sm:grid-cols-[140px_1fr_auto]"
+  : "grid-cols-[80px_1fr] sm:grid-cols-[140px_1fr]";
 ---
 
 <div class={`grid ${gridCls} items-baseline gap-3 sm:gap-4 py-1.5 ${borderCls}`}>
