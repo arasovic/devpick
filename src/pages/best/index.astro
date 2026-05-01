@@ -64,21 +64,21 @@ const collectionLd = safeJsonLd({
   </section>
 
   <section class="mb-16">
-    <div class="grid grid-cols-[2fr_1fr_1fr_1fr] gap-2.5 py-1.5 border-b border-rule-strong dark:border-bone">
+    <div class="grid grid-cols-[1fr_auto] sm:grid-cols-[2fr_1fr_1fr_1fr] gap-2.5 py-1.5 border-b border-rule-strong dark:border-bone">
       <span class="type-mono-strong text-[9.5px] tracking-[0.14em] uppercase opacity-55">Category</span>
       <span class="type-mono-strong text-[9.5px] tracking-[0.14em] uppercase opacity-55 text-right">Packages</span>
-      <span class="type-mono-strong text-[9.5px] tracking-[0.14em] uppercase opacity-55 text-right">Comparisons</span>
-      <span class="type-mono-strong text-[9.5px] tracking-[0.14em] uppercase opacity-55 text-right">DL / week</span>
+      <span class="hidden sm:inline-block type-mono-strong text-[9.5px] tracking-[0.14em] uppercase opacity-55 text-right">Comparisons</span>
+      <span class="hidden sm:inline-block type-mono-strong text-[9.5px] tracking-[0.14em] uppercase opacity-55 text-right">DL / week</span>
     </div>
     {categoriesWithCounts.map((cat) => (
       <a
         href={`/best/${cat.slug}`}
-        class="grid grid-cols-[2fr_1fr_1fr_1fr] items-baseline gap-2.5 border-b border-dotted border-rule dark:border-rule-dark py-1.5 hover:bg-ink/5 dark:hover:bg-bone/5"
+        class="grid grid-cols-[1fr_auto] sm:grid-cols-[2fr_1fr_1fr_1fr] items-baseline gap-2.5 border-b border-dotted border-rule dark:border-rule-dark py-1.5 hover:bg-ink/5 dark:hover:bg-bone/5"
       >
-        <span class="type-display text-[13.5px]">{cat.name}</span>
-        <span class="type-mono-strong text-[11.5px] text-right">{cat.packageCount}</span>
-        <span class="type-mono-strong text-[11.5px] text-right">{cat.comparisonCount}</span>
-        <span class="type-mono-strong text-[11.5px] text-right">{formatNumber(cat.totalDownloads)}</span>
+        <span class="type-display text-[13.5px] break-words">{cat.name}</span>
+        <span class="type-mono-strong text-[11.5px] text-right whitespace-nowrap">{cat.packageCount}</span>
+        <span class="hidden sm:block type-mono-strong text-[11.5px] text-right">{cat.comparisonCount}</span>
+        <span class="hidden sm:block type-mono-strong text-[11.5px] text-right">{formatNumber(cat.totalDownloads)}</span>
       </a>
     ))}
   </section>

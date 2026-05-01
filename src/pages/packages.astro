@@ -74,11 +74,11 @@ const collectionLd = safeJsonLd({
             .map((pkg) => (
               <a
                 href={`/pkg/${pkg.name}`}
-                class="grid grid-cols-[1fr_auto] items-baseline gap-3 border-b border-dotted border-rule dark:border-rule-dark py-1.5 hover:bg-ink/5 dark:hover:bg-bone/5"
+                class="grid grid-cols-1 sm:grid-cols-[1fr_auto] items-baseline gap-1 sm:gap-3 border-b border-dotted border-rule dark:border-rule-dark py-1.5 hover:bg-ink/5 dark:hover:bg-bone/5"
               >
-                <span class="type-display text-[13.5px]">{pkg.name}</span>
+                <span class="type-display text-[13.5px] break-words">{pkg.name}</span>
                 {pkg.weeklyDownloads != null && (
-                  <span class="type-mono text-[11px] text-mute dark:text-mute-dark">
+                  <span class="type-mono text-[11px] text-mute dark:text-mute-dark whitespace-nowrap">
                     {formatNumber(pkg.weeklyDownloads)} dl/wk
                   </span>
                 )}

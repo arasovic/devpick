@@ -80,11 +80,11 @@ const description =
     {data.categories.slice(0, 6).map((cat) => (
       <a
         href={`/best/${cat.slug}`}
-        class="grid grid-cols-[2fr_1fr_90px] items-baseline gap-2.5 border-b border-dotted border-rule dark:border-rule-dark py-1.5 hover:bg-ink/5 dark:hover:bg-bone/5"
+        class="grid grid-cols-[1fr_auto] sm:grid-cols-[2fr_1fr_90px] items-baseline gap-2.5 border-b border-dotted border-rule dark:border-rule-dark py-1.5 hover:bg-ink/5 dark:hover:bg-bone/5"
       >
-        <span class="type-display text-[13.5px]">{cat.name}</span>
-        <span class="type-mono-strong text-[11.5px] text-right">{cat.packageCount} packages</span>
-        <span class="type-mono-strong text-[10px] tracking-[0.12em] text-amber text-right">→</span>
+        <span class="type-display text-[13.5px] break-words">{cat.name}</span>
+        <span class="type-mono-strong text-[11.5px] text-right whitespace-nowrap">{cat.packageCount} packages</span>
+        <span class="hidden sm:inline-block type-mono-strong text-[10px] tracking-[0.12em] text-amber text-right">→</span>
       </a>
     ))}
   </section>

@@ -14,12 +14,12 @@ const metaOpacity = meta ? "opacity-70" : "opacity-50";
 
 <a
   href={href}
-  class="grid grid-cols-[1fr_auto] items-baseline gap-3 border-b border-dotted border-rule dark:border-rule-dark py-1.5 hover:bg-ink/5 dark:hover:bg-bone/5"
+  class="grid grid-cols-1 sm:grid-cols-[1fr_auto] items-baseline gap-1 sm:gap-3 border-b border-dotted border-rule dark:border-rule-dark py-1.5 hover:bg-ink/5 dark:hover:bg-bone/5"
 >
-  <span class="type-display text-[14px]">
+  <span class="type-display text-[14px] break-words">
     {packageA}
     <span class="type-display-italic text-scarlet px-1.5">vs</span>
     {packageB}
   </span>
-  <span class={`type-mono text-[11px] ${metaOpacity}`}>{metaText}</span>
+  <span class={`type-mono text-[11px] whitespace-nowrap ${metaOpacity}`}>{metaText}</span>
 </a>
