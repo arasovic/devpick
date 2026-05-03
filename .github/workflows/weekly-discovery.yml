@@ -7,6 +7,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: db-writer
+  cancel-in-progress: false
+
 jobs:
   discover-and-approve:
     runs-on: ubuntu-latest
@@ -14,13 +18,13 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        uses: actions/checkout@a0ea98b2dc7d387a59324835f7421c1d5f8357b4 # v6.0.2
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@c5ba7f7862a0f64c1b1a05fbac13e0b8e86ba08c # v4
+        uses: pnpm/action-setup@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.5
 
       - name: Setup Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v6.4.0
         with:
           node-version: 22
           cache: pnpm
