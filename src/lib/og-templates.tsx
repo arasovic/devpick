@@ -10,10 +10,17 @@ const PAD = 60;
 function StatItem({ label, value }: { label: string; value: string }) {
   return (
     <div
-      style={{ display: "flex", alignItems: "baseline", marginRight: "48px", paddingBottom: "8px" }}
+      style={{
+        display: "flex",
+        alignItems: "baseline",
+        marginRight: "48px",
+        paddingBottom: "8px",
+        fontFamily: "Recursive Mono",
+      }}
     >
       <span
         style={{
+          fontFamily: "Recursive Mono",
           color: MUTE,
           fontWeight: 500,
           fontSize: "17px",
@@ -25,7 +32,15 @@ function StatItem({ label, value }: { label: string; value: string }) {
       >
         {label}
       </span>
-      <span style={{ color: BONE, fontWeight: 700, fontSize: "21px", paddingBottom: "4px" }}>
+      <span
+        style={{
+          fontFamily: "Recursive Mono",
+          color: BONE,
+          fontWeight: 700,
+          fontSize: "21px",
+          paddingBottom: "4px",
+        }}
+      >
         {value}
       </span>
     </div>
@@ -61,7 +76,14 @@ function Band({
           {name}
         </span>
       </div>
-      <div style={{ display: "flex", flexWrap: "wrap", padding: "6px 0 10px" }}>
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          padding: "6px 0 10px",
+          fontFamily: "Recursive Mono",
+        }}
+      >
         {stats.map((s) => (
           <div
             key={s.label}
@@ -70,10 +92,12 @@ function Band({
               alignItems: "baseline",
               marginRight: "48px",
               paddingBottom: "8px",
+              fontFamily: "Recursive Mono",
             }}
           >
             <span
               style={{
+                fontFamily: "Recursive Mono",
                 color: MUTE,
                 fontWeight: 500,
                 fontSize: "17px",
@@ -87,6 +111,7 @@ function Band({
             </span>
             <span
               style={{
+                fontFamily: "Recursive Mono",
                 color: isWinner(s.label) ? GO : BONE,
                 fontWeight: 700,
                 fontSize: "21px",
