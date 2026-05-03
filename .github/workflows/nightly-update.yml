@@ -88,7 +88,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CF_API_TOKEN }}
           wranglerVersion: "3.114.17"
-          command: pages deploy dist --project-name=devpick
+          command: pages deploy dist --project-name=devpick --commit-dirty=true
 
       - name: Notify IndexNow
         if: success()
