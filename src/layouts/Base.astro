@@ -241,7 +241,7 @@ try {
         var path = url.pathname.replace(/^\/+|\/+$/g, "");
         var pkg = "unknown";
         if (to === "npm") {
-          var m = path.match(/^package\/(.+)$/);
+          var m = path.match(/^package\/((?:@[^/]+\/)?[^/]+)/);
           if (m) pkg = m[1];
         } else {
           var segs = path.split("/");
