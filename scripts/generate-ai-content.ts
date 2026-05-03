@@ -317,131 +317,150 @@ async function confirm(message: string): Promise<boolean> {
 async function generateComparisons(
   staleRows: Awaited<ReturnType<typeof findStaleComparisons>>["stale"]
 ) {
+  const MAX_ATTEMPTS = 3;
   let success = 0;
-  let errors = 0;
   const stepStart = Date.now();
+  let pendingRows = [...staleRows];
 
-  for (let i = 0; i < staleRows.length; i++) {
-    const row = staleRows[i];
-    const t = Date.now();
-    try {
-      const [pkgARow] = await db.select().from(packages).where(eq(packages.id, row.packageAId!));
-      const [pkgBRow] = await db.select().from(packages).where(eq(packages.id, row.packageBId!));
-
-      const tier = getEffectiveTier([pkgARow.name, pkgBRow.name]);
-      const modelConfig = resolveModel(tier);
-      const hasContext = !!(
-        getComparisonOverride(row.slug)?.context ||
-        getPackageOverride(pkgARow.name)?.context ||
-        getPackageOverride(pkgBRow.name)?.context
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS && pendingRows.length > 0; attempt++) {
+    if (attempt > 1) {
+      console.info(
+        `  Retry round ${attempt - 1}/${MAX_ATTEMPTS - 1}: ${pendingRows.length} comparison(s) still failing`
       );
-      console.log(
-        `  [${i + 1}/${staleRows.length}] ${row.slug} — ${modelConfig.model}${hasContext ? " +context" : ""}`
-      );
+    }
+    const failedThisRound: typeof pendingRows = [];
+    const totalThisRound = pendingRows.length;
 
-      const [pkgAData, pkgBData] = await Promise.all([
-        getPackageData(pkgARow),
-        getPackageData(pkgBRow),
-      ]);
+    for (let i = 0; i < pendingRows.length; i++) {
+      const row = pendingRows[i];
+      const t = Date.now();
+      try {
+        const [pkgARow] = await db.select().from(packages).where(eq(packages.id, row.packageAId!));
+        const [pkgBRow] = await db.select().from(packages).where(eq(packages.id, row.packageBId!));
 
-      const compOverride = getComparisonOverride(row.slug);
-      const pkgACtx = getPackageOverride(pkgARow.name)?.context;
-      const pkgBCtx = getPackageOverride(pkgBRow.name)?.context;
-      const context = mergeContext(
-        pkgACtx ? `About ${pkgARow.name}: ${pkgACtx}` : undefined,
-        pkgBCtx ? `About ${pkgBRow.name}: ${pkgBCtx}` : undefined,
-        compOverride?.context
-      );
-
-      const prompt = buildComparisonPrompt(pkgAData, pkgBData, context);
-      let { data, model, usage } = await generateJSON<ComparisonResult>(
-        prompt.system,
-        prompt.user,
-        prompt.maxTokens,
-        modelConfig
-      );
-
-      if (!data.verdict || !data.criteria) {
-        console.warn(
-          `  [${i + 1}/${staleRows.length}] SKIP ${row.slug} — invalid response (${elapsed(t)})`
+        const tier = getEffectiveTier([pkgARow.name, pkgBRow.name]);
+        const modelConfig = resolveModel(tier);
+        const hasContext = !!(
+          getComparisonOverride(row.slug)?.context ||
+          getPackageOverride(pkgARow.name)?.context ||
+          getPackageOverride(pkgBRow.name)?.context
         );
-        errors++;
-        continue;
-      }
-
-      const validation = validateMetricClaims(data.verdict, pkgAData, pkgBData);
-      if (!validation.valid) {
-        console.warn(
-          `  [${i + 1}/${staleRows.length}] ⚠ ${row.slug} — ${validation.violations.length} metric violation(s), retrying...`
+        console.info(
+          `  [${i + 1}/${totalThisRound}] ${row.slug} — ${modelConfig.model}${hasContext ? " +context" : ""}`
         );
-        for (const v of validation.violations) console.warn(`    ${v}`);
 
-        const corrected = buildCorrectionPrompt(prompt, validation.violations);
-        const retry = await generateJSON<ComparisonResult>(
-          corrected.system,
-          corrected.user,
-          corrected.maxTokens,
+        const [pkgAData, pkgBData] = await Promise.all([
+          getPackageData(pkgARow),
+          getPackageData(pkgBRow),
+        ]);
+
+        const compOverride = getComparisonOverride(row.slug);
+        const pkgACtx = getPackageOverride(pkgARow.name)?.context;
+        const pkgBCtx = getPackageOverride(pkgBRow.name)?.context;
+        const context = mergeContext(
+          pkgACtx ? `About ${pkgARow.name}: ${pkgACtx}` : undefined,
+          pkgBCtx ? `About ${pkgBRow.name}: ${pkgBCtx}` : undefined,
+          compOverride?.context
+        );
+
+        const prompt = buildComparisonPrompt(pkgAData, pkgBData, context);
+        let { data, model, usage } = await generateJSON<ComparisonResult>(
+          prompt.system,
+          prompt.user,
+          prompt.maxTokens,
           modelConfig
         );
 
-        if (retry.data.verdict && retry.data.criteria) {
-          const retryValidation = validateMetricClaims(retry.data.verdict, pkgAData, pkgBData);
-          if (retryValidation.valid) {
-            console.log(`  [${i + 1}/${staleRows.length}] ✓ retry fixed violations`);
-            data = retry.data;
-            model = retry.model;
-            usage = {
-              promptTokens: usage.promptTokens + retry.usage.promptTokens,
-              completionTokens: usage.completionTokens + retry.usage.completionTokens,
-            };
-          } else {
-            console.warn(
-              `  [${i + 1}/${staleRows.length}] SKIP ${row.slug} — retry still has ${retryValidation.violations.length} violation(s)`
-            );
-            for (const v of retryValidation.violations) console.warn(`    ${v}`);
-            errors++;
-            continue;
-          }
-        } else {
+        if (!data.verdict || !data.criteria) {
           console.warn(
-            `  [${i + 1}/${staleRows.length}] SKIP ${row.slug} — retry returned invalid response`
+            `  [${i + 1}/${totalThisRound}] SKIP ${row.slug} — invalid response (${elapsed(t)})`
           );
-          errors++;
+          failedThisRound.push(row);
           continue;
         }
+
+        const validation = validateMetricClaims(data.verdict, pkgAData, pkgBData);
+        if (!validation.valid) {
+          console.warn(
+            `  [${i + 1}/${totalThisRound}] ⚠ ${row.slug} — ${validation.violations.length} metric violation(s), retrying...`
+          );
+          for (const v of validation.violations) console.warn(`    ${v}`);
+
+          const corrected = buildCorrectionPrompt(prompt, validation.violations);
+          const retry = await generateJSON<ComparisonResult>(
+            corrected.system,
+            corrected.user,
+            corrected.maxTokens,
+            modelConfig
+          );
+
+          if (retry.data.verdict && retry.data.criteria) {
+            const retryValidation = validateMetricClaims(retry.data.verdict, pkgAData, pkgBData);
+            if (retryValidation.valid) {
+              console.info(`  [${i + 1}/${totalThisRound}] ✓ retry fixed violations`);
+              data = retry.data;
+              model = retry.model;
+              usage = {
+                promptTokens: usage.promptTokens + retry.usage.promptTokens,
+                completionTokens: usage.completionTokens + retry.usage.completionTokens,
+              };
+            } else {
+              console.warn(
+                `  [${i + 1}/${totalThisRound}] SKIP ${row.slug} — retry still has ${retryValidation.violations.length} violation(s)`
+              );
+              for (const v of retryValidation.violations) console.warn(`    ${v}`);
+              failedThisRound.push(row);
+              continue;
+            }
+          } else {
+            console.warn(
+              `  [${i + 1}/${totalThisRound}] SKIP ${row.slug} — retry returned invalid response`
+            );
+            failedThisRound.push(row);
+            continue;
+          }
+        }
+
+        await db
+          .update(comparisons)
+          .set({
+            verdictText: data.verdict,
+            comparisonData: data.criteria,
+            versionA: pkgARow.latestVersion,
+            versionB: pkgBRow.latestVersion,
+            aiModel: model,
+            generatedAt: new Date(),
+            updatedAt: new Date(),
+          })
+          .where(eq(comparisons.id, row.id));
+
+        success++;
+        const criteriaCount = Object.keys(data.criteria).length;
+        const stats = getUsageStats();
+        console.info(
+          `  [${i + 1}/${totalThisRound}] ✓ ${row.slug} — ${criteriaCount} criteria, ${usage.promptTokens}+${usage.completionTokens} tok, $${stats.totalCost.toFixed(4)} cumul (${elapsed(t)})`
+        );
+
+        if (i < pendingRows.length - 1) await delay(500);
+      } catch (e) {
+        if (e instanceof BudgetExceededError) throw e;
+        console.warn(
+          `  [${i + 1}/${totalThisRound}] ERR ${row.slug}: ${(e as Error).message} (${elapsed(t)})`
+        );
+        failedThisRound.push(row);
       }
-
-      await db
-        .update(comparisons)
-        .set({
-          verdictText: data.verdict,
-          comparisonData: data.criteria,
-          versionA: pkgARow.latestVersion,
-          versionB: pkgBRow.latestVersion,
-          aiModel: model,
-          generatedAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .where(eq(comparisons.id, row.id));
-
-      success++;
-      const criteriaCount = Object.keys(data.criteria).length;
-      const stats = getUsageStats();
-      console.log(
-        `  [${i + 1}/${staleRows.length}] ✓ ${row.slug} — ${criteriaCount} criteria, ${usage.promptTokens}+${usage.completionTokens} tok, $${stats.totalCost.toFixed(4)} cumul (${elapsed(t)})`
-      );
-
-      if (i < staleRows.length - 1) await delay(500);
-    } catch (e) {
-      if (e instanceof BudgetExceededError) throw e;
-      console.warn(
-        `  [${i + 1}/${staleRows.length}] ERR ${row.slug}: ${(e as Error).message} (${elapsed(t)})`
-      );
-      errors++;
     }
+
+    pendingRows = failedThisRound;
   }
 
-  console.log(`  Comparisons done: ${success} OK, ${errors} errors (${elapsed(stepStart)})`);
+  const errors = pendingRows.length;
+  if (errors > 0) {
+    for (const row of pendingRows) {
+      console.warn(`::warning title=AI generation failed::comparison ${row.slug} skipped after ${MAX_ATTEMPTS} attempts`);
+    }
+  }
+  console.info(`  Comparisons done: ${success} OK, ${errors} errors (${elapsed(stepStart)})`);
   return { success, errors };
 }
 

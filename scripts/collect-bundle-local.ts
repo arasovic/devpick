@@ -74,6 +74,7 @@ async function getTargetPackages() {
   const existingStats = await db
     .select({
       packageId: bundleStats.packageId,
+      version: bundleStats.version,
       source: bundleStats.source,
       fetchedAt: bundleStats.fetchedAt,
     })
@@ -84,10 +85,11 @@ async function getTargetPackages() {
   return allPkgs.filter((pkg) => {
     const stat = statsMap.get(pkg.id);
     if (!stat) return true;
+    if (isForce) return true;
     if (stat.source === "local-esbuild-failed") {
-      if (isForce) return true;
       return stat.fetchedAt ? new Date(stat.fetchedAt) < failCutoff : true;
     }
+    if (pkg.latestVersion && stat.version !== pkg.latestVersion) return true;
     return false;
   });
 }
@@ -290,78 +292,109 @@ async function processPackage(pkg: {
   }
 }
 
+const PARALLEL_WORKERS = 4;
+
+async function persistResult(
+  pkg: { id: number; latestVersion: string | null },
+  result: BundleLocalResult
+) {
+  await db
+    .insert(bundleStats)
+    .values({
+      packageId: pkg.id,
+      version: pkg.latestVersion,
+      minSizeBytes: result.minSizeBytes,
+      gzipSizeBytes: result.gzipSizeBytes,
+      installSizeBytes: result.installSizeBytes,
+      dependencyCount: null,
+      source: result.source,
+    })
+    .onConflictDoUpdate({
+      target: bundleStats.packageId,
+      set: {
+        version: sql`excluded.version`,
+        minSizeBytes: sql`excluded.min_size_bytes`,
+        gzipSizeBytes: sql`excluded.gzip_size_bytes`,
+        installSizeBytes: sql`excluded.install_size_bytes`,
+        dependencyCount: sql`excluded.dependency_count`,
+        source: sql`excluded.source`,
+        fetchedAt: sql`now()`,
+      },
+    });
+}
+
 async function main() {
   const targets = await getTargetPackages();
-  console.log(
-    `Found ${targets.length} packages without bundle data${isForce ? " (force mode)" : ""}`
+  console.info(
+    `Found ${targets.length} packages needing bundle measurement (missing or version-changed)${isForce ? " (force mode)" : ""}`
   );
 
   if (isDryRun) {
     for (const pkg of targets) {
-      console.log(`  ${pkg.name}`);
+      console.info(`  ${pkg.name}`);
     }
-    console.log(`\nDry run complete. ${targets.length} packages would be processed.`);
+    console.info(`\nDry run complete. ${targets.length} packages would be processed.`);
     return;
   }
 
   if (targets.length === 0) {
-    console.log("Nothing to process.");
+    console.info("Nothing to process.");
     return;
   }
 
   let success = 0;
   let failed = 0;
+  let processed = 0;
 
-  for (const pkg of targets) {
-    try {
-      const result = await processPackage(pkg);
+  for (let i = 0; i < targets.length; i += PARALLEL_WORKERS) {
+    const batch = targets.slice(i, i + PARALLEL_WORKERS);
 
-      await db
-        .insert(bundleStats)
-        .values({
-          packageId: pkg.id,
-          version: pkg.latestVersion,
-          minSizeBytes: result.minSizeBytes,
-          gzipSizeBytes: result.gzipSizeBytes,
-          installSizeBytes: result.installSizeBytes,
-          dependencyCount: null,
-          source: result.source,
-        })
-        .onConflictDoUpdate({
-          target: bundleStats.packageId,
-          set: {
-            version: sql`excluded.version`,
-            minSizeBytes: sql`excluded.min_size_bytes`,
-            gzipSizeBytes: sql`excluded.gzip_size_bytes`,
-            installSizeBytes: sql`excluded.install_size_bytes`,
-            dependencyCount: sql`excluded.dependency_count`,
-            source: sql`excluded.source`,
-            fetchedAt: sql`now()`,
-          },
-        });
+    const results = await Promise.all(
+      batch.map(async (pkg) => {
+        try {
+          const result = await processPackage(pkg);
+          return { pkg, result, error: null as Error | null };
+        } catch (err) {
+          return { pkg, result: null, error: err as Error };
+        }
+      })
+    );
+
+    for (const { pkg, result, error } of results) {
+      processed++;
+      if (error || !result) {
+        failed++;
+        console.error(`  [${processed}/${targets.length}] ${pkg.name} ✗`, error?.message);
+        continue;
+      }
+
+      try {
+        await persistResult(pkg, result);
+      } catch (err) {
+        failed++;
+        console.error(`  [${processed}/${targets.length}] ${pkg.name} ✗ DB write`, err);
+        continue;
+      }
 
       if (result.source === "local-esbuild-failed") {
         failed++;
-        console.log(`  [${success + failed}/${targets.length}] ${pkg.name} — cached as failed`);
+        console.info(`  [${processed}/${targets.length}] ${pkg.name} — cached as failed`);
       } else {
         success++;
         const label =
           result.gzipSizeBytes != null
             ? `gzip: ${(result.gzipSizeBytes / 1000).toFixed(1)} kB`
             : `install: ${((result.installSizeBytes ?? 0) / 1000).toFixed(1)} kB`;
-        console.log(
-          `  [${success + failed}/${targets.length}] ${pkg.name} ✓ [${result.source}] (${label})`
+        console.info(
+          `  [${processed}/${targets.length}] ${pkg.name} ✓ [${result.source}] (${label})`
         );
       }
-    } catch (err) {
-      failed++;
-      console.error(`  [${success + failed}/${targets.length}] ${pkg.name} ✗`, err);
     }
 
-    await delay(500);
+    if (i + PARALLEL_WORKERS < targets.length) await delay(200);
   }
 
-  console.log(`\nDone: ${success} success, ${failed} failed`);
+  console.info(`\nDone: ${success} success, ${failed} failed (${PARALLEL_WORKERS}-way parallel)`);
 }
 
 main().catch((err) => {
