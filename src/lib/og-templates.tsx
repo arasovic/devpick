@@ -202,7 +202,7 @@ export function comparisonOg({
           display: "flex",
           flex: 1,
           flexDirection: "column",
-          justifyContent: "space-evenly",
+          justifyContent: "space-around",
           padding: "20px 0 8px",
         }}
       >
@@ -300,7 +300,7 @@ export function packageOg({ name, description, categoryName, stats }: PackageOgP
           display: "flex",
           flex: 1,
           flexDirection: "column",
-          justifyContent: "space-evenly",
+          justifyContent: "space-around",
           padding: "20px 0 8px",
         }}
       >
@@ -422,7 +422,7 @@ export function categoryOg({ name, packageCount, comparisonCount, description }:
           display: "flex",
           flex: 1,
           flexDirection: "column",
-          justifyContent: "space-evenly",
+          justifyContent: "space-around",
           padding: "20px 0 8px",
         }}
       >
