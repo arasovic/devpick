@@ -4,7 +4,7 @@ import { candidates } from "../src/lib/schema";
 import { eq, and, ne } from "drizzle-orm";
 import { readFileSync, writeFileSync, existsSync } from "fs";
 import { resolve } from "path";
-import { execSync } from "child_process";
+import { execSync, execFileSync } from "child_process";
 import { filterCandidate, formatFilterReason } from "./lib/package-filter";
 
 interface CandidateEntry {
@@ -385,14 +385,20 @@ async function main() {
     console.log("Cleared: data/candidates.json");
 
     if (autoCollect && actualApproved.length > 0) {
-      console.log("\n--- Auto-collecting data ---");
+      console.info("\n--- Auto-collecting data ---");
+      const names = actualApproved.map((c) => c.name).join(",");
       try {
-        execSync("pnpm collect:npm && pnpm collect:github", {
+        execFileSync("pnpm", ["collect:npm", "--", `--names=${names}`], {
+          stdio: "inherit",
+        });
+        execFileSync("pnpm", ["collect:github", "--", `--names=${names}`], {
           stdio: "inherit",
         });
       } catch (err) {
         console.error(`[ERROR] Auto-collect failed: ${(err as Error).message}`);
-        console.error("You can run 'pnpm collect:npm && pnpm collect:github' manually");
+        console.error(
+          `You can run 'pnpm collect:npm -- --names=${names} && pnpm collect:github -- --names=${names}' manually`
+        );
       }
     }
   }

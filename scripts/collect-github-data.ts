@@ -16,13 +16,28 @@ const headers: HeadersInit = {
   Authorization: `Bearer ${GITHUB_TOKEN}`,
 };
 
+function parseNamesFilter(): Set<string> | null {
+  const arg = process.argv.find((a) => a.startsWith("--names="));
+  if (!arg) return null;
+  const names = arg
+    .slice("--names=".length)
+    .split(",")
+    .map((n) => n.trim())
+    .filter(Boolean);
+  return names.length > 0 ? new Set(names) : null;
+}
+
 async function main() {
-  const githubPackages = await db
+  const namesFilter = parseNamesFilter();
+  const allRows = await db
     .select()
     .from(packages)
     .where(and(isNotNull(packages.githubOwner), isNotNull(packages.githubRepo)));
-
-  console.log(`Collecting GitHub data for ${githubPackages.length} packages...`);
+  const githubPackages = namesFilter ? allRows.filter((p) => namesFilter.has(p.name)) : allRows;
+  if (namesFilter) {
+    console.info(`Filtered to ${githubPackages.length}/${allRows.length} packages via --names`);
+  }
+  console.info(`Collecting GitHub data for ${githubPackages.length} packages...`);
 
   let success = 0;
   let errors = 0;

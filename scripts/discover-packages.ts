@@ -218,7 +218,7 @@ function loadBlocklist(): Set<string> {
   try {
     const data = JSON.parse(readFileSync(blocklistPath, "utf-8"));
     const set = new Set<string>(data.packages ?? []);
-    if (set.size > 0) console.log(`Blocklist: ${set.size} packages loaded`);
+    if (set.size > 0) console.info(`Blocklist: ${set.size} packages loaded`);
     return set;
   } catch (err) {
     console.error(`[ERROR] Failed to parse blocklist.json: ${(err as Error).message}`);
@@ -227,24 +227,24 @@ function loadBlocklist(): Set<string> {
 }
 
 function printFilterStats(stats: FilterStats) {
-  console.log("\nFilter breakdown:");
-  if (stats.typesPackage > 0) console.log(`  @types/* package:        ${stats.typesPackage}`);
-  if (stats.vendorScope > 0) console.log(`  Vendor/platform SDK:     ${stats.vendorScope}`);
-  if (stats.infraSuffix > 0) console.log(`  Infra suffix:            ${stats.infraSuffix}`);
+  console.info("\nFilter breakdown:");
+  if (stats.typesPackage > 0) console.info(`  @types/* package:        ${stats.typesPackage}`);
+  if (stats.vendorScope > 0) console.info(`  Vendor/platform SDK:     ${stats.vendorScope}`);
+  if (stats.infraSuffix > 0) console.info(`  Infra suffix:            ${stats.infraSuffix}`);
   if (stats.infraDescription > 0)
-    console.log(`  Infra description:       ${stats.infraDescription}`);
-  if (stats.subPackage > 0) console.log(`  Sub-package of existing: ${stats.subPackage}`);
-  if (stats.lowPopularity > 0) console.log(`  Low popularity (<0.3):   ${stats.lowPopularity}`);
-  if (stats.lowQuality > 0) console.log(`  Low quality (<0.3):      ${stats.lowQuality}`);
-  if (stats.alreadyExists > 0) console.log(`  Already in packages:     ${stats.alreadyExists}`);
+    console.info(`  Infra description:       ${stats.infraDescription}`);
+  if (stats.subPackage > 0) console.info(`  Sub-package of existing: ${stats.subPackage}`);
+  if (stats.lowPopularity > 0) console.info(`  Low popularity (<0.3):   ${stats.lowPopularity}`);
+  if (stats.lowQuality > 0) console.info(`  Low quality (<0.3):      ${stats.lowQuality}`);
+  if (stats.alreadyExists > 0) console.info(`  Already in packages:     ${stats.alreadyExists}`);
   if (stats.alreadyCandidate > 0)
-    console.log(`  Already a candidate:     ${stats.alreadyCandidate}`);
-  if (stats.blocked > 0) console.log(`  Blocklisted/rejected:    ${stats.blocked}`);
-  if (stats.registryFailed > 0) console.log(`  Registry fetch failed:   ${stats.registryFailed}`);
-  if (stats.deprecated > 0) console.log(`  Deprecated:              ${stats.deprecated}`);
-  if (stats.lowDownloads > 0) console.log(`  Low downloads (<10K/wk): ${stats.lowDownloads}`);
-  if (stats.lowStarRatio > 0) console.log(`  Inflated downloads:      ${stats.lowStarRatio}`);
-  console.log(`  Passed all filters:      ${stats.passed}`);
+    console.info(`  Already a candidate:     ${stats.alreadyCandidate}`);
+  if (stats.blocked > 0) console.info(`  Blocklisted/rejected:    ${stats.blocked}`);
+  if (stats.registryFailed > 0) console.info(`  Registry fetch failed:   ${stats.registryFailed}`);
+  if (stats.deprecated > 0) console.info(`  Deprecated:              ${stats.deprecated}`);
+  if (stats.lowDownloads > 0) console.info(`  Low downloads (<10K/wk): ${stats.lowDownloads}`);
+  if (stats.lowStarRatio > 0) console.info(`  Inflated downloads:      ${stats.lowStarRatio}`);
+  console.info(`  Passed all filters:      ${stats.passed}`);
 }
 
 async function main() {
@@ -258,13 +258,13 @@ async function main() {
 
   const batchId = getWeekId();
 
-  console.log(`=== Package Discovery (${batchId}) ===`);
-  console.log(`Mode: ${dryRun ? "DRY RUN" : "LIVE"}`);
-  console.log(`Max candidates: ${maxCandidates}`);
-  if (singleCategory) console.log(`Category filter: ${singleCategory}`);
-  console.log();
+  console.info(`=== Package Discovery (${batchId}) ===`);
+  console.info(`Mode: ${dryRun ? "DRY RUN" : "LIVE"}`);
+  console.info(`Max candidates: ${maxCandidates}`);
+  if (singleCategory) console.info(`Category filter: ${singleCategory}`);
+  console.info();
 
-  console.log("Connecting to database...");
+  console.info("Connecting to database...");
   let allPackages, allCategories, existingCandidates, categoryPackageCounts;
   try {
     [allPackages, allCategories, existingCandidates, categoryPackageCounts] = await Promise.all([
@@ -287,7 +287,7 @@ async function main() {
     process.exit(1);
   }
 
-  console.log(
+  console.info(
     `Database: ${allPackages.length} packages, ${allCategories.length} categories, ${existingCandidates.length} existing candidates`
   );
 
@@ -301,7 +301,7 @@ async function main() {
   const fileBlocklist = loadBlocklist();
   for (const name of fileBlocklist) blockedNames.add(name);
 
-  console.log(
+  console.info(
     `Exclusions: ${existingNames.size} existing + ${candidateNames.size} candidates + ${blockedNames.size} blocked\n`
   );
 
@@ -351,81 +351,89 @@ async function main() {
     repositoryUrl: string | null;
   }[] = [];
 
-  console.log(`Searching npm: ${categoriesToSearch.length} categories × 2 terms\n`);
+  console.info(`Searching npm: ${categoriesToSearch.length} categories × 2 terms\n`);
 
-  for (const cat of categoriesToSearch) {
+  const searchTasks = categoriesToSearch.flatMap((cat) => {
     const terms = CATEGORY_SEARCH_TERMS[cat.slug];
     if (!terms) {
       console.warn(`  [WARN] No search terms defined for category "${cat.slug}"`);
-      continue;
+      return [];
     }
+    return terms.map((term) => ({ term }));
+  });
 
-    for (const term of terms) {
-      const results = await searchNpm(term);
-      if (results.length === 0) searchErrors++;
-      rawCount += results.length;
-      await delay(NPM_SEARCH_DELAY_MS);
+  const SEARCH_BATCH = 5;
+  const searchOutputs: NpmSearchResult[][] = [];
+  for (let i = 0; i < searchTasks.length; i += SEARCH_BATCH) {
+    const batch = searchTasks.slice(i, i + SEARCH_BATCH);
+    const batchResults = await Promise.all(batch.map(({ term }) => searchNpm(term)));
+    searchOutputs.push(...batchResults);
+    if (i + SEARCH_BATCH < searchTasks.length) await delay(NPM_SEARCH_DELAY_MS);
+  }
 
-      for (const result of results) {
-        const name = result.package.name;
-        if (seenNames.has(name)) continue;
-        seenNames.add(name);
-        dedupCount++;
+  for (const results of searchOutputs) {
+    if (results.length === 0) searchErrors++;
+    rawCount += results.length;
 
-        if (name.startsWith("@types/")) {
-          filterStats.typesPackage++;
-          continue;
-        }
-        if (existingNames.has(name)) {
-          filterStats.alreadyExists++;
-          continue;
-        }
-        if (candidateNames.has(name)) {
-          filterStats.alreadyCandidate++;
-          continue;
-        }
-        if (blockedNames.has(name)) {
-          filterStats.blocked++;
-          continue;
-        }
-        if (result.score.detail.popularity < 0.3) {
-          filterStats.lowPopularity++;
-          continue;
-        }
-        if (result.score.detail.quality < 0.3) {
-          filterStats.lowQuality++;
-          continue;
-        }
+    for (const result of results) {
+      const name = result.package.name;
+      if (seenNames.has(name)) continue;
+      seenNames.add(name);
+      dedupCount++;
 
-        const description = result.package.description ?? "";
-        const smartFilter = filterCandidate(name, description, existingNames);
-        if (smartFilter) {
-          const key = (
-            {
-              vendor_scope: "vendorScope",
-              infra_suffix: "infraSuffix",
-              infra_description: "infraDescription",
-              sub_package: "subPackage",
-              low_star_ratio: "lowStarRatio",
-            } as const
-          )[smartFilter];
-          filterStats[key]++;
-          continue;
-        }
-
-        filteredCandidates.push({
-          name,
-          description,
-          keywords: result.package.keywords ?? [],
-          npmPopularity: Math.round(result.score.detail.popularity * 100),
-          npmQuality: Math.round(result.score.detail.quality * 100),
-          repositoryUrl: result.package.links?.repository ?? null,
-        });
+      if (name.startsWith("@types/")) {
+        filterStats.typesPackage++;
+        continue;
       }
+      if (existingNames.has(name)) {
+        filterStats.alreadyExists++;
+        continue;
+      }
+      if (candidateNames.has(name)) {
+        filterStats.alreadyCandidate++;
+        continue;
+      }
+      if (blockedNames.has(name)) {
+        filterStats.blocked++;
+        continue;
+      }
+      if (result.score.detail.popularity < 0.3) {
+        filterStats.lowPopularity++;
+        continue;
+      }
+      if (result.score.detail.quality < 0.3) {
+        filterStats.lowQuality++;
+        continue;
+      }
+
+      const description = result.package.description ?? "";
+      const smartFilter = filterCandidate(name, description, existingNames);
+      if (smartFilter) {
+        const key = (
+          {
+            vendor_scope: "vendorScope",
+            infra_suffix: "infraSuffix",
+            infra_description: "infraDescription",
+            sub_package: "subPackage",
+            low_star_ratio: "lowStarRatio",
+          } as const
+        )[smartFilter];
+        filterStats[key]++;
+        continue;
+      }
+
+      filteredCandidates.push({
+        name,
+        description,
+        keywords: result.package.keywords ?? [],
+        npmPopularity: Math.round(result.score.detail.popularity * 100),
+        npmQuality: Math.round(result.score.detail.quality * 100),
+        repositoryUrl: result.package.links?.repository ?? null,
+      });
     }
   }
 
-  console.log(`Raw: ${rawCount} → Dedup: ${dedupCount} → Pre-filter: ${filteredCandidates.length}`);
+  console.info(`Raw: ${rawCount} → Dedup: ${dedupCount} → Pre-filter: ${filteredCandidates.length}`);
   if (searchErrors > 0) console.warn(`[WARN] ${searchErrors} search queries returned 0 results`);
 
   const detailedCandidates: {
@@ -439,70 +447,81 @@ async function main() {
     repositoryUrl: string | null;
   }[] = [];
 
-  console.log("\nFetching package details...");
-  for (const candidate of filteredCandidates) {
+  console.info("\nFetching package details...");
+  const DETAILS_BATCH = 10;
+  const detailsBudget = filteredCandidates.slice(0, maxCandidates * 3);
+
+  for (let i = 0; i < detailsBudget.length; i += DETAILS_BATCH) {
     if (detailedCandidates.length >= maxCandidates * 2) break;
+    const batch = detailsBudget.slice(i, i + DETAILS_BATCH);
 
-    const details = await fetchPackageDetails(candidate.name);
-    await delay(NPM_REGISTRY_DELAY_MS);
-
-    if (!details) {
-      filterStats.registryFailed++;
-      continue;
-    }
-    if (details.deprecated) {
-      filterStats.deprecated++;
-      console.log(`  ✗ ${candidate.name} → deprecated`);
-      continue;
-    }
-    if (details.weeklyDownloads < 10_000) {
-      filterStats.lowDownloads++;
-      console.log(
-        `  ✗ ${candidate.name} → ${details.weeklyDownloads.toLocaleString()}/wk (below 10K threshold)`
-      );
-      continue;
-    }
-
-    let stars: number | null = null;
-    const repoUrl = details.repositoryUrl || candidate.repositoryUrl;
-    if (repoUrl) {
-      stars = await fetchGithubStars(repoUrl);
-    }
-
-    const starCheck = filterCandidate(
-      candidate.name,
-      candidate.description,
-      existingNames,
-      details.weeklyDownloads,
-      stars
+    const enriched = await Promise.all(
+      batch.map(async (candidate) => {
+        const details = await fetchPackageDetails(candidate.name);
+        if (!details) return { candidate, details: null, repoUrl: null, stars: null };
+        const repoUrl = details.repositoryUrl || candidate.repositoryUrl;
+        const stars = repoUrl ? await fetchGithubStars(repoUrl) : null;
+        return { candidate, details, repoUrl, stars };
+      })
     );
-    if (starCheck === "low_star_ratio") {
-      filterStats.lowStarRatio++;
-      console.log(
-        `  ✗ ${candidate.name} → ${details.weeklyDownloads.toLocaleString()}/wk but only ${stars?.toLocaleString() ?? 0} stars (inflated downloads)`
+
+    for (const { candidate, details, repoUrl, stars } of enriched) {
+      if (detailedCandidates.length >= maxCandidates * 2) break;
+
+      if (!details) {
+        filterStats.registryFailed++;
+        continue;
+      }
+      if (details.deprecated) {
+        filterStats.deprecated++;
+        console.info(`  ✗ ${candidate.name} → deprecated`);
+        continue;
+      }
+      if (details.weeklyDownloads < 10_000) {
+        filterStats.lowDownloads++;
+        console.info(
+          `  ✗ ${candidate.name} → ${details.weeklyDownloads.toLocaleString()}/wk (below 10K threshold)`
+        );
+        continue;
+      }
+
+      const starCheck = filterCandidate(
+        candidate.name,
+        candidate.description,
+        existingNames,
+        details.weeklyDownloads,
+        stars
       );
-      continue;
+      if (starCheck === "low_star_ratio") {
+        filterStats.lowStarRatio++;
+        console.info(
+          `  ✗ ${candidate.name} → ${details.weeklyDownloads.toLocaleString()}/wk but only ${stars?.toLocaleString() ?? 0} stars (inflated downloads)`
+        );
+        continue;
+      }
+
+      filterStats.passed++;
+
+      detailedCandidates.push({
+        ...candidate,
+        weeklyDownloads: details.weeklyDownloads,
+        stars,
+        repositoryUrl: repoUrl,
+      });
+
+      console.info(
+        `  ✓ ${candidate.name} (${details.weeklyDownloads.toLocaleString()}/wk${stars != null ? `, ${stars.toLocaleString()} stars` : ""})`
+      );
     }
 
-    filterStats.passed++;
-
-    detailedCandidates.push({
-      ...candidate,
-      weeklyDownloads: details.weeklyDownloads,
-      stars,
-      repositoryUrl: repoUrl,
-    });
-
-    console.log(
-      `  ✓ ${candidate.name} (${details.weeklyDownloads.toLocaleString()}/wk${stars != null ? `, ${stars.toLocaleString()} stars` : ""})`
-    );
+    if (i + DETAILS_BATCH < detailsBudget.length) await delay(NPM_REGISTRY_DELAY_MS);
   }
 
   printFilterStats(filterStats);
-  console.log(`\nDetailed candidates: ${detailedCandidates.length}`);
+  console.info(`\nDetailed candidates: ${detailedCandidates.length}`);
 
   if (detailedCandidates.length === 0) {
-    console.log("\nNo candidates passed all filters. Nothing to classify.");
+    console.info("\nNo candidates passed all filters. Nothing to classify.");
     const report = {
       generatedAt: new Date().toISOString(),
       batch: batchId,
@@ -514,36 +533,56 @@ async function main() {
       candidates: [],
     };
     writeFileSync(resolve("data/candidates.json"), JSON.stringify(report, null, 2) + "\n");
-    console.log(`\nDuration: ${((Date.now() - startTime) / 1000).toFixed(1)}s`);
+    console.info(`\nDuration: ${((Date.now() - startTime) / 1000).toFixed(1)}s`);
     return;
   }
 
-  console.log("\nClassifying with AI...");
+  console.info("\nClassifying with AI...");
   const classifiedCandidates: CandidateEntry[] = [];
   const categoryDistribution = new Map<string, number>();
   let aiErrors = 0;
   let aiSkippedNoCategory = 0;
   let aiSkippedFull = 0;
 
-  for (const candidate of detailedCandidates) {
+  const AI_BATCH = 5;
+  for (let i = 0; i < detailedCandidates.length; i += AI_BATCH) {
     if (classifiedCandidates.length >= maxCandidates) break;
+    const batch = detailedCandidates.slice(i, i + AI_BATCH);
 
-    const prompt = buildCategoryClassificationPrompt(
-      candidate.name,
-      candidate.description,
-      candidate.keywords,
-      allCategories.map((c) => ({ slug: c.slug, name: c.name }))
+    const aiResults = await Promise.all(
+      batch.map(async (candidate) => {
+        const prompt = buildCategoryClassificationPrompt(
+          candidate.name,
+          candidate.description,
+          candidate.keywords,
+          allCategories.map((c) => ({ slug: c.slug, name: c.name }))
+        );
+        try {
+          const { data } = await generateJSON<{
+            category: string;
+            confidence: string;
+          }>(prompt.system, prompt.user, prompt.maxTokens);
+          return { candidate, data, error: null as Error | null };
+        } catch (err) {
+          return { candidate, data: null, error: err as Error };
+        }
+      })
     );
 
-    try {
-      const { data } = await generateJSON<{
-        category: string;
-        confidence: string;
-      }>(prompt.system, prompt.user, prompt.maxTokens);
+    for (const { candidate, data, error } of aiResults) {
+      if (classifiedCandidates.length >= maxCandidates) break;
+
+      if (error || !data) {
+        aiErrors++;
+        console.error(
+          `  [ERROR] AI classification ${candidate.name} → ${error?.message ?? "no data"}`
+        );
+        continue;
+      }
 
       if (data.category === "none" || data.confidence === "low") {
         aiSkippedNoCategory++;
-        console.log(
+        console.info(
           `  ✗ ${candidate.name} → no matching category (confidence: ${data.confidence})`
         );
         continue;
@@ -552,7 +591,7 @@ async function main() {
       const matchedCat = allCategories.find((c) => c.slug === data.category);
       if (!matchedCat) {
         aiErrors++;
-        console.log(`  ✗ ${candidate.name} → AI returned invalid category "${data.category}"`);
+        console.info(`  ✗ ${candidate.name} → AI returned invalid category "${data.category}"`);
         continue;
       }
 
@@ -560,7 +599,7 @@ async function main() {
       const pendingCount = categoryDistribution.get(data.category) ?? 0;
       if (currentCount + pendingCount >= MAX_PACKAGES_PER_CATEGORY) {
         aiSkippedFull++;
-        console.log(
+        console.info(
           `  ✗ ${candidate.name} → ${data.category} FULL (${currentCount + pendingCount}/${MAX_PACKAGES_PER_CATEGORY})`
         );
         continue;
@@ -581,10 +620,7 @@ async function main() {
         decision: "pending",
       });
 
-      console.log(`  ✓ ${candidate.name} → ${data.category} (${data.confidence})`);
-    } catch (err) {
-      aiErrors++;
-      console.error(`  [ERROR] AI classification ${candidate.name} → ${(err as Error).message}`);
+      console.info(`  ✓ ${candidate.name} → ${data.category} (${data.confidence})`);
     }
   }
 
@@ -598,28 +634,28 @@ async function main() {
 
   const usage = getUsageStats();
 
-  console.log(`\n=== Results ===`);
-  console.log(`Classified: ${classifiedCandidates.length}`);
-  if (aiErrors > 0) console.log(`AI errors: ${aiErrors}`);
-  if (aiSkippedNoCategory > 0) console.log(`AI no-category: ${aiSkippedNoCategory}`);
-  if (aiSkippedFull > 0) console.log(`AI category-full: ${aiSkippedFull}`);
-  console.log(
+  console.info(`\n=== Results ===`);
+  console.info(`Classified: ${classifiedCandidates.length}`);
+  if (aiErrors > 0) console.info(`AI errors: ${aiErrors}`);
+  if (aiSkippedNoCategory > 0) console.info(`AI no-category: ${aiSkippedNoCategory}`);
+  if (aiSkippedFull > 0) console.info(`AI category-full: ${aiSkippedFull}`);
+  console.info(
     `AI cost: $${usage.totalCost.toFixed(4)} (${usage.promptTokens + usage.completionTokens} tokens)`
   );
-  console.log(`\nCategory distribution:`);
+  console.info(`\nCategory distribution:`);
   for (const [slug, count] of categoryDistribution.entries()) {
     const cat = allCategories.find((c) => c.slug === slug);
     const existing = cat ? (categoryCountMap.get(cat.id) ?? 0) : 0;
     const total = existing + count;
     const fullLabel = total >= MAX_PACKAGES_PER_CATEGORY ? " — FULL" : "";
-    console.log(
+    console.info(
       `  ${slug}: ${count} new (would be ${total}/${MAX_PACKAGES_PER_CATEGORY}${fullLabel})`
     );
   }
-  console.log(`Projected new comparisons: ~${projectedComparisons}`);
+  console.info(`Projected new comparisons: ~${projectedComparisons}`);
 
   if (!dryRun && classifiedCandidates.length > 0) {
-    console.log("\nWriting to DB...");
+    console.info("\nWriting to DB...");
     const dbRows = classifiedCandidates.map((c) => ({
       name: c.name,
       description: c.description,
@@ -661,7 +697,7 @@ async function main() {
         console.error(`  [ERROR] DB write ${row.name} → ${(err as Error).message}`);
       }
     }
-    console.log(
+    console.info(
       `Written: ${dbWritten} candidates to DB${dbErrors > 0 ? ` (${dbErrors} errors)` : ""}`
     );
   }
@@ -679,13 +715,13 @@ async function main() {
 
   const reportPath = resolve("data/candidates.json");
   writeFileSync(reportPath, JSON.stringify(report, null, 2) + "\n");
-  console.log(`\nReport: data/candidates.json (${classifiedCandidates.length} candidates)`);
+  console.info(`\nReport: data/candidates.json (${classifiedCandidates.length} candidates)`);
 
   const duration = ((Date.now() - startTime) / 1000).toFixed(1);
-  console.log(`Duration: ${duration}s`);
+  console.info(`Duration: ${duration}s`);
 
   if (dryRun) {
-    console.log("\nDRY RUN complete — no DB changes made");
+    console.info("\nDRY RUN complete — no DB changes made");
   }
 }
 

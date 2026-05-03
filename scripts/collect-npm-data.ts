@@ -42,9 +42,25 @@ function aggregateMonthly(
   }));
 }
 
+function parseNamesFilter(): Set<string> | null {
+  const arg = process.argv.find((a) => a.startsWith("--names="));
+  if (!arg) return null;
+  const names = arg
+    .slice("--names=".length)
+    .split(",")
+    .map((n) => n.trim())
+    .filter(Boolean);
+  return names.length > 0 ? new Set(names) : null;
+}
+
 async function main() {
-  const allPackages = await db.select().from(packages);
-  console.log(`Collecting npm data for ${allPackages.length} packages...`);
+  const namesFilter = parseNamesFilter();
+  const allRows = await db.select().from(packages);
+  const allPackages = namesFilter ? allRows.filter((p) => namesFilter.has(p.name)) : allRows;
+  if (namesFilter) {
+    console.info(`Filtered to ${allPackages.length}/${allRows.length} packages via --names`);
+  }
+  console.info(`Collecting npm data for ${allPackages.length} packages...`);
 
   let success = 0;
   let errors = 0;
