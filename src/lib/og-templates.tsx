@@ -300,8 +300,9 @@ export function packageOg({ name, description, categoryName, stats }: PackageOgP
           display: "flex",
           flex: 1,
           flexDirection: "column",
-          justifyContent: "space-around",
-          padding: "20px 0 8px",
+          justifyContent: "flex-start",
+          gap: "24px",
+          padding: "32px 0 16px",
         }}
       >
         <div
@@ -422,8 +423,9 @@ export function categoryOg({ name, packageCount, comparisonCount, description }:
           display: "flex",
           flex: 1,
           flexDirection: "column",
-          justifyContent: "space-around",
-          padding: "20px 0 8px",
+          justifyContent: "flex-start",
+          gap: "24px",
+          padding: "32px 0 16px",
         }}
       >
         <div
@@ -432,10 +434,10 @@ export function categoryOg({ name, packageCount, comparisonCount, description }:
             fontFamily: "Recursive Sans",
             fontWeight: 700,
             fontSize: "72px",
-            lineHeight: 1.1,
+            lineHeight: 1.3,
             letterSpacing: "-0.015em",
             color: BONE,
-            paddingBottom: "8px",
+            paddingBottom: "16px",
             width: "100%",
             overflow: "hidden",
           }}

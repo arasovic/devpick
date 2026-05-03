@@ -56,11 +56,11 @@ async function main() {
   await render(
     "category",
     categoryOg({
-      name: "Internationalization",
-      packageCount: 14,
-      comparisonCount: 38,
+      name: "State Management",
+      packageCount: 9,
+      comparisonCount: 36,
       description:
-        "Libraries for translating and localizing JavaScript applications across multiple languages and locales.",
+        "State management packages address the challenge of managing application data across different components in complex frontend applications. Solutions often involve centralized stores, immutable data structures, or reactive primitives to ensure predictable data flow and updates.",
     })
   );
 

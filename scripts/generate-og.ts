@@ -7,7 +7,7 @@ import { db } from "./lib/db";
 import * as s from "../src/lib/schema";
 import { renderOgImage } from "../src/lib/og";
 import { comparisonOg, packageOg, categoryOg, defaultOg } from "../src/lib/og-templates";
-import { formatNumber, formatBytes } from "../src/lib/format";
+import { formatNumber, formatBytes, truncateAtSentence } from "../src/lib/format";
 
 const ROOT = process.cwd();
 const CACHE_DIR = join(ROOT, ".og-cache");
@@ -278,11 +278,7 @@ async function main() {
       bu?.gzipSizeBytes ?? null,
       pkg.latestVersion ?? null
     );
-    const description = pkg.description
-      ? pkg.description.length > 120
-        ? pkg.description.slice(0, 117) + "..."
-        : pkg.description
-      : null;
+    const description = pkg.description ? truncateAtSentence(pkg.description, 140) : null;
 
     const categoryName = pickPackageCategory(pkg.id, data.pkgCategories);
     const props = { name: pkg.name, description, categoryName, stats };
@@ -308,7 +304,7 @@ async function main() {
       name: cat.name,
       packageCount: pkgIds.length,
       comparisonCount,
-      description: cat.description ?? undefined,
+      description: cat.description ? truncateAtSentence(cat.description, 140) : undefined,
     };
     const path = `og/best/${cat.slug}.png`;
 
