@@ -9,7 +9,9 @@ const PAD = 60;
 
 function StatItem({ label, value }: { label: string; value: string }) {
   return (
-    <div style={{ display: "flex", alignItems: "baseline", marginRight: "48px" }}>
+    <div
+      style={{ display: "flex", alignItems: "baseline", marginRight: "48px", paddingBottom: "8px" }}
+    >
       <span
         style={{
           color: MUTE,
@@ -18,11 +20,14 @@ function StatItem({ label, value }: { label: string; value: string }) {
           letterSpacing: "0.06em",
           textTransform: "uppercase",
           marginRight: "12px",
+          paddingBottom: "4px",
         }}
       >
         {label}
       </span>
-      <span style={{ color: BONE, fontWeight: 700, fontSize: "21px" }}>{value}</span>
+      <span style={{ color: BONE, fontWeight: 700, fontSize: "21px", paddingBottom: "4px" }}>
+        {value}
+      </span>
     </div>
   );
 }
@@ -502,7 +507,7 @@ export function defaultOg({
           }}
         >
           <span style={{ color: BONE, fontWeight: 700 }}>devpick</span>
-          <span style={{ color: MUTE, margin: "0 10px" }}>·</span>
+          <span style={{ color: MUTE, margin: "0 5px" }}>·</span>
           <span>package comparisons</span>
         </div>
         <div style={{ display: "flex", height: "1px", backgroundColor: RULE, width: "100%" }} />
@@ -521,13 +526,14 @@ export function defaultOg({
         <div
           style={{
             display: "flex",
-            flexWrap: "wrap",
+            whiteSpace: "nowrap",
             fontFamily: "Recursive Sans",
             fontWeight: 700,
             fontSize: "60px",
             lineHeight: 1.1,
             letterSpacing: "-0.02em",
             color: BONE,
+            paddingBottom: "12px",
           }}
         >
           <span>The&nbsp;</span>
@@ -535,14 +541,7 @@ export function defaultOg({
           <span>&nbsp;for packages.</span>
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            fontFamily: "Recursive Mono",
-            fontSize: "21px",
-            color: BONE,
-          }}
-        >
+        <div style={{ display: "flex", padding: "6px 0 10px" }}>
           <StatItem label="PACKAGES" value={String(totalPackages)} />
           <StatItem label="COMPARISONS" value={String(totalComparisons)} />
           <StatItem label="CATEGORIES" value={String(totalCategories)} />
@@ -556,8 +555,9 @@ export function defaultOg({
           alignItems: "baseline",
           fontFamily: "Recursive Mono",
           fontSize: "20px",
-          color: MUTE,
+          color: BONE,
           letterSpacing: "0.04em",
+          opacity: 0.45,
         }}
       >
         <span>devpick.co</span>
