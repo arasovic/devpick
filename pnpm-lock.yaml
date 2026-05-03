@@ -28,7 +28,7 @@ importers:
         version: 5.17.1(@types/node@22.19.9)(jiti@2.6.1)(lightningcss@1.30.2)(rollup@4.57.1)(tsx@4.21.0)(typescript@5.9.3)(yaml@2.8.2)
       drizzle-orm:
         specifier: ^0.45.1
-        version: 0.45.1(@neondatabase/serverless@1.0.2)(@types/pg@8.16.0)
+        version: 0.45.1(@cloudflare/workers-types@4.20260503.1)(@neondatabase/serverless@1.0.2)(@types/pg@8.16.0)
       fuse.js:
         specifier: ^7.1.0
         version: 7.1.0
@@ -54,6 +54,9 @@ importers:
       '@astrojs/check':
         specifier: ^0.9.6
         version: 0.9.6(prettier-plugin-astro@0.14.1)(prettier@3.8.1)(typescript@5.9.3)
+      '@cloudflare/workers-types':
+        specifier: ^4.20260503.1
+        version: 4.20260503.1
       '@types/react':
         specifier: ^19.2.13
         version: 19.2.13
@@ -223,6 +226,9 @@ packages:
   '@capsizecss/unpack@4.0.0':
     resolution: {integrity: sha512-VERIM64vtTP1C4mxQ5thVT9fK0apjPFobqybMtA1UdUujWka24ERHbRHFGmpbbhp73MhV+KSsHQH9C6uOTdEQA==}
     engines: {node: '>=18'}
+
+  '@cloudflare/workers-types@4.20260503.1':
+    resolution: {integrity: sha512-8VKtafR4fNMtddutOnam3yq3AQvrl9bzuMio3B3AEAfrdx7xaaDV0Oyxz54P07lODwX0jydukGLC1rpDdYXAAA==}
 
   '@drizzle-team/brocli@0.10.2':
     resolution: {integrity: sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w==}
@@ -3117,6 +3123,8 @@ snapshots:
     dependencies:
       fontkitten: 1.0.2
 
+  '@cloudflare/workers-types@4.20260503.1': {}
+
   '@drizzle-team/brocli@0.10.2': {}
 
   '@emmetio/abbreviation@2.3.3':
@@ -4208,8 +4216,9 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  drizzle-orm@0.45.1(@neondatabase/serverless@1.0.2)(@types/pg@8.16.0):
+  drizzle-orm@0.45.1(@cloudflare/workers-types@4.20260503.1)(@neondatabase/serverless@1.0.2)(@types/pg@8.16.0):
     optionalDependencies:
+      '@cloudflare/workers-types': 4.20260503.1
       '@neondatabase/serverless': 1.0.2
       '@types/pg': 8.16.0
 
