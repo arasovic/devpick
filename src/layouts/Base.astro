@@ -12,19 +12,32 @@ interface Props {
   contentWidth?: "wide" | "detail" | "narrow" | "small";
 }
 
-const { title, description, canonicalUrl, ogImage, ogType, publishedTime, modifiedTime, contentWidth = "wide" } =
-  Astro.props;
+const {
+  title,
+  description,
+  canonicalUrl,
+  ogImage,
+  ogType,
+  publishedTime,
+  modifiedTime,
+  contentWidth = "wide",
+} = Astro.props;
 
 const widthClass =
-  contentWidth === "wide" ? "max-w-[1100px]" :
-  contentWidth === "detail" ? "max-w-[920px]" :
-  contentWidth === "narrow" ? "max-w-[640px]" :
-  "max-w-[720px]";
+  contentWidth === "wide"
+    ? "max-w-[1100px]"
+    : contentWidth === "detail"
+      ? "max-w-[920px]"
+      : contentWidth === "narrow"
+        ? "max-w-[640px]"
+        : "max-w-[720px]";
 const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
 const cleanPath = Astro.url.pathname.replace(/\.html$/, "");
 const is404 = cleanPath === "/404" || cleanPath === "/404/";
 const canonical = is404 ? null : (canonicalUrl ?? new URL(cleanPath, siteUrl).toString());
 const ogImageUrl = ogImage ? `${siteUrl}${ogImage}` : `${siteUrl}/og/default.png`;
+const umamiWebsiteId = import.meta.env.PUBLIC_UMAMI_WEBSITE_ID;
+const umamiEnabled = import.meta.env.PROD && Boolean(umamiWebsiteId);
 
 let footerCategories: { slug: string; name: string; count: number }[] = [];
 try {
@@ -86,18 +99,30 @@ try {
       })();
     </script>
 
+    {
+      umamiEnabled && (
+        <script
+          is:inline
+          defer
+          src="/api/script.js"
+          data-website-id={umamiWebsiteId}
+          data-host-url="https://devpick.co/api"
+        />
+      )
+    }
+
     <style is:global>
       @import "../styles/global.css";
     </style>
   </head>
 
-  <body
-    class="min-h-screen bg-lab text-ink font-sans dark:bg-coal dark:text-bone"
-  >
+  <body class="min-h-screen bg-lab text-ink font-sans dark:bg-coal dark:text-bone">
     <nav class="border-b border-rule dark:border-rule-dark">
       <div class={`mx-auto flex h-12 ${widthClass} items-center justify-between px-6`}>
         <a href="/" class="type-display text-[15px]">
-          devpick<span class="text-amber"> · </span><span class="type-mono text-[11px] opacity-65">npm comparisons</span>
+          devpick<span class="text-amber"> · </span><span class="type-mono text-[11px] opacity-65"
+            >npm comparisons</span
+          >
         </a>
 
         <div class="flex items-center gap-3">
@@ -154,23 +179,28 @@ try {
                 >
                   {cat.name}
                 </a>
-                {i < footerCategories.length - 1 && (
-                  <span class="opacity-30">·</span>
-                )}
+                {i < footerCategories.length - 1 && <span class="opacity-30">·</span>}
               </>
             ))
           }
           <span class="opacity-30">·</span>
-          <a href="/comparisons" class="text-mute hover:text-amber dark:text-mute-dark">All Comparisons</a>
+          <a href="/comparisons" class="text-mute hover:text-amber dark:text-mute-dark"
+            >All Comparisons</a
+          >
           <span class="opacity-30">·</span>
-          <a href="/packages" class="text-mute hover:text-amber dark:text-mute-dark">All Packages</a>
+          <a href="/packages" class="text-mute hover:text-amber dark:text-mute-dark">All Packages</a
+          >
           <span class="opacity-30">·</span>
           <a href="/about" class="text-mute hover:text-amber dark:text-mute-dark">About</a>
         </nav>
 
-        <div class="mt-8 flex flex-col items-start gap-3 border-t border-rule dark:border-rule-dark pt-6 text-[12.5px] text-mute dark:text-mute-dark sm:flex-row sm:justify-between">
+        <div
+          class="mt-8 flex flex-col items-start gap-3 border-t border-rule dark:border-rule-dark pt-6 text-[12.5px] text-mute dark:text-mute-dark sm:flex-row sm:justify-between"
+        >
           <a href="/" class="type-display text-[14px] text-ink dark:text-bone">
-            devpick<span class="text-amber"> · </span><span class="type-mono text-[11px]">npm comparisons</span>
+            devpick<span class="text-amber"> · </span><span class="type-mono text-[11px]"
+              >npm comparisons</span
+            >
           </a>
           <p class="type-body">
             Data from npm, GitHub &amp; bundlejs · by
@@ -179,7 +209,8 @@ try {
               target="_blank"
               rel="noopener noreferrer"
               class="underline decoration-rule-strong/30 underline-offset-2 hover:text-ink dark:hover:text-bone"
-            >Mehmet Aras</a>
+              >Mehmet Aras</a
+            >
           </p>
         </div>
       </div>
