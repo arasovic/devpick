@@ -17,10 +17,7 @@ async function main() {
   mkdirSync(OUT, { recursive: true });
   console.log("Rendering OG previews...");
 
-  await render(
-    "default",
-    defaultOg({ totalPackages: 205, totalComparisons: 478 })
-  );
+  await render("default", defaultOg({ totalPackages: 205, totalComparisons: 478 }));
 
   await render(
     "comparison",
@@ -51,7 +48,7 @@ async function main() {
         { label: "Downloads/wk", value: "11.2M" },
         { label: "Stars", value: "61.0K" },
         { label: "Gzip", value: "1.6 KB" },
-        { label: "Forks", value: "15.4K" },
+        { label: "Version", value: "5.0.1" },
       ],
     })
   );
@@ -61,7 +58,9 @@ async function main() {
     categoryOg({
       name: "Internationalization",
       packageCount: 14,
-      topPackageNames: ["i18next", "formatjs-intl", "lingui"],
+      comparisonCount: 38,
+      description:
+        "Libraries for translating and localizing JavaScript applications across multiple languages and locales.",
     })
   );
 
