@@ -2,7 +2,7 @@ type Events = {
   search: { q: string; results: number; to: string };
   search_zero: { q: string };
   outbound: { to: "npm" | "github"; pkg: string };
-  catcher_start: void;
+  catcher_start: undefined;
   catcher_over: { score: number; level: number };
   not_found: { path: string };
   theme_toggle: { to: "dark" | "light" };
@@ -11,7 +11,7 @@ type Events = {
 declare global {
   interface Window {
     umami?: {
-      track: (name: string, props?: Record<string, unknown>) => void;
+      track: (name: string, props?: Record<string, unknown>) => Promise<string> | undefined;
     };
   }
 }
