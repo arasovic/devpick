@@ -7,7 +7,7 @@ import { db } from "./lib/db";
 import * as s from "../src/lib/schema";
 import { renderOgImage } from "../src/lib/og";
 import { comparisonOg, packageOg, categoryOg, defaultOg } from "../src/lib/og-templates";
-import { formatNumber, formatBytes } from "../src/lib/format";
+import { formatNumber, formatBytes, truncateAtSentence } from "../src/lib/format";
 
 const ROOT = process.cwd();
 const CACHE_DIR = join(ROOT, ".og-cache");
@@ -88,14 +88,14 @@ function buildPackageStats(
   weeklyDownloads: number | null,
   stars: number | null,
   gzipSizeBytes: number | null,
-  forks: number | null
+  latestVersion: string | null
 ): StatEntry[] {
   const out: StatEntry[] = [];
   if (weeklyDownloads != null)
     out.push({ label: "Downloads/wk", value: formatNumber(weeklyDownloads) });
   if (stars != null) out.push({ label: "Stars", value: formatNumber(stars) });
   if (gzipSizeBytes != null) out.push({ label: "Gzip", value: formatBytes(gzipSizeBytes) });
-  if (forks != null) out.push({ label: "Forks", value: formatNumber(forks) });
+  if (latestVersion) out.push({ label: "Version", value: latestVersion });
   return out.slice(0, 4);
 }
 
@@ -103,7 +103,12 @@ async function fetchOgData() {
   const [packages, githubRows, bundleRows, weeklyRows, comparisons, cats, pkgCats] =
     await Promise.all([
       db
-        .select({ id: s.packages.id, name: s.packages.name, description: s.packages.description })
+        .select({
+          id: s.packages.id,
+          name: s.packages.name,
+          description: s.packages.description,
+          latestVersion: s.packages.latestVersion,
+        })
         .from(s.packages),
       db
         .select({
@@ -132,7 +137,12 @@ async function fetchOgData() {
         })
         .from(s.comparisons),
       db
-        .select({ id: s.categories.id, slug: s.categories.slug, name: s.categories.name })
+        .select({
+          id: s.categories.id,
+          slug: s.categories.slug,
+          name: s.categories.name,
+          description: s.categories.description,
+        })
         .from(s.categories),
       db
         .select({
@@ -194,10 +204,7 @@ function pickComparisonCategory(
   return shared ?? a[0] ?? b[0] ?? "Comparison";
 }
 
-function pickPackageCategory(
-  pkgId: number,
-  pkgCategories: Map<number, string[]>
-): string {
+function pickPackageCategory(pkgId: number, pkgCategories: Map<number, string[]>): string {
   return pkgCategories.get(pkgId)?.[0] ?? "Package";
 }
 
@@ -247,7 +254,11 @@ async function main() {
       data.bundle.get(comp.packageBId)?.gzipSizeBytes ?? null
     );
 
-    const categoryName = pickComparisonCategory(comp.packageAId, comp.packageBId, data.pkgCategories);
+    const categoryName = pickComparisonCategory(
+      comp.packageAId,
+      comp.packageBId,
+      data.pkgCategories
+    );
     const props = { pkgAName: pkgA.name, pkgBName: pkgB.name, categoryName, statsA, statsB };
     const path = `og/${comp.slug}.png`;
 
@@ -265,13 +276,9 @@ async function main() {
       data.weekly.get(pkg.id) ?? null,
       gh?.stars ?? null,
       bu?.gzipSizeBytes ?? null,
-      gh?.forks ?? null
+      pkg.latestVersion ?? null
     );
-    const description = pkg.description
-      ? pkg.description.length > 120
-        ? pkg.description.slice(0, 117) + "..."
-        : pkg.description
-      : null;
+    const description = pkg.description ? truncateAtSentence(pkg.description, 140) : null;
 
     const categoryName = pickPackageCategory(pkg.id, data.pkgCategories);
     const props = { name: pkg.name, description, categoryName, stats };
@@ -286,15 +293,19 @@ async function main() {
 
   for (const cat of data.cats) {
     const pkgIds = data.catPkgIds.get(cat.id) ?? [];
-    const sorted = pkgIds
-      .map((id) => ({ id, downloads: data.weekly.get(id) ?? 0 }))
-      .sort((a, b) => b.downloads - a.downloads);
-    const topNames = sorted
-      .slice(0, 4)
-      .map((p) => data.pkgMap.get(p.id)?.name)
-      .filter((n): n is string => n != null);
+    const pkgIdSet = new Set(pkgIds);
+    const comparisonCount = data.comparisons.filter(
+      (c) =>
+        (c.packageAId != null && pkgIdSet.has(c.packageAId)) ||
+        (c.packageBId != null && pkgIdSet.has(c.packageBId))
+    ).length;
 
-    const props = { name: cat.name, packageCount: pkgIds.length, topPackageNames: topNames };
+    const props = {
+      name: cat.name,
+      packageCount: pkgIds.length,
+      comparisonCount,
+      description: cat.description ? truncateAtSentence(cat.description, 140) : undefined,
+    };
     const path = `og/best/${cat.slug}.png`;
 
     tasks.push({

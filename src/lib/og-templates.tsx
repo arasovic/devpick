@@ -4,40 +4,125 @@ const MUTE = "#857c66";
 const RULE = "#4a4438";
 const AMBER = "#d97c2e";
 const SCARLET = "#c4322c";
+const GO = "#7faf6b";
 const PAD = 60;
 
-function TelemetryRow({
-  label,
-  value,
-  align,
-}: {
-  label: string;
-  value: string;
-  align: "left" | "right";
-}) {
+function StatItem({ label, value }: { label: string; value: string }) {
   return (
     <div
       style={{
         display: "flex",
-        justifyContent: "space-between",
         alignItems: "baseline",
-        flexDirection: align === "right" ? "row" : "row-reverse",
+        marginRight: "48px",
+        paddingBottom: "8px",
         fontFamily: "Recursive Mono",
-        fontSize: "22px",
       }}
     >
       <span
         style={{
+          fontFamily: "Recursive Mono",
           color: MUTE,
           fontWeight: 500,
-          fontSize: "13px",
-          letterSpacing: "0.12em",
+          fontSize: "17px",
+          letterSpacing: "0.06em",
           textTransform: "uppercase",
+          marginRight: "12px",
+          paddingBottom: "4px",
         }}
       >
         {label}
       </span>
-      <span style={{ color: BONE, fontWeight: 700 }}>{value}</span>
+      <span
+        style={{
+          fontFamily: "Recursive Mono",
+          color: BONE,
+          fontWeight: 700,
+          fontSize: "21px",
+          paddingBottom: "4px",
+        }}
+      >
+        {value}
+      </span>
+    </div>
+  );
+}
+
+function Band({
+  name,
+  stats,
+  isWinner,
+}: {
+  name: string;
+  stats: { label: string; value: string }[];
+  isWinner: (label: string) => boolean;
+}) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+      <div
+        style={{
+          display: "flex",
+          fontFamily: "Recursive Sans",
+          fontWeight: 700,
+          fontSize: "36px",
+          lineHeight: 1.3,
+          letterSpacing: "-0.015em",
+          color: BONE,
+          paddingBottom: "8px",
+          width: "100%",
+          overflow: "hidden",
+        }}
+      >
+        <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          {name}
+        </span>
+      </div>
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          padding: "6px 0 10px",
+          fontFamily: "Recursive Mono",
+        }}
+      >
+        {stats.map((s) => (
+          <div
+            key={s.label}
+            style={{
+              display: "flex",
+              alignItems: "baseline",
+              marginRight: "48px",
+              paddingBottom: "8px",
+              fontFamily: "Recursive Mono",
+            }}
+          >
+            <span
+              style={{
+                fontFamily: "Recursive Mono",
+                color: MUTE,
+                fontWeight: 500,
+                fontSize: "17px",
+                letterSpacing: "0.06em",
+                textTransform: "uppercase",
+                marginRight: "12px",
+                paddingBottom: "4px",
+              }}
+            >
+              {s.label === "Downloads/wk" ? "DOWNLOADS" : s.label.toUpperCase()}
+            </span>
+            <span
+              style={{
+                fontFamily: "Recursive Mono",
+                color: isWinner(s.label) ? GO : BONE,
+                fontWeight: 700,
+                fontSize: "21px",
+                paddingBottom: "4px",
+              }}
+            >
+              {s.value}
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -58,16 +143,24 @@ export function comparisonOg({
   statsB,
 }: ComparisonOgProps) {
   const labelOrder = ["Downloads/wk", "Stars", "Gzip"];
-  const sortedA = labelOrder.map(
-    (l) => statsA.find((s) => s.label === l) ?? { label: l, value: "—" }
-  );
-  const sortedB = labelOrder.map(
-    (l) => statsB.find((s) => s.label === l) ?? { label: l, value: "—" }
-  );
+  const sortedA = labelOrder
+    .map((l) => statsA.find((s) => s.label === l) ?? { label: l, value: "—" })
+    .filter((s) => s.value !== "—");
+  const sortedB = labelOrder
+    .map((l) => statsB.find((s) => s.label === l) ?? { label: l, value: "—" })
+    .filter((s) => s.value !== "—");
 
-  const nameFontSize = "64px";
-  const vsFontSize = "48px";
-  const headlineGap = "20px";
+  const winnerFor = (label: string, side: "a" | "b"): boolean => {
+    const a = statsA.find((s) => s.label === label)?.value;
+    const b = statsB.find((s) => s.label === label)?.value;
+    if (!a || !b || a === "—" || b === "—") return false;
+    const numA = parseFloat(a.replace(/[^\d.]/g, ""));
+    const numB = parseFloat(b.replace(/[^\d.]/g, ""));
+    if (isNaN(numA) || isNaN(numB)) return false;
+    const smallerIsBetter = label === "Gzip";
+    if (side === "a") return smallerIsBetter ? numA < numB : numA > numB;
+    return smallerIsBetter ? numB < numA : numB > numA;
+  };
 
   return (
     <div
@@ -77,26 +170,31 @@ export function comparisonOg({
         width: "100%",
         height: "100%",
         backgroundColor: COAL,
-        padding: `${PAD}px`,
-        position: "relative",
+        padding: `44px ${PAD}px 72px`,
         fontFamily: "Recursive Sans",
+        color: BONE,
       }}
     >
-      <div
-        style={{
-          display: "flex",
-          fontFamily: "Recursive Mono",
-          fontSize: "13px",
-          fontWeight: 500,
-          letterSpacing: "0.18em",
-          textTransform: "uppercase",
-          color: AMBER,
-          gap: "12px",
-        }}
-      >
-        <span>Comparison</span>
-        <span style={{ color: MUTE }}>·</span>
-        <span>{categoryName}</span>
+      <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "baseline",
+            fontFamily: "Recursive Mono",
+            fontSize: "18px",
+            fontWeight: 500,
+            letterSpacing: "0.18em",
+            textTransform: "uppercase",
+            color: AMBER,
+          }}
+        >
+          <span style={{ color: BONE, fontWeight: 700 }}>devpick</span>
+          <span style={{ color: MUTE, margin: "0 5px" }}>·</span>
+          <span>comparison</span>
+          <span style={{ color: MUTE, margin: "0 5px" }}>·</span>
+          <span>{categoryName.toUpperCase()}</span>
+        </div>
+        <div style={{ display: "flex", height: "1px", backgroundColor: RULE, width: "100%" }} />
       </div>
 
       <div
@@ -104,57 +202,30 @@ export function comparisonOg({
           display: "flex",
           flex: 1,
           flexDirection: "column",
-          justifyContent: "center",
-          gap: "48px",
+          justifyContent: "space-around",
+          padding: "20px 0 8px",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            color: BONE,
-            fontSize: nameFontSize,
-            fontWeight: 700,
-            letterSpacing: "-0.015em",
-            gap: headlineGap,
-          }}
-        >
-          <span>{pkgAName}</span>
+        <Band name={pkgAName} stats={sortedA} isWinner={(label) => winnerFor(label, "a")} />
+
+        <div style={{ display: "flex", alignItems: "center", marginBottom: "12px" }}>
+          <div style={{ display: "flex", flex: 1, height: "1px", backgroundColor: RULE }} />
           <span
             style={{
+              margin: "0 28px",
               color: SCARLET,
-              fontStyle: "italic",
-              fontWeight: 500,
-              fontSize: vsFontSize,
+              fontFamily: "Recursive Sans",
+              fontWeight: 700,
+              fontSize: "26px",
+              letterSpacing: "0.04em",
             }}
           >
             vs.
           </span>
-          <span>{pkgBName}</span>
+          <div style={{ display: "flex", flex: 1, height: "1px", backgroundColor: RULE }} />
         </div>
 
-        <div style={{ display: "flex", width: "100%" }}>
-          <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: "12px" }}>
-            {sortedA.map((s) => (
-              <TelemetryRow key={s.label} label={s.label} value={s.value} align="right" />
-            ))}
-          </div>
-          <div
-            style={{
-              display: "flex",
-              width: "1px",
-              backgroundColor: RULE,
-              margin: "0 32px",
-            }}
-          />
-          <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: "12px" }}>
-            {sortedB.map((s) => (
-              <TelemetryRow key={s.label} label={s.label} value={s.value} align="left" />
-            ))}
-          </div>
-        </div>
+        <Band name={pkgBName} stats={sortedB} isWinner={(label) => winnerFor(label, "b")} />
       </div>
 
       <div
@@ -163,22 +234,14 @@ export function comparisonOg({
           justifyContent: "space-between",
           alignItems: "baseline",
           fontFamily: "Recursive Mono",
-          fontSize: "16px",
-          color: MUTE,
+          fontSize: "20px",
+          color: BONE,
+          letterSpacing: "0.04em",
+          opacity: 0.45,
         }}
       >
         <span>devpick.co</span>
-        <span
-          style={{
-            color: SCARLET,
-            fontFamily: "Recursive Sans",
-            fontStyle: "italic",
-            fontWeight: 500,
-            fontSize: "32px",
-          }}
-        >
-          vs.
-        </span>
+        <span />
       </div>
     </div>
   );
@@ -192,6 +255,11 @@ interface PackageOgProps {
 }
 
 export function packageOg({ name, description, categoryName, stats }: PackageOgProps) {
+  const labelOrder = ["Downloads/wk", "Stars", "Gzip", "Version"];
+  const sortedStats = labelOrder
+    .map((l) => stats.find((s) => s.label === l))
+    .filter((s): s is { label: string; value: string } => s !== undefined && s.value !== "—");
+
   return (
     <div
       style={{
@@ -200,140 +268,31 @@ export function packageOg({ name, description, categoryName, stats }: PackageOgP
         width: "100%",
         height: "100%",
         backgroundColor: COAL,
-        padding: `${PAD}px`,
-        position: "relative",
+        padding: `44px ${PAD}px 72px`,
         fontFamily: "Recursive Sans",
+        color: BONE,
       }}
     >
-      <div
-        style={{
-          display: "flex",
-          fontFamily: "Recursive Mono",
-          fontSize: "13px",
-          fontWeight: 500,
-          letterSpacing: "0.18em",
-          textTransform: "uppercase",
-          color: AMBER,
-          gap: "12px",
-        }}
-      >
-        <span>Package</span>
-        <span style={{ color: MUTE }}>·</span>
-        <span>{categoryName}</span>
-      </div>
-
-      <div
-        style={{
-          display: "flex",
-          flex: 1,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: "48px",
-        }}
-      >
-        <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: "20px" }}>
-          <span
-            style={{
-              color: BONE,
-              fontFamily: "Recursive Mono",
-              fontWeight: 700,
-              fontSize: "88px",
-              letterSpacing: "-0.01em",
-              lineHeight: 1,
-            }}
-          >
-            {name}
-          </span>
-          {description && (
-            <span
-              style={{
-                color: MUTE,
-                fontStyle: "italic",
-                fontWeight: 500,
-                fontSize: "26px",
-                lineHeight: 1.3,
-              }}
-            >
-              {description.length > 100 ? description.slice(0, 97) + "…" : description}
-            </span>
-          )}
-        </div>
-
+      <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
         <div
           style={{
             display: "flex",
-            flexDirection: "column",
-            width: "360px",
-            gap: "12px",
-            paddingLeft: "32px",
-            borderLeft: `1px solid ${RULE}`,
-          }}
-        >
-          {stats.map((s) => (
-            <TelemetryRow key={s.label} label={s.label} value={s.value} align="right" />
-          ))}
-        </div>
-      </div>
-
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "baseline",
-          fontFamily: "Recursive Mono",
-          fontSize: "16px",
-          color: MUTE,
-        }}
-      >
-        <span>devpick.co</span>
-        <span
-          style={{
-            color: SCARLET,
-            fontFamily: "Recursive Sans",
-            fontStyle: "italic",
+            alignItems: "baseline",
+            fontFamily: "Recursive Mono",
+            fontSize: "18px",
             fontWeight: 500,
-            fontSize: "32px",
+            letterSpacing: "0.18em",
+            textTransform: "uppercase",
+            color: AMBER,
           }}
         >
-          vs.
-        </span>
-      </div>
-    </div>
-  );
-}
-
-interface CategoryOgProps {
-  name: string;
-  packageCount: number;
-  topPackageNames: string[];
-}
-
-export function categoryOg({ name, packageCount, topPackageNames }: CategoryOgProps) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        width: "100%",
-        height: "100%",
-        backgroundColor: COAL,
-        padding: `${PAD}px`,
-        position: "relative",
-        fontFamily: "Recursive Sans",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          fontFamily: "Recursive Mono",
-          fontSize: "13px",
-          fontWeight: 500,
-          letterSpacing: "0.18em",
-          textTransform: "uppercase",
-          color: AMBER,
-        }}
-      >
-        Category
+          <span style={{ color: BONE, fontWeight: 700 }}>devpick</span>
+          <span style={{ color: MUTE, margin: "0 5px" }}>·</span>
+          <span>package</span>
+          <span style={{ color: MUTE, margin: "0 5px" }}>·</span>
+          <span>{categoryName.toUpperCase()}</span>
+        </div>
+        <div style={{ display: "flex", height: "1px", backgroundColor: RULE, width: "100%" }} />
       </div>
 
       <div
@@ -341,77 +300,57 @@ export function categoryOg({ name, packageCount, topPackageNames }: CategoryOgPr
           display: "flex",
           flex: 1,
           flexDirection: "column",
-          justifyContent: "center",
-          gap: "32px",
+          justifyContent: "flex-start",
+          gap: "24px",
+          padding: "32px 0 16px",
         }}
       >
         <div
           style={{
             display: "flex",
-            color: BONE,
-            fontSize: "76px",
+            fontFamily: "Recursive Sans",
             fontWeight: 700,
+            fontSize: "36px",
+            lineHeight: 1.3,
             letterSpacing: "-0.015em",
-            lineHeight: 1.05,
-            maxWidth: "880px",
+            color: BONE,
+            paddingBottom: "8px",
+            width: "100%",
+            overflow: "hidden",
           }}
         >
-          {name}
+          <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+            {name}
+          </span>
         </div>
-        <div
-          style={{
-            display: "flex",
-            color: MUTE,
-            fontFamily: "Recursive Mono",
-            fontSize: "22px",
-            fontWeight: 500,
-          }}
-        >
-          {packageCount} packages compared
+
+        <div style={{ display: "flex", flexWrap: "wrap", padding: "6px 0 10px" }}>
+          {sortedStats.map((s) => (
+            <StatItem
+              key={s.label}
+              label={s.label === "Downloads/wk" ? "DOWNLOADS" : s.label.toUpperCase()}
+              value={s.value}
+            />
+          ))}
         </div>
-        {topPackageNames.length > 0 && (
+
+        {description && (
           <div
             style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "8px",
-              paddingTop: "24px",
-              borderTop: `1px solid ${RULE}`,
-              maxWidth: "560px",
+              display: "-webkit-box",
+              WebkitBoxOrient: "vertical",
+              WebkitLineClamp: 2,
+              overflow: "hidden",
+              fontFamily: "Recursive Sans",
+              fontWeight: 500,
+              fontSize: "26px",
+              lineHeight: 1.45,
+              color: BONE,
+              opacity: 0.78,
+              marginTop: "8px",
             }}
           >
-            <span
-              style={{
-                fontFamily: "Recursive Mono",
-                fontSize: "11px",
-                fontWeight: 500,
-                letterSpacing: "0.18em",
-                textTransform: "uppercase",
-                color: AMBER,
-              }}
-            >
-              Top picks
-            </span>
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "row",
-                gap: "20px",
-                fontFamily: "Recursive Mono",
-                fontSize: "24px",
-                fontWeight: 700,
-                color: BONE,
-              }}
-            >
-              {topPackageNames.slice(0, 3).map((pkg, i) => (
-                <span key={pkg} style={{ display: "flex", gap: "20px", alignItems: "baseline" }}>
-                  <span>{pkg}</span>
-                  {i < Math.min(topPackageNames.length, 3) - 1 && (
-                    <span style={{ color: MUTE }}>·</span>
-                  )}
-                </span>
-              ))}
-            </div>
+            {description}
           </div>
         )}
       </div>
@@ -422,22 +361,132 @@ export function categoryOg({ name, packageCount, topPackageNames }: CategoryOgPr
           justifyContent: "space-between",
           alignItems: "baseline",
           fontFamily: "Recursive Mono",
-          fontSize: "16px",
-          color: MUTE,
+          fontSize: "20px",
+          color: BONE,
+          letterSpacing: "0.04em",
+          opacity: 0.45,
         }}
       >
         <span>devpick.co</span>
-        <span
+        <span />
+      </div>
+    </div>
+  );
+}
+
+interface CategoryOgProps {
+  name: string;
+  packageCount: number;
+  comparisonCount: number;
+  description?: string;
+}
+
+export function categoryOg({ name, packageCount, comparisonCount, description }: CategoryOgProps) {
+  const eyebrowName = name.toUpperCase();
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        width: "100%",
+        height: "100%",
+        backgroundColor: COAL,
+        padding: `44px ${PAD}px 72px`,
+        fontFamily: "Recursive Sans",
+        color: BONE,
+      }}
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+        <div
           style={{
-            color: SCARLET,
-            fontFamily: "Recursive Sans",
-            fontStyle: "italic",
+            display: "flex",
+            alignItems: "baseline",
+            fontFamily: "Recursive Mono",
+            fontSize: "18px",
             fontWeight: 500,
-            fontSize: "32px",
+            letterSpacing: "0.18em",
+            textTransform: "uppercase",
+            color: AMBER,
           }}
         >
-          vs.
-        </span>
+          <span style={{ color: BONE, fontWeight: 700 }}>devpick</span>
+          <span style={{ color: MUTE, margin: "0 5px" }}>·</span>
+          <span>category</span>
+          <span style={{ color: MUTE, margin: "0 5px" }}>·</span>
+          <span>{eyebrowName}</span>
+        </div>
+        <div style={{ display: "flex", height: "1px", backgroundColor: RULE, width: "100%" }} />
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          flex: 1,
+          flexDirection: "column",
+          justifyContent: "flex-start",
+          gap: "24px",
+          padding: "32px 0 16px",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            fontFamily: "Recursive Sans",
+            fontWeight: 700,
+            fontSize: "72px",
+            lineHeight: 1.3,
+            letterSpacing: "-0.015em",
+            color: BONE,
+            paddingBottom: "16px",
+            width: "100%",
+            overflow: "hidden",
+          }}
+        >
+          <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+            {name}
+          </span>
+        </div>
+
+        <div style={{ display: "flex", padding: "6px 0 10px" }}>
+          <StatItem label="PACKAGES" value={String(packageCount)} />
+          <StatItem label="COMPARISONS" value={String(comparisonCount)} />
+        </div>
+
+        {description && (
+          <div
+            style={{
+              display: "-webkit-box",
+              WebkitBoxOrient: "vertical",
+              WebkitLineClamp: 2,
+              overflow: "hidden",
+              fontFamily: "Recursive Sans",
+              fontWeight: 500,
+              fontSize: "26px",
+              lineHeight: 1.45,
+              color: BONE,
+              opacity: 0.78,
+              marginTop: "8px",
+            }}
+          >
+            {description}
+          </div>
+        )}
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "baseline",
+          fontFamily: "Recursive Mono",
+          fontSize: "20px",
+          color: BONE,
+          letterSpacing: "0.04em",
+          opacity: 0.45,
+        }}
+      >
+        <span>devpick.co</span>
+        <span />
       </div>
     </div>
   );
@@ -462,34 +511,29 @@ export function defaultOg({
         width: "100%",
         height: "100%",
         backgroundColor: COAL,
-        padding: `${PAD}px`,
-        position: "relative",
+        padding: `44px ${PAD}px 72px`,
         fontFamily: "Recursive Sans",
+        color: BONE,
       }}
     >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "baseline",
-          gap: "16px",
-          fontFamily: "Recursive Mono",
-          fontSize: "20px",
-          fontWeight: 700,
-          letterSpacing: "0.04em",
-        }}
-      >
-        <span style={{ color: BONE }}>devpick</span>
-        <span style={{ color: MUTE }}>·</span>
-        <span
+      <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+        <div
           style={{
-            color: AMBER,
-            fontSize: "13px",
+            display: "flex",
+            alignItems: "baseline",
+            fontFamily: "Recursive Mono",
+            fontSize: "18px",
+            fontWeight: 500,
             letterSpacing: "0.18em",
             textTransform: "uppercase",
+            color: AMBER,
           }}
         >
-          package comparisons
-        </span>
+          <span style={{ color: BONE, fontWeight: 700 }}>devpick</span>
+          <span style={{ color: MUTE, margin: "0 5px" }}>·</span>
+          <span>package comparisons</span>
+        </div>
+        <div style={{ display: "flex", height: "1px", backgroundColor: RULE, width: "100%" }} />
       </div>
 
       <div
@@ -499,36 +543,31 @@ export function defaultOg({
           flexDirection: "column",
           justifyContent: "center",
           gap: "32px",
+          padding: "20px 0 8px",
         }}
       >
         <div
           style={{
             display: "flex",
-            color: BONE,
-            fontSize: "56px",
+            whiteSpace: "nowrap",
+            fontFamily: "Recursive Sans",
             fontWeight: 700,
-            letterSpacing: "-0.015em",
-            lineHeight: 1.05,
+            fontSize: "60px",
+            lineHeight: 1.1,
+            letterSpacing: "-0.02em",
+            color: BONE,
+            paddingBottom: "12px",
           }}
         >
-          <span>{"The "}<span style={{ color: SCARLET, fontStyle: "italic", fontWeight: 500, marginLeft: "0.2em", marginRight: "0.2em" }}>decision engine</span>{" for packages."}</span>
+          <span>The&nbsp;</span>
+          <span style={{ color: SCARLET }}>decision engine</span>
+          <span>&nbsp;for packages.</span>
         </div>
-        <div
-          style={{
-            display: "flex",
-            color: MUTE,
-            fontFamily: "Recursive Mono",
-            fontSize: "22px",
-            fontWeight: 500,
-            gap: "16px",
-            alignItems: "baseline",
-          }}
-        >
-          <span>{totalPackages} packages</span>
-          <span>·</span>
-          <span>{totalComparisons} comparisons</span>
-          <span>·</span>
-          <span>{totalCategories} categories tracked</span>
+
+        <div style={{ display: "flex", padding: "6px 0 10px" }}>
+          <StatItem label="PACKAGES" value={String(totalPackages)} />
+          <StatItem label="COMPARISONS" value={String(totalComparisons)} />
+          <StatItem label="CATEGORIES" value={String(totalCategories)} />
         </div>
       </div>
 
@@ -538,22 +577,14 @@ export function defaultOg({
           justifyContent: "space-between",
           alignItems: "baseline",
           fontFamily: "Recursive Mono",
-          fontSize: "16px",
-          color: MUTE,
+          fontSize: "20px",
+          color: BONE,
+          letterSpacing: "0.04em",
+          opacity: 0.45,
         }}
       >
         <span>devpick.co</span>
-        <span
-          style={{
-            color: SCARLET,
-            fontFamily: "Recursive Sans",
-            fontStyle: "italic",
-            fontWeight: 500,
-            fontSize: "32px",
-          }}
-        >
-          vs.
-        </span>
+        <span />
       </div>
     </div>
   );

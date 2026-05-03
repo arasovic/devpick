@@ -17,10 +17,7 @@ async function main() {
   mkdirSync(OUT, { recursive: true });
   console.log("Rendering OG previews...");
 
-  await render(
-    "default",
-    defaultOg({ totalPackages: 205, totalComparisons: 478 })
-  );
+  await render("default", defaultOg({ totalPackages: 205, totalComparisons: 478 }));
 
   await render(
     "comparison",
@@ -51,7 +48,7 @@ async function main() {
         { label: "Downloads/wk", value: "11.2M" },
         { label: "Stars", value: "61.0K" },
         { label: "Gzip", value: "1.6 KB" },
-        { label: "Forks", value: "15.4K" },
+        { label: "Version", value: "5.0.1" },
       ],
     })
   );
@@ -59,9 +56,11 @@ async function main() {
   await render(
     "category",
     categoryOg({
-      name: "Internationalization",
-      packageCount: 14,
-      topPackageNames: ["i18next", "formatjs-intl", "lingui"],
+      name: "State Management",
+      packageCount: 9,
+      comparisonCount: 36,
+      description:
+        "State management packages address the challenge of managing application data across different components in complex frontend applications. Solutions often involve centralized stores, immutable data structures, or reactive primitives to ensure predictable data flow and updates.",
     })
   );
 
