@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import Fuse from "fuse.js";
+import { track } from "../lib/analytics";
 
 interface SearchItem {
   type: "package" | "category" | "comparison";
@@ -36,6 +37,7 @@ export default function SearchBar() {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const lastZeroQuery = useRef<string | null>(null);
 
   useEffect(() => {
     setIsLoading(true);
@@ -77,6 +79,10 @@ export default function SearchBar() {
     setResults(hits.map((h) => h.item));
     setActiveIndex(-1);
     setIsOpen(hits.length > 0);
+    if (hits.length === 0 && lastZeroQuery.current !== term) {
+      lastZeroQuery.current = term;
+      track("search_zero", { q: term });
+    }
   }, []);
 
   const handleChange = (value: string) => {
@@ -86,6 +92,7 @@ export default function SearchBar() {
   };
 
   const navigate = (url: string) => {
+    track("search", { q: query, results: results.length, to: url });
     setNavigatingUrl(url);
     window.location.href = url;
   };
@@ -173,11 +180,7 @@ export default function SearchBar() {
         />
       </div>
 
-      {fetchError && (
-        <p className="mt-2 text-center text-sm text-scarlet">
-          Search unavailable
-        </p>
-      )}
+      {fetchError && <p className="mt-2 text-center text-sm text-scarlet">Search unavailable</p>}
 
       {isOpen && results.length > 0 && (
         <ul
@@ -212,20 +215,18 @@ export default function SearchBar() {
               </span>
               <div className="min-w-0 flex-1">
                 <div className="truncate type-mono-strong text-[13px]">
-                  {item.type === "comparison" && item.name.includes(" vs ") ? (
-                    (() => {
-                      const [aName, bName] = item.name.split(" vs ");
-                      return (
-                        <>
-                          {aName}
-                          <span className="type-display-italic text-scarlet px-1">vs</span>
-                          {bName}
-                        </>
-                      );
-                    })()
-                  ) : (
-                    item.name
-                  )}
+                  {item.type === "comparison" && item.name.includes(" vs ")
+                    ? (() => {
+                        const [aName, bName] = item.name.split(" vs ");
+                        return (
+                          <>
+                            {aName}
+                            <span className="type-display-italic text-scarlet px-1">vs</span>
+                            {bName}
+                          </>
+                        );
+                      })()
+                    : item.name}
                 </div>
                 {item.description && (
                   <div className="truncate type-body text-[11px] text-mute dark:text-mute-dark">
