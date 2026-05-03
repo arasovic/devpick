@@ -488,7 +488,6 @@ export function defaultOg({
         color: BONE,
       }}
     >
-      {/* HEADER: eyebrow + 1px rule */}
       <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
         <div
           style={{
@@ -509,7 +508,6 @@ export function defaultOg({
         <div style={{ display: "flex", height: "1px", backgroundColor: RULE, width: "100%" }} />
       </div>
 
-      {/* CONTENT: manifesto variant — center cluster with gap */}
       <div
         style={{
           display: "flex",
@@ -520,7 +518,6 @@ export function defaultOg({
           padding: "20px 0 8px",
         }}
       >
-        {/* HERO: motto with scarlet "decision engine" — D1 (color only, no italic) */}
         <div
           style={{
             display: "flex",
@@ -538,7 +535,6 @@ export function defaultOg({
           <span>&nbsp;for packages.</span>
         </div>
 
-        {/* STATS line: inline 3-stat */}
         <div
           style={{
             display: "flex",
@@ -553,7 +549,6 @@ export function defaultOg({
         </div>
       </div>
 
-      {/* FOOTER: devpick.co only (sağ-alt vs. removed per D6) */}
       <div
         style={{
           display: "flex",
