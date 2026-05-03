@@ -222,5 +222,33 @@ try {
         localStorage.setItem("theme", isDark ? "dark" : "light");
       });
     </script>
+    <script is:inline>
+      document.addEventListener("click", function (e) {
+        var t = e.target;
+        var a = t && t.closest ? t.closest("a[href]") : null;
+        if (!a) return;
+        var url;
+        try {
+          url = new URL(a.href);
+        } catch (_) {
+          return;
+        }
+        var host = url.hostname;
+        var to;
+        if (host === "www.npmjs.com" || host === "npmjs.com") to = "npm";
+        else if (host === "www.github.com" || host === "github.com") to = "github";
+        else return;
+        var path = url.pathname.replace(/^\/+|\/+$/g, "");
+        var pkg = "unknown";
+        if (to === "npm") {
+          var m = path.match(/^package\/(.+)$/);
+          if (m) pkg = m[1];
+        } else {
+          var segs = path.split("/");
+          if (segs.length >= 2) pkg = segs[0] + "/" + segs[1];
+        }
+        if (window.umami) window.umami.track("outbound", { to: to, pkg: pkg });
+      });
+    </script>
   </body>
 </html>
