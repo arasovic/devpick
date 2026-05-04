@@ -249,7 +249,7 @@ try {
           var segs = path.split("/");
           if (segs.length >= 2) pkg = segs[0] + "/" + segs[1];
         }
-        if (window.umami) window.umami.track("outbound", { to: to, pkg: pkg });
+        if (window.umami && pkg !== "unknown") window.umami.track("outbound", { to: to, pkg: pkg });
       });
     </script>
   </body>
