@@ -10,7 +10,15 @@ const PAD = 60;
 const MONO_FONT = { fontFamily: "Recursive Mono" } as const;
 const SANS_FONT = { fontFamily: "Recursive Sans" } as const;
 
-function StatItem({ label, value }: { label: string; value: string }) {
+function StatItem({
+  label,
+  value,
+  valueColor = BONE,
+}: {
+  label: string;
+  value: string;
+  valueColor?: string;
+}) {
   return (
     <div
       style={{
@@ -38,7 +46,7 @@ function StatItem({ label, value }: { label: string; value: string }) {
       <span
         style={{
           ...MONO_FONT,
-          color: BONE,
+          color: valueColor,
           fontWeight: 700,
           fontSize: "21px",
           paddingBottom: "4px",
@@ -88,42 +96,12 @@ function Band({
         }}
       >
         {stats.map((s) => (
-          <div
+          <StatItem
             key={s.label}
-            style={{
-              display: "flex",
-              alignItems: "baseline",
-              marginRight: "48px",
-              paddingBottom: "8px",
-              ...MONO_FONT,
-            }}
-          >
-            <span
-              style={{
-                ...MONO_FONT,
-                color: MUTE,
-                fontWeight: 500,
-                fontSize: "17px",
-                letterSpacing: "0.06em",
-                textTransform: "uppercase",
-                marginRight: "12px",
-                paddingBottom: "4px",
-              }}
-            >
-              {s.label === "Downloads/wk" ? "DOWNLOADS" : s.label.toUpperCase()}
-            </span>
-            <span
-              style={{
-                ...MONO_FONT,
-                color: isWinner(s.label) ? GO : BONE,
-                fontWeight: 700,
-                fontSize: "21px",
-                paddingBottom: "4px",
-              }}
-            >
-              {s.value}
-            </span>
-          </div>
+            label={s.label === "Downloads/wk" ? "DOWNLOADS" : s.label.toUpperCase()}
+            value={s.value}
+            valueColor={isWinner(s.label) ? GO : BONE}
+          />
         ))}
       </div>
     </div>
