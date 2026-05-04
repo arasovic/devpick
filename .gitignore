@@ -24,3 +24,6 @@ public/_redirects
 sitemap-dates.json
 
 public/og-preview/
+
+# wrangler local Pages dev cache (do not commit)
+.wrangler/
