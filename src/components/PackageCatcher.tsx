@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect, useCallback } from "react";
+import { track } from "../lib/analytics";
 
 const PACKAGES = [
   "react",
@@ -572,6 +573,7 @@ export default function PackageCatcher() {
                   saveHS(s.score);
                   s.highScore = Math.max(s.highScore, s.score);
                   sfxGameOver();
+                  track("catcher_over", { score: s.score, level: s.level });
                 }
                 break;
               case "node_modules":
@@ -616,6 +618,7 @@ export default function PackageCatcher() {
                 saveHS(s.score);
                 s.highScore = Math.max(s.highScore, s.score);
                 sfxGameOver();
+                track("catcher_over", { score: s.score, level: s.level });
               }
               break;
           }
@@ -645,6 +648,7 @@ export default function PackageCatcher() {
     });
     if (isMobile) setExpanded(true);
     kick();
+    track("catcher_start");
     raf.current = requestAnimationFrame(loop);
   }, [loop, kick]);
 
@@ -834,11 +838,11 @@ export default function PackageCatcher() {
             )}
             <div className="text-2xl sm:text-6xl">📦</div>
             <p className="type-mono text-[11px] text-mute-dark sm:text-[12px]">Tap to start</p>
-            <p className="hidden type-mono text-[11px] text-mute-dark sm:block">Drag or ← → to move</p>
+            <p className="hidden type-mono text-[11px] text-mute-dark sm:block">
+              Drag or ← → to move
+            </p>
             {s.highScore > 0 && (
-              <p className="type-mono text-[10px] text-amber sm:text-[11px]">
-                Best: {s.highScore}
-              </p>
+              <p className="type-mono text-[10px] text-amber sm:text-[11px]">Best: {s.highScore}</p>
             )}
           </div>
         )}
