@@ -7,6 +7,9 @@ const SCARLET = "#c4322c";
 const GO = "#7faf6b";
 const PAD = 60;
 
+const MONO_FONT = { fontFamily: "Recursive Mono" } as const;
+const SANS_FONT = { fontFamily: "Recursive Sans" } as const;
+
 function StatItem({ label, value }: { label: string; value: string }) {
   return (
     <div
@@ -15,12 +18,12 @@ function StatItem({ label, value }: { label: string; value: string }) {
         alignItems: "baseline",
         marginRight: "48px",
         paddingBottom: "8px",
-        fontFamily: "Recursive Mono",
+        ...MONO_FONT,
       }}
     >
       <span
         style={{
-          fontFamily: "Recursive Mono",
+          ...MONO_FONT,
           color: MUTE,
           fontWeight: 500,
           fontSize: "17px",
@@ -34,7 +37,7 @@ function StatItem({ label, value }: { label: string; value: string }) {
       </span>
       <span
         style={{
-          fontFamily: "Recursive Mono",
+          ...MONO_FONT,
           color: BONE,
           fontWeight: 700,
           fontSize: "21px",
@@ -61,7 +64,7 @@ function Band({
       <div
         style={{
           display: "flex",
-          fontFamily: "Recursive Sans",
+          ...SANS_FONT,
           fontWeight: 700,
           fontSize: "36px",
           lineHeight: 1.3,
@@ -81,7 +84,7 @@ function Band({
           display: "flex",
           flexWrap: "wrap",
           padding: "6px 0 10px",
-          fontFamily: "Recursive Mono",
+          ...MONO_FONT,
         }}
       >
         {stats.map((s) => (
@@ -92,12 +95,12 @@ function Band({
               alignItems: "baseline",
               marginRight: "48px",
               paddingBottom: "8px",
-              fontFamily: "Recursive Mono",
+              ...MONO_FONT,
             }}
           >
             <span
               style={{
-                fontFamily: "Recursive Mono",
+                ...MONO_FONT,
                 color: MUTE,
                 fontWeight: 500,
                 fontSize: "17px",
@@ -111,7 +114,7 @@ function Band({
             </span>
             <span
               style={{
-                fontFamily: "Recursive Mono",
+                ...MONO_FONT,
                 color: isWinner(s.label) ? GO : BONE,
                 fontWeight: 700,
                 fontSize: "21px",
@@ -171,7 +174,7 @@ export function comparisonOg({
         height: "100%",
         backgroundColor: COAL,
         padding: `44px ${PAD}px 72px`,
-        fontFamily: "Recursive Sans",
+        ...SANS_FONT,
         color: BONE,
       }}
     >
@@ -180,7 +183,7 @@ export function comparisonOg({
           style={{
             display: "flex",
             alignItems: "baseline",
-            fontFamily: "Recursive Mono",
+            ...MONO_FONT,
             fontSize: "18px",
             fontWeight: 500,
             letterSpacing: "0.18em",
@@ -214,7 +217,7 @@ export function comparisonOg({
             style={{
               margin: "0 28px",
               color: SCARLET,
-              fontFamily: "Recursive Sans",
+              ...SANS_FONT,
               fontWeight: 700,
               fontSize: "26px",
               letterSpacing: "0.04em",
@@ -233,7 +236,7 @@ export function comparisonOg({
           display: "flex",
           justifyContent: "space-between",
           alignItems: "baseline",
-          fontFamily: "Recursive Mono",
+          ...MONO_FONT,
           fontSize: "20px",
           color: BONE,
           letterSpacing: "0.04em",
@@ -269,7 +272,7 @@ export function packageOg({ name, description, categoryName, stats }: PackageOgP
         height: "100%",
         backgroundColor: COAL,
         padding: `44px ${PAD}px 72px`,
-        fontFamily: "Recursive Sans",
+        ...SANS_FONT,
         color: BONE,
       }}
     >
@@ -278,7 +281,7 @@ export function packageOg({ name, description, categoryName, stats }: PackageOgP
           style={{
             display: "flex",
             alignItems: "baseline",
-            fontFamily: "Recursive Mono",
+            ...MONO_FONT,
             fontSize: "18px",
             fontWeight: 500,
             letterSpacing: "0.18em",
@@ -308,7 +311,7 @@ export function packageOg({ name, description, categoryName, stats }: PackageOgP
         <div
           style={{
             display: "flex",
-            fontFamily: "Recursive Sans",
+            ...SANS_FONT,
             fontWeight: 700,
             fontSize: "36px",
             lineHeight: 1.3,
@@ -341,7 +344,7 @@ export function packageOg({ name, description, categoryName, stats }: PackageOgP
               WebkitBoxOrient: "vertical",
               WebkitLineClamp: 2,
               overflow: "hidden",
-              fontFamily: "Recursive Sans",
+              ...SANS_FONT,
               fontWeight: 500,
               fontSize: "26px",
               lineHeight: 1.45,
@@ -360,7 +363,7 @@ export function packageOg({ name, description, categoryName, stats }: PackageOgP
           display: "flex",
           justifyContent: "space-between",
           alignItems: "baseline",
-          fontFamily: "Recursive Mono",
+          ...MONO_FONT,
           fontSize: "20px",
           color: BONE,
           letterSpacing: "0.04em",
@@ -392,7 +395,7 @@ export function categoryOg({ name, packageCount, comparisonCount, description }:
         height: "100%",
         backgroundColor: COAL,
         padding: `44px ${PAD}px 72px`,
-        fontFamily: "Recursive Sans",
+        ...SANS_FONT,
         color: BONE,
       }}
     >
@@ -401,7 +404,7 @@ export function categoryOg({ name, packageCount, comparisonCount, description }:
           style={{
             display: "flex",
             alignItems: "baseline",
-            fontFamily: "Recursive Mono",
+            ...MONO_FONT,
             fontSize: "18px",
             fontWeight: 500,
             letterSpacing: "0.18em",
@@ -431,7 +434,7 @@ export function categoryOg({ name, packageCount, comparisonCount, description }:
         <div
           style={{
             display: "flex",
-            fontFamily: "Recursive Sans",
+            ...SANS_FONT,
             fontWeight: 700,
             fontSize: "72px",
             lineHeight: 1.3,
@@ -459,7 +462,7 @@ export function categoryOg({ name, packageCount, comparisonCount, description }:
               WebkitBoxOrient: "vertical",
               WebkitLineClamp: 2,
               overflow: "hidden",
-              fontFamily: "Recursive Sans",
+              ...SANS_FONT,
               fontWeight: 500,
               fontSize: "26px",
               lineHeight: 1.45,
@@ -478,7 +481,7 @@ export function categoryOg({ name, packageCount, comparisonCount, description }:
           display: "flex",
           justifyContent: "space-between",
           alignItems: "baseline",
-          fontFamily: "Recursive Mono",
+          ...MONO_FONT,
           fontSize: "20px",
           color: BONE,
           letterSpacing: "0.04em",
@@ -512,7 +515,7 @@ export function defaultOg({
         height: "100%",
         backgroundColor: COAL,
         padding: `44px ${PAD}px 72px`,
-        fontFamily: "Recursive Sans",
+        ...SANS_FONT,
         color: BONE,
       }}
     >
@@ -521,7 +524,7 @@ export function defaultOg({
           style={{
             display: "flex",
             alignItems: "baseline",
-            fontFamily: "Recursive Mono",
+            ...MONO_FONT,
             fontSize: "18px",
             fontWeight: 500,
             letterSpacing: "0.18em",
@@ -550,7 +553,7 @@ export function defaultOg({
           style={{
             display: "flex",
             whiteSpace: "nowrap",
-            fontFamily: "Recursive Sans",
+            ...SANS_FONT,
             fontWeight: 700,
             fontSize: "60px",
             lineHeight: 1.1,
@@ -576,7 +579,7 @@ export function defaultOg({
           display: "flex",
           justifyContent: "space-between",
           alignItems: "baseline",
-          fontFamily: "Recursive Mono",
+          ...MONO_FONT,
           fontSize: "20px",
           color: BONE,
           letterSpacing: "0.04em",
