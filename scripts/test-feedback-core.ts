@@ -158,6 +158,18 @@ expectInvalid(
   },
   "contact"
 );
+expectInvalid(
+  {
+    page_slug: "react-vs-vue",
+    page_type: "comparison",
+    feedback_type: "inaccuracy",
+    page_url: "https://devpick.co/react-vs-vue",
+    message: "Bundle size looks outdated.",
+    website: "https://example.com",
+    company: "",
+  },
+  "website"
+);
 
 const response = buildJsonResponse(400, "invalid_request", "fb_test");
 assert.equal(response.status, 400);
@@ -165,5 +177,9 @@ assert.equal(
   await response.text(),
   '{"ok":false,"error":"invalid_request","request_id":"fb_test"}'
 );
+
+const successResponse = buildJsonResponse(200, null, "fb_ok");
+assert.equal(successResponse.status, 200);
+assert.equal(await successResponse.text(), '{"ok":true,"request_id":"fb_ok"}');
 
 console.log("feedback core tests passed");
