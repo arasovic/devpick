@@ -71,6 +71,13 @@
       "when": 1771897940594,
       "tag": "0009_colorful_excalibur",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1778070699244,
+      "tag": "0010_safe_randall",
+      "breakpoints": true
     }
   ]
 }

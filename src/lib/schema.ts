@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   pgTable,
   serial,
@@ -11,6 +12,7 @@ import {
   uniqueIndex,
   index,
   primaryKey,
+  check,
 } from "drizzle-orm/pg-core";
 
 export const ecosystems = pgTable("ecosystems", {
@@ -192,12 +194,36 @@ export const candidates = pgTable(
   ]
 );
 
-export const feedback = pgTable("feedback", {
-  id: serial("id").primaryKey(),
-  pageSlug: varchar("page_slug", { length: 500 }).notNull(),
-  pageType: varchar("page_type", { length: 50 }).notNull(),
-  message: text("message").notNull(),
-  reporterEmail: varchar("reporter_email", { length: 255 }),
-  status: varchar("status", { length: 20 }).default("new"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
+export const feedback = pgTable(
+  "feedback",
+  {
+    id: serial("id").primaryKey(),
+    pageSlug: varchar("page_slug", { length: 500 }).notNull(),
+    pageType: varchar("page_type", { length: 50 }).notNull(),
+    feedbackType: varchar("feedback_type", { length: 30 }).notNull(),
+    pageUrl: varchar("page_url", { length: 2048 }).notNull(),
+    message: text("message").notNull(),
+    status: varchar("status", { length: 20 }).default("new").notNull(),
+    ipHash: varchar("ip_hash", { length: 64 }).notNull(),
+    telegramSentAt: timestamp("telegram_sent_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("idx_feedback_status_created_at").on(table.status, table.createdAt),
+    index("idx_feedback_ip_hash_created_at").on(table.ipHash, table.createdAt),
+    index("idx_feedback_page_type_created_at").on(table.pageType, table.createdAt),
+    check(
+      "feedback_page_type_check",
+      sql`${table.pageType} in ('comparison', 'package', 'category', 'general', 'not_found')`
+    ),
+    check(
+      "feedback_type_check",
+      sql`${table.feedbackType} in ('inaccuracy', 'bug', 'suggestion', 'package_request', 'other')`
+    ),
+    check(
+      "feedback_status_check",
+      sql`${table.status} in ('new', 'reviewed', 'fixed', 'dismissed')`
+    ),
+    check("feedback_message_length_check", sql`char_length(btrim(${table.message})) between 10 and 2000`),
+  ]
+);
