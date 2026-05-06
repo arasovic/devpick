@@ -103,7 +103,17 @@ export function validateFeedbackPayload(
     return invalid("company");
   }
 
-  if (!isNonEmptyString(payload.page_slug) || payload.page_slug.length > 500) {
+  if (typeof payload.page_slug !== "string") {
+    return invalid("page_slug");
+  }
+
+  const pageSlug = payload.page_slug.trim();
+
+  if (
+    pageSlug === "" ||
+    pageSlug.length > 500 ||
+    hasAsciiControlOrDel(payload.page_slug)
+  ) {
     return invalid("page_slug");
   }
 
@@ -137,7 +147,7 @@ export function validateFeedbackPayload(
   return {
     ok: true,
     value: {
-      pageSlug: payload.page_slug,
+      pageSlug,
       pageType: payload.page_type,
       feedbackType: payload.feedback_type,
       pageUrl: payload.page_url,
@@ -199,10 +209,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === "string" && value.trim() !== "";
-}
-
 function isPageType(value: unknown): value is PageType {
   return typeof value === "string" && pageTypes.has(value as PageType);
 }
@@ -212,7 +218,11 @@ function isFeedbackType(value: unknown): value is FeedbackType {
 }
 
 function isValidPageUrl(value: unknown, siteOrigin: string): value is string {
-  if (typeof value !== "string" || value.length > 2_048) {
+  if (
+    typeof value !== "string" ||
+    value.length > 2_048 ||
+    hasAsciiControlOrDel(value)
+  ) {
     return false;
   }
 
@@ -222,4 +232,15 @@ function isValidPageUrl(value: unknown, siteOrigin: string): value is string {
   } catch {
     return false;
   }
+}
+
+function hasAsciiControlOrDel(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code < 32 || code === 127) {
+      return true;
+    }
+  }
+
+  return false;
 }

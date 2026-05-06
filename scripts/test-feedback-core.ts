@@ -43,10 +43,37 @@ if (valid.ok) {
   assert.equal(valid.value.message, "Bundle size looks outdated.");
 }
 
+const validTrimmedSlug = validateFeedbackPayload(
+  {
+    page_slug: " react-vs-vue ",
+    page_type: "comparison",
+    feedback_type: "inaccuracy",
+    page_url: "https://devpick.co/react-vs-vue",
+    message: "Bundle size looks outdated.",
+    company: "",
+  },
+  "https://devpick.co"
+);
+assert.equal(validTrimmedSlug.ok, true);
+if (validTrimmedSlug.ok) {
+  assert.equal(validTrimmedSlug.value.pageSlug, "react-vs-vue");
+}
+
 expectInvalid({}, "page_slug");
 expectInvalid(
   {
     page_slug: "a".repeat(501),
+    page_type: "comparison",
+    feedback_type: "inaccuracy",
+    page_url: "https://devpick.co/react-vs-vue",
+    message: "Bundle size looks outdated.",
+    company: "",
+  },
+  "page_slug"
+);
+expectInvalid(
+  {
+    page_slug: "react\nvue",
     page_type: "comparison",
     feedback_type: "inaccuracy",
     page_url: "https://devpick.co/react-vs-vue",
@@ -73,6 +100,39 @@ expectInvalid(
     page_type: "comparison",
     feedback_type: "inaccuracy",
     page_url: `https://devpick.co/${"a".repeat(2030)}`,
+    message: "Bundle size looks outdated.",
+    company: "",
+  },
+  "page_url"
+);
+expectInvalid(
+  {
+    page_slug: "react-vs-vue",
+    page_type: "comparison",
+    feedback_type: "inaccuracy",
+    page_url: "https://devpick.co/a\nb",
+    message: "Bundle size looks outdated.",
+    company: "",
+  },
+  "page_url"
+);
+expectInvalid(
+  {
+    page_slug: "react-vs-vue",
+    page_type: "comparison",
+    feedback_type: "inaccuracy",
+    page_url: "https://devpick.co/a\tb",
+    message: "Bundle size looks outdated.",
+    company: "",
+  },
+  "page_url"
+);
+expectInvalid(
+  {
+    page_slug: "react-vs-vue",
+    page_type: "comparison",
+    feedback_type: "inaccuracy",
+    page_url: "https://devpick.co/a\u007fb",
     message: "Bundle size looks outdated.",
     company: "",
   },
