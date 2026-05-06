@@ -161,7 +161,7 @@ export function isAllowedOrigin(
   mode: "production" | "development"
 ): boolean {
   if (origin === null) {
-    return true;
+    return mode === "development";
   }
 
   if (origin === "https://devpick.co") {

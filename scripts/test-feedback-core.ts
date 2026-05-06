@@ -18,10 +18,15 @@ assert.throws(() => normalizeMessage("\u000Bhello world"));
 assert.throws(() => normalizeMessage("hello world\u000C"));
 assert.throws(() => normalizeMessage("hello\u007fworld"));
 
-assert.equal(isAllowedOrigin(null, "production"), true);
+assert.equal(isAllowedOrigin(null, "production"), false);
+assert.equal(isAllowedOrigin("null", "production"), false);
 assert.equal(isAllowedOrigin("https://devpick.co", "production"), true);
 assert.equal(isAllowedOrigin("https://evil.example", "production"), false);
+assert.equal(isAllowedOrigin(null, "development"), true);
 assert.equal(isAllowedOrigin("http://localhost:8788", "development"), true);
+assert.equal(isAllowedOrigin("http://127.0.0.1:8788", "development"), true);
+assert.equal(isAllowedOrigin("http://localhost:8788", "production"), false);
+assert.equal(isAllowedOrigin("http://127.0.0.1:8788", "production"), false);
 
 const valid = validateFeedbackPayload(
   {
