@@ -16,6 +16,7 @@ assert.equal(normalizeMessage(" hello\r\nworld "), "hello\nworld");
 assert.throws(() => normalizeMessage("hello\u0000world"));
 assert.throws(() => normalizeMessage("\u000Bhello world"));
 assert.throws(() => normalizeMessage("hello world\u000C"));
+assert.throws(() => normalizeMessage("hello\u007fworld"));
 
 assert.equal(isAllowedOrigin(null, "production"), true);
 assert.equal(isAllowedOrigin("https://devpick.co", "production"), true);
@@ -43,6 +44,17 @@ if (valid.ok) {
 }
 
 expectInvalid({}, "page_slug");
+expectInvalid(
+  {
+    page_slug: "a".repeat(501),
+    page_type: "comparison",
+    feedback_type: "inaccuracy",
+    page_url: "https://devpick.co/react-vs-vue",
+    message: "Bundle size looks outdated.",
+    company: "",
+  },
+  "page_slug"
+);
 expectInvalid({ page_slug: "x" }, "page_type");
 expectInvalid(
   {
@@ -54,6 +66,17 @@ expectInvalid(
     company: "",
   },
   "feedback_type"
+);
+expectInvalid(
+  {
+    page_slug: "react-vs-vue",
+    page_type: "comparison",
+    feedback_type: "inaccuracy",
+    page_url: `https://devpick.co/${"a".repeat(2030)}`,
+    message: "Bundle size looks outdated.",
+    company: "",
+  },
+  "page_url"
 );
 expectInvalid(
   {
@@ -84,10 +107,56 @@ expectInvalid(
     feedback_type: "inaccuracy",
     page_url: "https://devpick.co/react-vs-vue",
     message: "Bundle size looks outdated.",
+    company: true,
+  },
+  "company"
+);
+expectInvalid(
+  {
+    page_slug: "react-vs-vue",
+    page_type: "comparison",
+    feedback_type: "inaccuracy",
+    page_url: "https://devpick.co/react-vs-vue",
+    message: "Bundle size looks outdated.",
+    company: "bot",
+  },
+  "company"
+);
+expectInvalid(
+  {
+    page_slug: "react-vs-vue",
+    page_type: "comparison",
+    feedback_type: "inaccuracy",
+    page_url: "https://devpick.co/react-vs-vue",
+    message: "Bundle size looks outdated.",
     email: "x@example.com",
     company: "",
   },
   "email"
+);
+expectInvalid(
+  {
+    page_slug: "react-vs-vue",
+    page_type: "comparison",
+    feedback_type: "inaccuracy",
+    page_url: "https://devpick.co/react-vs-vue",
+    message: "Bundle size looks outdated.",
+    reporter_email: "x@example.com",
+    company: "",
+  },
+  "reporter_email"
+);
+expectInvalid(
+  {
+    page_slug: "react-vs-vue",
+    page_type: "comparison",
+    feedback_type: "inaccuracy",
+    page_url: "https://devpick.co/react-vs-vue",
+    message: "Bundle size looks outdated.",
+    contact: "x@example.com",
+    company: "",
+  },
+  "contact"
 );
 
 const response = buildJsonResponse(400, "invalid_request", "fb_test");

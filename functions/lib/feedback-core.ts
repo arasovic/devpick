@@ -65,6 +65,8 @@ const piiFields = new Set([
   "full_name",
   "first_name",
   "last_name",
+  "reporter_email",
+  "contact",
 ]);
 
 export function normalizeMessage(value: string): string {
@@ -72,7 +74,7 @@ export function normalizeMessage(value: string): string {
 
   for (let index = 0; index < normalized.length; index += 1) {
     const code = normalized.charCodeAt(index);
-    if (code < 32 && code !== 9 && code !== 10) {
+    if ((code < 32 && code !== 9 && code !== 10) || code === 127) {
       throw new Error("Message contains unsupported control characters");
     }
   }
@@ -94,7 +96,14 @@ export function validateFeedbackPayload(
     }
   }
 
-  if (!isNonEmptyString(payload.page_slug)) {
+  if (
+    Object.hasOwn(payload, "company") &&
+    (typeof payload.company !== "string" || payload.company.trim() !== "")
+  ) {
+    return invalid("company");
+  }
+
+  if (!isNonEmptyString(payload.page_slug) || payload.page_slug.length > 500) {
     return invalid("page_slug");
   }
 
@@ -123,10 +132,6 @@ export function validateFeedbackPayload(
 
   if (message.length < 10 || message.length > 2_000) {
     return invalid("message");
-  }
-
-  if (typeof payload.company === "string" && payload.company.trim() !== "") {
-    return invalid("company");
   }
 
   return {
@@ -207,7 +212,7 @@ function isFeedbackType(value: unknown): value is FeedbackType {
 }
 
 function isValidPageUrl(value: unknown, siteOrigin: string): value is string {
-  if (typeof value !== "string") {
+  if (typeof value !== "string" || value.length > 2_048) {
     return false;
   }
 
