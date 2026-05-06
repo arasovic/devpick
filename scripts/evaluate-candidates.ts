@@ -18,6 +18,7 @@ import {
 import { resolveModel } from "./lib/ai-overrides";
 import { writeFileSync } from "fs";
 import { resolve } from "path";
+import { writeStepSummary } from "./lib/step-summary";
 const MIN_SCORE = 70;
 const DEFAULT_MAX_APPROVE = 3;
 
@@ -326,6 +327,35 @@ async function main() {
 
   const duration = ((Date.now() - startTime) / 1000).toFixed(1);
   console.log(`Duration: ${duration}s`);
+
+  const topRows = sorted
+    .slice(0, 8)
+    .map((d) => {
+      const cand = pendingCandidates.find((c) => c.name === d.name);
+      const cat = cand?.suggestedCategory ?? "?";
+      const icon = approved.includes(d) ? "✅" : d.decision === "blocklist" ? "⊘" : "❌";
+      return `| ${d.score} | \`${d.name}\` | ${cat} | ${icon} ${d.decision} |`;
+    })
+    .join("\n");
+
+  writeStepSummary(`## AI Evaluation
+
+| Decision | Count |
+|----------|-------|
+| ✅ Approved | ${approved.length} |
+| ❌ Rejected | ${rejected.length} |
+| ⊘ Blocklisted | ${blocklisted.length} |
+
+⏱ ${duration}s · 💰 $${usage.totalCost.toFixed(4)} · Model: \`${evalOverride.model}\`
+
+**AI summary:** ${evalResult.summary ?? "—"}
+
+**Top candidates (by score):**
+
+| Score | Name | Category | Decision |
+|-------|------|----------|----------|
+${topRows}
+`);
 }
 
 main().catch((err) => {

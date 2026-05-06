@@ -8,6 +8,7 @@ import { generateJSON, getUsageStats } from "./lib/openai";
 import { filterCandidate } from "./lib/package-filter";
 import { readFileSync, writeFileSync, existsSync } from "fs";
 import { resolve } from "path";
+import { writeStepSummary } from "./lib/step-summary";
 
 const MAX_PACKAGES_PER_CATEGORY = 12;
 const DEFAULT_MAX_CANDIDATES = 30;
@@ -433,7 +434,9 @@ async function main() {
     }
   }
 
-  console.info(`Raw: ${rawCount} → Dedup: ${dedupCount} → Pre-filter: ${filteredCandidates.length}`);
+  console.info(
+    `Raw: ${rawCount} → Dedup: ${dedupCount} → Pre-filter: ${filteredCandidates.length}`
+  );
   if (searchErrors > 0) console.warn(`[WARN] ${searchErrors} search queries returned 0 results`);
 
   const detailedCandidates: {
@@ -533,7 +536,14 @@ async function main() {
       candidates: [],
     };
     writeFileSync(resolve("data/candidates.json"), JSON.stringify(report, null, 2) + "\n");
-    console.info(`\nDuration: ${((Date.now() - startTime) / 1000).toFixed(1)}s`);
+    const earlyDuration = ((Date.now() - startTime) / 1000).toFixed(1);
+    console.info(`\nDuration: ${earlyDuration}s`);
+    writeStepSummary(`## Discovery — ${batchId}
+
+⚠ No candidates passed smart filter. Nothing to classify.
+
+⏱ ${earlyDuration}s
+`);
     return;
   }
 
@@ -719,6 +729,34 @@ async function main() {
 
   const duration = ((Date.now() - startTime) / 1000).toFixed(1);
   console.info(`Duration: ${duration}s`);
+
+  const distRows = [...categoryDistribution.entries()]
+    .map(([slug, count]) => {
+      const cat = allCategories.find((c) => c.slug === slug);
+      const existing = cat ? (categoryCountMap.get(cat.id) ?? 0) : 0;
+      const total = existing + count;
+      const fullLabel = total >= MAX_PACKAGES_PER_CATEGORY ? " — FULL" : "";
+      return `| ${slug} | ${count} | ${total}/${MAX_PACKAGES_PER_CATEGORY}${fullLabel} |`;
+    })
+    .join("\n");
+
+  writeStepSummary(`## Discovery — ${batchId}
+
+| Stage | Count |
+|-------|-------|
+| Smart-filter passed | ${filterStats.passed} |
+| AI classified | ${classifiedCandidates.length} |
+| AI no-category | ${aiSkippedNoCategory} |
+| AI category-full | ${aiSkippedFull} |
+
+⏱ ${duration}s · 💰 $${usage.totalCost.toFixed(4)}
+
+**Pending evaluation by category:**
+
+| Category | New | Total |
+|----------|-----|-------|
+${distRows}
+`);
 
   if (dryRun) {
     console.info("\nDRY RUN complete — no DB changes made");

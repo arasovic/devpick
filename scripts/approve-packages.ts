@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync, existsSync } from "fs";
 import { resolve } from "path";
 import { execSync, execFileSync } from "child_process";
 import { filterCandidate, formatFilterReason } from "./lib/package-filter";
+import { writeStepSummary, emitWarningAnnotation } from "./lib/step-summary";
 
 interface CandidateEntry {
   name: string;
@@ -407,6 +408,48 @@ async function main() {
   console.log(
     `\n=== Summary ===\n${actualApproved.length} approved, ${rejected.length} rejected, ${blocklisted.length} blocklisted${filterCount > 0 ? `, ${filterCount} filter-blocked` : ""}`
   );
+
+  const approvedRows = actualApproved
+    .map(
+      (c) =>
+        `| \`${c.name}\` | ${c.categoryOverride ?? c.suggestedCategory} | ${c.weeklyDownloads.toLocaleString()}/wk |`
+    )
+    .join("\n");
+
+  const summaryParts: string[] = [
+    `## Approval Outcome — ${report.batch}`,
+    "",
+    "| Outcome | Count |",
+    "|---------|-------|",
+    `| ✅ Final approved | ${actualApproved.length} |`,
+  ];
+  if (filterCount > 0) summaryParts.push(`| ⚠ Filter-blocked | ${filterCount} |`);
+  summaryParts.push(`| ❌ Rejected | ${rejected.length} |`);
+  if (blocklisted.length > 0) summaryParts.push(`| ⊘ Blocklisted | ${blocklisted.length} |`);
+  if (autoCollect && actualApproved.length > 0) {
+    summaryParts.push("", `🔄 Auto-collect: enabled (${actualApproved.length} packages)`);
+  }
+  if (actualApproved.length > 0) {
+    summaryParts.push(
+      "",
+      "**Approved packages:**",
+      "",
+      "| Package | Category | Weekly downloads |",
+      "|---------|----------|------------------|",
+      approvedRows
+    );
+  } else {
+    summaryParts.push(
+      "",
+      "> **No packages approved.** Quality bar maintained — candidates either failed smart filter, fell below 70 score threshold, or did not fit any open category."
+    );
+    if (!dryRun) {
+      emitWarningAnnotation(
+        `No packages approved this batch (${report.batch}). Quality bar held — see job summary for details.`
+      );
+    }
+  }
+  writeStepSummary(summaryParts.join("\n") + "\n");
 
   if (dryRun) {
     console.log("\nDRY RUN — no changes applied");
