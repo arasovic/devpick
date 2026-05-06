@@ -1,0 +1,11 @@
+# Cloudflare Pages Functions local runtime variables.
+# Copy to .dev.vars for local wrangler pages dev only.
+# Do not use these local-only ENVIRONMENT or SITE_ORIGIN values in production.
+
+DATABASE_URL=
+FEEDBACK_RATE_LIMIT_SECRET=
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_CHAT_ID=
+
+ENVIRONMENT=development
+SITE_ORIGIN=http://localhost:8788
