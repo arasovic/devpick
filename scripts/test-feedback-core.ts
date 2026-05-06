@@ -14,6 +14,8 @@ function expectInvalid(payload: unknown, field: string) {
 
 assert.equal(normalizeMessage(" hello\r\nworld "), "hello\nworld");
 assert.throws(() => normalizeMessage("hello\u0000world"));
+assert.throws(() => normalizeMessage("\u000Bhello world"));
+assert.throws(() => normalizeMessage("hello world\u000C"));
 
 assert.equal(isAllowedOrigin(null, "production"), true);
 assert.equal(isAllowedOrigin("https://devpick.co", "production"), true);
@@ -36,6 +38,8 @@ if (valid.ok) {
   assert.equal(valid.value.pageSlug, "react-vs-vue");
   assert.equal(valid.value.pageType, "comparison");
   assert.equal(valid.value.feedbackType, "inaccuracy");
+  assert.equal(valid.value.pageUrl, "https://devpick.co/react-vs-vue");
+  assert.equal(valid.value.message, "Bundle size looks outdated.");
 }
 
 expectInvalid({}, "page_slug");

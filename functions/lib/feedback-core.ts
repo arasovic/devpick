@@ -68,7 +68,7 @@ const piiFields = new Set([
 ]);
 
 export function normalizeMessage(value: string): string {
-  const normalized = value.replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
+  const normalized = value.replace(/\r\n/g, "\n");
 
   for (let index = 0; index < normalized.length; index += 1) {
     const code = normalized.charCodeAt(index);
@@ -77,7 +77,7 @@ export function normalizeMessage(value: string): string {
     }
   }
 
-  return normalized;
+  return normalized.trim();
 }
 
 export function validateFeedbackPayload(
