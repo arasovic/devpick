@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import SearchBar from "../components/SearchBar.tsx";
+import FeedbackWidget from "../components/FeedbackWidget.tsx";
 import PackageCatcher from "../components/PackageCatcher.tsx";
 import { ErrorBoundary } from "../components/ErrorBoundary.tsx";
 import EyebrowLabel from "../components/primitives/EyebrowLabel.astro";
@@ -21,6 +22,9 @@ try {
 } catch {
   // empty
 }
+
+const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
+const pageUrl = `${siteUrl}${Astro.url.pathname}`;
 ---
 
 <Base
@@ -68,6 +72,16 @@ try {
     <ErrorBoundary client:load>
       <SearchBar client:load />
     </ErrorBoundary>
+  </section>
+
+  <section class="mb-10">
+    <FeedbackWidget
+      client:idle
+      pageSlug={Astro.url.pathname.replace(/^\//, "") || "404"}
+      pageType="not_found"
+      pageUrl={pageUrl}
+      defaultType="package_request"
+    />
   </section>
 
   <section class="mb-10">

@@ -1,6 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import DownloadChart from "../../components/DownloadChart.tsx";
+import FeedbackWidget from "../../components/FeedbackWidget.tsx";
 import EyebrowLabel from "../../components/primitives/EyebrowLabel.astro";
 import TelemetryLine from "../../components/primitives/TelemetryLine.astro";
 import ComparisonRow from "../../components/primitives/ComparisonRow.astro";
@@ -151,66 +152,138 @@ const articleLd = safeJsonLd({
 
   <section class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-10 mb-10">
     <div>
-      <EyebrowLabel>{pkg.categories[0]?.name ? `PACKAGE · ${pkg.categories[0].name.toUpperCase()}` : "PACKAGE"}</EyebrowLabel>
-      <h1 class={`type-display leading-[1.0] tracking-[-0.02em] mt-2 break-words ${pkg.name.length > 25 ? "text-[30px]" : "text-[42px]"}`}>{pkg.name}</h1>
-      {pkg.description && (
-        <p class="mt-3 type-body text-[16px] leading-[1.55] text-ink/85 dark:text-bone/85">{pkg.description}</p>
-      )}
-      {pkg.deprecated && (
-        <p
-          class="mt-3 type-body text-[13px] text-scarlet"
-          set:html={linkifyUrls(pkg.deprecated)}
-        />
-      )}
+      <EyebrowLabel
+        >{
+          pkg.categories[0]?.name ? `PACKAGE · ${pkg.categories[0].name.toUpperCase()}` : "PACKAGE"
+        }</EyebrowLabel
+      >
+      <h1
+        class={`type-display leading-[1.0] tracking-[-0.02em] mt-2 break-words ${pkg.name.length > 25 ? "text-[30px]" : "text-[42px]"}`}
+      >
+        {pkg.name}
+      </h1>
+      {
+        pkg.description && (
+          <p class="mt-3 type-body text-[16px] leading-[1.55] text-ink/85 dark:text-bone/85">
+            {pkg.description}
+          </p>
+        )
+      }
+      {
+        pkg.deprecated && (
+          <p
+            class="mt-3 type-body text-[13px] text-scarlet"
+            set:html={linkifyUrls(pkg.deprecated)}
+          />
+        )
+      }
       <div class="mt-4 flex gap-4 type-mono text-[12px]">
-        <a href={`https://www.npmjs.com/package/${pkg.name}`} target="_blank" rel="noopener noreferrer" class="text-amber hover:underline underline-offset-2">npm →</a>
-        {pkg.repositoryUrl && (
-          <a href={pkg.repositoryUrl} target="_blank" rel="noopener noreferrer" class="text-amber hover:underline underline-offset-2">GitHub →</a>
-        )}
-        {pkg.homepage && pkg.homepage !== pkg.repositoryUrl && (
-          <a href={pkg.homepage} target="_blank" rel="noopener noreferrer" class="text-amber hover:underline underline-offset-2">Website →</a>
-        )}
+        <a
+          href={`https://www.npmjs.com/package/${pkg.name}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-amber hover:underline underline-offset-2">npm →</a
+        >
+        {
+          pkg.repositoryUrl && (
+            <a
+              href={pkg.repositoryUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-amber hover:underline underline-offset-2"
+            >
+              GitHub →
+            </a>
+          )
+        }
+        {
+          pkg.homepage && pkg.homepage !== pkg.repositoryUrl && (
+            <a
+              href={pkg.homepage}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-amber hover:underline underline-offset-2"
+            >
+              Website →
+            </a>
+          )
+        }
       </div>
     </div>
 
     <aside class="lg:border-l lg:border-rule lg:dark:border-rule-dark lg:pl-8 lg:pt-2">
       <EyebrowLabel>QUICK INFO</EyebrowLabel>
       <dl class="mt-3 space-y-2">
-        {pkg.latestVersion && (
-          <div class="flex items-baseline justify-between gap-2 border-b border-dotted border-rule dark:border-rule-dark pb-1.5">
-            <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">Version</dt>
-            <dd class="type-mono-strong text-[12px]">v{pkg.latestVersion}</dd>
-          </div>
-        )}
-        {pkg.license && (
-          <div class="flex items-baseline justify-between gap-2 border-b border-dotted border-rule dark:border-rule-dark pb-1.5">
-            <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">License</dt>
-            <dd class="type-mono-strong text-[12px]">{pkg.license}</dd>
-          </div>
-        )}
-        {pkg.firstPublished && (
-          <div class="flex items-baseline justify-between gap-2 border-b border-dotted border-rule dark:border-rule-dark pb-1.5">
-            <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">First Published</dt>
-            <dd class="type-mono-strong text-[12px]">{new Date(pkg.firstPublished).toISOString().slice(0, 10)}</dd>
-          </div>
-        )}
-        <div class="flex items-baseline justify-between gap-2 border-b border-dotted border-rule dark:border-rule-dark pb-1.5">
-          <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">Status</dt>
-          <dd class={`type-mono-strong text-[10.5px] tracking-[0.12em] ${pkgStatus === "deprecated" ? "text-scarlet" : pkgStatus === "stale" ? "text-amber" : "text-go"}`}>{pkg.deprecated ? "DEPRECATED" : pkg.github?.archived ? "ARCHIVED" : pkgStatus.toUpperCase()}</dd>
+        {
+          pkg.latestVersion && (
+            <div class="flex items-baseline justify-between gap-2 border-b border-dotted border-rule dark:border-rule-dark pb-1.5">
+              <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">
+                Version
+              </dt>
+              <dd class="type-mono-strong text-[12px]">v{pkg.latestVersion}</dd>
+            </div>
+          )
+        }
+        {
+          pkg.license && (
+            <div class="flex items-baseline justify-between gap-2 border-b border-dotted border-rule dark:border-rule-dark pb-1.5">
+              <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">
+                License
+              </dt>
+              <dd class="type-mono-strong text-[12px]">{pkg.license}</dd>
+            </div>
+          )
+        }
+        {
+          pkg.firstPublished && (
+            <div class="flex items-baseline justify-between gap-2 border-b border-dotted border-rule dark:border-rule-dark pb-1.5">
+              <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">
+                First Published
+              </dt>
+              <dd class="type-mono-strong text-[12px]">
+                {new Date(pkg.firstPublished).toISOString().slice(0, 10)}
+              </dd>
+            </div>
+          )
+        }
+        <div
+          class="flex items-baseline justify-between gap-2 border-b border-dotted border-rule dark:border-rule-dark pb-1.5"
+        >
+          <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">
+            Status
+          </dt>
+          <dd
+            class={`type-mono-strong text-[10.5px] tracking-[0.12em] ${pkgStatus === "deprecated" ? "text-scarlet" : pkgStatus === "stale" ? "text-amber" : "text-go"}`}
+          >
+            {
+              pkg.deprecated
+                ? "DEPRECATED"
+                : pkg.github?.archived
+                  ? "ARCHIVED"
+                  : pkgStatus.toUpperCase()
+            }
+          </dd>
         </div>
       </dl>
-      {pkg.categories.length > 0 && (
-        <div class="mt-5">
-          <div class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-55 mb-2">CATEGORIES</div>
-          <div class="flex flex-wrap gap-x-3 gap-y-1">
-            {pkg.categories.map((cat) => (
-              <a href={`/best/${cat.slug}`} class="type-mono text-[12px] text-amber hover:underline underline-offset-2">
-                {cat.name}
-              </a>
-            ))}
+      {
+        pkg.categories.length > 0 && (
+          <div class="mt-5">
+            <div class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-55 mb-2">
+              CATEGORIES
+            </div>
+            <div class="flex flex-wrap gap-x-3 gap-y-1">
+              {pkg.categories.map((cat) => (
+                <a
+                  href={`/best/${cat.slug}`}
+                  class="type-mono text-[12px] text-amber hover:underline underline-offset-2"
+                >
+                  {cat.name}
+                </a>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )
+      }
     </aside>
   </section>
 
@@ -254,7 +327,9 @@ const articleLd = safeJsonLd({
           {pkg.ai?.whenToUse && (
             <div>
               <div class="h-px bg-go" />
-              <div class="type-mono-strong text-[10.5px] tracking-[0.18em] uppercase text-go mt-2.5">WHEN TO USE</div>
+              <div class="type-mono-strong text-[10.5px] tracking-[0.18em] uppercase text-go mt-2.5">
+                WHEN TO USE
+              </div>
               <div
                 class="mt-3 type-body text-[14px] leading-[1.6] text-ink dark:text-bone [&>ul]:list-disc [&>ul]:space-y-1.5 [&>ul]:pl-5"
                 set:html={formatBulletList(pkg.ai.whenToUse)}
@@ -264,7 +339,9 @@ const articleLd = safeJsonLd({
           {pkg.ai?.whenNotToUse && (
             <div>
               <div class="h-px bg-scarlet" />
-              <div class="type-mono-strong text-[10.5px] tracking-[0.18em] uppercase text-scarlet mt-2.5">WHEN NOT TO USE</div>
+              <div class="type-mono-strong text-[10.5px] tracking-[0.18em] uppercase text-scarlet mt-2.5">
+                WHEN NOT TO USE
+              </div>
               <div
                 class="mt-3 type-body text-[14px] leading-[1.6] text-ink dark:text-bone [&>ul]:list-disc [&>ul]:space-y-1.5 [&>ul]:pl-5"
                 set:html={formatBulletList(pkg.ai.whenNotToUse)}
@@ -276,12 +353,26 @@ const articleLd = safeJsonLd({
     )
   }
 
+  <div class="mb-10">
+    <FeedbackWidget
+      client:idle
+      pageSlug={pkg.name}
+      pageType="package"
+      pageUrl={pageUrl}
+      defaultType="inaccuracy"
+    />
+  </div>
+
   {
     pkg.relatedComparisons.length > 0 && (
       <section class="mb-10">
         <div class="flex items-baseline justify-between mb-3 border-b border-rule-strong dark:border-bone pb-2">
-          <span class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-55">COMPARISONS</span>
-          <span class="type-mono text-[11px] text-mute dark:text-mute-dark">{pkg.relatedComparisons.length}</span>
+          <span class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-55">
+            COMPARISONS
+          </span>
+          <span class="type-mono text-[11px] text-mute dark:text-mute-dark">
+            {pkg.relatedComparisons.length}
+          </span>
         </div>
         <div>
           {pkg.relatedComparisons.map((rc) => (
@@ -296,5 +387,4 @@ const articleLd = safeJsonLd({
       </section>
     )
   }
-
 </Base>

@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import DownloadChart from "../components/DownloadChart.tsx";
+import FeedbackWidget from "../components/FeedbackWidget.tsx";
 import EyebrowLabel from "../components/primitives/EyebrowLabel.astro";
 import VerdictBlock from "../components/primitives/VerdictBlock.astro";
 import ComparisonRow from "../components/primitives/ComparisonRow.astro";
@@ -27,8 +28,7 @@ export async function getStaticPaths() {
     { slug: string; aName: string; bName: string; totalStars: number; totalDownloads: number }[]
   >();
   for (const comp of allComparisons) {
-    const totalStars =
-      (comp.packageA.github?.stars ?? 0) + (comp.packageB.github?.stars ?? 0);
+    const totalStars = (comp.packageA.github?.stars ?? 0) + (comp.packageB.github?.stars ?? 0);
     const totalDownloads =
       (comp.packageA.weeklyDownloads ?? 0) + (comp.packageB.weeklyDownloads ?? 0);
     const item = {
@@ -72,7 +72,13 @@ interface Props {
   comparison: ComparisonPageData;
   downloadsA: MonthlyDownloadPoint[];
   downloadsB: MonthlyDownloadPoint[];
-  relatedComparisons: { slug: string; aName: string; bName: string; totalStars: number; totalDownloads: number }[];
+  relatedComparisons: {
+    slug: string;
+    aName: string;
+    bName: string;
+    totalStars: number;
+    totalDownloads: number;
+  }[];
 }
 
 const { comparison, downloadsA, downloadsB, relatedComparisons } = Astro.props;
@@ -253,58 +259,112 @@ const description = truncateAtSentence(
   </nav>
 
   <section class="mb-10">
-    <EyebrowLabel>COMPARISON{pkgA.categories?.[0]?.name ? ` · ${pkgA.categories[0].name.toUpperCase()}` : ""}</EyebrowLabel>
-    <h1 class="type-display text-[28px] sm:text-[36px] lg:text-[42px] leading-[1.0] tracking-[-0.02em] mt-2">
+    <EyebrowLabel
+      >COMPARISON{
+        pkgA.categories?.[0]?.name ? ` · ${pkgA.categories[0].name.toUpperCase()}` : ""
+      }</EyebrowLabel
+    >
+    <h1
+      class="type-display text-[28px] sm:text-[36px] lg:text-[42px] leading-[1.0] tracking-[-0.02em] mt-2"
+    >
       <a href={`/pkg/${pkgA.name}`} class="hover:text-amber">{pkgA.name}</a>
       <span class="type-display-italic text-scarlet px-2">vs.</span>
       <a href={`/pkg/${pkgB.name}`} class="hover:text-amber">{pkgB.name}</a>
     </h1>
     <p class="type-mono text-[12px] text-mute dark:text-mute-dark mt-3">
-      Side-by-side comparison · {stats.length} metrics{criteriaEntries.length > 0 ? ` · ${criteriaEntries.length} criteria` : ""}
+      Side-by-side comparison · {stats.length} metrics{
+        criteriaEntries.length > 0 ? ` · ${criteriaEntries.length} criteria` : ""
+      }
     </p>
   </section>
 
   <section class="mb-10">
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1px_1fr] border-y border-rule dark:border-rule-dark py-4">
+    <div
+      class="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1px_1fr] border-y border-rule dark:border-rule-dark py-4"
+    >
       <div>
         <div class="flex flex-wrap items-baseline gap-2 mb-3">
-          <a href={`/pkg/${pkgA.name}`} class="type-display text-[20px] hover:text-amber">{pkgA.name}</a>
-          {pkgA.latestVersion && <span class="type-mono text-[10.5px] text-mute dark:text-mute-dark">v{pkgA.latestVersion}</span>}
-          {pkgA.license && <span class="type-mono text-[10.5px] text-mute dark:text-mute-dark">· {pkgA.license}</span>}
-          {(pkgA.deprecated || pkgA.github?.archived) && (
-            <span class="type-mono-strong text-[10px] tracking-[0.12em] text-scarlet">· {pkgA.deprecated ? "DEPRECATED" : "ARCHIVED"}</span>
-          )}
+          <a href={`/pkg/${pkgA.name}`} class="type-display text-[20px] hover:text-amber"
+            >{pkgA.name}</a
+          >
+          {
+            pkgA.latestVersion && (
+              <span class="type-mono text-[10.5px] text-mute dark:text-mute-dark">
+                v{pkgA.latestVersion}
+              </span>
+            )
+          }
+          {
+            pkgA.license && (
+              <span class="type-mono text-[10.5px] text-mute dark:text-mute-dark">
+                · {pkgA.license}
+              </span>
+            )
+          }
+          {
+            (pkgA.deprecated || pkgA.github?.archived) && (
+              <span class="type-mono-strong text-[10px] tracking-[0.12em] text-scarlet">
+                · {pkgA.deprecated ? "DEPRECATED" : "ARCHIVED"}
+              </span>
+            )
+          }
         </div>
         <dl class="space-y-2" aria-label={`${pkgA.name} statistics`}>
-          {stats.map((row) => (
-            <div class="flex items-center justify-between border-b border-dotted border-rule dark:border-rule-dark pb-1.5">
-              <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">{row.label}</dt>
-              <dd class={`type-mono-strong text-[13px] ${row.winner === "a" ? "text-go" : ""}`}>
-                {row.a ?? "—"}
-              </dd>
-            </div>
-          ))}
+          {
+            stats.map((row) => (
+              <div class="flex items-center justify-between border-b border-dotted border-rule dark:border-rule-dark pb-1.5">
+                <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">
+                  {row.label}
+                </dt>
+                <dd class={`type-mono-strong text-[13px] ${row.winner === "a" ? "text-go" : ""}`}>
+                  {row.a ?? "—"}
+                </dd>
+              </div>
+            ))
+          }
         </dl>
       </div>
       <div class="hidden lg:block bg-rule dark:bg-rule-dark"></div>
       <div>
         <div class="flex flex-wrap items-baseline gap-2 mb-3">
-          <a href={`/pkg/${pkgB.name}`} class="type-display text-[20px] hover:text-amber">{pkgB.name}</a>
-          {pkgB.latestVersion && <span class="type-mono text-[10.5px] text-mute dark:text-mute-dark">v{pkgB.latestVersion}</span>}
-          {pkgB.license && <span class="type-mono text-[10.5px] text-mute dark:text-mute-dark">· {pkgB.license}</span>}
-          {(pkgB.deprecated || pkgB.github?.archived) && (
-            <span class="type-mono-strong text-[10px] tracking-[0.12em] text-scarlet">· {pkgB.deprecated ? "DEPRECATED" : "ARCHIVED"}</span>
-          )}
+          <a href={`/pkg/${pkgB.name}`} class="type-display text-[20px] hover:text-amber"
+            >{pkgB.name}</a
+          >
+          {
+            pkgB.latestVersion && (
+              <span class="type-mono text-[10.5px] text-mute dark:text-mute-dark">
+                v{pkgB.latestVersion}
+              </span>
+            )
+          }
+          {
+            pkgB.license && (
+              <span class="type-mono text-[10.5px] text-mute dark:text-mute-dark">
+                · {pkgB.license}
+              </span>
+            )
+          }
+          {
+            (pkgB.deprecated || pkgB.github?.archived) && (
+              <span class="type-mono-strong text-[10px] tracking-[0.12em] text-scarlet">
+                · {pkgB.deprecated ? "DEPRECATED" : "ARCHIVED"}
+              </span>
+            )
+          }
         </div>
         <dl class="space-y-2" aria-label={`${pkgB.name} statistics`}>
-          {stats.map((row) => (
-            <div class="flex items-center justify-between border-b border-dotted border-rule dark:border-rule-dark pb-1.5">
-              <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">{row.label}</dt>
-              <dd class={`type-mono-strong text-[13px] ${row.winner === "b" ? "text-go" : ""}`}>
-                {row.b ?? "—"}
-              </dd>
-            </div>
-          ))}
+          {
+            stats.map((row) => (
+              <div class="flex items-center justify-between border-b border-dotted border-rule dark:border-rule-dark pb-1.5">
+                <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">
+                  {row.label}
+                </dt>
+                <dd class={`type-mono-strong text-[13px] ${row.winner === "b" ? "text-go" : ""}`}>
+                  {row.b ?? "—"}
+                </dd>
+              </div>
+            ))
+          }
         </dl>
       </div>
     </div>
@@ -314,7 +374,9 @@ const description = truncateAtSentence(
     hasChart && (
       <section class="mb-10">
         <EyebrowLabel>DOWNLOAD TRENDS</EyebrowLabel>
-        <h2 class="type-display text-[22px] mt-2 mb-4">{pkgA.name} vs {pkgB.name} downloads — last 12 months</h2>
+        <h2 class="type-display text-[22px] mt-2 mb-4">
+          {pkgA.name} vs {pkgB.name} downloads — last 12 months
+        </h2>
         <div class="border border-rule dark:border-rule-dark p-4">
           <DownloadChart client:load series={chartSeries} />
         </div>
@@ -328,26 +390,40 @@ const description = truncateAtSentence(
     criteriaEntries.length > 0 && (
       <section class="mb-10">
         <EyebrowLabel>FEATURE COMPARISON</EyebrowLabel>
-        <h2 class="type-display text-[22px] mt-2 mb-4">Criteria — {pkgA.name} vs {pkgB.name}</h2>
+        <h2 class="type-display text-[22px] mt-2 mb-4">
+          Criteria — {pkgA.name} vs {pkgB.name}
+        </h2>
         <div class="overflow-x-auto">
           <table class="w-full min-w-[500px] border-collapse">
-            <caption class="sr-only">Feature comparison between {pkgA.name} and {pkgB.name}</caption>
+            <caption class="sr-only">
+              Feature comparison between {pkgA.name} and {pkgB.name}
+            </caption>
             <thead>
               <tr class="border-b border-rule-strong dark:border-bone">
-                <th class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-55 text-left py-2 pr-4">Criteria</th>
-                <th class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-55 text-left py-2 pr-4">{pkgA.name}</th>
-                <th class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-55 text-left py-2">{pkgB.name}</th>
+                <th class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-55 text-left py-2 pr-4">
+                  Criteria
+                </th>
+                <th class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-55 text-left py-2 pr-4">
+                  {pkgA.name}
+                </th>
+                <th class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-55 text-left py-2">
+                  {pkgB.name}
+                </th>
               </tr>
             </thead>
             <tbody>
               {criteriaEntries.map(([name, c]) => (
                 <tr class="border-b border-dotted border-rule dark:border-rule-dark last:border-b-0">
                   <td class="type-body text-[13.5px] py-2 pr-4">{name}</td>
-                  <td class={`type-body text-[13.5px] py-2 pr-4 ${c.winner === "a" ? "text-go" : "text-ink dark:text-bone"}`}>
+                  <td
+                    class={`type-body text-[13.5px] py-2 pr-4 ${c.winner === "a" ? "text-go" : "text-ink dark:text-bone"}`}
+                  >
                     {c.winner === "a" && <span class="mr-1">✓</span>}
                     {c.a}
                   </td>
-                  <td class={`type-body text-[13.5px] py-2 ${c.winner === "b" ? "text-go" : "text-ink dark:text-bone"}`}>
+                  <td
+                    class={`type-body text-[13.5px] py-2 ${c.winner === "b" ? "text-go" : "text-ink dark:text-bone"}`}
+                  >
                     {c.winner === "b" && <span class="mr-1">✓</span>}
                     {c.b}
                   </td>
@@ -360,12 +436,26 @@ const description = truncateAtSentence(
     )
   }
 
+  <div class="mb-10">
+    <FeedbackWidget
+      client:idle
+      pageSlug={comparison.slug}
+      pageType="comparison"
+      pageUrl={pageUrl}
+      defaultType="inaccuracy"
+    />
+  </div>
+
   {
     relatedComparisons.length > 0 && (
       <section>
         <div class="flex items-baseline justify-between mb-3 border-b border-rule-strong dark:border-bone pb-2">
-          <span class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-55">RELATED COMPARISONS</span>
-          <span class="type-mono text-[11px] text-mute dark:text-mute-dark">{relatedComparisons.length}</span>
+          <span class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-55">
+            RELATED COMPARISONS
+          </span>
+          <span class="type-mono text-[11px] text-mute dark:text-mute-dark">
+            {relatedComparisons.length}
+          </span>
         </div>
         <div>
           {relatedComparisons.map((rc) => (

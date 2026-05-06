@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import FeedbackWidget from "../components/FeedbackWidget.tsx";
 import EyebrowLabel from "../components/primitives/EyebrowLabel.astro";
 import { safeJsonLd } from "../lib/format";
 import { getHomePageData } from "../lib/queries";
@@ -173,7 +174,19 @@ const breadcrumbLd = safeJsonLd({
         >) to understand which packages and comparisons are most useful. No cookies are stored, no
         personal data is collected, and no data is shared with advertisers. Page paths and
         country-level geography are recorded; IP addresses are immediately hashed and discarded.
+        Anonymous feedback submissions are stored in Neon and may be forwarded to a private Telegram
+        chat for review. Do not include personal information in feedback messages.
       </p>
+    </section>
+
+    <section class="mb-8">
+      <FeedbackWidget
+        client:idle
+        pageSlug="about"
+        pageType="general"
+        pageUrl={pageUrl}
+        defaultType="suggestion"
+      />
     </section>
 
     <section>
