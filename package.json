@@ -36,6 +36,7 @@
     "generate:sitemap-dates": "tsx scripts/generate-sitemap-dates.ts",
     "audit:comparisons": "tsx scripts/audit-comparisons.ts",
     "audit:comparisons:fix": "tsx scripts/audit-comparisons.ts --fix",
+    "test:feedback": "tsx scripts/test-feedback-core.ts",
     "lint": "astro check",
     "lint:fix": "prettier --write .",
     "format": "prettier --check .",
