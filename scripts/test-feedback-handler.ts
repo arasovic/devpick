@@ -1,0 +1,339 @@
+import assert from "node:assert/strict";
+import { onRequest } from "../functions/api/[[path]]";
+import {
+  handleFeedbackRequest,
+  type Env,
+  type FeedbackDependencies,
+} from "../functions/lib/feedback";
+import type { FeedbackInput } from "../functions/lib/feedback-core";
+
+const validPayload = {
+  page_slug: "react-vs-vue",
+  page_type: "comparison",
+  feedback_type: "inaccuracy",
+  page_url: "https://devpick.co/react-vs-vue",
+  message: "Bundle size looks outdated.",
+  company: "",
+};
+
+const validEnv: Env = {
+  DATABASE_URL: "postgres://example",
+  FEEDBACK_RATE_LIMIT_SECRET: "test-secret",
+  TELEGRAM_BOT_TOKEN: "test-token",
+  TELEGRAM_CHAT_ID: "test-chat",
+};
+
+type TestDb = { id: "db" };
+const silentDeps = {
+  generateRequestId: () => "fb_test",
+  logError: () => {},
+};
+
+function createFeedbackRequest(
+  body: unknown,
+  init: { method?: string; headers?: HeadersInit; raw?: boolean } = {}
+): Request {
+  const headers = new Headers({
+    "content-type": "application/json",
+    origin: "https://devpick.co",
+    "cf-connecting-ip": "203.0.113.10",
+    ...init.headers,
+  });
+
+  const method = init.method ?? "POST";
+  const requestInit: RequestInit = { method, headers };
+  if (method !== "GET" && method !== "HEAD") {
+    requestInit.body = init.raw ? String(body) : JSON.stringify(body);
+  }
+
+  return new Request("https://devpick.co/api/feedback", requestInit);
+}
+
+function createDependencies(overrides: Partial<FeedbackDependencies<TestDb>> = {}): {
+  deps: FeedbackDependencies<TestDb>;
+  calls: string[];
+  logs: Array<{ event: string; details: Record<string, unknown> }>;
+  inserted: FeedbackInput[];
+} {
+  const calls: string[] = [];
+  const logs: Array<{ event: string; details: Record<string, unknown> }> = [];
+  const inserted: FeedbackInput[] = [];
+  const deps: FeedbackDependencies<TestDb> = {
+    generateRequestId: () => "fb_test",
+    createDb: () => {
+      calls.push("createDb");
+      return { id: "db" };
+    },
+    getClientIp: () => {
+      calls.push("getClientIp");
+      return "203.0.113.10";
+    },
+    hashClientIp: async (ip, secret) => {
+      calls.push(`hash:${ip}:${secret}`);
+      return "hashed-ip";
+    },
+    assertRateLimit: async (_db, ipHash) => {
+      calls.push(`rate:${ipHash}`);
+      return "ok";
+    },
+    insertFeedback: async (_db, input, ipHash) => {
+      calls.push(`insert:${ipHash}`);
+      inserted.push(input);
+      return 123;
+    },
+    markTelegramSent: async (_db, id) => {
+      calls.push(`markTelegram:${id}`);
+    },
+    buildTelegramMessage: (input, id, requestId) => {
+      calls.push(`buildTelegram:${id}:${requestId}:${input.feedbackType}`);
+      return "telegram message";
+    },
+    sendTelegramNotification: async (_env, message) => {
+      calls.push(`sendTelegram:${message}`);
+      return "sent";
+    },
+    logError: (event, details) => {
+      logs.push({ event, details });
+    },
+    ...overrides,
+  };
+
+  return { deps, calls, logs, inserted };
+}
+
+async function expectJson(response: Response, status: number, body: unknown): Promise<void> {
+  assert.equal(response.status, status);
+  assert.deepEqual(await response.json(), body);
+  assert.equal(response.headers.get("content-type"), "application/json; charset=utf-8");
+}
+
+await expectJson(
+  await handleFeedbackRequest(createFeedbackRequest(validPayload, { method: "GET" }), validEnv, {
+    ...silentDeps,
+  }),
+  405,
+  { ok: false, error: "method_not_allowed", request_id: "fb_test" }
+);
+
+await expectJson(
+  await handleFeedbackRequest(
+    createFeedbackRequest(validPayload, { headers: { "content-type": "text/plain" } }),
+    validEnv,
+    { ...silentDeps }
+  ),
+  415,
+  { ok: false, error: "unsupported_media_type", request_id: "fb_test" }
+);
+
+await expectJson(
+  await handleFeedbackRequest(
+    createFeedbackRequest(validPayload, { headers: { origin: "https://evil.example" } }),
+    validEnv,
+    { ...silentDeps }
+  ),
+  400,
+  { ok: false, error: "invalid_origin", request_id: "fb_test" }
+);
+
+await expectJson(
+  await handleFeedbackRequest(createFeedbackRequest("x".repeat(8_193), { raw: true }), validEnv, {
+    ...silentDeps,
+  }),
+  413,
+  { ok: false, error: "payload_too_large", request_id: "fb_test" }
+);
+
+await expectJson(
+  await handleFeedbackRequest(createFeedbackRequest("{", { raw: true }), validEnv, {
+    ...silentDeps,
+  }),
+  400,
+  { ok: false, error: "invalid_json", request_id: "fb_test" }
+);
+
+await expectJson(
+  await handleFeedbackRequest(
+    createFeedbackRequest({ ...validPayload, message: "short" }),
+    validEnv,
+    {
+      ...silentDeps,
+    }
+  ),
+  400,
+  { ok: false, error: "invalid_request", request_id: "fb_test" }
+);
+
+{
+  const { deps, calls } = createDependencies();
+  await expectJson(
+    await handleFeedbackRequest(
+      createFeedbackRequest({ ...validPayload, company: "bot" }),
+      validEnv,
+      deps
+    ),
+    200,
+    { ok: true, request_id: "fb_test" }
+  );
+  assert.deepEqual(calls, []);
+}
+
+{
+  const { deps, calls } = createDependencies();
+  await expectJson(
+    await handleFeedbackRequest(createFeedbackRequest(validPayload), {}, deps),
+    503,
+    { ok: false, error: "temporarily_unavailable", request_id: "fb_test" }
+  );
+  assert.deepEqual(calls, []);
+}
+
+{
+  const { deps, calls } = createDependencies({ getClientIp: () => null });
+  await expectJson(
+    await handleFeedbackRequest(createFeedbackRequest(validPayload), validEnv, deps),
+    503,
+    { ok: false, error: "temporarily_unavailable", request_id: "fb_test" }
+  );
+  assert.deepEqual(calls, []);
+}
+
+{
+  const { deps, calls } = createDependencies({ assertRateLimit: async () => "limited" });
+  await expectJson(
+    await handleFeedbackRequest(createFeedbackRequest(validPayload), validEnv, deps),
+    429,
+    { ok: false, error: "rate_limited", request_id: "fb_test" }
+  );
+  assert.deepEqual(calls, ["getClientIp", "hash:203.0.113.10:test-secret", "createDb"]);
+}
+
+{
+  const { deps, logs } = createDependencies({
+    assertRateLimit: async () => {
+      throw new Error("database unavailable");
+    },
+  });
+  await expectJson(
+    await handleFeedbackRequest(createFeedbackRequest(validPayload), validEnv, deps),
+    503,
+    { ok: false, error: "temporarily_unavailable", request_id: "fb_test" }
+  );
+  assert.deepEqual(logs, [
+    {
+      event: "feedback_rate_limit_failed",
+      details: { request_id: "fb_test", error_type: "Error" },
+    },
+  ]);
+}
+
+{
+  const { deps, logs } = createDependencies({
+    insertFeedback: async () => {
+      throw new Error("insert failed with raw payload");
+    },
+  });
+  await expectJson(
+    await handleFeedbackRequest(createFeedbackRequest(validPayload), validEnv, deps),
+    500,
+    { ok: false, error: "server_error", request_id: "fb_test" }
+  );
+  assert.deepEqual(logs, [
+    {
+      event: "feedback_db_insert_failed",
+      details: { request_id: "fb_test", error_type: "Error" },
+    },
+  ]);
+}
+
+{
+  const { deps, calls, logs, inserted } = createDependencies();
+  await expectJson(
+    await handleFeedbackRequest(createFeedbackRequest(validPayload), validEnv, deps),
+    200,
+    { ok: true, request_id: "fb_test" }
+  );
+  assert.deepEqual(calls, [
+    "getClientIp",
+    "hash:203.0.113.10:test-secret",
+    "createDb",
+    "rate:hashed-ip",
+    "insert:hashed-ip",
+    "buildTelegram:123:fb_test:inaccuracy",
+    "sendTelegram:telegram message",
+    "markTelegram:123",
+  ]);
+  assert.equal(inserted[0]?.message, "Bundle size looks outdated.");
+  assert.deepEqual(logs, []);
+}
+
+{
+  const { deps, calls, logs } = createDependencies({
+    sendTelegramNotification: async () => {
+      throw new Error("telegram failed with test-token and user body");
+    },
+  });
+  await expectJson(
+    await handleFeedbackRequest(createFeedbackRequest(validPayload), validEnv, deps),
+    200,
+    { ok: true, request_id: "fb_test" }
+  );
+  assert.equal(calls.includes("markTelegram:123"), false);
+  assert.deepEqual(logs, [
+    {
+      event: "feedback_telegram_failed",
+      details: { request_id: "fb_test", error_type: "Error" },
+    },
+  ]);
+}
+
+await expectJson(
+  await handleFeedbackRequest(
+    createFeedbackRequest(
+      {
+        ...validPayload,
+        page_url: "http://localhost:4321/react-vs-vue",
+      },
+      {
+        headers: { origin: "http://localhost:4321" },
+      }
+    ),
+    { ...validEnv, ENVIRONMENT: "development" },
+    createDependencies().deps
+  ),
+  200,
+  { ok: true, request_id: "fb_test" }
+);
+
+{
+  const response = await onRequest({
+    request: createFeedbackRequest({ ...validPayload, company: "bot" }),
+    params: { path: "feedback" },
+    env: {},
+  } as never);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.ok, true);
+  assert.match(body.request_id, /^fb_/);
+}
+
+const originalFetch = globalThis.fetch;
+let capturedUrl = "";
+globalThis.fetch = (async (input) => {
+  capturedUrl = input instanceof Request ? input.url : String(input);
+  return new Response("umami", {
+    status: 200,
+    headers: { "set-cookie": "hidden=1" },
+  });
+}) as typeof fetch;
+const umamiResponse = await onRequest({
+  request: new Request("https://devpick.co/api/script.js", { method: "GET" }),
+  params: { path: "script.js" },
+  env: {},
+} as never);
+assert.equal(umamiResponse.status, 200);
+assert.equal(await umamiResponse.text(), "umami");
+assert.equal(umamiResponse.headers.get("set-cookie"), null);
+assert.equal(capturedUrl, "https://cloud.umami.is/script.js");
+globalThis.fetch = originalFetch;
+
+console.log("feedback handler tests passed");

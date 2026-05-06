@@ -1,10 +1,20 @@
+import { handleFeedbackRequest, type Env } from "../lib/feedback";
+
 const UPSTREAM_HOST = "https://cloud.umami.is";
 
-interface Env {}
+interface RouteContext {
+  request: Request;
+  params: { path?: string | string[] };
+  env: Env;
+}
 
-export const onRequest: PagesFunction<Env> = async ({ request, params }) => {
+export const onRequest = async ({ request, params, env }: RouteContext): Promise<Response> => {
   const segments = Array.isArray(params.path) ? params.path : [params.path].filter(Boolean);
   const path = segments.join("/");
+
+  if (path === "feedback") {
+    return handleFeedbackRequest(request, env);
+  }
 
   let upstreamPath: string | null = null;
   if (path === "script.js" && request.method === "GET") {
