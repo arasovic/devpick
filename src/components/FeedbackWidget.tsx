@@ -13,13 +13,13 @@ export interface FeedbackWidgetProps {
 }
 
 export const feedbackStatusMessages = {
-  success: "Feedback saved.",
+  success: "Correction received.",
   rate_limited: "Too many submissions. Try again later.",
-  error: "Feedback could not be saved.",
+  error: "Correction could not be sent.",
 } as const;
 
 const feedbackTypes: Array<{ value: FeedbackType; label: string }> = [
-  { value: "inaccuracy", label: "Inaccuracy" },
+  { value: "inaccuracy", label: "Wrong data" },
   { value: "bug", label: "Bug" },
   { value: "suggestion", label: "Suggestion" },
   { value: "package_request", label: "Package request" },
@@ -44,6 +44,7 @@ export default function FeedbackWidget({
     status === "success" || status === "rate_limited" || status === "error"
       ? feedbackStatusMessages[status]
       : "";
+  const stripCopy = getStripCopy(pageType);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -88,33 +89,41 @@ export default function FeedbackWidget({
   }
 
   return (
-    <section className="border-t border-dotted border-rule pt-5 dark:border-rule-dark">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => {
-          setOpen((current) => !current);
-          if (!open) setStatus("idle");
-        }}
-        className="inline-flex items-center border border-rule-strong px-3 py-2 type-mono-strong text-[11px] uppercase tracking-[0.12em] text-ink hover:border-amber hover:text-amber dark:border-bone dark:text-bone dark:hover:border-amber dark:hover:text-amber"
-      >
-        Report an issue
-      </button>
+    <section className="border-y border-dotted border-rule py-4 dark:border-rule-dark">
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+        <p className="type-body text-[14px] leading-6 text-mute dark:text-mute-dark">
+          <strong className="font-normal text-ink dark:text-bone">{stripCopy.prompt}</strong>{" "}
+          {stripCopy.detail}
+        </p>
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => {
+            setOpen((current) => !current);
+            if (!open) setStatus("idle");
+          }}
+          className="inline-flex w-fit items-center border border-rule-strong px-3 py-2 type-mono-strong text-[11px] uppercase tracking-[0.12em] text-ink hover:border-amber hover:text-amber dark:border-bone dark:text-bone dark:hover:border-amber dark:hover:text-amber"
+        >
+          Flag page
+        </button>
+      </div>
 
       {open && (
-        <form onSubmit={handleSubmit} className="mt-4 border border-rule p-4 dark:border-rule-dark">
-          <fieldset className="space-y-2">
-            <legend className="type-mono-strong text-[10.5px] uppercase tracking-[0.18em] text-amber">
-              Feedback type
-            </legend>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Feedback type">
+        <form onSubmit={handleSubmit} className="mt-4 max-w-[640px]">
+          <fieldset>
+            <legend className="sr-only">Feedback type</legend>
+            <div
+              className="flex flex-wrap gap-x-3 gap-y-2"
+              role="radiogroup"
+              aria-label="Feedback type"
+            >
               {feedbackTypes.map((type) => (
                 <label
                   key={type.value}
-                  className={`cursor-pointer border px-2.5 py-1.5 type-mono text-[11px] ${
+                  className={`cursor-pointer border-b type-mono text-[12px] leading-5 ${
                     feedbackType === type.value
                       ? "border-amber text-amber"
-                      : "border-rule text-mute hover:border-rule-strong hover:text-ink dark:border-rule-dark dark:text-mute-dark dark:hover:border-bone dark:hover:text-bone"
+                      : "border-dotted border-rule-strong text-mute hover:text-ink dark:border-bone dark:text-mute-dark dark:hover:text-bone"
                   }`}
                 >
                   <input
@@ -133,9 +142,9 @@ export default function FeedbackWidget({
 
           <label
             htmlFor={messageId}
-            className="mt-4 block type-mono-strong text-[10.5px] uppercase tracking-[0.18em] text-amber"
+            className="mt-4 block type-mono-strong text-[13px] text-ink dark:text-bone"
           >
-            Message
+            What should we fix?
           </label>
           <textarea
             id={messageId}
@@ -148,9 +157,9 @@ export default function FeedbackWidget({
               setMessage(event.target.value);
               if (status !== "idle") setStatus("idle");
             }}
-            rows={5}
-            className="mt-2 w-full resize-y border border-rule bg-transparent p-3 type-body text-[14px] text-ink outline-none placeholder:text-mute focus:border-amber dark:border-rule-dark dark:text-bone dark:placeholder:text-mute-dark"
-            placeholder="What should be fixed or improved?"
+            rows={4}
+            className="mt-2 w-full resize-y border border-rule bg-transparent p-3 type-body text-[14px] leading-6 text-ink outline-none placeholder:text-mute focus:border-amber dark:border-rule-dark dark:text-bone dark:placeholder:text-mute-dark"
+            placeholder="Describe the correction."
           />
 
           <label className="sr-only" aria-hidden="true">
@@ -167,14 +176,14 @@ export default function FeedbackWidget({
 
           <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="type-body text-[12px] text-mute dark:text-mute-dark">
-              Do not include personal information. Feedback is stored anonymously.
+              Anonymous. Do not include personal information.
             </p>
             <button
               type="submit"
               disabled={status === "submitting"}
-              className="border border-amber px-3 py-2 type-mono-strong text-[11px] uppercase tracking-[0.12em] text-amber disabled:cursor-not-allowed disabled:border-rule disabled:text-mute dark:disabled:border-rule-dark dark:disabled:text-mute-dark"
+              className="w-fit border border-rule-strong px-3 py-2 type-mono-strong text-[11px] uppercase tracking-[0.12em] text-ink hover:border-amber hover:text-amber disabled:cursor-not-allowed disabled:border-rule disabled:text-mute dark:border-bone dark:text-bone dark:hover:border-amber dark:hover:text-amber dark:disabled:border-rule-dark dark:disabled:text-mute-dark"
             >
-              {status === "submitting" ? "Saving..." : "Send feedback"}
+              {status === "submitting" ? "Sending..." : "Send correction"}
             </button>
           </div>
 
@@ -197,4 +206,25 @@ export default function FeedbackWidget({
       )}
     </section>
   );
+}
+
+function getStripCopy(pageType: PageType): { prompt: string; detail: string } {
+  if (pageType === "category") {
+    return {
+      prompt: "Missing a library or seeing stale data?",
+      detail: "Suggest a correction.",
+    };
+  }
+
+  if (pageType === "general" || pageType === "not_found") {
+    return {
+      prompt: "Have a note for devpick?",
+      detail: "Send anonymous feedback.",
+    };
+  }
+
+  return {
+    prompt: "Spot an issue?",
+    detail: "Send a short anonymous correction for this page.",
+  };
 }
