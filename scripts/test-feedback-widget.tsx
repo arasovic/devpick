@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
 import FeedbackWidget, { feedbackStatusMessages } from "../src/components/FeedbackWidget";
 
-const html = renderToStaticMarkup(
+const comparisonClosedHtml = renderToStaticMarkup(
+  <FeedbackWidget
+    pageSlug="react-vs-vue"
+    pageType="comparison"
+    pageUrl="https://devpick.co/react-vs-vue"
+    defaultType="inaccuracy"
+  />
+);
+const comparisonOpenHtml = renderToStaticMarkup(
   <FeedbackWidget
     pageSlug="react-vs-vue"
     pageType="comparison"
@@ -27,32 +35,73 @@ const generalHtml = renderToStaticMarkup(
     defaultType="suggestion"
   />
 );
+const h3Html = renderToStaticMarkup(
+  <FeedbackWidget
+    pageSlug="react-vs-vue"
+    pageType="comparison"
+    pageUrl="https://devpick.co/react-vs-vue"
+    defaultType="inaccuracy"
+    headingLevel="h3"
+  />
+);
 
-assert.match(html, /Spot an issue\?/);
-assert.match(html, /Send a short anonymous correction for this page\./);
-assert.match(html, /Flag page/);
-assert.match(categoryHtml, /Missing a library or seeing stale data\?/);
-assert.match(categoryHtml, /Suggest a correction\./);
+assert.match(comparisonClosedHtml, /CORRECTIONS/);
+assert.match(comparisonClosedHtml, /Spot wrong data on this page\?/);
+assert.match(comparisonClosedHtml, /Spot wrong data here\?/);
+assert.match(
+  comparisonClosedHtml,
+  /A short note helps us fix it\. We read every one; confirmed fixes ship in the next nightly build\./
+);
+assert.match(comparisonClosedHtml, /Add a correction/);
+assert.match(comparisonClosedHtml, /ANONYMOUS/);
+assert.match(comparisonClosedHtml, /No email\. No account\. No tracking after submit\./);
+assert.match(comparisonClosedHtml, /HOW WE RESPOND/);
+assert.match(
+  comparisonClosedHtml,
+  /Confirmed fixes ship in the next nightly build\. We don(?:'|&#x27;)t email back\./
+);
+assert.match(comparisonClosedHtml, /PRIVACY/);
+assert.match(comparisonClosedHtml, /Do not include personal info\./);
+assert.match(comparisonClosedHtml, /Anonymous · No account · No email back/);
+assert.match(comparisonClosedHtml, /md:grid-cols-\[1fr_280px\]/);
+assert.match(comparisonClosedHtml, /<h2/);
+
+assert.match(comparisonOpenHtml, /TYPE/);
+assert.match(comparisonOpenHtml, /Wrong data/);
+assert.match(comparisonOpenHtml, /Bug/);
+assert.match(comparisonOpenHtml, /Suggestion/);
+assert.match(comparisonOpenHtml, /Pkg request/);
+assert.match(comparisonOpenHtml, /Other/);
+assert.match(comparisonOpenHtml, /name="feedback_type"/);
+assert.match(comparisonOpenHtml, /name="message"/);
+assert.match(comparisonOpenHtml, /minLength="10"/);
+assert.match(comparisonOpenHtml, /maxLength="2000"/);
+assert.match(comparisonOpenHtml, /What should we fix\?/);
+assert.match(comparisonOpenHtml, /Send correction/);
+assert.match(comparisonOpenHtml, /name="company"/);
+assert.match(comparisonOpenHtml, /Anonymous · No account · No email back · No personal info/);
+
+assert.match(categoryHtml, /Missing a package or seeing stale data\?/);
+assert.match(categoryHtml, /Missing a package\?/);
+assert.match(
+  categoryHtml,
+  /Tell us which package or which figure\. Confirmed fixes ship in the next nightly build\./
+);
+
 assert.match(generalHtml, /Have a note for devpick\?/);
-assert.match(generalHtml, /Send anonymous feedback\./);
-assert.match(html, /name="feedback_type"/);
-assert.match(html, /Wrong data/);
-assert.match(html, /Bug/);
-assert.match(html, /Suggestion/);
-assert.match(html, /Package request/);
-assert.match(html, /Other/);
-assert.match(html, /name="message"/);
-assert.match(html, /minLength="10"/);
-assert.match(html, /maxLength="2000"/);
-assert.match(html, /What should we fix\?/);
-assert.match(html, /Send correction/);
-assert.match(html, /name="company"/);
-assert.match(html, /Anonymous\. Do not include personal information\./);
+assert.match(generalHtml, /Have a note\?/);
+assert.match(generalHtml, /Anonymous\. No email back\. We read every one\./);
+
+assert.match(h3Html, /<h3/);
+assert.equal(/<h2/.test(h3Html), false);
+
 assert.equal(feedbackStatusMessages.success, "Correction received.");
 assert.equal(feedbackStatusMessages.rate_limited, "Too many submissions. Try again later.");
 assert.equal(feedbackStatusMessages.error, "Correction could not be sent.");
-assert.equal(html.includes('name="email"'), false);
-assert.equal(html.includes('type="email"'), false);
-assert.equal(html.includes('name="name"'), false);
 
-console.log("feedback widget tests passed");
+assert.equal(comparisonClosedHtml.includes('name="email"'), false);
+assert.equal(comparisonClosedHtml.includes('type="email"'), false);
+assert.equal(comparisonClosedHtml.includes('name="name"'), false);
+assert.equal(comparisonClosedHtml.includes("Flag page"), false);
+assert.equal(comparisonClosedHtml.includes("Spot an issue"), false);
+assert.equal(comparisonClosedHtml.includes("EDITORIAL"), false);
