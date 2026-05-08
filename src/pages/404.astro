@@ -75,6 +75,12 @@ const pageUrl = `${siteUrl}${Astro.url.pathname}`;
   </section>
 
   <section class="mb-10">
+    <ErrorBoundary client:idle>
+      <PackageCatcher client:idle />
+    </ErrorBoundary>
+  </section>
+
+  <section class="mb-10">
     <FeedbackWidget
       client:idle
       pageSlug={Astro.url.pathname.replace(/^\//, "") || "404"}
@@ -82,12 +88,6 @@ const pageUrl = `${siteUrl}${Astro.url.pathname}`;
       pageUrl={pageUrl}
       defaultType="package_request"
     />
-  </section>
-
-  <section class="mb-10">
-    <ErrorBoundary client:idle>
-      <PackageCatcher client:idle />
-    </ErrorBoundary>
   </section>
 
   {
