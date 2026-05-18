@@ -469,6 +469,7 @@
       "name": "Payment",
       "packages": [
         "@lemonsqueezy/lemonsqueezy.js",
+        "@tosspayments/payment-widget-sdk",
         "stripe"
       ]
     },
