@@ -31,6 +31,7 @@ const PACKAGES = [
 const DANGER_NAMES = ["malware", "cryptominer", "backdoor", "trojan", "rm-rf"];
 
 type PkgType = "normal" | "danger" | "node_modules" | "leftpad" | "golden";
+type GetAudioContext = () => AudioContext;
 
 const CATCHER_W = 18;
 const CATCHER_W_SHRINK = 10;
@@ -77,16 +78,9 @@ const KONAMI_SEQ = [
   "a",
 ];
 
-let audioCtx: AudioContext | null = null;
-
-function ac(): AudioContext {
-  if (!audioCtx) audioCtx = new AudioContext();
-  return audioCtx;
-}
-
-function sfxCatch() {
+function sfxCatch(getAudioContext: GetAudioContext) {
   try {
-    const c = ac();
+    const c = getAudioContext();
     const t = c.currentTime;
     const o = c.createOscillator();
     const g = c.createGain();
@@ -104,9 +98,9 @@ function sfxCatch() {
   }
 }
 
-function sfxMiss() {
+function sfxMiss(getAudioContext: GetAudioContext) {
   try {
-    const c = ac();
+    const c = getAudioContext();
     const t = c.currentTime;
     const o = c.createOscillator();
     const g = c.createGain();
@@ -124,9 +118,9 @@ function sfxMiss() {
   }
 }
 
-function sfxLevelUp() {
+function sfxLevelUp(getAudioContext: GetAudioContext) {
   try {
-    const c = ac();
+    const c = getAudioContext();
     const t = c.currentTime;
     [659, 784, 988, 1319, 1568].forEach((freq, i) => {
       const o = c.createOscillator();
@@ -147,9 +141,9 @@ function sfxLevelUp() {
   }
 }
 
-function sfxGameOver() {
+function sfxGameOver(getAudioContext: GetAudioContext) {
   try {
-    const c = ac();
+    const c = getAudioContext();
     const t = c.currentTime;
     [523, 440, 349, 262].forEach((freq, i) => {
       const o = c.createOscillator();
@@ -170,9 +164,9 @@ function sfxGameOver() {
   }
 }
 
-function sfxDanger() {
+function sfxDanger(getAudioContext: GetAudioContext) {
   try {
-    const c = ac();
+    const c = getAudioContext();
     const t = c.currentTime;
     const o = c.createOscillator();
     const g = c.createGain();
@@ -190,9 +184,9 @@ function sfxDanger() {
   }
 }
 
-function sfxGolden() {
+function sfxGolden(getAudioContext: GetAudioContext) {
   try {
-    const c = ac();
+    const c = getAudioContext();
     const t = c.currentTime;
     const o = c.createOscillator();
     const g = c.createGain();
@@ -210,9 +204,9 @@ function sfxGolden() {
   }
 }
 
-function sfxNodeModules() {
+function sfxNodeModules(getAudioContext: GetAudioContext) {
   try {
-    const c = ac();
+    const c = getAudioContext();
     const t = c.currentTime;
     const o = c.createOscillator();
     const g = c.createGain();
@@ -230,9 +224,9 @@ function sfxNodeModules() {
   }
 }
 
-function sfxLeftpad() {
+function sfxLeftpad(getAudioContext: GetAudioContext) {
   try {
-    const c = ac();
+    const c = getAudioContext();
     const t = c.currentTime;
     const o = c.createOscillator();
     const g = c.createGain();
@@ -250,9 +244,9 @@ function sfxLeftpad() {
   }
 }
 
-function sfxDodge() {
+function sfxDodge(getAudioContext: GetAudioContext) {
   try {
-    const c = ac();
+    const c = getAudioContext();
     const t = c.currentTime;
     [784, 1047].forEach((freq, i) => {
       const o = c.createOscillator();
@@ -272,9 +266,9 @@ function sfxDodge() {
   }
 }
 
-function sfxKonami() {
+function sfxKonami(getAudioContext: GetAudioContext) {
   try {
-    const c = ac();
+    const c = getAudioContext();
     const t = c.currentTime;
     [1047, 1175, 1319, 1397, 1568, 1760, 1319].forEach((freq, i) => {
       const o = c.createOscillator();
@@ -424,11 +418,11 @@ function getLevelTitle(level: number): string | null {
   return title;
 }
 
-function checkScoreEvents(s: GS, t: number) {
+function checkScoreEvents(s: GS, t: number, getAudioContext: GetAudioContext) {
   const newLv = Math.floor(s.score / LEVEL_EVERY) + 1;
   if (newLv > s.level) {
     s.level = newLv;
-    sfxLevelUp();
+    sfxLevelUp(getAudioContext);
     if (LEVEL_TITLES[s.level]) {
       setBanner(s, LEVEL_TITLES[s.level], "violet", t);
     } else {
@@ -501,8 +495,21 @@ export default function PackageCatcher() {
   const [expanded, setExpanded] = useState(false);
   const area = useRef<HTMLDivElement>(null);
   const raf = useRef(0);
+  const audioContext = useRef<AudioContext | null>(null);
 
   const kick = useCallback(() => rerender((n) => n + 1), []);
+  const getAudioContext = useCallback(() => {
+    if (!audioContext.current) audioContext.current = new AudioContext();
+    return audioContext.current;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      const ctx = audioContext.current;
+      audioContext.current = null;
+      if (ctx && ctx.state !== "closed") void ctx.close().catch(() => {});
+    };
+  }, []);
 
   useEffect(() => {
     g.current.highScore = getHS();
@@ -562,40 +569,40 @@ export default function PackageCatcher() {
             switch (p.type) {
               case "normal":
                 s.score++;
-                sfxCatch();
+                sfxCatch(getAudioContext);
                 break;
               case "danger":
                 s.lives--;
-                sfxDanger();
+                sfxDanger(getAudioContext);
                 setBanner(s, "MALWARE!", "red", t);
                 if (s.lives <= 0) {
                   s.phase = "over";
                   saveHS(s.score);
                   s.highScore = Math.max(s.highScore, s.score);
-                  sfxGameOver();
+                  sfxGameOver(getAudioContext);
                   track("catcher_over", { score: s.score, level: s.level });
                 }
                 break;
               case "node_modules":
                 s.score += 5;
-                sfxNodeModules();
+                sfxNodeModules(getAudioContext);
                 setBanner(s, "+5 node_modules", "blue", t);
                 break;
               case "leftpad":
                 s.score++;
                 s.shrinkUntil = t + SHRINK_DURATION;
-                sfxLeftpad();
+                sfxLeftpad(getAudioContext);
                 setBanner(s, "LEFT-PAD!", "yellow", t);
                 break;
               case "golden": {
                 const maxLives = s.konamiActive ? 9 : 5;
                 if (s.lives < maxLives) s.lives++;
-                sfxGolden();
+                sfxGolden(getAudioContext);
                 setBanner(s, "+1 ♥", "green", t);
                 break;
               }
             }
-            checkScoreEvents(s, t);
+            checkScoreEvents(s, t, getAudioContext);
             continue;
           }
         }
@@ -604,20 +611,20 @@ export default function PackageCatcher() {
           switch (p.type) {
             case "danger":
               s.score += 2;
-              sfxDodge();
+              sfxDodge(getAudioContext);
               setBanner(s, "Dodged! +2", "green", t);
-              checkScoreEvents(s, t);
+              checkScoreEvents(s, t, getAudioContext);
               break;
             case "golden":
               break;
             default:
               s.lives--;
-              sfxMiss();
+              sfxMiss(getAudioContext);
               if (s.lives <= 0) {
                 s.phase = "over";
                 saveHS(s.score);
                 s.highScore = Math.max(s.highScore, s.score);
-                sfxGameOver();
+                sfxGameOver(getAudioContext);
                 track("catcher_over", { score: s.score, level: s.level });
               }
               break;
@@ -632,7 +639,7 @@ export default function PackageCatcher() {
       kick();
       if (s.phase === "playing") raf.current = requestAnimationFrame(loop);
     },
-    [kick]
+    [kick, getAudioContext]
   );
 
   const start = useCallback(() => {
@@ -675,7 +682,7 @@ export default function PackageCatcher() {
         s.konamiActive = true;
         if (s.phase === "playing") s.lives = 9;
         setBanner(s, "CHEAT ACTIVATED", "violet", performance.now());
-        sfxKonami();
+        sfxKonami(getAudioContext);
         kick();
         if (s.phase !== "playing") setTimeout(() => kick(), BANNER_DURATION);
       }
@@ -695,7 +702,7 @@ export default function PackageCatcher() {
       window.removeEventListener("keyup", up);
       cancelAnimationFrame(raf.current);
     };
-  }, [start, kick]);
+  }, [start, kick, getAudioContext]);
 
   const getCurW = useCallback(() => {
     const s = g.current;
