@@ -39,6 +39,7 @@
     "test:criteria": "tsx scripts/test-comparison-criteria.ts",
     "test:catcher": "tsx scripts/test-package-catcher-audio.ts",
     "test:env": "tsx scripts/test-env-validation.ts",
+    "test:command-search": "tsx scripts/test-command-search.ts",
     "test:feedback": "tsx scripts/test-feedback-core.ts && tsx scripts/test-feedback-helpers.ts && tsx scripts/test-feedback-handler.ts && tsx scripts/test-feedback-widget.tsx && tsx scripts/test-feedback-page-integration.ts",
     "lint": "astro check",
     "lint:fix": "prettier --write .",
