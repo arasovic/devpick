@@ -93,7 +93,26 @@ jobs:
       - name: Notify IndexNow
         if: success()
         run: |
-          grep -oP '(?<=<loc>)[^<]+' dist/sitemap-0.xml > /tmp/urls.txt
+          node -e "
+          const fs = require('fs');
+          const files = fs.readdirSync('dist')
+            .filter((file) => /^sitemap-\d+\.xml$/.test(file))
+            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+          if (files.length === 0) {
+            console.error('No sitemap chunk files found');
+            process.exit(1);
+          }
+          const urls = files.flatMap((file) => {
+            const xml = fs.readFileSync('dist/' + file, 'utf-8');
+            return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+          });
+          if (urls.length === 0) {
+            console.error('No URLs found in sitemap chunk files');
+            process.exit(1);
+          }
+          fs.writeFileSync('/tmp/urls.txt', urls.join('\n') + '\n');
+          console.log('Extracted', urls.length, 'URLs from', files.join(', '));
+          "
           URL_COUNT=$(wc -l < /tmp/urls.txt)
           echo "Submitting $URL_COUNT URLs to IndexNow"
           node -e "
