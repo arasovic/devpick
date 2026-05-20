@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const chart = readFileSync("src/components/DownloadChart.tsx", "utf8");
+
+assert.match(chart, /useMediaQuery\("\(max-width: 640px\)"\)/);
+assert.match(chart, /width: compact \? 360 : 800/);
+assert.match(chart, /height: compact \? 280 : 300/);
+assert.match(chart, /maxXLabels: compact \? 3 : 6/);
+assert.match(chart, /tickFractions: compact \? \[0, 0\.5, 1\] : \[0, 0\.25, 0\.5, 0\.75, 1\]/);
+assert.match(chart, /aspect-\[9\/7\] sm:aspect-\[8\/3\]/);

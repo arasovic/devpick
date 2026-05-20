@@ -377,7 +377,7 @@ const description = truncateAtSentence(
         <h2 class="type-display text-[22px] mt-2 mb-4">
           {pkgA.name} vs {pkgB.name} downloads — last 12 months
         </h2>
-        <div class="border border-rule dark:border-rule-dark p-4">
+        <div class="border border-rule dark:border-rule-dark p-3 sm:p-4">
           <DownloadChart client:load series={chartSeries} />
         </div>
       </section>

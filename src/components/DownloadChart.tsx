@@ -32,15 +32,41 @@ function fmtAxisLabel(month: string, showYear: boolean): string {
   return showYear ? `${m} ${d.getFullYear()}` : m;
 }
 
-const W = 800;
-const H = 300;
-const PAD = { top: 20, right: 20, bottom: 40, left: 60 };
-const CW = W - PAD.left - PAD.right;
-const CH = H - PAD.top - PAD.bottom;
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const update = () => setMatches(media.matches);
+
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, [query]);
+
+  return matches;
+}
 
 export default function DownloadChart({ series }: Props) {
   const [hovered, setHovered] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const compact = useMediaQuery("(max-width: 640px)");
+  const layout = {
+    width: compact ? 360 : 800,
+    height: compact ? 280 : 300,
+    pad: compact
+      ? { top: 18, right: 12, bottom: 38, left: 46 }
+      : { top: 20, right: 20, bottom: 40, left: 60 },
+    maxXLabels: compact ? 3 : 6,
+    tickFractions: compact ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1],
+    axisFontSize: compact ? 10.5 : 11,
+    lineWidth: compact ? 2.25 : 2.5,
+  };
+  const W = layout.width;
+  const H = layout.height;
+  const PAD = layout.pad;
+  const CW = W - PAD.left - PAD.right;
+  const CH = H - PAD.top - PAD.bottom;
 
   const monthSet = new Set<string>();
   for (const s of series) for (const d of s.data) monthSet.add(d.month);
@@ -58,21 +84,24 @@ export default function DownloadChart({ series }: Props) {
   const x = (i: number) => PAD.left + (i / (months.length - 1)) * CW;
   const y = (v: number) => PAD.top + CH - (v / maxVal) * CH;
 
-  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((f) => ({
+  const yTicks = layout.tickFractions.map((f) => ({
     value: Math.round(maxVal * f),
     y: y(maxVal * f),
   }));
 
-  const labelStep = Math.ceil(months.length / 6);
+  const labelStep = Math.max(1, Math.ceil((months.length - 1) / (layout.maxXLabels - 1)));
 
-  const calcIndex = (clientX: number, svg: SVGSVGElement) => {
-    const rect = svg.getBoundingClientRect();
-    const svgX = ((clientX - rect.left) / rect.width) * W;
-    return Math.max(
-      0,
-      Math.min(months.length - 1, Math.round(((svgX - PAD.left) / CW) * (months.length - 1)))
-    );
-  };
+  const calcIndex = useCallback(
+    (clientX: number, svg: SVGSVGElement) => {
+      const rect = svg.getBoundingClientRect();
+      const svgX = ((clientX - rect.left) / rect.width) * W;
+      return Math.max(
+        0,
+        Math.min(months.length - 1, Math.round(((svgX - PAD.left) / CW) * (months.length - 1)))
+      );
+    },
+    [CW, PAD.left, W, months.length]
+  );
 
   const calcIndexFromSvg = useCallback(
     (clientX: number) => {
@@ -80,7 +109,7 @@ export default function DownloadChart({ series }: Props) {
       if (!svg) return null;
       return calcIndex(clientX, svg);
     },
-    [months.length]
+    [calcIndex]
   );
 
   useEffect(() => {
@@ -113,11 +142,11 @@ export default function DownloadChart({ series }: Props) {
         : "translateX(-50%)";
 
   return (
-    <div className="relative aspect-[8/3]" style={{ cursor: "crosshair" }}>
+    <div className="relative aspect-[9/7] sm:aspect-[8/3]" style={{ cursor: "crosshair" }}>
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
-        className="w-full"
+        className="h-full w-full"
         preserveAspectRatio="xMidYMid meet"
         role="img"
         aria-label={ariaLabel}
@@ -147,7 +176,7 @@ export default function DownloadChart({ series }: Props) {
               textAnchor="end"
               fill="currentColor"
               fillOpacity={0.4}
-              fontSize={11}
+              fontSize={layout.axisFontSize}
               fontFamily="var(--font-mono)"
             >
               {fmtNum(t.value)}
@@ -170,7 +199,7 @@ export default function DownloadChart({ series }: Props) {
               textAnchor={isFirst ? "start" : isLast ? "end" : "middle"}
               fill="currentColor"
               fillOpacity={0.4}
-              fontSize={11}
+              fontSize={layout.axisFontSize}
               fontFamily="var(--font-mono)"
               style={{ pointerEvents: "none" }}
             >
@@ -199,7 +228,7 @@ export default function DownloadChart({ series }: Props) {
                 d={`M${pts.join(" L")}`}
                 fill="none"
                 stroke={s.color}
-                strokeWidth={2.5}
+                strokeWidth={layout.lineWidth}
                 strokeLinejoin="round"
                 strokeLinecap="round"
               />
@@ -265,7 +294,7 @@ export default function DownloadChart({ series }: Props) {
         </div>
       )}
 
-      <div className="mt-3 flex items-center justify-center gap-5">
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
         {series.map((s) => (
           <div key={s.name} className="flex items-center gap-1.5 type-mono text-[12px]">
             <span className="h-2.5 w-2.5" style={{ backgroundColor: s.color }} />
