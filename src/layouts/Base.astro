@@ -11,6 +11,7 @@ interface Props {
   publishedTime?: string;
   modifiedTime?: string;
   contentWidth?: "wide" | "detail" | "narrow" | "small";
+  pageType?: string;
 }
 
 const {
@@ -22,6 +23,7 @@ const {
   publishedTime,
   modifiedTime,
   contentWidth = "wide",
+  pageType,
 } = Astro.props;
 
 const widthClass =
@@ -92,15 +94,7 @@ try {
 
     <link rel="preload" as="font" type="font/woff2" href="/fonts/Recursive.woff2" crossorigin />
 
-    <script is:inline>
-      (function () {
-        var stored = localStorage.getItem("theme");
-        var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-        if (stored === "dark" || (!stored && prefersDark)) {
-          document.documentElement.classList.add("dark");
-        }
-      })();
-    </script>
+    <script is:inline src="/assets/theme-init.js"></script>
 
     {
       umamiEnabled && (
@@ -119,7 +113,10 @@ try {
     </style>
   </head>
 
-  <body class="min-h-screen bg-lab text-ink font-sans dark:bg-coal dark:text-bone">
+  <body
+    class="min-h-screen bg-lab text-ink font-sans dark:bg-coal dark:text-bone"
+    data-page-type={pageType ?? undefined}
+  >
     <nav class="border-b border-rule dark:border-rule-dark">
       <div class={`mx-auto flex h-12 ${widthClass} items-center justify-between px-6`}>
         <a href="/" class="type-display text-[15px]">
@@ -220,41 +217,6 @@ try {
       </div>
     </footer>
 
-    <script is:inline>
-      document.getElementById("theme-toggle")?.addEventListener("click", function () {
-        var isDark = document.documentElement.classList.toggle("dark");
-        var to = isDark ? "dark" : "light";
-        localStorage.setItem("theme", to);
-        if (window.umami) window.umami.track("theme_toggle", { to: to });
-      });
-    </script>
-    <script is:inline>
-      document.addEventListener("click", function (e) {
-        var t = e.target;
-        var a = t && t.closest ? t.closest("a[href]") : null;
-        if (!a) return;
-        var url;
-        try {
-          url = new URL(a.href);
-        } catch (_) {
-          return;
-        }
-        var host = url.hostname;
-        var to;
-        if (host === "www.npmjs.com" || host === "npmjs.com") to = "npm";
-        else if (host === "www.github.com" || host === "github.com") to = "github";
-        else return;
-        var path = url.pathname.replace(/^\/+|\/+$/g, "");
-        var pkg = "unknown";
-        if (to === "npm") {
-          var m = path.match(/^package\/((?:@[^/]+\/)?[^/]+)/);
-          if (m) pkg = m[1];
-        } else {
-          var segs = path.split("/");
-          if (segs.length >= 2) pkg = segs[0] + "/" + segs[1];
-        }
-        if (window.umami && pkg !== "unknown") window.umami.track("outbound", { to: to, pkg: pkg });
-      });
-    </script>
+    <script is:inline src="/assets/site-runtime.js"></script>
   </body>
 </html>

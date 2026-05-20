@@ -31,25 +31,9 @@ const pageUrl = `${siteUrl}${Astro.url.pathname}`;
   title="Page Not Found | devpick"
   description="The page you're looking for doesn't exist. Search for npm packages, comparisons, and categories."
   contentWidth="wide"
+  pageType="not_found"
 >
   <meta slot="head" name="robots" content="noindex, nofollow" />
-  <script slot="head" is:inline>
-    window.addEventListener("DOMContentLoaded", function () {
-      if (window.umami) {
-        window.umami.track("not_found", { path: location.pathname });
-      } else {
-        var attempts = 0;
-        var iv = setInterval(function () {
-          if (window.umami) {
-            window.umami.track("not_found", { path: location.pathname });
-            clearInterval(iv);
-          } else if (++attempts > 40) {
-            clearInterval(iv);
-          }
-        }, 250);
-      }
-    });
-  </script>
 
   <section class="pt-12 pb-10">
     <EyebrowLabel color="scarlet">ERROR · 404</EyebrowLabel>
