@@ -10,6 +10,21 @@ const PAD = 60;
 const MONO_FONT = { fontFamily: "Recursive Mono" } as const;
 const SANS_FONT = { fontFamily: "Recursive Sans" } as const;
 
+export function truncateOgPackageName(name: string, maxLength = 40): string {
+  if (name.length <= maxLength) return name;
+
+  const suffix = "…";
+  const limit = maxLength - suffix.length;
+  const truncated = name.slice(0, limit);
+  const lastSeparator = Math.max(truncated.lastIndexOf("-"), truncated.lastIndexOf("/"));
+
+  if (lastSeparator >= Math.floor(limit * 0.55)) {
+    return `${truncated.slice(0, lastSeparator)}${suffix}`;
+  }
+
+  return `${truncated}${suffix}`;
+}
+
 function StatItem({
   label,
   value,
@@ -67,6 +82,8 @@ function Band({
   stats: { label: string; value: string }[];
   isWinner: (label: string) => boolean;
 }) {
+  const displayName = truncateOgPackageName(name);
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
       <div
@@ -84,7 +101,7 @@ function Band({
         }}
       >
         <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-          {name}
+          {displayName}
         </span>
       </div>
       <div
@@ -236,6 +253,7 @@ interface PackageOgProps {
 }
 
 export function packageOg({ name, description, categoryName, stats }: PackageOgProps) {
+  const displayName = truncateOgPackageName(name);
   const labelOrder = ["Downloads/wk", "Stars", "Gzip", "Version"];
   const sortedStats = labelOrder
     .map((l) => stats.find((s) => s.label === l))
@@ -301,7 +319,7 @@ export function packageOg({ name, description, categoryName, stats }: PackageOgP
           }}
         >
           <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-            {name}
+            {displayName}
           </span>
         </div>
 
