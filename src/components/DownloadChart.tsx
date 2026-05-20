@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useId } from "react";
 
 interface DataPoint {
   month: string;
@@ -50,6 +50,9 @@ function useMediaQuery(query: string): boolean {
 export default function DownloadChart({ series }: Props) {
   const [hovered, setHovered] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const titleId = useId();
+  const descId = useId();
+  const tooltipId = useId();
   const compact = useMediaQuery("(max-width: 640px)");
   const layout = {
     width: compact ? 360 : 800,
@@ -132,6 +135,13 @@ export default function DownloadChart({ series }: Props) {
   }, [calcIndexFromSvg]);
 
   const ariaLabel = `Download trends for ${series.map((s) => s.name).join(" and ")}`;
+  const ariaDescription = `${series.length} download series from ${fmtMonth(months[0])} to ${fmtMonth(months[months.length - 1])}. Use left and right arrow keys to inspect monthly values.`;
+  const hoveredSummary =
+    hovered !== null
+      ? `${fmtMonth(months[hovered])}: ${[...series]
+          .map((s, si) => `${s.name} ${fmtNum(seriesMaps[si].get(months[hovered]) ?? 0)}`)
+          .join(", ")}`
+      : undefined;
 
   const tooltipLeft = hovered !== null ? (x(hovered) / W) * 100 : 0;
   const tooltipTransform =
@@ -149,8 +159,33 @@ export default function DownloadChart({ series }: Props) {
         className="h-full w-full"
         preserveAspectRatio="xMidYMid meet"
         role="img"
-        aria-label={ariaLabel}
+        aria-roledescription="line chart"
+        aria-labelledby={`${titleId} ${descId}`}
+        aria-describedby={hoveredSummary ? tooltipId : undefined}
+        tabIndex={0}
+        onFocus={() => setHovered((current) => current ?? months.length - 1)}
+        onBlur={() => setHovered(null)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            setHovered((current) => Math.max(0, (current ?? months.length - 1) - 1));
+          } else if (e.key === "ArrowRight") {
+            e.preventDefault();
+            setHovered((current) => Math.min(months.length - 1, (current ?? 0) + 1));
+          } else if (e.key === "Home") {
+            e.preventDefault();
+            setHovered(0);
+          } else if (e.key === "End") {
+            e.preventDefault();
+            setHovered(months.length - 1);
+          } else if (e.key === "Escape") {
+            setHovered(null);
+          }
+        }}
       >
+        <title id={titleId}>{ariaLabel}</title>
+        <desc id={descId}>{ariaDescription}</desc>
+
         <defs>
           {series.map((s, i) => (
             <linearGradient key={i} id={`area-${i}`} x1="0" y1="0" x2="0" y2="1">
@@ -273,6 +308,9 @@ export default function DownloadChart({ series }: Props) {
 
       {hovered !== null && (
         <div
+          id={tooltipId}
+          role="status"
+          aria-live="polite"
           className="pointer-events-none absolute z-10 border border-ink bg-coal text-bone dark:border-bone dark:bg-bone dark:text-ink px-3 py-2 type-mono text-[11px] shadow-[0_8px_24px_rgba(0,0,0,0.5)]"
           style={{
             left: `${tooltipLeft}%`,

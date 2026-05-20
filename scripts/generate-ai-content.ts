@@ -9,7 +9,7 @@ import {
   bundleStats,
   dailyDownloads,
 } from "../src/lib/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, inArray } from "drizzle-orm";
 import {
   generateJSON,
   validateModel,
@@ -105,12 +105,41 @@ async function getWeeklyDownloads(packageId: number): Promise<number | null> {
   return rows.reduce((sum, r) => sum + r.downloads, 0);
 }
 
-async function getPackageData(pkgRow: typeof packages.$inferSelect) {
+async function getWeeklyDownloadMap(packageIds: number[]): Promise<Map<number, number>> {
+  if (packageIds.length === 0) return new Map();
+
+  const rows = await db
+    .select({
+      packageId: dailyDownloads.packageId,
+      downloads: dailyDownloads.downloads,
+    })
+    .from(dailyDownloads)
+    .where(inArray(dailyDownloads.packageId, packageIds))
+    .orderBy(dailyDownloads.packageId, desc(dailyDownloads.day));
+
+  const totals = new Map<number, number>();
+  const counts = new Map<number, number>();
+  for (const row of rows) {
+    if (row.packageId === null) continue;
+    const count = counts.get(row.packageId) ?? 0;
+    if (count >= 7) continue;
+    counts.set(row.packageId, count + 1);
+    totals.set(row.packageId, (totals.get(row.packageId) ?? 0) + row.downloads);
+  }
+  return totals;
+}
+
+async function getPackageData(
+  pkgRow: typeof packages.$inferSelect,
+  weeklyDownloadsByPackage?: Map<number, number>
+) {
   const [gh, bundle, weekly, cats] = await dbRetry(() =>
     Promise.all([
       db.select().from(githubStats).where(eq(githubStats.packageId, pkgRow.id)).limit(1),
       db.select().from(bundleStats).where(eq(bundleStats.packageId, pkgRow.id)).limit(1),
-      getWeeklyDownloads(pkgRow.id),
+      weeklyDownloadsByPackage
+        ? Promise.resolve(weeklyDownloadsByPackage.get(pkgRow.id) ?? null)
+        : getWeeklyDownloads(pkgRow.id),
       db
         .select({ name: categories.name })
         .from(packageCategories)
@@ -321,6 +350,9 @@ async function generateComparisons(
   let success = 0;
   const stepStart = Date.now();
   let pendingRows = [...staleRows];
+  const weeklyDownloadsByPackage = await getWeeklyDownloadMap(
+    Array.from(new Set(staleRows.flatMap((row) => [row.packageAId!, row.packageBId!])))
+  );
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS && pendingRows.length > 0; attempt++) {
     if (attempt > 1) {
@@ -350,8 +382,8 @@ async function generateComparisons(
         );
 
         const [pkgAData, pkgBData] = await Promise.all([
-          getPackageData(pkgARow),
-          getPackageData(pkgBRow),
+          getPackageData(pkgARow, weeklyDownloadsByPackage),
+          getPackageData(pkgBRow, weeklyDownloadsByPackage),
         ]);
 
         const compOverride = getComparisonOverride(row.slug);
@@ -457,7 +489,9 @@ async function generateComparisons(
   const errors = pendingRows.length;
   if (errors > 0) {
     for (const row of pendingRows) {
-      console.warn(`::warning title=AI generation failed::comparison ${row.slug} skipped after ${MAX_ATTEMPTS} attempts`);
+      console.warn(
+        `::warning title=AI generation failed::comparison ${row.slug} skipped after ${MAX_ATTEMPTS} attempts`
+      );
     }
   }
   console.info(`  Comparisons done: ${success} OK, ${errors} errors (${elapsed(stepStart)})`);
@@ -468,6 +502,7 @@ async function generatePackageSummaries(staleIds: number[]) {
   let success = 0;
   let errors = 0;
   const stepStart = Date.now();
+  const weeklyDownloadsByPackage = await getWeeklyDownloadMap(staleIds);
 
   for (let i = 0; i < staleIds.length; i++) {
     const pkgId = staleIds[i];
@@ -483,7 +518,7 @@ async function generatePackageSummaries(staleIds: number[]) {
         `  [${i + 1}/${staleIds.length}] ${pkgRow.name} — ${modelConfig.model}${override?.context ? " +context" : ""}`
       );
 
-      const pkgData = await getPackageData(pkgRow);
+      const pkgData = await getPackageData(pkgRow, weeklyDownloadsByPackage);
       const prompt = buildPackageSummaryPrompt(pkgData, override?.context);
       const { data, model, usage } = await generateJSON<PackageSummaryResult>(
         prompt.system,
@@ -560,12 +595,11 @@ async function generateCategoryOverviews(
         .innerJoin(packages, eq(packageCategories.packageId, packages.id))
         .where(eq(packageCategories.categoryId, cat.id));
 
-      const packageList = await Promise.all(
-        pkgRows.map(async (p) => ({
-          name: p.name,
-          weeklyDownloads: await getWeeklyDownloads(p.id),
-        }))
-      );
+      const weeklyDownloadsByPackage = await getWeeklyDownloadMap(pkgRows.map((p) => p.id));
+      const packageList = pkgRows.map((p) => ({
+        name: p.name,
+        weeklyDownloads: weeklyDownloadsByPackage.get(p.id) ?? null,
+      }));
 
       const catTier = getEffectiveTier(pkgRows.map((p) => p.name));
 
