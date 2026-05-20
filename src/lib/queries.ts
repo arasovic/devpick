@@ -1,10 +1,10 @@
 import { eq, inArray, asc, sql } from "drizzle-orm";
+import { extractCriteria } from "./comparison-criteria";
 import { db, warmupDb } from "./db";
 import * as s from "./schema";
 import type {
   PackageWithStats,
   PackagePageData,
-  ComparisonCriterion,
   ComparisonPageData,
   CategoryPageData,
   SearchIndexItem,
@@ -161,26 +161,6 @@ function assemblePackage(pkg: PackageRow, maps: EnrichmentMaps): PackageWithStat
     categories: maps.categories.get(pkg.id) ?? [],
     weeklyDownloads: maps.weeklyDownloads.get(pkg.id) ?? null,
   };
-}
-
-function isValidCriterion(v: unknown): v is ComparisonCriterion {
-  if (v == null || typeof v !== "object") return false;
-  const o = v as Record<string, unknown>;
-  return typeof o.a === "string" && typeof o.b === "string" && typeof o.winner === "string";
-}
-
-function extractCriteria(data: unknown): Record<string, ComparisonCriterion> | null {
-  if (data == null || typeof data !== "object") return null;
-  const obj = data as Record<string, unknown>;
-  const raw =
-    "criteria" in obj && typeof obj.criteria === "object" && obj.criteria != null
-      ? (obj.criteria as Record<string, unknown>)
-      : (data as Record<string, unknown>);
-  const result: Record<string, ComparisonCriterion> = {};
-  for (const [key, value] of Object.entries(raw)) {
-    if (isValidCriterion(value)) result[key] = value;
-  }
-  return Object.keys(result).length > 0 ? result : null;
 }
 
 export async function getAllComparisonsWithData(): Promise<ComparisonPageData[]> {
