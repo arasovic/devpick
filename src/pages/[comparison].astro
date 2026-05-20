@@ -384,8 +384,6 @@ const description = truncateAtSentence(
     )
   }
 
-  {verdictText && <VerdictBlock html={formatProse(verdictText)} />}
-
   {
     criteriaEntries.length > 0 && (
       <section class="mb-10">
@@ -472,6 +470,8 @@ const description = truncateAtSentence(
       </section>
     )
   }
+
+  {verdictText && <VerdictBlock html={formatProse(verdictText)} />}
 
   <div class="mb-10">
     <FeedbackWidget
