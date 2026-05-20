@@ -1,8 +1,9 @@
 import "dotenv/config";
 import { neon } from "@neondatabase/serverless";
+import { requireEnv } from "./lib/env";
 import { validateMetricClaims, type PackageData } from "./lib/prompts";
 
-const sql = neon(process.env.DATABASE_URL!);
+const sql = neon(requireEnv("DATABASE_URL"));
 const FIX = process.argv.includes("--fix");
 
 async function main() {

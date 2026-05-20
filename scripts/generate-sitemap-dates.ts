@@ -1,8 +1,9 @@
 import "dotenv/config";
 import { neon } from "@neondatabase/serverless";
 import { writeFileSync } from "node:fs";
+import { requireEnv } from "./lib/env";
 
-const sql = neon(process.env.DATABASE_URL!);
+const sql = neon(requireEnv("DATABASE_URL"));
 
 function formatDate(date: string | Date): string {
   return new Date(date).toISOString().split("T")[0];
