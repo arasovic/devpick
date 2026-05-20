@@ -21,10 +21,7 @@ export default defineConfig({
     react(),
     sitemap({
       filter: (page) =>
-        !page.includes("/404") &&
-        !page.includes("/search-index.json") &&
-        !page.includes("/build-info.json") &&
-        !page.includes("/og/"),
+        !page.includes("/404") && !page.includes("/search-index.json") && !page.includes("/og/"),
       serialize(item) {
         const path = new URL(item.url).pathname;
         const realDate = sitemapDates[path];
