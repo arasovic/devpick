@@ -41,7 +41,7 @@ const collectionLd = safeJsonLd({
 });
 ---
 
-<Base title={title} description={description} contentWidth="wide">
+<Base title={title} description={description} ogImage="/og/packages.png" contentWidth="wide">
   <Fragment slot="head" set:html={`<script type="application/ld+json">${breadcrumbLd}</script>`} />
   <Fragment slot="head" set:html={`<script type="application/ld+json">${collectionLd}</script>`} />
 

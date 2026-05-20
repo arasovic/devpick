@@ -6,7 +6,13 @@ import { sql } from "drizzle-orm";
 import { db } from "./lib/db";
 import * as s from "../src/lib/schema";
 import { renderOgImage } from "../src/lib/og";
-import { comparisonOg, packageOg, categoryOg, defaultOg } from "../src/lib/og-templates";
+import {
+  comparisonOg,
+  packageOg,
+  categoryOg,
+  defaultOg,
+  staticPageOg,
+} from "../src/lib/og-templates";
 import { formatNumber, formatBytes, truncateAtSentence } from "../src/lib/format";
 
 const ROOT = process.cwd();
@@ -324,6 +330,61 @@ async function main() {
       path: "og/default.png",
       dataHash: computeDataHash(templateHash, props),
       render: () => renderOgImage(defaultOg(props)),
+    });
+  }
+
+  {
+    const props = {
+      section: "all comparisons",
+      title: "All npm package comparisons",
+      description:
+        "Browse side-by-side package decisions across categories, backed by npm downloads, GitHub activity, bundle data, and AI verdicts.",
+      stats: [
+        { label: "Comparisons", value: String(data.comparisons.length) },
+        { label: "Categories", value: String(data.cats.length) },
+      ],
+    };
+    tasks.push({
+      path: "og/comparisons.png",
+      dataHash: computeDataHash(templateHash, props),
+      render: () => renderOgImage(staticPageOg(props)),
+    });
+  }
+
+  {
+    const props = {
+      section: "all packages",
+      title: "All npm packages",
+      description:
+        "Scan curated npm packages by category with weekly downloads, bundle size, GitHub signals, and package-level insights.",
+      stats: [
+        { label: "Packages", value: String(data.packages.length) },
+        { label: "Categories", value: String(data.cats.length) },
+      ],
+    };
+    tasks.push({
+      path: "og/packages.png",
+      dataHash: computeDataHash(templateHash, props),
+      render: () => renderOgImage(staticPageOg(props)),
+    });
+  }
+
+  {
+    const props = {
+      section: "methodology",
+      title: "About devpick",
+      description:
+        "A data-driven package comparison system using npm registry data, GitHub activity, local bundle analysis, and grounded AI summaries.",
+      stats: [
+        { label: "Packages", value: String(data.packages.length) },
+        { label: "Comparisons", value: String(data.comparisons.length) },
+        { label: "Categories", value: String(data.cats.length) },
+      ],
+    };
+    tasks.push({
+      path: "og/about.png",
+      dataHash: computeDataHash(templateHash, props),
+      render: () => renderOgImage(staticPageOg(props)),
     });
   }
 

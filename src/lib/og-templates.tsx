@@ -479,6 +479,114 @@ interface DefaultOgProps {
   totalCategories?: number;
 }
 
+interface StaticPageOgProps {
+  section: string;
+  title: string;
+  description: string;
+  stats: { label: string; value: string }[];
+}
+
+export function staticPageOg({ section, title, description, stats }: StaticPageOgProps) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        width: "100%",
+        height: "100%",
+        backgroundColor: COAL,
+        padding: `44px ${PAD}px 72px`,
+        ...SANS_FONT,
+        color: BONE,
+      }}
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "baseline",
+            ...MONO_FONT,
+            fontSize: "18px",
+            fontWeight: 500,
+            letterSpacing: "0.18em",
+            textTransform: "uppercase",
+            color: AMBER,
+          }}
+        >
+          <span style={{ color: BONE, fontWeight: 700 }}>devpick</span>
+          <span style={{ color: MUTE, margin: "0 5px" }}>·</span>
+          <span>{section}</span>
+        </div>
+        <div style={{ display: "flex", height: "1px", backgroundColor: RULE, width: "100%" }} />
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          flex: 1,
+          flexDirection: "column",
+          justifyContent: "center",
+          gap: "30px",
+          padding: "20px 0 8px",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            ...SANS_FONT,
+            fontWeight: 700,
+            fontSize: "64px",
+            lineHeight: 1.08,
+            letterSpacing: "-0.02em",
+            color: BONE,
+            paddingBottom: "12px",
+            maxWidth: "1000px",
+          }}
+        >
+          {title}
+        </div>
+
+        <div
+          style={{
+            display: "flex",
+            ...SANS_FONT,
+            fontWeight: 500,
+            fontSize: "28px",
+            lineHeight: 1.42,
+            color: BONE,
+            opacity: 0.78,
+            maxWidth: "980px",
+          }}
+        >
+          {description}
+        </div>
+
+        <div style={{ display: "flex", flexWrap: "wrap", padding: "12px 0 10px" }}>
+          {stats.map((s) => (
+            <StatItem key={s.label} label={s.label.toUpperCase()} value={s.value} />
+          ))}
+        </div>
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "baseline",
+          ...MONO_FONT,
+          fontSize: "20px",
+          color: BONE,
+          letterSpacing: "0.04em",
+          opacity: 0.45,
+        }}
+      >
+        <span>devpick.co</span>
+        <span />
+      </div>
+    </div>
+  );
+}
+
 export function defaultOg({
   totalPackages,
   totalComparisons,

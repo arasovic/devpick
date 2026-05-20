@@ -30,7 +30,7 @@ const breadcrumbLd = safeJsonLd({
 });
 ---
 
-<Base title={title} description={description} contentWidth="narrow">
+<Base title={title} description={description} ogImage="/og/about.png" contentWidth="narrow">
   <Fragment slot="head" set:html={`<script type="application/ld+json">${breadcrumbLd}</script>`} />
 
   <nav aria-label="Breadcrumb" class="mb-6 type-mono text-[11px] text-mute dark:text-mute-dark">

@@ -2,7 +2,13 @@ import "dotenv/config";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderOgImage } from "../src/lib/og";
-import { comparisonOg, packageOg, categoryOg, defaultOg } from "../src/lib/og-templates";
+import {
+  comparisonOg,
+  packageOg,
+  categoryOg,
+  defaultOg,
+  staticPageOg,
+} from "../src/lib/og-templates";
 
 const OUT = join(process.cwd(), "public/og-preview");
 
@@ -18,6 +24,49 @@ async function main() {
   console.log("Rendering OG previews...");
 
   await render("default", defaultOg({ totalPackages: 205, totalComparisons: 478 }));
+
+  await render(
+    "static-comparisons",
+    staticPageOg({
+      section: "all comparisons",
+      title: "All npm package comparisons",
+      description:
+        "Browse side-by-side package decisions across categories, backed by npm downloads, GitHub activity, bundle data, and AI verdicts.",
+      stats: [
+        { label: "Comparisons", value: "572" },
+        { label: "Categories", value: "45" },
+      ],
+    })
+  );
+
+  await render(
+    "static-packages",
+    staticPageOg({
+      section: "all packages",
+      title: "All npm packages",
+      description:
+        "Scan curated npm packages by category with weekly downloads, bundle size, GitHub signals, and package-level insights.",
+      stats: [
+        { label: "Packages", value: "225" },
+        { label: "Categories", value: "45" },
+      ],
+    })
+  );
+
+  await render(
+    "static-about",
+    staticPageOg({
+      section: "methodology",
+      title: "About devpick",
+      description:
+        "A data-driven package comparison system using npm registry data, GitHub activity, local bundle analysis, and grounded AI summaries.",
+      stats: [
+        { label: "Packages", value: "225" },
+        { label: "Comparisons", value: "572" },
+        { label: "Categories", value: "45" },
+      ],
+    })
+  );
 
   await render(
     "comparison",
