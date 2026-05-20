@@ -393,7 +393,44 @@ const description = truncateAtSentence(
         <h2 class="type-display text-[22px] mt-2 mb-4">
           Criteria — {pkgA.name} vs {pkgB.name}
         </h2>
-        <div class="overflow-x-auto">
+        <dl class="sm:hidden border-y border-rule-strong dark:border-bone">
+          {criteriaEntries.map(([name, c]) => (
+            <div class="border-b border-dotted border-rule dark:border-rule-dark py-4 last:border-b-0">
+              <dt class="type-mono-strong text-[11px] tracking-[0.12em] uppercase text-amber mb-3 break-words">
+                {name}
+              </dt>
+              <dd class="grid gap-3">
+                <div
+                  class={`border-l-2 pl-3 ${c.winner === "a" ? "border-go" : "border-rule dark:border-rule-dark"}`}
+                >
+                  <div class="type-mono-strong text-[10px] uppercase opacity-55 mb-1 break-words">
+                    {pkgA.name}
+                    {c.winner === "a" && <span class="ml-1 text-go">✓</span>}
+                  </div>
+                  <div
+                    class={`type-body text-[13.5px] break-words ${c.winner === "a" ? "text-go" : "text-ink dark:text-bone"}`}
+                  >
+                    {c.a}
+                  </div>
+                </div>
+                <div
+                  class={`border-l-2 pl-3 ${c.winner === "b" ? "border-go" : "border-rule dark:border-rule-dark"}`}
+                >
+                  <div class="type-mono-strong text-[10px] uppercase opacity-55 mb-1 break-words">
+                    {pkgB.name}
+                    {c.winner === "b" && <span class="ml-1 text-go">✓</span>}
+                  </div>
+                  <div
+                    class={`type-body text-[13.5px] break-words ${c.winner === "b" ? "text-go" : "text-ink dark:text-bone"}`}
+                  >
+                    {c.b}
+                  </div>
+                </div>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div class="hidden sm:block overflow-x-auto">
           <table class="w-full min-w-[500px] border-collapse">
             <caption class="sr-only">
               Feature comparison between {pkgA.name} and {pkgB.name}
