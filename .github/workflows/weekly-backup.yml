@@ -48,8 +48,19 @@ jobs:
             -F "metadata={\"name\":\"$FILENAME\",\"parents\":[\"$GDRIVE_FOLDER_ID\"]};type=application/json;charset=UTF-8" \
             -F "file=@backup.dump;type=application/octet-stream" \
             -o response.json
-          cat response.json
-          python3 -c "import json; r=json.load(open('response.json')); assert 'id' in r, f'Upload failed: {r}'"
+          python3 - <<'PY'
+          import json
+          import sys
+
+          with open("response.json") as f:
+              response = json.load(f)
+
+          if "id" not in response:
+              print("Upload failed: missing file id", file=sys.stderr)
+              sys.exit(1)
+
+          print("Backup upload verified")
+          PY
           rm -f backup.dump response.json
         env:
           GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}

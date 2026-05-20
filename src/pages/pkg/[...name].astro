@@ -18,6 +18,7 @@ import {
 } from "../../lib/format";
 import type { PackagePageData, MonthlyDownloadPoint } from "../../lib/types";
 import { getPackageStatus } from "../../lib/status";
+import { getSafeExternalUrl } from "../../lib/url";
 
 export async function getStaticPaths() {
   const [allPackages, allDownloads] = await Promise.all([
@@ -47,6 +48,8 @@ const chartSeries = hasChart ? [{ name: pkg.name, color: "#d97c2e", data: downlo
 
 const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
 const pageUrl = `${siteUrl}/pkg/${pkg.name}`;
+const safeRepositoryUrl = getSafeExternalUrl(pkg.repositoryUrl);
+const safeHomepageUrl = getSafeExternalUrl(pkg.homepage);
 
 const jsonLdObj: Record<string, unknown> = {
   "@context": "https://schema.org",
@@ -58,7 +61,7 @@ const jsonLdObj: Record<string, unknown> = {
 if (pkg.description) jsonLdObj.description = pkg.description;
 if (pkg.latestVersion) jsonLdObj.softwareVersion = pkg.latestVersion;
 if (pkg.license) jsonLdObj.license = pkg.license;
-if (pkg.repositoryUrl) jsonLdObj.codeRepository = pkg.repositoryUrl;
+if (safeRepositoryUrl) jsonLdObj.codeRepository = safeRepositoryUrl;
 if (pkg.firstPublished) jsonLdObj.dateCreated = new Date(pkg.firstPublished).toISOString();
 if (pkg.lastPublished) jsonLdObj.dateModified = new Date(pkg.lastPublished).toISOString();
 if (pkg.github?.topics?.length) jsonLdObj.keywords = pkg.github.topics.join(", ");
@@ -185,9 +188,9 @@ const articleLd = safeJsonLd({
           class="text-amber hover:underline underline-offset-2">npm →</a
         >
         {
-          pkg.repositoryUrl && (
+          safeRepositoryUrl && (
             <a
-              href={pkg.repositoryUrl}
+              href={safeRepositoryUrl}
               target="_blank"
               rel="noopener noreferrer"
               class="text-amber hover:underline underline-offset-2"
@@ -197,9 +200,9 @@ const articleLd = safeJsonLd({
           )
         }
         {
-          pkg.homepage && pkg.homepage !== pkg.repositoryUrl && (
+          safeHomepageUrl && safeHomepageUrl !== safeRepositoryUrl && (
             <a
-              href={pkg.homepage}
+              href={safeHomepageUrl}
               target="_blank"
               rel="noopener noreferrer"
               class="text-amber hover:underline underline-offset-2"

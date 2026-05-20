@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Fuse from "fuse.js";
 import { track } from "../lib/analytics";
+import { isSafeInternalPath } from "../lib/url";
 
 interface SearchItem {
   type: "package" | "category" | "comparison";
@@ -123,6 +124,7 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
   };
 
   const navigate = (url: string) => {
+    if (!isSafeInternalPath(url)) return;
     track("search", { q: query, results: results.length, to: url });
     setNavigatingUrl(url);
     window.location.href = url;

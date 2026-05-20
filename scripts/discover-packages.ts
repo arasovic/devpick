@@ -14,6 +14,11 @@ const MAX_PACKAGES_PER_CATEGORY = 12;
 const DEFAULT_MAX_CANDIDATES = 30;
 const NPM_SEARCH_DELAY_MS = 300;
 const NPM_REGISTRY_DELAY_MS = 500;
+const GITHUB_TOKEN = process.env.GITHUB_TOKEN || process.env.GH_PAT_TOKEN;
+
+if (!GITHUB_TOKEN) {
+  console.warn("GitHub token not set; discovery will use unauthenticated GitHub API limits.");
+}
 
 const CATEGORY_SEARCH_TERMS: Record<string, string[]> = {
   "state-management": ["state management react", "state store javascript"],
@@ -184,11 +189,10 @@ async function fetchGithubStars(repoUrl: string): Promise<number | null> {
   const parsed = parseGithubUrl(repoUrl);
   if (!parsed) return null;
 
-  const token = process.env.GITHUB_TOKEN || process.env.GH_PAT_TOKEN;
   const headers: Record<string, string> = {
     Accept: "application/vnd.github.v3+json",
   };
-  if (token) headers.Authorization = `Bearer ${token}`;
+  if (GITHUB_TOKEN) headers.Authorization = `Bearer ${GITHUB_TOKEN}`;
 
   try {
     const res = await fetchWithRetry(
