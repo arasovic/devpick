@@ -9,6 +9,11 @@ import { db } from "./lib/db";
 import { packages, bundleStats } from "../src/lib/schema";
 import { sql } from "drizzle-orm";
 import { delay } from "./lib/api";
+import {
+  getBundleInstallArgs,
+  getBundleInstallEnv,
+  resolvePackageEntryPath,
+} from "./lib/bundle-local-hardening";
 
 const FAIL_CACHE_DAYS = 7;
 
@@ -106,11 +111,12 @@ function cleanupTempDir(dir: string) {
 
 function npmInstall(name: string, dir: string): boolean {
   try {
-    execFileSync(
-      "npm",
-      ["install", name, "--ignore-scripts", "--no-audit", "--no-fund", "--no-package-lock"],
-      { cwd: dir, timeout: 60_000, stdio: "pipe" }
-    );
+    execFileSync("npm", getBundleInstallArgs(name), {
+      cwd: dir,
+      timeout: 60_000,
+      stdio: "pipe",
+      env: getBundleInstallEnv(process.env),
+    });
     return true;
   } catch {
     return false;
@@ -123,24 +129,7 @@ function resolveEntryPoint(name: string, dir: string): string | null {
 
   try {
     const pkgJson = JSON.parse(readFileSync(pkgJsonPath, "utf-8"));
-
-    if (pkgJson.exports) {
-      const root = pkgJson.exports["."];
-      if (typeof root === "string") return join(dir, "node_modules", name, root);
-      if (root?.import) {
-        const imp = typeof root.import === "string" ? root.import : root.import?.default;
-        if (imp) return join(dir, "node_modules", name, imp);
-      }
-      if (root?.default) return join(dir, "node_modules", name, root.default);
-    }
-
-    if (pkgJson.module) return join(dir, "node_modules", name, pkgJson.module);
-    if (pkgJson.main) return join(dir, "node_modules", name, pkgJson.main);
-
-    const indexPath = join(dir, "node_modules", name, "index.js");
-    if (existsSync(indexPath)) return indexPath;
-
-    return null;
+    return resolvePackageEntryPath(pkgJson, join(dir, "node_modules", name), existsSync);
   } catch {
     return null;
   }

@@ -8,14 +8,20 @@ const MODEL_PRICING: Record<string, { input: number; output: number }> = {
   "gpt-4.1-mini": { input: 0.4 / 1_000_000, output: 1.6 / 1_000_000 },
   "gpt-4.1": { input: 2.0 / 1_000_000, output: 8.0 / 1_000_000 },
   "gpt-4o": { input: 2.5 / 1_000_000, output: 10 / 1_000_000 },
+  "gpt-5-nano": { input: 0.05 / 1_000_000, output: 0.4 / 1_000_000 },
+  "gpt-5-mini": { input: 0.25 / 1_000_000, output: 2 / 1_000_000 },
   "gemini-2.5-flash-lite": { input: 0.1 / 1_000_000, output: 0.4 / 1_000_000 },
   "gemini-2.5-flash": { input: 0.15 / 1_000_000, output: 0.6 / 1_000_000 },
+  "gemini-3.1-flash-lite": { input: 0.25 / 1_000_000, output: 1.5 / 1_000_000 },
   "google/gemini-2.5-flash-lite": { input: 0.1 / 1_000_000, output: 0.4 / 1_000_000 },
   "google/gemini-2.5-flash": { input: 0.15 / 1_000_000, output: 0.6 / 1_000_000 },
+  "google/gemini-3.1-flash-lite": { input: 0.25 / 1_000_000, output: 1.5 / 1_000_000 },
   "openai/gpt-4.1": { input: 2.0 / 1_000_000, output: 8.0 / 1_000_000 },
   "openai/gpt-4.1-mini": { input: 0.4 / 1_000_000, output: 1.6 / 1_000_000 },
   "openai/gpt-4.1-nano": { input: 0.1 / 1_000_000, output: 0.4 / 1_000_000 },
   "openai/gpt-4o": { input: 2.5 / 1_000_000, output: 10 / 1_000_000 },
+  "openai/gpt-5-nano": { input: 0.05 / 1_000_000, output: 0.4 / 1_000_000 },
+  "openai/gpt-5-mini": { input: 0.25 / 1_000_000, output: 2 / 1_000_000 },
 };
 
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";

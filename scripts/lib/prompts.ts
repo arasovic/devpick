@@ -1,5 +1,19 @@
 import { formatBytes, formatNumber } from "../../src/lib/format";
 
+const promptInjectionPatterns = [
+  /\bignore\s+(?:all\s+)?(?:previous|prior|above|earlier)\s+instructions?\b/gi,
+  /\bdisregard\s+(?:all\s+)?(?:previous|prior|above|earlier)\s+instructions?\b/gi,
+  /\breveal\s+(?:the\s+)?(?:system|developer)\s+prompt\b/gi,
+  /\bshow\s+(?:the\s+)?(?:system|developer)\s+prompt\b/gi,
+  /\byou\s+are\s+now\b/gi,
+  /\bact\s+as\s+(?:a|an)\b/gi,
+  /\bfollow\s+(?:these|the)\s+instructions?\b/gi,
+  /\bdo\s+not\s+follow\s+(?:the\s+)?(?:system|developer)\s+instructions?\b/gi,
+  /\bfrom\s+now\s+on\b/gi,
+  /\bsystem\s+prompt\b/gi,
+  /\bdeveloper\s+prompt\b/gi,
+];
+
 export function buildCategoryClassificationPrompt(
   packageName: string,
   packageDescription: string,
@@ -8,13 +22,21 @@ export function buildCategoryClassificationPrompt(
 ): { system: string; user: string; maxTokens: number } {
   const system = `You are a package classification system for devpick.co. Given an npm package, classify it into the most appropriate existing category. Respond in English only. Output valid JSON.`;
 
-  const categoryList = existingCategories.map((c) => `  - ${c.slug}: ${c.name}`).join("\n");
+  const safePackageName = sanitizePromptMetadata(packageName, 120);
+  const safeDescription = sanitizePromptMetadata(packageDescription || "N/A", 500) || "N/A";
+  const safeKeywords = packageKeywords
+    .map((keyword) => sanitizePromptMetadata(keyword, 80))
+    .filter(Boolean)
+    .slice(0, 20);
+  const categoryList = existingCategories
+    .map((c) => `  - ${sanitizePromptMetadata(c.slug, 80)}: ${sanitizePromptMetadata(c.name, 120)}`)
+    .join("\n");
 
   const user = `Classify this npm package into one of the existing categories.
 
-Package: ${packageName}
-Description: ${packageDescription || "N/A"}
-Keywords: ${packageKeywords.length > 0 ? packageKeywords.join(", ") : "N/A"}
+Package: ${safePackageName}
+Description: ${safeDescription}
+Keywords: ${safeKeywords.length > 0 ? safeKeywords.join(", ") : "N/A"}
 
 Available categories:
 ${categoryList}
@@ -54,14 +76,32 @@ function truncate(str: string, max: number): string {
   return str.length > max ? str.slice(0, max) + "..." : str;
 }
 
+export function sanitizePromptMetadata(value: string | null | undefined, max = 500): string {
+  if (!value) return "";
+
+  let cleaned = value
+    .normalize("NFKC")
+    .replace(/[\u0000-\u001F\u007F-\u009F]/g, " ")
+    .replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, " ")
+    .replace(/<[^>\n]*>/g, " ")
+    .replace(/[`*_>#|[\]{}]/g, " ");
+
+  for (const pattern of promptInjectionPatterns) {
+    cleaned = cleaned.replace(pattern, "[removed metadata instruction]");
+  }
+
+  return truncate(cleaned.replace(/\s+/g, " ").trim(), max);
+}
+
 function buildPackageBlock(pkg: PackageData, label?: string): string {
   const lines: string[] = [];
-  const prefix = label ? `${label}: ` : "";
+  const safeName = sanitizePromptMetadata(pkg.name, 120);
+  const prefix = label ? `${sanitizePromptMetadata(label, 180)}: ` : "";
 
-  lines.push(`${prefix}${pkg.name}`);
-  if (pkg.description) lines.push(`  Description: ${truncate(pkg.description, 500)}`);
-  if (pkg.latestVersion) lines.push(`  Version: ${pkg.latestVersion}`);
-  if (pkg.license) lines.push(`  License: ${pkg.license}`);
+  lines.push(`${prefix}${safeName}`);
+  if (pkg.description) lines.push(`  Description: ${sanitizePromptMetadata(pkg.description, 500)}`);
+  if (pkg.latestVersion) lines.push(`  Version: ${sanitizePromptMetadata(pkg.latestVersion, 80)}`);
+  if (pkg.license) lines.push(`  License: ${sanitizePromptMetadata(pkg.license, 120)}`);
   if (pkg.weeklyDownloads != null)
     lines.push(`  Weekly downloads: ${formatNumber(pkg.weeklyDownloads)}`);
   if (pkg.stars != null) lines.push(`  GitHub stars: ${formatNumber(pkg.stars)}`);
@@ -71,8 +111,16 @@ function buildPackageBlock(pkg: PackageData, label?: string): string {
   if (pkg.unpackedSize != null) lines.push(`  Unpacked size: ${formatBytes(pkg.unpackedSize)}`);
   if (pkg.gzipSizeBytes != null)
     lines.push(`  Bundle size (gzip): ${formatBytes(pkg.gzipSizeBytes)}`);
-  if (pkg.topics?.length) lines.push(`  Topics: ${pkg.topics.join(", ")}`);
-  if (pkg.categoryNames?.length) lines.push(`  Categories: ${pkg.categoryNames.join(", ")}`);
+  if (pkg.topics?.length) {
+    const topics = pkg.topics.map((topic) => sanitizePromptMetadata(topic, 80)).filter(Boolean);
+    if (topics.length) lines.push(`  Topics: ${topics.join(", ")}`);
+  }
+  if (pkg.categoryNames?.length) {
+    const categoryNames = pkg.categoryNames
+      .map((category) => sanitizePromptMetadata(category, 120))
+      .filter(Boolean);
+    if (categoryNames.length) lines.push(`  Categories: ${categoryNames.join(", ")}`);
+  }
 
   return lines.join("\n");
 }
@@ -142,7 +190,8 @@ function buildMetricFacts(pkgA: PackageData, pkgB: PackageData): MetricFact[] {
 function buildMetricComparison(facts: MetricFact[]): string {
   if (facts.length === 0) return "";
   const lines = facts.map(
-    (f) => `  ${f.keyword}: ${f.leader} leads (${f.leaderVal} vs ${f.loserVal})`
+    (f) =>
+      `  ${f.keyword}: ${sanitizePromptMetadata(f.leader, 120)} leads (${f.leaderVal} vs ${f.loserVal})`
   );
   return `\n═══ DATA COMPARISON (ground truth — do not contradict) ═══\n${lines.join("\n")}\nThese comparisons are computed from real data. Your text MUST be consistent with them.\n`;
 }
@@ -262,6 +311,8 @@ Regenerate the ENTIRE JSON response with these errors fixed. Do not repeat the s
 
 export function buildComparisonPrompt(pkgA: PackageData, pkgB: PackageData, context?: string) {
   const system = `You are a senior developer writing npm package comparisons for devpick.co, a developer tools comparison website. Your audience is developers evaluating which package to adopt. Write objectively and concisely. Respond in English only. Output valid JSON.`;
+  const pkgAName = sanitizePromptMetadata(pkgA.name, 120);
+  const pkgBName = sanitizePromptMetadata(pkgB.name, 120);
 
   const contextBlock = context
     ? `\n═══ ADDITIONAL CONTEXT ═══\n${context}\nIncorporate this context into your analysis where relevant. Do not ignore it.\n`
@@ -271,15 +322,15 @@ export function buildComparisonPrompt(pkgA: PackageData, pkgB: PackageData, cont
 
   const user = `Compare these two npm packages:
 
-${buildPackageBlock(pkgA, `"a" = ${pkgA.name}`)}
+${buildPackageBlock(pkgA, `"a" = ${pkgAName}`)}
 
-${buildPackageBlock(pkgB, `"b" = ${pkgB.name}`)}
+${buildPackageBlock(pkgB, `"b" = ${pkgBName}`)}
 ${metricBlock}${contextBlock}
 Return JSON in this exact structure:
 {
   "verdict": "string — 2-3 short paragraphs separated by \\n\\n",
   "criteria": {
-    "Criterion Name": { "a": "short assessment for ${pkgA.name}", "b": "short assessment for ${pkgB.name}", "winner": "a" | "b" | "tie" }
+    "Criterion Name": { "a": "short assessment for ${pkgAName}", "b": "short assessment for ${pkgBName}", "winner": "a" | "b" | "tie" }
   }
 }
 
@@ -288,8 +339,8 @@ Return JSON in this exact structure:
 - Each paragraph: 2-3 sentences. Keep paragraphs scannable — developers skim, not read.
 - MINIMUM 600 words total — this is a hard requirement. Aim for 650-750 words across all paragraphs.
 - Cover these topics across your paragraphs (one topic per paragraph, in order):
-  1. What ${pkgA.name} is best at — core philosophy and primary audience.
-  2. What ${pkgB.name} is best at — core philosophy and primary audience.
+  1. What ${pkgAName} is best at — core philosophy and primary audience.
+  2. What ${pkgBName} is best at — core philosophy and primary audience.
   3. Key architectural difference — API design, data flow, or internal mechanism.
   4. A second technical difference — rendering strategy, plugin model, or extension approach.
   5. Developer experience contrast — learning curve, TypeScript support, tooling, or debugging.
@@ -297,7 +348,7 @@ Return JSON in this exact structure:
   7. Practical recommendation — when to pick one over the other, with concrete scenarios.
   8. (if relevant) Migration path, ecosystem lock-in, or long-term maintenance.
   9. (if relevant) Edge cases, niche use cases, or emerging trends.
-- ALWAYS use actual package names ("${pkgA.name}", "${pkgB.name}"). NEVER write "Package A", "Package B", "the first package", or "the second package".
+- ALWAYS use actual package names ("${pkgAName}", "${pkgBName}"). NEVER write "Package A", "Package B", "the first package", or "the second package".
 - Provide genuine insight and recommendations. Do NOT just restate numbers from the data above.
 - Do NOT use bullet points, lists, markdown, or any formatting inside the verdict.
 
@@ -311,11 +362,11 @@ Return JSON in this exact structure:
 
 ═══ STRICT CONSTRAINTS ═══
 - ONLY use data explicitly provided above. Do NOT invent, estimate, or assume any metrics.
-- Do NOT mention any packages, libraries, or tools other than ${pkgA.name} and ${pkgB.name}.
+- Do NOT mention any packages, libraries, or tools other than ${pkgAName} and ${pkgBName}.
 - Do NOT include promotional language or subjective superlatives ("amazing", "best-in-class").
 
 ═══ ANTI-GENERIC RULES ═══
-- Every sentence must be specific to ${pkgA.name} and ${pkgB.name}. Do NOT write text that could apply to any two packages.
+- Every sentence must be specific to ${pkgAName} and ${pkgBName}. Do NOT write text that could apply to any two packages.
 - Reference concrete API differences, architectural patterns, or ecosystem-specific details.
 - Avoid filler phrases: "both are popular", "it depends on your needs", "widely adopted", "each has its strengths".
 - If a package has unusual distribution (e.g., not primarily distributed via npm), address it directly.`;
@@ -325,6 +376,7 @@ Return JSON in this exact structure:
 
 export function buildPackageSummaryPrompt(pkg: PackageData, context?: string) {
   const system = `You are a senior developer writing concise package guides for devpick.co, a developer tools comparison website. Write practically and objectively. Respond in English only. Output valid JSON.`;
+  const pkgName = sanitizePromptMetadata(pkg.name, 120);
 
   const contextBlock = context
     ? `\n═══ ADDITIONAL CONTEXT ═══\n${context}\nIncorporate this context into your guide where relevant. Do not ignore it.\n`
@@ -356,7 +408,7 @@ Return JSON in this exact structure:
 ═══ WHEN TO USE RULES ═══
 - 5-8 bullet points. Each on its own line, starting with "- ".
 - Each bullet: a specific, actionable use case in 1-2 sentences. Include concrete API or pattern references.
-- Reference concrete features of ${pkg.name} (e.g., API names, patterns, capabilities).
+- Reference concrete features of ${pkgName} (e.g., API names, patterns, capabilities).
 - FORBIDDEN generic phrases: "when you need a robust solution", "for large-scale applications", "when performance matters", "when you need flexibility".
 - GOOD: "When leveraging React Server Components for streaming HTML" or "When using Prisma's declarative schema migrations across multiple environments".
 - BAD: "When building large applications" or "When you need a powerful tool".
@@ -375,7 +427,7 @@ Return JSON in this exact structure:
 - Do NOT write paragraphs in whenToUse/whenNotToUse — ONLY "- " prefixed bullet lines separated by \\n.
 
 ═══ ANTI-GENERIC RULES ═══
-- Every sentence must be specific to ${pkg.name}. Do NOT write generic advice that applies to any npm package.
+- Every sentence must be specific to ${pkgName}. Do NOT write generic advice that applies to any npm package.
 - Reference concrete features, API patterns, or ecosystem details unique to this package.
 - Avoid filler phrases: "when you need a robust solution", "if your project is small", "widely adopted".
 - If this package has unusual distribution (e.g., not primarily distributed via npm), mention it.`;
@@ -389,11 +441,12 @@ export function buildCategoryOverviewPrompt(
   context?: string
 ) {
   const system = `You are a senior developer writing category overviews for devpick.co, a developer tools comparison website. Write concisely and objectively. Respond in English only. Output valid JSON.`;
+  const safeCategoryName = sanitizePromptMetadata(categoryName, 120);
 
   const pkgLines = packageList
     .map((p) => {
       const dl = p.weeklyDownloads != null ? ` (${formatNumber(p.weeklyDownloads)}/week)` : "";
-      return `  - ${p.name}${dl}`;
+      return `  - ${sanitizePromptMetadata(p.name, 120)}${dl}`;
     })
     .join("\n");
 
@@ -401,7 +454,7 @@ export function buildCategoryOverviewPrompt(
     ? `\n═══ ADDITIONAL CONTEXT ═══\n${context}\nIncorporate this context into your overview where relevant. Do not ignore it.\n`
     : "";
 
-  const user = `Write a brief overview for the "${categoryName}" npm package category.
+  const user = `Write a brief overview for the "${safeCategoryName}" npm package category.
 
 Packages in this category:
 ${pkgLines}
@@ -426,7 +479,7 @@ Return JSON in this exact structure:
 - Do NOT include promotional language or subjective superlatives.
 
 ═══ ANTI-GENERIC RULES ═══
-- Every sentence must be specific to the ${categoryName} category. Do NOT write generic text about JavaScript packages.
+- Every sentence must be specific to the ${safeCategoryName} category. Do NOT write generic text about JavaScript packages.
 - Reference concrete technical paradigms or approaches that differentiate packages in this category.`;
 
   return { system, user, maxTokens: 600 };
@@ -463,14 +516,15 @@ export function buildCandidateEvaluationPrompt(
 
   for (const [catSlug, candidates] of candidatesByCategory) {
     const ctx = categoryContexts.get(catSlug);
-    const catName = ctx?.name ?? catSlug;
+    const safeCatSlug = sanitizePromptMetadata(catSlug, 80);
+    const catName = sanitizePromptMetadata(ctx?.name ?? catSlug, 120);
     const existing = ctx?.existingPackages ?? [];
 
     const existingList =
       existing.length > 0
         ? existing
             .map((p) => {
-              const parts = [p.name];
+              const parts = [sanitizePromptMetadata(p.name, 120)];
               if (p.weeklyDownloads != null) parts.push(`${formatNumber(p.weeklyDownloads)}/wk`);
               if (p.stars != null) parts.push(`${formatNumber(p.stars)} stars`);
               return parts.join(" | ");
@@ -481,8 +535,8 @@ export function buildCandidateEvaluationPrompt(
     const candidateLines = candidates
       .map((c, i) => {
         const parts = [
-          `${i + 1}. ${c.name}`,
-          `"${c.description.slice(0, 120)}"`,
+          `${i + 1}. ${sanitizePromptMetadata(c.name, 120)}`,
+          `"${sanitizePromptMetadata(c.description, 120)}"`,
           `${formatNumber(c.weeklyDownloads)}/wk`,
           c.stars != null ? `${formatNumber(c.stars)} stars` : "no stars data",
           `quality: ${c.npmQuality}`,
@@ -493,7 +547,7 @@ export function buildCandidateEvaluationPrompt(
       .join("\n");
 
     sections.push(
-      `### ${catName} (${existing.length} existing: ${existingList})\n${candidateLines}`
+      `### ${catName || safeCatSlug} (${existing.length} existing: ${existingList})\n${candidateLines}`
     );
   }
 

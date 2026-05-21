@@ -21,9 +21,14 @@ import {
   buildComparisonPrompt,
   buildPackageSummaryPrompt,
   buildCategoryOverviewPrompt,
-  validateMetricClaims,
-  buildCorrectionPrompt,
 } from "./lib/prompts";
+import {
+  buildShapeCorrectionPrompt,
+  validateCategoryOverviewContent,
+  validateComparisonContent,
+  validatePackageSummaryContent,
+  type ContentValidationResult,
+} from "./lib/ai-content-shape";
 import {
   loadOverrides,
   getPackageOverride,
@@ -33,6 +38,7 @@ import {
   getEffectiveTier,
   mergeContext,
   sameModel,
+  type ResolvedModel,
 } from "./lib/ai-overrides";
 import { delay } from "./lib/api";
 import * as readline from "readline";
@@ -67,6 +73,24 @@ interface PackageSummaryResult {
 
 interface CategoryOverviewResult {
   overview: string;
+}
+
+interface PromptConfig {
+  system: string;
+  user: string;
+  maxTokens: number;
+}
+
+interface ModelUsage {
+  promptTokens: number;
+  completionTokens: number;
+}
+
+interface ValidatedGeneration<T> {
+  data: T;
+  model: string;
+  usage: ModelUsage;
+  validation: ContentValidationResult;
 }
 
 function elapsed(start: number): string {
@@ -343,6 +367,42 @@ async function confirm(message: string): Promise<boolean> {
   });
 }
 
+async function generateWithContentValidation<T>(
+  prompt: PromptConfig,
+  modelConfig: ResolvedModel,
+  validate: (data: T) => ContentValidationResult,
+  label: string
+): Promise<ValidatedGeneration<T>> {
+  const first = await generateJSON<T>(prompt.system, prompt.user, prompt.maxTokens, modelConfig);
+  const firstValidation = validate(first.data);
+
+  if (firstValidation.valid) {
+    return { ...first, validation: firstValidation };
+  }
+
+  console.warn(`  ${label} content validation failed, retrying...`);
+  for (const violation of firstValidation.violations) console.warn(`    ${violation}`);
+
+  const corrected = buildShapeCorrectionPrompt(prompt, firstValidation.violations);
+  const retry = await generateJSON<T>(
+    corrected.system,
+    corrected.user,
+    corrected.maxTokens,
+    modelConfig
+  );
+  const retryValidation = validate(retry.data);
+
+  return {
+    data: retry.data,
+    model: retry.model,
+    usage: {
+      promptTokens: first.usage.promptTokens + retry.usage.promptTokens,
+      completionTokens: first.usage.completionTokens + retry.usage.completionTokens,
+    },
+    validation: retryValidation,
+  };
+}
+
 async function generateComparisons(
   staleRows: Awaited<ReturnType<typeof findStaleComparisons>>["stale"]
 ) {
@@ -396,62 +456,23 @@ async function generateComparisons(
         );
 
         const prompt = buildComparisonPrompt(pkgAData, pkgBData, context);
-        let { data, model, usage } = await generateJSON<ComparisonResult>(
-          prompt.system,
-          prompt.user,
-          prompt.maxTokens,
-          modelConfig
+        const generated = await generateWithContentValidation<ComparisonResult>(
+          prompt,
+          modelConfig,
+          (content) => validateComparisonContent(content, pkgAData, pkgBData),
+          `[${i + 1}/${totalThisRound}] ${row.slug}`
         );
 
-        if (!data.verdict || !data.criteria) {
+        if (!generated.validation.valid) {
           console.warn(
-            `  [${i + 1}/${totalThisRound}] SKIP ${row.slug} — invalid response (${elapsed(t)})`
+            `  [${i + 1}/${totalThisRound}] SKIP ${row.slug} — retry still has ${generated.validation.violations.length} validation issue(s)`
           );
+          for (const violation of generated.validation.violations) console.warn(`    ${violation}`);
           failedThisRound.push(row);
           continue;
         }
 
-        const validation = validateMetricClaims(data.verdict, pkgAData, pkgBData);
-        if (!validation.valid) {
-          console.warn(
-            `  [${i + 1}/${totalThisRound}] ⚠ ${row.slug} — ${validation.violations.length} metric violation(s), retrying...`
-          );
-          for (const v of validation.violations) console.warn(`    ${v}`);
-
-          const corrected = buildCorrectionPrompt(prompt, validation.violations);
-          const retry = await generateJSON<ComparisonResult>(
-            corrected.system,
-            corrected.user,
-            corrected.maxTokens,
-            modelConfig
-          );
-
-          if (retry.data.verdict && retry.data.criteria) {
-            const retryValidation = validateMetricClaims(retry.data.verdict, pkgAData, pkgBData);
-            if (retryValidation.valid) {
-              console.info(`  [${i + 1}/${totalThisRound}] ✓ retry fixed violations`);
-              data = retry.data;
-              model = retry.model;
-              usage = {
-                promptTokens: usage.promptTokens + retry.usage.promptTokens,
-                completionTokens: usage.completionTokens + retry.usage.completionTokens,
-              };
-            } else {
-              console.warn(
-                `  [${i + 1}/${totalThisRound}] SKIP ${row.slug} — retry still has ${retryValidation.violations.length} violation(s)`
-              );
-              for (const v of retryValidation.violations) console.warn(`    ${v}`);
-              failedThisRound.push(row);
-              continue;
-            }
-          } else {
-            console.warn(
-              `  [${i + 1}/${totalThisRound}] SKIP ${row.slug} — retry returned invalid response`
-            );
-            failedThisRound.push(row);
-            continue;
-          }
-        }
+        const { data, model, usage } = generated;
 
         await db
           .update(comparisons)
@@ -520,20 +541,23 @@ async function generatePackageSummaries(staleIds: number[]) {
 
       const pkgData = await getPackageData(pkgRow, weeklyDownloadsByPackage);
       const prompt = buildPackageSummaryPrompt(pkgData, override?.context);
-      const { data, model, usage } = await generateJSON<PackageSummaryResult>(
-        prompt.system,
-        prompt.user,
-        prompt.maxTokens,
-        modelConfig
+      const generated = await generateWithContentValidation<PackageSummaryResult>(
+        prompt,
+        modelConfig,
+        validatePackageSummaryContent,
+        `[${i + 1}/${staleIds.length}] ${pkgRow.name}`
       );
 
-      if (!data.summary || !data.whenToUse || !data.whenNotToUse) {
+      if (!generated.validation.valid) {
         console.warn(
-          `  [${i + 1}/${staleIds.length}] SKIP ${pkgRow.name} — invalid response (${elapsed(t)})`
+          `  [${i + 1}/${staleIds.length}] SKIP ${pkgRow.name} — retry still has ${generated.validation.violations.length} validation issue(s) (${elapsed(t)})`
         );
+        for (const violation of generated.validation.violations) console.warn(`    ${violation}`);
         errors++;
         continue;
       }
+
+      const { data, model, usage } = generated;
 
       await db
         .insert(packageAiContent)
@@ -609,20 +633,23 @@ async function generateCategoryOverviews(
         `  [${i + 1}/${staleCats.length}] ${cat.slug} — ${pkgRows.length} pkgs, ${modelConfig.model}${catOverride?.context ? " +context" : ""}`
       );
       const prompt = buildCategoryOverviewPrompt(cat.name, packageList, catOverride?.context);
-      const { data, model, usage } = await generateJSON<CategoryOverviewResult>(
-        prompt.system,
-        prompt.user,
-        prompt.maxTokens,
-        modelConfig
+      const generated = await generateWithContentValidation<CategoryOverviewResult>(
+        prompt,
+        modelConfig,
+        validateCategoryOverviewContent,
+        `[${i + 1}/${staleCats.length}] ${cat.slug}`
       );
 
-      if (!data.overview) {
+      if (!generated.validation.valid) {
         console.warn(
-          `  [${i + 1}/${staleCats.length}] SKIP ${cat.slug} — invalid response (${elapsed(t)})`
+          `  [${i + 1}/${staleCats.length}] SKIP ${cat.slug} — retry still has ${generated.validation.violations.length} validation issue(s) (${elapsed(t)})`
         );
+        for (const violation of generated.validation.violations) console.warn(`    ${violation}`);
         errors++;
         continue;
       }
+
+      const { data, model, usage } = generated;
 
       await db
         .update(categories)
