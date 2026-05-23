@@ -22,6 +22,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "analytics-filter",
+    file: "scripts/tests/analytics-filter.test.ts",
+    tags: ["analytics", "security"],
+    ci: true,
+  },
+  {
     name: "ai-bakeoff",
     file: "scripts/tests/ai-model-bakeoff.test.ts",
     tags: ["ai", "live"],
@@ -153,6 +159,12 @@ const tests: TestDefinition[] = [
     name: "small-review-fixes",
     file: "scripts/tests/small-review-fixes.test.ts",
     tags: ["security", "review"],
+    ci: true,
+  },
+  {
+    name: "site-runtime-analytics",
+    file: "scripts/tests/site-runtime-analytics.test.ts",
+    tags: ["analytics"],
     ci: true,
   },
   {

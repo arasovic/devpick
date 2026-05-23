@@ -2,6 +2,8 @@ type Events = {
   search: { q: string; results: number; to: string };
   search_zero: { q: string };
   outbound: { to: "npm" | "github"; pkg: string };
+  engaged_session: { path: string; page_type: string; seconds: number };
+  content_scroll: { path: string; page_type: string; depth: number };
   catcher_start: undefined;
   catcher_over: { score: number; level: number };
   not_found: { path: string };

@@ -336,4 +336,61 @@ assert.equal(umamiResponse.headers.get("set-cookie"), null);
 assert.equal(capturedUrl, "https://cloud.umami.is/script.js");
 globalThis.fetch = originalFetch;
 
+{
+  let fetchCalls = 0;
+  globalThis.fetch = (async () => {
+    fetchCalls++;
+    return new Response("unexpected");
+  }) as typeof fetch;
+
+  const response = await onRequest({
+    request: new Request("https://devpick.co/api/send", {
+      method: "POST",
+      headers: {
+        "user-agent": "Googlebot/2.1",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ type: "event", payload: { name: "$pageview" } }),
+    }),
+    params: { path: "send" },
+    env: {},
+  } as never);
+
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("x-devpick-analytics-filter"), "bot-user-agent");
+  assert.equal(fetchCalls, 0);
+  globalThis.fetch = originalFetch;
+}
+
+{
+  let capturedBody = "";
+  globalThis.fetch = (async (input) => {
+    if (input instanceof Request) capturedBody = await input.text();
+    return new Response("ok", {
+      status: 202,
+      headers: { "set-cookie": "hidden=1" },
+    });
+  }) as typeof fetch;
+
+  const body = JSON.stringify({ type: "event", payload: { name: "engaged_session" } });
+  const response = await onRequest({
+    request: new Request("https://devpick.co/api/send", {
+      method: "POST",
+      headers: {
+        "user-agent":
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/125 Safari/537.36",
+        "content-type": "application/json",
+      },
+      body,
+    }),
+    params: { path: "send" },
+    env: {},
+  } as never);
+
+  assert.equal(response.status, 202);
+  assert.equal(response.headers.get("set-cookie"), null);
+  assert.equal(capturedBody, body);
+  globalThis.fetch = originalFetch;
+}
+
 console.log("feedback handler tests passed");

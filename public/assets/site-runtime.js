@@ -20,6 +20,40 @@
     }, 250);
   }
 
+  function analyticsProps(extra) {
+    return Object.assign(
+      {
+        path: location.pathname,
+        page_type: document.body.dataset.pageType || "page",
+      },
+      extra || {}
+    );
+  }
+
+  window.setTimeout(function () {
+    if (document.visibilityState === "visible") {
+      trackWhenReady("engaged_session", analyticsProps({ seconds: 10 }));
+    }
+  }, 10000);
+
+  var scrollTracked = false;
+  document.addEventListener(
+    "scroll",
+    function () {
+      if (scrollTracked) return;
+
+      var scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      if (scrollable <= 0) return;
+
+      var depth = window.scrollY / scrollable;
+      if (depth < 0.5) return;
+
+      scrollTracked = true;
+      trackWhenReady("content_scroll", analyticsProps({ depth: 50 }));
+    },
+    { passive: true }
+  );
+
   document.getElementById("theme-toggle")?.addEventListener("click", function () {
     var isDark = document.documentElement.classList.toggle("dark");
     var to = isDark ? "dark" : "light";

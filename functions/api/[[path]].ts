@@ -1,4 +1,5 @@
 import { handleFeedbackRequest, type Env } from "../lib/feedback";
+import { getAnalyticsForwardingDecision } from "../lib/analytics-filter";
 
 const UPSTREAM_HOST = "https://cloud.umami.is";
 
@@ -37,11 +38,25 @@ export const onRequest = async ({ request, params, env }: RouteContext): Promise
   if (ct) headers.set("content-type", ct);
   const ip = request.headers.get("cf-connecting-ip");
   if (ip) headers.set("x-forwarded-for", ip);
+  const body = request.method === "POST" ? await request.text() : undefined;
+
+  if (upstreamPath === "/api/send" && body !== undefined) {
+    const decision = getAnalyticsForwardingDecision(request, body);
+    if (!decision.forward) {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "cache-control": "no-store",
+          "x-devpick-analytics-filter": decision.reason ?? "filtered",
+        },
+      });
+    }
+  }
 
   const upstreamRequest = new Request(upstreamUrl, {
     method: request.method,
     headers,
-    body: request.method === "POST" ? await request.text() : undefined,
+    body,
   });
 
   try {
