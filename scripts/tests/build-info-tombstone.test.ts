@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { onRequest } from "../functions/build-info.json.ts";
+import { onRequest } from "../../functions/build-info.json.ts";
 
 const response = await onRequest({
   request: new Request("https://devpick.co/build-info.json"),

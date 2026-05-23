@@ -5,8 +5,8 @@ import {
   validateCategoryOverviewContent,
   validateComparisonContent,
   validatePackageSummaryContent,
-} from "./lib/ai-content-shape";
-import type { PackageData } from "./lib/prompts";
+} from "../lib/ai-content-shape";
+import type { PackageData } from "../lib/prompts";
 
 const repeatedWords = (count: number) =>
   Array.from({ length: count }, (_, i) => `word${i}`).join(" ");

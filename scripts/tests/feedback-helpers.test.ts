@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { getClientIp, hashClientIp } from "../functions/lib/feedback-store";
-import { buildTelegramMessage, sendTelegramNotification } from "../functions/lib/telegram";
-import type { FeedbackInput } from "../functions/lib/feedback-core";
+import { getClientIp, hashClientIp } from "../../functions/lib/feedback-store";
+import { buildTelegramMessage, sendTelegramNotification } from "../../functions/lib/telegram";
+import type { FeedbackInput } from "../../functions/lib/feedback-core";
 
 const input: FeedbackInput = {
   pageSlug: "react-vs-vue",

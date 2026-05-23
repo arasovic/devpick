@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { extractCriteria } from "../src/lib/comparison-criteria";
+import { extractCriteria } from "../../src/lib/comparison-criteria";
 
 assert.deepEqual(extractCriteria({ speed: { a: "fast", b: "slow", winner: "a" } }), {
   speed: { a: "fast", b: "slow", winner: "a" },

@@ -2,7 +2,7 @@ import "dotenv/config";
 import OpenAI from "openai";
 import { jsonrepair } from "jsonrepair";
 import { eq, desc } from "drizzle-orm";
-import { db } from "./lib/db";
+import { db } from "../lib/db";
 import {
   bundleStats,
   categories,
@@ -11,14 +11,14 @@ import {
   githubStats,
   packageCategories,
   packages,
-} from "../src/lib/schema";
+} from "../../src/lib/schema";
 import {
   buildCategoryOverviewPrompt,
   buildComparisonPrompt,
   buildPackageSummaryPrompt,
   validateMetricClaims,
   type PackageData,
-} from "./lib/prompts";
+} from "../lib/prompts";
 
 const DEFAULT_MAX_COST = 0.05;
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";

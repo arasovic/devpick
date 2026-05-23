@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { truncateOgPackageName } from "../src/lib/og-templates";
+import { truncateOgPackageName } from "../../src/lib/og-templates";
 
 assert.equal(truncateOgPackageName("react"), "react");
 assert.equal(truncateOgPackageName("@testing-library/react"), "@testing-library/react");

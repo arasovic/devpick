@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
-const source = readFileSync(join(scriptDir, "../src/components/PackageCatcher.tsx"), "utf8");
+const source = readFileSync(join(scriptDir, "../../src/components/PackageCatcher.tsx"), "utf8");
 
 assert.equal(
   /let\s+audioCtx\s*:\s*AudioContext\s*\|\s*null/.test(source),

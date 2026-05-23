@@ -5,7 +5,7 @@ import {
   applySecurityHeaders,
   buildContentSecurityPolicy,
   buildScriptHashesForHtml,
-} from "../functions/lib/security-headers";
+} from "../../functions/lib/security-headers";
 
 const headers = readFileSync("public/_headers", "utf8");
 const base = readFileSync("src/layouts/Base.astro", "utf8");

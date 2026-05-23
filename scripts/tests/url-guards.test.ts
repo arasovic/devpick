@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { getSafeExternalUrl, isSafeInternalPath } from "../src/lib/url";
+import { getSafeExternalUrl, isSafeInternalPath } from "../../src/lib/url";
 
 assert.equal(getSafeExternalUrl("https://example.com/docs"), "https://example.com/docs");
 assert.equal(getSafeExternalUrl("http://example.com/docs"), "http://example.com/docs");

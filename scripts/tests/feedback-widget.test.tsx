@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
-import FeedbackWidget, { feedbackStatusMessages } from "../src/components/FeedbackWidget";
+import FeedbackWidget, { feedbackStatusMessages } from "../../src/components/FeedbackWidget";
 
 const comparisonClosedHtml = renderToStaticMarkup(
   <FeedbackWidget

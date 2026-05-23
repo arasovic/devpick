@@ -1,0 +1,314 @@
+import { spawnSync } from "node:child_process";
+
+interface TestDefinition {
+  name: string;
+  file: string;
+  tags: string[];
+  ci: boolean;
+  manual?: boolean;
+}
+
+const tests: TestDefinition[] = [
+  {
+    name: "ai-content-shape",
+    file: "scripts/tests/ai-content-shape-validation.test.ts",
+    tags: ["ai", "security"],
+    ci: true,
+  },
+  {
+    name: "ai-bakeoff-safety",
+    file: "scripts/tests/ai-model-bakeoff-safety.test.ts",
+    tags: ["ai", "safety"],
+    ci: true,
+  },
+  {
+    name: "ai-bakeoff",
+    file: "scripts/tests/ai-model-bakeoff.test.ts",
+    tags: ["ai", "live"],
+    ci: false,
+    manual: true,
+  },
+  {
+    name: "build-info-removal",
+    file: "scripts/tests/build-info-removal.test.ts",
+    tags: ["security"],
+    ci: true,
+  },
+  {
+    name: "build-info-tombstone",
+    file: "scripts/tests/build-info-tombstone.test.ts",
+    tags: ["security", "functions"],
+    ci: true,
+  },
+  {
+    name: "bundle-hardening",
+    file: "scripts/tests/bundle-local-hardening.test.ts",
+    tags: ["security", "data"],
+    ci: true,
+  },
+  {
+    name: "command-search",
+    file: "scripts/tests/command-search.test.ts",
+    tags: ["ui", "search"],
+    ci: true,
+  },
+  {
+    name: "criteria-mobile",
+    file: "scripts/tests/comparison-criteria-mobile.test.ts",
+    tags: ["ui"],
+    ci: true,
+  },
+  {
+    name: "criteria",
+    file: "scripts/tests/comparison-criteria.test.ts",
+    tags: ["content"],
+    ci: true,
+  },
+  {
+    name: "csp",
+    file: "scripts/tests/csp-inline-scripts.test.ts",
+    tags: ["security", "functions"],
+    ci: true,
+  },
+  {
+    name: "download-chart",
+    file: "scripts/tests/download-chart-mobile.test.ts",
+    tags: ["ui"],
+    ci: true,
+  },
+  {
+    name: "env",
+    file: "scripts/tests/env-validation.test.ts",
+    tags: ["config"],
+    ci: true,
+  },
+  {
+    name: "feedback-core",
+    file: "scripts/tests/feedback-core.test.ts",
+    tags: ["feedback", "functions"],
+    ci: true,
+  },
+  {
+    name: "feedback-handler",
+    file: "scripts/tests/feedback-handler.test.ts",
+    tags: ["feedback", "functions"],
+    ci: true,
+  },
+  {
+    name: "feedback-helpers",
+    file: "scripts/tests/feedback-helpers.test.ts",
+    tags: ["feedback", "functions"],
+    ci: true,
+  },
+  {
+    name: "feedback-page-integration",
+    file: "scripts/tests/feedback-page-integration.test.ts",
+    tags: ["feedback", "ui"],
+    ci: true,
+  },
+  {
+    name: "feedback-widget",
+    file: "scripts/tests/feedback-widget.test.tsx",
+    tags: ["feedback", "ui"],
+    ci: true,
+  },
+  {
+    name: "generate-ai-batched-downloads",
+    file: "scripts/tests/generate-ai-batched-downloads.test.ts",
+    tags: ["ai", "data"],
+    ci: true,
+  },
+  {
+    name: "og-name-truncation",
+    file: "scripts/tests/og-name-truncation.test.ts",
+    tags: ["og", "ui"],
+    ci: true,
+  },
+  {
+    name: "package-catcher-audio",
+    file: "scripts/tests/package-catcher-audio.test.ts",
+    tags: ["ui"],
+    ci: true,
+  },
+  {
+    name: "prompt-safety",
+    file: "scripts/tests/prompt-safety.test.ts",
+    tags: ["ai", "security"],
+    ci: true,
+  },
+  {
+    name: "prompts-live",
+    file: "scripts/tests/prompts-live.test.ts",
+    tags: ["ai", "live"],
+    ci: false,
+    manual: true,
+  },
+  {
+    name: "runner",
+    file: "scripts/tests/run-tests.test.ts",
+    tags: ["test"],
+    ci: true,
+  },
+  {
+    name: "small-review-fixes",
+    file: "scripts/tests/small-review-fixes.test.ts",
+    tags: ["security", "review"],
+    ci: true,
+  },
+  {
+    name: "url-guards",
+    file: "scripts/tests/url-guards.test.ts",
+    tags: ["security"],
+    ci: true,
+  },
+];
+
+interface Options {
+  all: boolean;
+  ci: boolean;
+  includeManual: boolean;
+  list: boolean;
+  names: string[];
+  tags: string[];
+  testArgs: string[];
+}
+
+function parseOptions(args: string[]): Options {
+  const options: Options = {
+    all: false,
+    ci: false,
+    includeManual: false,
+    list: false,
+    names: [],
+    tags: [],
+    testArgs: [],
+  };
+
+  for (let index = 0; index < args.length; index++) {
+    const arg = args[index];
+    if (arg === "--" && index === 0) continue;
+    if (arg === "--") {
+      options.testArgs = args.slice(index + 1);
+      break;
+    }
+    if (arg === "--all") options.all = true;
+    else if (arg === "--ci") options.ci = true;
+    else if (arg === "--manual") options.includeManual = true;
+    else if (arg === "--list") options.list = true;
+    else if (arg === "--help" || arg === "-h") {
+      printHelp();
+      process.exit(0);
+    } else if (arg === "--name") {
+      options.names.push(readOptionValue(args, ++index, "--name"));
+    } else if (arg.startsWith("--name=")) {
+      options.names.push(arg.slice("--name=".length));
+    } else if (arg === "--tag") {
+      options.tags.push(readOptionValue(args, ++index, "--tag"));
+    } else if (arg.startsWith("--tag=")) {
+      options.tags.push(arg.slice("--tag=".length));
+    } else {
+      fail(`Unknown option: ${arg}`);
+    }
+  }
+
+  return options;
+}
+
+function readOptionValue(args: string[], index: number, flag: string): string {
+  const value = args[index];
+  if (!value || value.startsWith("--")) fail(`${flag} requires a value`);
+  return value;
+}
+
+function selectTests(options: Options): TestDefinition[] {
+  let selected = tests;
+
+  if (options.names.length > 0) {
+    const wanted = new Set(options.names);
+    selected = selected.filter((test) => wanted.has(test.name));
+    const found = new Set(selected.map((test) => test.name));
+    const missing = options.names.filter((name) => !found.has(name));
+    if (missing.length > 0) fail(`Unknown test name: ${missing.join(", ")}`);
+  } else if (options.tags.length > 0) {
+    const wanted = new Set(options.tags);
+    selected = selected.filter((test) => test.tags.some((tag) => wanted.has(tag)));
+  } else if (options.all) {
+    selected = tests;
+  } else {
+    selected = tests.filter((test) => test.ci);
+  }
+
+  if (options.ci) selected = selected.filter((test) => test.ci);
+  if (!options.includeManual) selected = selected.filter((test) => !test.manual);
+  if (selected.length === 0) fail("No tests selected");
+  if (options.testArgs.length > 0 && selected.length !== 1) {
+    fail("Pass-through test args require exactly one selected test");
+  }
+
+  return selected;
+}
+
+function printList() {
+  const longestName = Math.max(...tests.map((test) => test.name.length));
+  for (const test of tests) {
+    const mode = test.manual ? "manual" : test.ci ? "ci" : "local";
+    process.stdout.write(
+      `${test.name.padEnd(longestName)}  ${mode.padEnd(6)}  ${test.tags.join(",")}  ${test.file}\n`
+    );
+  }
+}
+
+function printHelp() {
+  process.stdout.write(
+    [
+      "Usage: pnpm test -- [options] [-- test args]",
+      "",
+      "Options:",
+      "  --list              List registered tests",
+      "  --ci                Run CI-safe tests",
+      "  --all               Run all non-manual tests",
+      "  --manual            Include manual tests with --all, --name, or --tag",
+      "  --name <name>       Run one test by name",
+      "  --tag <tag>         Run tests by tag",
+      "",
+      "Examples:",
+      "  pnpm test",
+      "  pnpm test -- --tag security",
+      "  pnpm test -- --name csp",
+      "  pnpm test -- --name ai-bakeoff --manual -- --yes --max-cost=0.05",
+      "",
+    ].join("\n")
+  );
+}
+
+function fail(message: string): never {
+  process.stderr.write(`${message}\n`);
+  process.exit(1);
+}
+
+function runTests(selected: TestDefinition[], testArgs: string[]) {
+  const failures: string[] = [];
+  process.stdout.write(`Running ${selected.length} test${selected.length === 1 ? "" : "s"}\n`);
+
+  for (const test of selected) {
+    process.stdout.write(`\n[${test.name}] ${test.file}\n`);
+    const result = spawnSync("pnpm", ["exec", "tsx", test.file, ...testArgs], {
+      stdio: "inherit",
+      env: process.env,
+    });
+    if (result.status !== 0) failures.push(test.name);
+  }
+
+  if (failures.length > 0) {
+    fail(`\nFailed tests: ${failures.join(", ")}`);
+  }
+
+  process.stdout.write(`\nPassed ${selected.length} test${selected.length === 1 ? "" : "s"}\n`);
+}
+
+const options = parseOptions(process.argv.slice(2));
+if (options.list) {
+  printList();
+} else {
+  runTests(selectTests(options), options.testArgs);
+}

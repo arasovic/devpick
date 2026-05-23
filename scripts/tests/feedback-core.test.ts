@@ -4,7 +4,7 @@ import {
   validateFeedbackPayload,
   isAllowedOrigin,
   buildJsonResponse,
-} from "../functions/lib/feedback-core";
+} from "../../functions/lib/feedback-core";
 
 function expectInvalid(payload: unknown, field: string) {
   const result = validateFeedbackPayload(payload, "https://devpick.co");

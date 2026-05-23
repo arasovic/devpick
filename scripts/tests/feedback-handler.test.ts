@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { onRequest } from "../functions/api/[[path]]";
+import { onRequest } from "../../functions/api/[[path]]";
 import {
   handleFeedbackRequest,
   type Env,
   type FeedbackDependencies,
-} from "../functions/lib/feedback";
-import type { FeedbackInput } from "../functions/lib/feedback-core";
+} from "../../functions/lib/feedback";
+import type { FeedbackInput } from "../../functions/lib/feedback-core";
 
 const validPayload = {
   page_slug: "react-vs-vue",

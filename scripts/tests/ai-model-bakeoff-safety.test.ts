@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const source = readFileSync("scripts/test-ai-model-bakeoff.ts", "utf8");
+const source = readFileSync("scripts/tests/ai-model-bakeoff.test.ts", "utf8");
 const openaiSource = readFileSync("scripts/lib/openai.ts", "utf8");
 const packageJson = readFileSync("package.json", "utf8");
 
@@ -24,7 +24,8 @@ assert.match(source, /openai\/gpt-5-mini/);
 assert.doesNotMatch(source, /\.insert\(/);
 assert.doesNotMatch(source, /\.update\(/);
 assert.doesNotMatch(source, /\.delete\(/);
-assert.match(packageJson, /"test:ai-bakeoff": "tsx scripts\/test-ai-model-bakeoff\.ts"/);
+assert.match(packageJson, /"test": "tsx scripts\/run-tests\.ts"/);
+assert.doesNotMatch(packageJson, /"test:ai-bakeoff"/);
 assert.match(
   openaiSource,
   /"openai\/gpt-5-nano": \{ input: 0\.05 \/ 1_000_000, output: 0\.4 \/ 1_000_000 \}/

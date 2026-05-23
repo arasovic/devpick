@@ -1,4 +1,4 @@
-import { db } from "./lib/db";
+import { db } from "../lib/db";
 import {
   packages,
   comparisons,
@@ -7,15 +7,15 @@ import {
   githubStats,
   bundleStats,
   dailyDownloads,
-} from "../src/lib/schema";
+} from "../../src/lib/schema";
 import { eq, desc } from "drizzle-orm";
-import { generateJSON, getUsageStats } from "./lib/openai";
+import { generateJSON, getUsageStats } from "../lib/openai";
 import {
   buildComparisonPrompt,
   buildPackageSummaryPrompt,
   buildCategoryOverviewPrompt,
   validateMetricClaims,
-} from "./lib/prompts";
+} from "../lib/prompts";
 import {
   loadOverrides,
   getPackageOverride,
@@ -23,7 +23,7 @@ import {
   resolveModel,
   getEffectiveTier,
   mergeContext,
-} from "./lib/ai-overrides";
+} from "../lib/ai-overrides";
 
 interface ComparisonResult {
   verdict: string;
