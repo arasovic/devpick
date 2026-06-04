@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const chart = readFileSync("src/components/DownloadChart.tsx", "utf8");
+const queries = readFileSync("src/lib/queries.ts", "utf8");
 
 assert.match(chart, /useMediaQuery\("\(max-width: 640px\)"\)/);
 assert.match(chart, /width: compact \? 360 : 800/);
@@ -15,3 +16,5 @@ assert.match(chart, /aria-roledescription="line chart"/);
 assert.match(chart, /tabIndex=\{0\}/);
 assert.match(chart, /onKeyDown/);
 assert.match(chart, /role="status"/);
+assert.match(queries, /date_trunc\('month', current_date\)::date - interval '12 months'/);
+assert.match(queries, /date_trunc\('month', current_date\)::date/);

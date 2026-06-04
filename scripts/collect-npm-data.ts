@@ -2,6 +2,10 @@ import { db } from "./lib/db";
 import { packages, dailyDownloads, monthlyDownloads } from "../src/lib/schema";
 import { eq, sql } from "drizzle-orm";
 import { delay, encodePackageName, parseGithubUrl, fetchWithRetry } from "./lib/api";
+import {
+  aggregateCompleteMonthlyDownloads,
+  getLastCompletedMonthlyDownloadRange,
+} from "./lib/npm-downloads";
 
 async function fetchRegistryData(name: string) {
   const url = `https://registry.npmjs.org/${encodePackageName(name)}/latest`;
@@ -20,26 +24,15 @@ async function fetchPackageDates(name: string): Promise<{ created: Date; modifie
   return { created: new Date(time.created), modified: new Date(time.modified) };
 }
 
-async function fetchDownloads(name: string): Promise<{ day: string; downloads: number }[]> {
-  const url = `https://api.npmjs.org/downloads/range/last-year/${encodePackageName(name)}`;
+async function fetchDownloads(
+  name: string,
+  range = "last-year"
+): Promise<{ day: string; downloads: number }[]> {
+  const url = `https://api.npmjs.org/downloads/range/${range}/${encodePackageName(name)}`;
   const res = await fetchWithRetry(url);
   if (!res.ok) return [];
   const data = await res.json();
   return data.downloads ?? [];
-}
-
-function aggregateMonthly(
-  daily: { day: string; downloads: number }[]
-): { month: string; downloads: number }[] {
-  const monthMap = new Map<string, number>();
-  for (const d of daily) {
-    const month = d.day.substring(0, 7) + "-01";
-    monthMap.set(month, (monthMap.get(month) ?? 0) + d.downloads);
-  }
-  return Array.from(monthMap.entries()).map(([month, downloads]) => ({
-    month,
-    downloads,
-  }));
 }
 
 function parseNamesFilter(): Set<string> | null {
@@ -55,6 +48,7 @@ function parseNamesFilter(): Set<string> | null {
 
 async function main() {
   const namesFilter = parseNamesFilter();
+  const monthlyRange = getLastCompletedMonthlyDownloadRange();
   const allRows = await db.select().from(packages);
   const allPackages = namesFilter ? allRows.filter((p) => namesFilter.has(p.name)) : allRows;
   if (namesFilter) {
@@ -145,20 +139,26 @@ async function main() {
             });
         }
 
-        const monthly = aggregateMonthly(daily);
-        await db
-          .insert(monthlyDownloads)
-          .values(
-            monthly.map((m) => ({
-              packageId: pkg.id,
-              month: m.month,
-              downloads: m.downloads,
-            }))
-          )
-          .onConflictDoUpdate({
-            target: [monthlyDownloads.packageId, monthlyDownloads.month],
-            set: { downloads: sql`excluded.downloads` },
-          });
+        const monthlyDaily = await fetchDownloads(
+          pkg.name,
+          `${monthlyRange.start}:${monthlyRange.end}`
+        );
+        const monthly = aggregateCompleteMonthlyDownloads(monthlyDaily);
+        if (monthly.length > 0) {
+          await db
+            .insert(monthlyDownloads)
+            .values(
+              monthly.map((m) => ({
+                packageId: pkg.id,
+                month: m.month,
+                downloads: m.downloads,
+              }))
+            )
+            .onConflictDoUpdate({
+              target: [monthlyDownloads.packageId, monthlyDownloads.month],
+              set: { downloads: sql`excluded.downloads` },
+            });
+        }
       }
 
       success++;

@@ -59,6 +59,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "collect-npm-monthly",
+    file: "scripts/tests/collect-npm-monthly.test.ts",
+    tags: ["data"],
+    ci: true,
+  },
+  {
     name: "criteria-mobile",
     file: "scripts/tests/comparison-criteria-mobile.test.ts",
     tags: ["ui"],

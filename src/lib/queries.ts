@@ -1,4 +1,4 @@
-import { eq, inArray, asc, sql } from "drizzle-orm";
+import { and, eq, inArray, asc, sql } from "drizzle-orm";
 import { extractCriteria } from "./comparison-criteria";
 import { db, warmupDb } from "./db";
 import * as s from "./schema";
@@ -425,14 +425,19 @@ export async function getSearchIndexData(): Promise<SearchIndexItem[]> {
 export async function getMonthlyDownloads(
   packageIds?: number[]
 ): Promise<Map<number, MonthlyDownloadPoint[]>> {
+  const completedMonthlyWindow = sql`${s.monthlyDownloads.month} >= (date_trunc('month', current_date)::date - interval '12 months') and ${s.monthlyDownloads.month} < date_trunc('month', current_date)::date`;
   const rows =
     packageIds && packageIds.length > 0
       ? await db
           .select()
           .from(s.monthlyDownloads)
-          .where(inArray(s.monthlyDownloads.packageId, packageIds))
+          .where(and(inArray(s.monthlyDownloads.packageId, packageIds), completedMonthlyWindow))
           .orderBy(asc(s.monthlyDownloads.month))
-      : await db.select().from(s.monthlyDownloads).orderBy(asc(s.monthlyDownloads.month));
+      : await db
+          .select()
+          .from(s.monthlyDownloads)
+          .where(completedMonthlyWindow)
+          .orderBy(asc(s.monthlyDownloads.month));
 
   const result = new Map<number, MonthlyDownloadPoint[]>();
   for (const row of rows) {
