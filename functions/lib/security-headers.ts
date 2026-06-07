@@ -6,6 +6,12 @@ const baseSecurityHeaders = {
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
 } as const;
 
+const agentReadinessLinks = [
+  '</sitemap-index.xml>; rel="sitemap"',
+  '</llms.txt>; rel="llms-txt"',
+  '</llms.txt>; rel="describedby"; type="text/markdown"',
+] as const;
+
 const inlineScriptPattern = /<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
 
 export async function buildScriptHashesForHtml(html: string): Promise<string[]> {
@@ -42,6 +48,7 @@ export async function applySecurityHeaders(
   const headers = new Headers(response.headers);
   applyBaseSecurityHeaders(headers);
   applyRouteHeaders(request, headers);
+  applyAgentReadinessHeaders(headers);
 
   if (!isHtmlResponse(headers)) {
     return new Response(response.body, {
@@ -76,6 +83,13 @@ function applyRouteHeaders(request: Request, headers: Headers): void {
 
   if (pathname.startsWith("/fonts/")) {
     headers.set("Cache-Control", "public, max-age=31536000, immutable");
+  }
+}
+
+function applyAgentReadinessHeaders(headers: Headers): void {
+  const current = headers.get("Link") ?? "";
+  for (const link of agentReadinessLinks) {
+    if (!current.includes(link)) headers.append("Link", link);
   }
 }
 

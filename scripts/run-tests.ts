@@ -28,6 +28,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "agent-readiness-markdown",
+    file: "scripts/tests/agent-readiness-markdown.test.ts",
+    tags: ["agent", "seo", "functions"],
+    ci: true,
+  },
+  {
     name: "ai-bakeoff",
     file: "scripts/tests/ai-model-bakeoff.test.ts",
     tags: ["ai", "live"],

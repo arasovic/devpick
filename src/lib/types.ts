@@ -88,22 +88,27 @@ export interface MonthlyDownloadPoint {
   downloads: number;
 }
 
+export interface TopComparisonData {
+  slug: string;
+  packageAName: string;
+  packageBName: string;
+  totalDownloads: number;
+  totalStars: number;
+}
+
+export interface TopPackageData {
+  name: string;
+  weeklyDownloads: number;
+  stars: number;
+  deprecated: string | null;
+  archived: boolean;
+  lastPublished: Date | string | null;
+  description: string | null;
+}
+
 export interface HomePageData {
-  popularComparisons: {
-    slug: string;
-    packageAName: string;
-    packageBName: string;
-    totalDownloads: number;
-    totalStars: number;
-  }[];
-  popularPackages: {
-    name: string;
-    weeklyDownloads: number;
-    stars: number;
-    deprecated: string | null;
-    archived: boolean;
-    lastPublished: Date | string | null;
-  }[];
+  popularComparisons: TopComparisonData[];
+  popularPackages: TopPackageData[];
   categories: {
     slug: string;
     name: string;

@@ -10,6 +10,8 @@ import type {
   SearchIndexItem,
   MonthlyDownloadPoint,
   HomePageData,
+  TopComparisonData,
+  TopPackageData,
 } from "./types";
 
 type GithubRow = typeof s.githubStats.$inferSelect;
@@ -297,12 +299,10 @@ export async function getAllCategoriesWithData(): Promise<CategoryPageData[]> {
   });
 }
 
-export async function getHomePageData(): Promise<HomePageData> {
-  const [allComparisons, allPackages, allCategories, allPkgCats, maps] = await Promise.all([
+export async function getTopComparisons(limit: number): Promise<TopComparisonData[]> {
+  const [allComparisons, allPackages, maps] = await Promise.all([
     getCachedComparisons(),
     getCachedPackages(),
-    getCachedCategories(),
-    getCachedPkgCats(),
     getCachedEnrichments(),
   ]);
 
@@ -329,7 +329,7 @@ export async function getHomePageData(): Promise<HomePageData> {
   const maxDl = Math.max(...comparisonsWithMetrics.map((c) => c.totalDownloads), 1);
   const maxStars = Math.max(...comparisonsWithMetrics.map((c) => c.totalStars), 1);
 
-  const popularComparisons = comparisonsWithMetrics
+  return comparisonsWithMetrics
     .map((c) => ({
       ...c,
       score:
@@ -337,9 +337,14 @@ export async function getHomePageData(): Promise<HomePageData> {
         0.7 * (Math.log(c.totalStars + 1) / Math.log(maxStars + 1)),
     }))
     .sort((a, b) => b.score - a.score)
-    .slice(0, 20);
+    .slice(0, limit)
+    .map(({ score: _score, ...comparison }) => comparison);
+}
 
-  const popularPackages = allPackages
+export async function getTopPackages(limit: number): Promise<TopPackageData[]> {
+  const [allPackages, maps] = await Promise.all([getCachedPackages(), getCachedEnrichments()]);
+
+  return allPackages
     .filter((pkg) => !pkg.deprecated && !maps.github.get(pkg.id)?.archived)
     .map((pkg) => ({
       name: pkg.name,
@@ -348,9 +353,28 @@ export async function getHomePageData(): Promise<HomePageData> {
       deprecated: pkg.deprecated,
       archived: maps.github.get(pkg.id)?.archived ?? false,
       lastPublished: pkg.lastPublished ?? null,
+      description: pkg.description,
     }))
     .sort((a, b) => b.weeklyDownloads - a.weeklyDownloads)
-    .slice(0, 16);
+    .slice(0, limit);
+}
+
+export async function getHomePageData(): Promise<HomePageData> {
+  const [
+    allComparisons,
+    allPackages,
+    allCategories,
+    allPkgCats,
+    popularComparisons,
+    popularPackages,
+  ] = await Promise.all([
+    getCachedComparisons(),
+    getCachedPackages(),
+    getCachedCategories(),
+    getCachedPkgCats(),
+    getTopComparisons(20),
+    getTopPackages(16),
+  ]);
 
   const catCountMap = new Map<number, number>();
   for (const pc of allPkgCats) {

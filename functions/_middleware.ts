@@ -6,6 +6,131 @@ interface MiddlewareContext {
 }
 
 export const onRequest = async (context: MiddlewareContext): Promise<Response> => {
-  const response = await context.next();
+  const response = (await getMarkdownResponse(context.request)) ?? (await context.next());
   return applySecurityHeaders(context.request, response);
 };
+
+async function getMarkdownResponse(request: Request): Promise<Response | null> {
+  if (!shouldNegotiateMarkdown(request)) return null;
+
+  const url = new URL(request.url);
+  const mdPath = markdownPathFor(url.pathname);
+  const mdUrl = new URL(`${mdPath}${url.search}`, url.origin);
+  const response = await fetch(mdUrl, {
+    headers: request.headers,
+    method: request.method,
+    redirect: "follow",
+  });
+
+  if (!response.ok) return null;
+
+  const headers = new Headers(response.headers);
+  headers.set("Content-Type", "text/markdown; charset=utf-8");
+  headers.set("Vary", appendHeaderValue(headers.get("Vary"), "Accept"));
+
+  return new Response(request.method === "HEAD" ? null : response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+function shouldNegotiateMarkdown(request: Request): boolean {
+  if (request.method !== "GET" && request.method !== "HEAD") return false;
+
+  const url = new URL(request.url);
+  if (!acceptsMarkdown(request.headers.get("Accept"))) return false;
+  if (isSkippedPath(url.pathname)) return false;
+
+  return true;
+}
+
+function acceptsMarkdown(accept: string | null): boolean {
+  if (!accept) return false;
+
+  const preferences = accept.split(",").map(parseAcceptPreference);
+  const markdown = Math.max(
+    ...preferences.filter((item) => item.media === "text/markdown").map((item) => item.q),
+    0
+  );
+  const html = Math.max(
+    ...preferences
+      .filter((item) =>
+        ["text/html", "application/xhtml+xml", "text/*", "*/*"].includes(item.media)
+      )
+      .map((item) => item.q),
+    0
+  );
+
+  return markdown > 0 && markdown >= html;
+}
+
+function parseAcceptPreference(entry: string): { media: string; q: number } {
+  const [media, ...parameters] = entry
+    .trim()
+    .toLowerCase()
+    .split(";")
+    .map((part) => part.trim());
+  const q = parameters.find((part) => part.startsWith("q="));
+
+  return {
+    media,
+    q: q ? parseQuality(q.slice(2)) : 1,
+  };
+}
+
+function parseQuality(value: string): number {
+  const q = Number(value);
+  return Number.isFinite(q) && q > 0 ? q : 0;
+}
+
+function isSkippedPath(pathname: string): boolean {
+  if (
+    pathname.startsWith("/api/") ||
+    pathname.startsWith("/.well-known/") ||
+    pathname.startsWith("/_astro/") ||
+    pathname.startsWith("/assets/") ||
+    pathname.startsWith("/fonts/") ||
+    pathname.startsWith("/og/") ||
+    pathname.startsWith("/og-preview/")
+  ) {
+    return true;
+  }
+
+  if (
+    pathname === "/_headers" ||
+    pathname === "/_redirects" ||
+    pathname === "/build-info.json" ||
+    pathname === "/search-index.json" ||
+    pathname === "/robots.txt" ||
+    pathname === "/llms.txt" ||
+    pathname === "/sitemap-index.xml" ||
+    pathname === "/site.webmanifest" ||
+    pathname === "/favicon.ico" ||
+    pathname === "/favicon.svg" ||
+    pathname === "/favicon-16x16.png" ||
+    pathname === "/favicon-32x32.png" ||
+    pathname === "/favicon-48x48.png" ||
+    pathname === "/apple-touch-icon.png" ||
+    pathname === "/android-chrome-192x192.png" ||
+    pathname === "/android-chrome-512x512.png" ||
+    pathname === "/icon-192.png" ||
+    pathname === "/icon-512.png" ||
+    pathname === "/c47f830764fd1fb3e21e38060d9b7854.txt"
+  ) {
+    return true;
+  }
+
+  return pathname.endsWith(".md");
+}
+
+function markdownPathFor(pathname: string): string {
+  if (pathname === "/") return "/index.md";
+  return `${pathname.replace(/\/$/, "")}.md`;
+}
+
+function appendHeaderValue(current: string | null, value: string): string {
+  if (!current) return value;
+  const values = current.split(",").map((item) => item.trim().toLowerCase());
+  return values.includes(value.toLowerCase()) ? current : `${current}, ${value}`;
+}

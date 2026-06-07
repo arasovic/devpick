@@ -36,6 +36,7 @@
     "generate:sitemap-dates": "tsx scripts/generate-sitemap-dates.ts",
     "audit:comparisons": "tsx scripts/audit-comparisons.ts",
     "audit:comparisons:fix": "tsx scripts/audit-comparisons.ts --fix",
+    "verify:markdown": "tsx scripts/verify-markdown-build.ts",
     "test": "tsx scripts/run-tests.ts",
     "test:list": "tsx scripts/run-tests.ts --list",
     "test:ci": "tsx scripts/run-tests.ts --ci",
