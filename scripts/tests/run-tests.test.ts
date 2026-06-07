@@ -11,6 +11,13 @@ const packageJson = JSON.parse(readFileSync(resolve(repoRoot, "package.json"), "
 assert.equal(packageJson.scripts.test, "tsx scripts/run-tests.ts");
 assert.equal(packageJson.scripts["test:list"], "tsx scripts/run-tests.ts --list");
 assert.equal(packageJson.scripts["test:ci"], "tsx scripts/run-tests.ts --ci");
+assert.equal(
+  packageJson.scripts["deploy:site"],
+  "wrangler pages deploy dist --project-name=devpick --branch=main --commit-dirty=true"
+);
+assert.equal(packageJson.scripts["deploy:mcp"], "pnpm --filter @devpick/mcp run deploy");
+assert.equal(packageJson.scripts["deploy:all"], "pnpm deploy:site && pnpm deploy:mcp");
+assert.doesNotMatch(packageJson.scripts["deploy:site"], /@devpick\/mcp|workers\/mcp/);
 
 const legacyTestScripts = Object.keys(packageJson.scripts).filter(
   (name) => name.startsWith("test:") && !["test:list", "test:ci"].includes(name)
