@@ -4,6 +4,7 @@ import { onRequest } from "../../functions/_middleware";
 import { applySecurityHeaders } from "../../functions/lib/security-headers";
 
 const robots = readFileSync("public/robots.txt", "utf8");
+const llmsSource = readFileSync("src/pages/llms.txt.ts", "utf8");
 assert.match(robots, /Content-Signal: ai-train=yes, search=yes, ai-input=yes/);
 for (const bot of [
   "GPTBot",
@@ -34,6 +35,18 @@ const runtimeResponse = await applySecurityHeaders(
   new Response("<html></html>", { headers: { "content-type": "text/html; charset=utf-8" } })
 );
 assert.equal(runtimeResponse.headers.get("link")?.includes("</llms.txt>"), true);
+
+assert.match(llmsSource, /## Agent surface \(MCP\)/);
+assert.match(llmsSource, /https:\/\/mcp\.devpick\.co\/mcp/);
+for (const toolName of [
+  "search-packages",
+  "compare-packages",
+  "get-package-stats",
+  "get-trending",
+  "get-package-details",
+]) {
+  assert.match(llmsSource, new RegExp(escapeRegExp(toolName)));
+}
 
 const originalFetch = globalThis.fetch;
 globalThis.fetch = async (input) => {

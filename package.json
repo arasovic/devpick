@@ -45,7 +45,7 @@
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
     "clean": "rm -rf dist/ .og-cache/ public/og/",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p functions/tsconfig.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p functions/tsconfig.json && pnpm --filter @devpick/mcp typecheck",
     "build": "pnpm generate:redirects && pnpm generate:og && pnpm generate:sitemap-dates && astro build"
   },
   "dependencies": {
@@ -68,12 +68,18 @@
     "onlyBuiltDependencies": [
       "@resvg/resvg-js",
       "esbuild",
-      "sharp"
+      "sharp",
+      "workerd"
+    ],
+    "ignoredBuiltDependencies": [
+      "@mongodb-js/zstd",
+      "core-js-pure",
+      "node-liblzma"
     ]
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.6",
-    "@cloudflare/workers-types": "^4.20260503.1",
+    "@cloudflare/workers-types": "4.20260607.1",
     "@types/react": "^19.2.13",
     "@types/react-dom": "^19.2.3",
     "dotenv": "^17.2.4",

@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 interface TestDefinition {
   name: string;
@@ -31,6 +32,24 @@ const tests: TestDefinition[] = [
     name: "agent-readiness-markdown",
     file: "scripts/tests/agent-readiness-markdown.test.ts",
     tags: ["agent", "seo", "functions"],
+    ci: true,
+  },
+  {
+    name: "mcp-tool-handlers",
+    file: "scripts/tests/mcp-tool-handlers.test.ts",
+    tags: ["agent", "mcp", "workers"],
+    ci: true,
+  },
+  {
+    name: "mcp-tool-schemas",
+    file: "scripts/tests/mcp-tool-schemas.test.ts",
+    tags: ["agent", "mcp", "workers"],
+    ci: true,
+  },
+  {
+    name: "mcp-worker-entrypoint",
+    file: "scripts/tests/mcp-worker-entrypoint.test.ts",
+    tags: ["agent", "mcp", "workers"],
     ci: true,
   },
   {
@@ -312,11 +331,12 @@ function fail(message: string): never {
 
 function runTests(selected: TestDefinition[], testArgs: string[]) {
   const failures: string[] = [];
+  const tsxCli = fileURLToPath(new URL("../node_modules/tsx/dist/cli.mjs", import.meta.url));
   process.stdout.write(`Running ${selected.length} test${selected.length === 1 ? "" : "s"}\n`);
 
   for (const test of selected) {
     process.stdout.write(`\n[${test.name}] ${test.file}\n`);
-    const result = spawnSync("pnpm", ["exec", "tsx", test.file, ...testArgs], {
+    const result = spawnSync(process.execPath, [tsxCli, test.file, ...testArgs], {
       stdio: "inherit",
       env: process.env,
     });

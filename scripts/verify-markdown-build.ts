@@ -49,8 +49,29 @@ const checks: MarkdownBuildCheck[] = [
   },
   {
     path: "llms.txt",
-    includes: ["# devpick", "## Site structure", "## Markdown variant", "## Categories"],
-    excludes: ["MCP", "agent-skills", "server-card", ".well-known"],
+    includes: [
+      "# devpick",
+      "## Site structure",
+      "## Markdown variant",
+      "## Agent surface (MCP)",
+      "https://mcp.devpick.co/mcp",
+      "search-packages",
+      "compare-packages",
+      "get-package-stats",
+      "get-trending",
+      "get-package-details",
+      "## Categories",
+    ],
+    excludes: [
+      "agent-skills",
+      "WebMCP",
+      "API catalog",
+      "server-card",
+      ".well-known",
+      "OAuth",
+      "OIDC",
+      "protected resource metadata",
+    ],
   },
 ];
 
