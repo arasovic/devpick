@@ -6,8 +6,10 @@ interface MiddlewareContext {
 }
 
 export const onRequest = async (context: MiddlewareContext): Promise<Response> => {
-  const response = (await getMarkdownResponse(context.request)) ?? (await context.next());
-  return applySecurityHeaders(context.request, response);
+  const markdownResponse = await getMarkdownResponse(context.request);
+  const response = markdownResponse ?? (await context.next());
+  const securedResponse = await applySecurityHeaders(context.request, response);
+  return markdownResponse ? securedResponse : withAcceptVary(context.request, securedResponse);
 };
 
 async function getMarkdownResponse(request: Request): Promise<Response | null> {
@@ -28,7 +30,7 @@ async function getMarkdownResponse(request: Request): Promise<Response | null> {
   headers.set("Content-Type", "text/markdown; charset=utf-8");
   headers.set("Vary", appendHeaderValue(headers.get("Vary"), "Accept"));
 
-  return new Response(request.method === "HEAD" ? null : response.body, {
+  return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
     headers,
@@ -43,6 +45,28 @@ function shouldNegotiateMarkdown(request: Request): boolean {
   if (isSkippedPath(url.pathname)) return false;
 
   return true;
+}
+
+function shouldVaryOnAccept(request: Request): boolean {
+  if (request.method !== "GET" && request.method !== "HEAD") return false;
+
+  const url = new URL(request.url);
+  if (isSkippedPath(url.pathname)) return false;
+
+  return true;
+}
+
+function withAcceptVary(request: Request, response: Response): Response {
+  if (!shouldVaryOnAccept(request)) return response;
+
+  const headers = new Headers(response.headers);
+  headers.set("Vary", appendHeaderValue(headers.get("Vary"), "Accept"));
+
+  return new Response(request.method === "HEAD" ? null : response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 }
 
 function acceptsMarkdown(accept: string | null): boolean {
@@ -86,6 +110,7 @@ function parseQuality(value: string): number {
 
 function isSkippedPath(pathname: string): boolean {
   if (
+    pathname === "/api" ||
     pathname.startsWith("/api/") ||
     pathname.startsWith("/.well-known/") ||
     pathname.startsWith("/_astro/") ||

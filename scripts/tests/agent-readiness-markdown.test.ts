@@ -74,6 +74,7 @@ try {
   );
   assert.equal(await htmlOnly.text(), "html");
   assert.equal(htmlOnly.headers.get("content-type"), "text/html");
+  assert.equal(htmlOnly.headers.get("vary"), "Accept");
 
   const htmlPreferred = await onRequest(
     createMiddlewareContext(
@@ -85,6 +86,7 @@ try {
   );
   assert.equal(await htmlPreferred.text(), "html");
   assert.equal(htmlPreferred.headers.get("content-type"), "text/html");
+  assert.equal(htmlPreferred.headers.get("vary"), "Accept");
 
   const wildcardPreferred = await onRequest(
     createMiddlewareContext(
@@ -96,6 +98,31 @@ try {
   );
   assert.equal(await wildcardPreferred.text(), "html");
   assert.equal(wildcardPreferred.headers.get("content-type"), "text/html");
+  assert.equal(wildcardPreferred.headers.get("vary"), "Accept");
+
+  const htmlWithInlineScript = '<html><script>window.__test = true;</script></html>';
+  const getHtmlWithInlineScript = await onRequest(
+    createMiddlewareContext(
+      new Request("https://devpick.co/redux-vs-zustand", {
+        headers: { accept: "text/html" },
+      }),
+      new Response(htmlWithInlineScript, { headers: { "content-type": "text/html" } })
+    )
+  );
+  const headHtmlWithInlineScript = await onRequest(
+    createMiddlewareContext(
+      new Request("https://devpick.co/redux-vs-zustand", {
+        headers: { accept: "text/html" },
+        method: "HEAD",
+      }),
+      new Response(htmlWithInlineScript, { headers: { "content-type": "text/html" } })
+    )
+  );
+  assert.equal(
+    headHtmlWithInlineScript.headers.get("content-security-policy"),
+    getHtmlWithInlineScript.headers.get("content-security-policy")
+  );
+  assert.equal(headHtmlWithInlineScript.headers.get("vary"), "Accept");
 
   const packageSlugWithJsExtension = await onRequest(
     createMiddlewareContext(
@@ -121,6 +148,29 @@ try {
   );
   assert.equal(await apiResponse.text(), "script");
   assert.equal(apiResponse.headers.get("content-type"), "application/javascript");
+  assert.equal(apiResponse.headers.get("vary"), null);
+
+  const apiRootResponse = await onRequest(
+    createMiddlewareContext(
+      new Request("https://devpick.co/api", {
+        headers: { accept: "text/markdown" },
+      }),
+      new Response("api", { headers: { "content-type": "application/json" } })
+    )
+  );
+  assert.equal(await apiRootResponse.text(), "api");
+  assert.equal(apiRootResponse.headers.get("vary"), null);
+
+  const astroAssetResponse = await onRequest(
+    createMiddlewareContext(
+      new Request("https://devpick.co/_astro/client.js", {
+        headers: { accept: "text/markdown" },
+      }),
+      new Response("asset", { headers: { "content-type": "application/javascript" } })
+    )
+  );
+  assert.equal(await astroAssetResponse.text(), "asset");
+  assert.equal(astroAssetResponse.headers.get("vary"), null);
 } finally {
   globalThis.fetch = originalFetch;
 }
