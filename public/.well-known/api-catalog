@@ -1,0 +1,29 @@
+{
+  "linkset": [
+    {
+      "anchor": "https://mcp.devpick.co/mcp",
+      "service-desc": [
+        {
+          "href": "https://devpick.co/.well-known/mcp/server-card.json",
+          "type": "application/json"
+        },
+        {
+          "href": "https://mcp.devpick.co/.well-known/openapi.json",
+          "type": "application/json"
+        }
+      ],
+      "service-doc": [
+        {
+          "href": "https://devpick.co/llms.txt",
+          "type": "text/plain"
+        }
+      ],
+      "status": [
+        {
+          "href": "https://mcp.devpick.co/health",
+          "type": "application/json"
+        }
+      ]
+    }
+  ]
+}

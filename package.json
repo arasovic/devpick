@@ -27,6 +27,7 @@
     "generate:og:dry-run": "tsx scripts/generate-og.ts --dry-run",
     "generate:og:force": "tsx scripts/generate-og.ts --force",
     "preview:og": "tsx scripts/preview-og.ts",
+    "generate:agent-skills": "tsx scripts/generate-agent-skills.ts",
     "discover": "tsx scripts/discover-packages.ts",
     "discover:dry-run": "tsx scripts/discover-packages.ts --dry-run",
     "approve": "tsx scripts/approve-packages.ts",
@@ -46,7 +47,7 @@
     "format:fix": "prettier --write .",
     "clean": "rm -rf dist/ .og-cache/ public/og/",
     "typecheck": "tsc --noEmit && tsc --noEmit -p functions/tsconfig.json && pnpm --filter @devpick/mcp typecheck",
-    "build": "pnpm generate:redirects && pnpm generate:og && pnpm generate:sitemap-dates && astro build"
+    "build": "pnpm generate:agent-skills && pnpm generate:redirects && pnpm generate:og && pnpm generate:sitemap-dates && astro build"
   },
   "dependencies": {
     "@astrojs/react": "^4.4.2",

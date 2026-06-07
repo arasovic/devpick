@@ -1,0 +1,18 @@
+{
+  "serverInfo": {
+    "name": "devpick",
+    "version": "1.0.0"
+  },
+  "description": "Decision engine for npm packages. Side-by-side comparisons with live metrics, GitHub data, bundle measurements, and AI verdicts.",
+  "url": "https://mcp.devpick.co/mcp",
+  "transport": {
+    "type": "streamable-http"
+  },
+  "capabilities": {
+    "tools": true
+  },
+  "publisher": {
+    "name": "devpick",
+    "url": "https://devpick.co"
+  }
+}

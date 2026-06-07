@@ -1,5 +1,6 @@
 ---
 import SearchCommand from "../components/SearchCommand.tsx";
+import WebMCPProvider from "../components/WebMCPProvider.astro";
 import { getCachedFooterCategories } from "../lib/queries";
 
 interface Props {
@@ -218,6 +219,7 @@ try {
       </div>
     </footer>
 
+    <WebMCPProvider />
     <script is:inline src="/assets/site-runtime.js"></script>
   </body>
 </html>

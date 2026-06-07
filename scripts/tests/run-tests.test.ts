@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { formatTestList, parseOptions } from "../run-tests.ts";
 
 const repoRoot = resolve(import.meta.dirname, "../..");
 const packageJson = JSON.parse(readFileSync(resolve(repoRoot, "package.json"), "utf8")) as {
@@ -17,22 +17,12 @@ const legacyTestScripts = Object.keys(packageJson.scripts).filter(
 );
 assert.deepEqual(legacyTestScripts, []);
 
-const listOutput = execFileSync("pnpm", ["exec", "tsx", "scripts/run-tests.ts", "--list"], {
-  cwd: repoRoot,
-  encoding: "utf8",
-});
-const packageManagerSeparatedListOutput = execFileSync(
-  "pnpm",
-  ["exec", "tsx", "scripts/run-tests.ts", "--", "--list"],
-  {
-    cwd: repoRoot,
-    encoding: "utf8",
-  }
-);
+const listOutput = formatTestList();
+const packageManagerSeparatedListOptions = parseOptions(["--", "--list"]);
 
 assert.match(listOutput, /csp/);
 assert.match(listOutput, /prompt-safety/);
 assert.match(listOutput, /ai-content-shape/);
 assert.match(listOutput, /feedback-widget/);
 assert.match(listOutput, /ai-bakeoff\s+manual/);
-assert.match(packageManagerSeparatedListOutput, /csp/);
+assert.equal(packageManagerSeparatedListOptions.list, true);

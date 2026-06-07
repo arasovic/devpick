@@ -75,6 +75,17 @@ const checks: MarkdownBuildCheck[] = [
   },
 ];
 
+const staticChecks = [
+  "dist/.well-known/mcp/server-card.json",
+  "dist/.well-known/agent-skills/index.json",
+  "dist/.well-known/agent-skills/search-packages/SKILL.md",
+  "dist/.well-known/agent-skills/compare-packages/SKILL.md",
+  "dist/.well-known/agent-skills/get-package-stats/SKILL.md",
+  "dist/.well-known/agent-skills/get-trending/SKILL.md",
+  "dist/.well-known/agent-skills/get-package-details/SKILL.md",
+  "dist/.well-known/api-catalog",
+];
+
 for (const check of checks) {
   const path = join(dist, check.path);
   assert.equal(existsSync(path), true, `${path} does not exist`);
@@ -87,4 +98,12 @@ for (const check of checks) {
   for (const unexpected of check.excludes ?? []) {
     assert.equal(content.includes(unexpected), false, `${path} includes ${unexpected}`);
   }
+}
+
+for (const path of staticChecks) {
+  assert.equal(existsSync(path), true, `${path} does not exist`);
+}
+
+for (const path of staticChecks) {
+  assert.equal(existsSync(path), true, `${path} does not exist`);
 }

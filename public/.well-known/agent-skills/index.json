@@ -1,0 +1,40 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "search-packages",
+      "type": "skill-md",
+      "description": "Search npm packages indexed by devpick by name or description.",
+      "url": "/.well-known/agent-skills/search-packages/SKILL.md",
+      "digest": "sha256:84137fe92e9a9fb15843752a45cef27c18cae0956924cc5de33cbee9547d50e6"
+    },
+    {
+      "name": "compare-packages",
+      "type": "skill-md",
+      "description": "Compare two npm packages side-by-side with metrics and a devpick verdict when available.",
+      "url": "/.well-known/agent-skills/compare-packages/SKILL.md",
+      "digest": "sha256:046aba5613a8f6f77cc7f12d4de8162fde79bbd7132708db8936db4826379aef"
+    },
+    {
+      "name": "get-package-stats",
+      "type": "skill-md",
+      "description": "Get npm, GitHub, bundle, status, and monthly download metrics for a package.",
+      "url": "/.well-known/agent-skills/get-package-stats/SKILL.md",
+      "digest": "sha256:f8c5afacd742d8396a76a3942108165cfa28ac693a0e9b9698821445d35a8bd9"
+    },
+    {
+      "name": "get-trending",
+      "type": "skill-md",
+      "description": "List trending packages globally or within a devpick category.",
+      "url": "/.well-known/agent-skills/get-trending/SKILL.md",
+      "digest": "sha256:0584fe64cdd9938c02bd6fcda4108dc8349aac65959145b79c50d6a6e6799a8d"
+    },
+    {
+      "name": "get-package-details",
+      "type": "skill-md",
+      "description": "Get a full package profile with metrics, AI guidance, categories, and related comparisons.",
+      "url": "/.well-known/agent-skills/get-package-details/SKILL.md",
+      "digest": "sha256:b29a65d4fe3bae98bbb7e042e1174675797482bbace70e43e80fe27a041fd3c3"
+    }
+  ]
+}

@@ -10,9 +10,19 @@ const agentReadinessLinks = [
   '</sitemap-index.xml>; rel="sitemap"',
   '</llms.txt>; rel="llms-txt"',
   '</llms.txt>; rel="describedby"; type="text/markdown"',
+  '</.well-known/agent-skills/index.json>; rel="describedby"; type="application/json"; title="Agent Skills"',
+  '</.well-known/mcp/server-card.json>; rel="service-desc"; type="application/json"; title="MCP Server Card"',
+  '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"',
 ] as const;
 
 const inlineScriptPattern = /<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+const agentSkillMarkdownPaths = new Set([
+  "/.well-known/agent-skills/search-packages/SKILL.md",
+  "/.well-known/agent-skills/compare-packages/SKILL.md",
+  "/.well-known/agent-skills/get-package-stats/SKILL.md",
+  "/.well-known/agent-skills/get-trending/SKILL.md",
+  "/.well-known/agent-skills/get-package-details/SKILL.md",
+]);
 
 export async function buildScriptHashesForHtml(html: string): Promise<string[]> {
   const hashes = new Set<string>();
@@ -34,7 +44,7 @@ export async function buildContentSecurityPolicy(html: string): Promise<string> 
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",
-    "connect-src 'self'",
+    "connect-src 'self' https://mcp.devpick.co",
     "base-uri 'self'",
     "object-src 'none'",
     "frame-ancestors 'none'",
@@ -83,6 +93,29 @@ function applyRouteHeaders(request: Request, headers: Headers): void {
 
   if (pathname.startsWith("/fonts/")) {
     headers.set("Cache-Control", "public, max-age=31536000, immutable");
+  }
+
+  if (pathname === "/.well-known/agent-skills/index.json") {
+    headers.set("Content-Type", "application/json; charset=utf-8");
+    headers.set("Access-Control-Allow-Origin", "*");
+  }
+
+  if (agentSkillMarkdownPaths.has(pathname)) {
+    headers.set("Content-Type", "text/markdown; charset=utf-8");
+    headers.set("Access-Control-Allow-Origin", "*");
+  }
+
+  if (pathname === "/.well-known/mcp/server-card.json") {
+    headers.set("Content-Type", "application/json; charset=utf-8");
+    headers.set("Access-Control-Allow-Origin", "*");
+  }
+
+  if (pathname === "/.well-known/api-catalog") {
+    headers.set(
+      "Content-Type",
+      'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"'
+    );
+    headers.set("Access-Control-Allow-Origin", "*");
   }
 }
 

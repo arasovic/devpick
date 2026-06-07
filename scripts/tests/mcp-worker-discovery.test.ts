@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import { createWorkerFetch } from "../../workers/mcp/src/fetch-handler";
+
+const expectedToolNames = [
+  "search-packages",
+  "compare-packages",
+  "get-package-stats",
+  "get-trending",
+  "get-package-details",
+];
+
+let handlerCalls = 0;
+const fetch = createWorkerFetch(() => {
+  handlerCalls++;
+  return async () => Response.json({ mcp: true });
+});
+
+const ctx = {
+  waitUntil() {},
+  passThroughOnException() {},
+};
+
+const health = await fetch(new Request("https://mcp.devpick.co/health"), {} as never, ctx as never);
+assert.equal(health.status, 200);
+assert.equal(health.headers.get("access-control-allow-origin"), "*");
+assert.equal(health.headers.get("content-type")?.includes("application/json"), true);
+const healthJson = await health.json();
+assert.equal(healthJson.status, "ok");
+assert.equal(healthJson.name, "devpick-mcp");
+assert.equal(healthJson.version, "1.0.0");
+assert.equal(healthJson.mcpEndpoint, "https://mcp.devpick.co/mcp");
+assert.deepEqual(healthJson.tools, expectedToolNames);
+
+const healthHead = await fetch(
+  new Request("https://mcp.devpick.co/health", { method: "HEAD" }),
+  {} as never,
+  ctx as never
+);
+assert.equal(healthHead.status, 200);
+assert.equal(await healthHead.text(), "");
+
+const openapi = await fetch(
+  new Request("https://mcp.devpick.co/.well-known/openapi.json"),
+  {} as never,
+  ctx as never
+);
+assert.equal(openapi.status, 200);
+assert.equal(openapi.headers.get("access-control-allow-origin"), "*");
+const document = await openapi.json();
+assert.equal(document.openapi, "3.1.0");
+assert.equal(document.info.title, "devpick MCP API");
+assert.equal(document.paths["/mcp"].post.summary, "MCP Streamable HTTP endpoint");
+assert.equal(document["x-mcp"].endpoint, "https://mcp.devpick.co/mcp");
+assert.deepEqual(
+  document["x-mcp"].tools.map((tool: { name: string }) => tool.name),
+  expectedToolNames
+);
+assert.equal(Boolean(document.components.schemas.SearchPackagesInput), true);
+assert.equal(Boolean(document.components.schemas.ComparePackagesInput), true);
+assert.equal(Boolean(document.components.schemas.GetPackageStatsInput), true);
+assert.equal(Boolean(document.components.schemas.GetTrendingInput), true);
+assert.equal(Boolean(document.components.schemas.GetPackageDetailsInput), true);
+assert.equal(JSON.stringify(document).includes("/tools/"), false);
+assert.doesNotMatch(JSON.stringify(document), /oauth|protected|premium/i);
+
+const preflight = await fetch(
+  new Request("https://mcp.devpick.co/mcp", {
+    method: "OPTIONS",
+    headers: {
+      origin: "https://devpick.co",
+      "access-control-request-method": "POST",
+      "access-control-request-headers": "content-type, accept",
+    },
+  }),
+  {} as never,
+  ctx as never
+);
+assert.equal(preflight.status, 204);
+assert.equal(preflight.headers.get("access-control-allow-origin"), "*");
+assert.match(preflight.headers.get("access-control-allow-methods") ?? "", /POST/);
+assert.match(preflight.headers.get("access-control-allow-headers") ?? "", /Content-Type/);
+
+const mcp = await fetch(
+  new Request("https://mcp.devpick.co/mcp", { method: "POST" }),
+  { DATABASE_URL: "postgresql://user:pass@example.com:5432/devpick" },
+  ctx as never
+);
+assert.equal(mcp.status, 200);
+assert.equal(mcp.headers.get("access-control-allow-origin"), "*");
+assert.deepEqual(await mcp.json(), { mcp: true });
+assert.equal(handlerCalls, 1);
+
+await assert.rejects(
+  () =>
+    fetch(new Request("https://mcp.devpick.co/mcp", { method: "POST" }), {} as never, ctx as never),
+  /DATABASE_URL/
+);

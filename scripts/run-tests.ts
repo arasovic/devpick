@@ -35,6 +35,18 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "agent-skills-discovery",
+    file: "scripts/tests/agent-skills-discovery.test.ts",
+    tags: ["agent", "mcp", "discovery"],
+    ci: true,
+  },
+  {
+    name: "agent-well-known-discovery",
+    file: "scripts/tests/agent-well-known-discovery.test.ts",
+    tags: ["agent", "discovery", "functions"],
+    ci: true,
+  },
+  {
     name: "mcp-tool-handlers",
     file: "scripts/tests/mcp-tool-handlers.test.ts",
     tags: ["agent", "mcp", "workers"],
@@ -50,6 +62,18 @@ const tests: TestDefinition[] = [
     name: "mcp-worker-entrypoint",
     file: "scripts/tests/mcp-worker-entrypoint.test.ts",
     tags: ["agent", "mcp", "workers"],
+    ci: true,
+  },
+  {
+    name: "mcp-worker-discovery",
+    file: "scripts/tests/mcp-worker-discovery.test.ts",
+    tags: ["agent", "mcp", "workers", "discovery"],
+    ci: true,
+  },
+  {
+    name: "webmcp-provider",
+    file: "scripts/tests/webmcp-provider.test.ts",
+    tags: ["agent", "ui", "mcp"],
     ci: true,
   },
   {
@@ -216,7 +240,7 @@ interface Options {
   testArgs: string[];
 }
 
-function parseOptions(args: string[]): Options {
+export function parseOptions(args: string[]): Options {
   const options: Options = {
     all: false,
     ci: false,
@@ -291,14 +315,19 @@ function selectTests(options: Options): TestDefinition[] {
   return selected;
 }
 
-function printList() {
-  const longestName = Math.max(...tests.map((test) => test.name.length));
-  for (const test of tests) {
+export function formatTestList(testDefinitions: TestDefinition[] = tests): string {
+  const longestName = Math.max(...testDefinitions.map((test) => test.name.length));
+  return testDefinitions
+    .map((test) => {
     const mode = test.manual ? "manual" : test.ci ? "ci" : "local";
-    process.stdout.write(
-      `${test.name.padEnd(longestName)}  ${mode.padEnd(6)}  ${test.tags.join(",")}  ${test.file}\n`
-    );
-  }
+      return `${test.name.padEnd(longestName)}  ${mode.padEnd(6)}  ${test.tags.join(",")}  ${test.file}`;
+    })
+    .join("\n")
+    .concat("\n");
+}
+
+function printList() {
+  process.stdout.write(formatTestList());
 }
 
 function printHelp() {
@@ -350,9 +379,15 @@ function runTests(selected: TestDefinition[], testArgs: string[]) {
   process.stdout.write(`\nPassed ${selected.length} test${selected.length === 1 ? "" : "s"}\n`);
 }
 
-const options = parseOptions(process.argv.slice(2));
-if (options.list) {
-  printList();
-} else {
-  runTests(selectTests(options), options.testArgs);
+function isEntrypoint(): boolean {
+  return fileURLToPath(import.meta.url) === process.argv[1];
+}
+
+if (isEntrypoint()) {
+  const options = parseOptions(process.argv.slice(2));
+  if (options.list) {
+    printList();
+  } else {
+    runTests(selectTests(options), options.testArgs);
+  }
 }

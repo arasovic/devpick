@@ -56,6 +56,7 @@ if (hasBuiltInlineScript) {
   const runtimeScriptSrc = getScriptSrc(runtimeCsp);
   assert.doesNotMatch(runtimeScriptSrc, /'unsafe-inline'/);
   assert.match(runtimeScriptSrc, /'self'/);
+  assert.match(runtimeCsp, /connect-src 'self' https:\/\/mcp\.devpick\.co/);
   for (const hash of hashes) {
     assert.match(runtimeScriptSrc, new RegExp(`'${escapeRegExp(hash)}'`));
   }
