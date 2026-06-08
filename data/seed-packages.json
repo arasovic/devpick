@@ -295,9 +295,10 @@
       "slug": "image",
       "name": "Image Processing",
       "packages": [
-        "sharp",
+        "bwip-js",
+        "cloudinary",
         "jimp",
-        "cloudinary"
+        "sharp"
       ]
     },
     {
