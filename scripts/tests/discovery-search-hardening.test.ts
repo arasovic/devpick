@@ -11,6 +11,7 @@ import {
   getRetryDelayMs,
   recordDiscoveryDownloadOutcome,
   recordDiscoverySearchOutcome,
+  shouldWarnAboutDiscoveryGithubStars,
   shouldWarnAboutDiscoveryDownloads,
   shouldWarnAboutDiscoverySearch,
 } from "../lib/discovery-search";
@@ -70,3 +71,7 @@ const downloadSummary = formatDiscoveryDownloadSummary(downloadStats);
 assert.match(downloadSummary, /\| npm downloads queries \| 4 \|/);
 assert.match(downloadSummary, /\| npm downloads HTTP 429 \| 1 \|/);
 assert.match(downloadSummary, /\| npm downloads network errors \| 1 \|/);
+
+assert.equal(shouldWarnAboutDiscoveryGithubStars(404), false);
+assert.equal(shouldWarnAboutDiscoveryGithubStars(403), true);
+assert.equal(shouldWarnAboutDiscoveryGithubStars(500), true);

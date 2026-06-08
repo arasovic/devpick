@@ -115,6 +115,10 @@ export function shouldWarnAboutDiscoveryDownloads(stats: DiscoveryDownloadStats)
   return stats.http429 > 0 || stats.httpErrors > 0 || stats.networkErrors > 0;
 }
 
+export function shouldWarnAboutDiscoveryGithubStars(status: number): boolean {
+  return status !== 404;
+}
+
 export function formatDiscoverySearchSummary(stats: DiscoverySearchStats): string {
   return `| Stage | Count |
 |-------|-------|
