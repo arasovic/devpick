@@ -275,9 +275,10 @@
       "name": "Markdown",
       "packages": [
         "@mdx-js/react",
-        "remark",
-        "rehype",
         "marked",
+        "mdast-util-mdx-jsx",
+        "rehype",
+        "remark",
         "shiki"
       ]
     },
@@ -314,10 +315,11 @@
       "slug": "cli",
       "name": "CLI",
       "packages": [
-        "commander",
-        "yargs",
+        "cac",
         "citty",
-        "cac"
+        "commander",
+        "oclif",
+        "yargs"
       ]
     },
     {
