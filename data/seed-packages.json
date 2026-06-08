@@ -101,7 +101,8 @@
         "@mantine/core",
         "@mui/material",
         "@radix-ui/themes",
-        "antd"
+        "antd",
+        "jsuites"
       ]
     },
     {
