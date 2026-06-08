@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-06-08T08:04:36.073Z",
+  "generatedAt": "2026-06-08T12:38:57.770Z",
   "batch": "2026-W24",
   "stats": {
     "totalCandidates": 0,
-    "existingPackages": 0,
+    "existingPackages": 226,
     "projectedNewComparisons": 0
   },
   "candidates": []
