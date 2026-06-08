@@ -206,7 +206,8 @@
         "dprint-node",
         "eslint",
         "oxlint",
-        "prettier"
+        "prettier",
+        "ultracite"
       ]
     },
     {
