@@ -8,11 +8,19 @@ import { generateJSON, getUsageStats } from "./lib/openai";
 import { filterCandidate } from "./lib/package-filter";
 import { readFileSync, writeFileSync, existsSync } from "fs";
 import { resolve } from "path";
-import { writeStepSummary } from "./lib/step-summary";
+import { emitWarningAnnotation, writeStepSummary } from "./lib/step-summary";
+import {
+  DISCOVERY_SEARCH_BATCH_SIZE,
+  DISCOVERY_SEARCH_DELAY_MS,
+  type DiscoverySearchOutcome,
+  createDiscoverySearchStats,
+  formatDiscoverySearchSummary,
+  recordDiscoverySearchOutcome,
+  shouldWarnAboutDiscoverySearch,
+} from "./lib/discovery-search";
 
 const MAX_PACKAGES_PER_CATEGORY = 12;
 const DEFAULT_MAX_CANDIDATES = 30;
-const NPM_SEARCH_DELAY_MS = 300;
 const NPM_REGISTRY_DELAY_MS = 500;
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN || process.env.GH_PAT_TOKEN;
 
@@ -84,6 +92,11 @@ interface NpmSearchResult {
   };
 }
 
+interface NpmSearchOutput {
+  results: NpmSearchResult[];
+  outcome: DiscoverySearchOutcome;
+}
+
 interface CandidateEntry {
   name: string;
   description: string;
@@ -124,19 +137,20 @@ function getWeekId(): string {
   return `${target.getUTCFullYear()}-W${String(weekNum).padStart(2, "0")}`;
 }
 
-async function searchNpm(query: string): Promise<NpmSearchResult[]> {
+async function searchNpm(query: string): Promise<NpmSearchOutput> {
   const url = `https://registry.npmjs.org/-/v1/search?text=${encodeURIComponent(query)}&size=20`;
   try {
     const res = await fetchWithRetry(url);
     if (!res.ok) {
-      console.error(`  [ERROR] npm search "${query}" → HTTP ${res.status} ${res.statusText}`);
-      return [];
+      console.warn(`  [WARN] npm search "${query}" → HTTP ${res.status} ${res.statusText}`);
+      return { results: [], outcome: { ok: false, resultCount: 0, status: res.status } };
     }
     const data = await res.json();
-    return data.objects ?? [];
+    const results = data.objects ?? [];
+    return { results, outcome: { ok: true, resultCount: results.length } };
   } catch (err) {
-    console.error(`  [ERROR] npm search "${query}" → ${(err as Error).message}`);
-    return [];
+    console.warn(`  [WARN] npm search "${query}" → ${(err as Error).message}`);
+    return { results: [], outcome: { ok: false, resultCount: 0 } };
   }
 }
 
@@ -345,7 +359,6 @@ async function main() {
 
   let rawCount = 0;
   let dedupCount = 0;
-  let searchErrors = 0;
   const seenNames = new Set<string>();
   const filteredCandidates: {
     name: string;
@@ -367,17 +380,18 @@ async function main() {
     return terms.map((term) => ({ term }));
   });
 
-  const SEARCH_BATCH = 5;
-  const searchOutputs: NpmSearchResult[][] = [];
-  for (let i = 0; i < searchTasks.length; i += SEARCH_BATCH) {
-    const batch = searchTasks.slice(i, i + SEARCH_BATCH);
+  const searchStats = createDiscoverySearchStats(searchTasks.length);
+  const searchOutputs: NpmSearchOutput[] = [];
+  for (let i = 0; i < searchTasks.length; i += DISCOVERY_SEARCH_BATCH_SIZE) {
+    const batch = searchTasks.slice(i, i + DISCOVERY_SEARCH_BATCH_SIZE);
     const batchResults = await Promise.all(batch.map(({ term }) => searchNpm(term)));
     searchOutputs.push(...batchResults);
-    if (i + SEARCH_BATCH < searchTasks.length) await delay(NPM_SEARCH_DELAY_MS);
+    for (const output of batchResults) recordDiscoverySearchOutcome(searchStats, output.outcome);
+    if (i + DISCOVERY_SEARCH_BATCH_SIZE < searchTasks.length)
+      await delay(DISCOVERY_SEARCH_DELAY_MS);
   }
 
-  for (const results of searchOutputs) {
-    if (results.length === 0) searchErrors++;
+  for (const { results } of searchOutputs) {
     rawCount += results.length;
 
     for (const result of results) {
@@ -441,7 +455,13 @@ async function main() {
   console.info(
     `Raw: ${rawCount} → Dedup: ${dedupCount} → Pre-filter: ${filteredCandidates.length}`
   );
-  if (searchErrors > 0) console.warn(`[WARN] ${searchErrors} search queries returned 0 results`);
+  if (shouldWarnAboutDiscoverySearch(searchStats)) {
+    const warning = `Discovery npm search degraded: ${searchStats.http429} HTTP 429, ${searchStats.httpErrors} HTTP errors, ${searchStats.networkErrors} network errors`;
+    console.warn(`[WARN] ${warning}`);
+    emitWarningAnnotation(warning);
+  }
+  if (searchStats.empty > 0)
+    console.warn(`[WARN] ${searchStats.empty} search queries returned 0 results`);
 
   const detailedCandidates: {
     name: string;
@@ -545,6 +565,10 @@ async function main() {
     writeStepSummary(`## Discovery — ${batchId}
 
 ⚠ No candidates passed smart filter. Nothing to classify.
+
+**npm search:**
+
+${formatDiscoverySearchSummary(searchStats)}
 
 ⏱ ${earlyDuration}s
 `);
@@ -745,6 +769,10 @@ async function main() {
     .join("\n");
 
   writeStepSummary(`## Discovery — ${batchId}
+
+**npm search:**
+
+${formatDiscoverySearchSummary(searchStats)}
 
 | Stage | Count |
 |-------|-------|

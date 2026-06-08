@@ -1,3 +1,5 @@
+import { getRetryDelayMs } from "./discovery-search";
+
 export function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -34,7 +36,7 @@ export async function fetchWithRetry(
       lastResponse = response;
 
       if (response.status === 429 || response.status >= 500) {
-        const backoff = Math.pow(2, attempt) * 1000;
+        const backoff = getRetryDelayMs(response, attempt);
         console.warn(
           `Retry ${attempt + 1}/${retries} for ${url} (${response.status}), waiting ${backoff}ms`
         );

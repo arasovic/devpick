@@ -138,6 +138,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "discovery-search-hardening",
+    file: "scripts/tests/discovery-search-hardening.test.ts",
+    tags: ["data", "ci"],
+    ci: true,
+  },
+  {
     name: "env",
     file: "scripts/tests/env-validation.test.ts",
     tags: ["config"],
@@ -319,7 +325,7 @@ export function formatTestList(testDefinitions: TestDefinition[] = tests): strin
   const longestName = Math.max(...testDefinitions.map((test) => test.name.length));
   return testDefinitions
     .map((test) => {
-    const mode = test.manual ? "manual" : test.ci ? "ci" : "local";
+      const mode = test.manual ? "manual" : test.ci ? "ci" : "local";
       return `${test.name.padEnd(longestName)}  ${mode.padEnd(6)}  ${test.tags.join(",")}  ${test.file}`;
     })
     .join("\n")
