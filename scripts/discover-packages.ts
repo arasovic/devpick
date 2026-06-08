@@ -245,8 +245,6 @@ async function fetchGithubStars(repoUrl: string): Promise<number | null> {
       const message = `GitHub stars ${parsed.owner}/${parsed.repo} → HTTP ${res.status}`;
       if (shouldWarnAboutDiscoveryGithubStars(res.status)) {
         console.warn(`  [WARN] ${message}`);
-      } else {
-        console.info(`  ${message}`);
       }
       return null;
     }
