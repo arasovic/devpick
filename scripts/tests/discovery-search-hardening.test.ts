@@ -1,14 +1,22 @@
 import assert from "node:assert/strict";
 import {
+  DISCOVERY_DETAILS_BATCH_SIZE,
+  DISCOVERY_DETAILS_DELAY_MS,
   DISCOVERY_SEARCH_BATCH_SIZE,
   DISCOVERY_SEARCH_DELAY_MS,
+  createDiscoveryDownloadStats,
   createDiscoverySearchStats,
+  formatDiscoveryDownloadSummary,
   formatDiscoverySearchSummary,
   getRetryDelayMs,
+  recordDiscoveryDownloadOutcome,
   recordDiscoverySearchOutcome,
+  shouldWarnAboutDiscoveryDownloads,
   shouldWarnAboutDiscoverySearch,
 } from "../lib/discovery-search";
 
+assert.equal(DISCOVERY_DETAILS_BATCH_SIZE, 1);
+assert.equal(DISCOVERY_DETAILS_DELAY_MS, 2500);
 assert.equal(DISCOVERY_SEARCH_BATCH_SIZE, 1);
 assert.equal(DISCOVERY_SEARCH_DELAY_MS, 2500);
 
@@ -41,3 +49,24 @@ const summary = formatDiscoverySearchSummary(stats);
 assert.match(summary, /\| npm search queries \| 4 \|/);
 assert.match(summary, /\| npm search HTTP 429 \| 1 \|/);
 assert.match(summary, /\| npm search empty results \| 1 \|/);
+
+const downloadStats = createDiscoveryDownloadStats();
+recordDiscoveryDownloadOutcome(downloadStats, { ok: true });
+recordDiscoveryDownloadOutcome(downloadStats, { ok: false, status: 429 });
+recordDiscoveryDownloadOutcome(downloadStats, { ok: false, status: 503 });
+recordDiscoveryDownloadOutcome(downloadStats, { ok: false });
+
+assert.deepEqual(downloadStats, {
+  total: 4,
+  succeeded: 1,
+  http429: 1,
+  httpErrors: 2,
+  networkErrors: 1,
+});
+assert.equal(shouldWarnAboutDiscoveryDownloads(downloadStats), true);
+
+const downloadSummary = formatDiscoveryDownloadSummary(downloadStats);
+
+assert.match(downloadSummary, /\| npm downloads queries \| 4 \|/);
+assert.match(downloadSummary, /\| npm downloads HTTP 429 \| 1 \|/);
+assert.match(downloadSummary, /\| npm downloads network errors \| 1 \|/);

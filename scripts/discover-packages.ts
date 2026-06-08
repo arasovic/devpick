@@ -10,18 +10,24 @@ import { readFileSync, writeFileSync, existsSync } from "fs";
 import { resolve } from "path";
 import { emitWarningAnnotation, writeStepSummary } from "./lib/step-summary";
 import {
+  DISCOVERY_DETAILS_BATCH_SIZE,
+  DISCOVERY_DETAILS_DELAY_MS,
   DISCOVERY_SEARCH_BATCH_SIZE,
   DISCOVERY_SEARCH_DELAY_MS,
+  type DiscoveryDownloadOutcome,
   type DiscoverySearchOutcome,
+  createDiscoveryDownloadStats,
   createDiscoverySearchStats,
+  formatDiscoveryDownloadSummary,
   formatDiscoverySearchSummary,
+  recordDiscoveryDownloadOutcome,
   recordDiscoverySearchOutcome,
+  shouldWarnAboutDiscoveryDownloads,
   shouldWarnAboutDiscoverySearch,
 } from "./lib/discovery-search";
 
 const MAX_PACKAGES_PER_CATEGORY = 12;
 const DEFAULT_MAX_CANDIDATES = 30;
-const NPM_REGISTRY_DELAY_MS = 500;
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN || process.env.GH_PAT_TOKEN;
 
 if (!GITHUB_TOKEN) {
@@ -155,47 +161,67 @@ async function searchNpm(query: string): Promise<NpmSearchOutput> {
 }
 
 async function fetchPackageDetails(name: string): Promise<{
-  deprecated?: string;
-  weeklyDownloads: number;
-  repositoryUrl: string | null;
-} | null> {
+  details: {
+    deprecated?: string;
+    weeklyDownloads: number;
+    repositoryUrl: string | null;
+  } | null;
+  downloadOutcome: DiscoveryDownloadOutcome;
+}> {
   const encodedName = name.replaceAll("/", "%2f");
 
   try {
-    const [registryRes, downloadsRes] = await Promise.all([
+    const [registryFetch, downloadsFetch] = await Promise.allSettled([
       fetchWithRetry(`https://registry.npmjs.org/${encodedName}/latest`),
       fetchWithRetry(`https://api.npmjs.org/downloads/point/last-week/${encodedName}`),
     ]);
 
+    if (registryFetch.status === "rejected") {
+      console.error(`  [ERROR] registry ${name} → ${registryFetch.reason.message}`);
+      return { details: null, downloadOutcome: { ok: false } };
+    }
+
+    const registryRes = registryFetch.value;
     if (!registryRes.ok) {
       console.error(
         `  [ERROR] registry ${name} → HTTP ${registryRes.status} ${registryRes.statusText}`
       );
-      return null;
+      return { details: null, downloadOutcome: { ok: false } };
+    }
+
+    let downloads: { downloads?: number } | null = null;
+    let downloadOutcome: DiscoveryDownloadOutcome;
+
+    if (downloadsFetch.status === "rejected") {
+      console.warn(`  [WARN] downloads ${name} → ${downloadsFetch.reason.message} (using 0)`);
+      downloadOutcome = { ok: false };
+    } else if (downloadsFetch.value.ok) {
+      downloads = await downloadsFetch.value.json();
+      downloadOutcome = { ok: true };
+    } else {
+      console.warn(`  [WARN] downloads ${name} → HTTP ${downloadsFetch.value.status} (using 0)`);
+      downloadOutcome = { ok: false, status: downloadsFetch.value.status };
     }
 
     const registry = await registryRes.json();
-    const downloads = downloadsRes.ok ? await downloadsRes.json() : null;
-
-    if (!downloadsRes.ok) {
-      console.warn(`  [WARN] downloads ${name} → HTTP ${downloadsRes.status} (using 0)`);
-    }
-
     const repoUrl =
       typeof registry.repository === "string"
         ? registry.repository
         : (registry.repository?.url ?? null);
 
     return {
-      deprecated: registry.deprecated,
-      weeklyDownloads: downloads?.downloads ?? 0,
-      repositoryUrl: parseGithubUrl(repoUrl)
-        ? `https://github.com/${parseGithubUrl(repoUrl)!.owner}/${parseGithubUrl(repoUrl)!.repo}`
-        : null,
+      details: {
+        deprecated: registry.deprecated,
+        weeklyDownloads: downloads?.downloads ?? 0,
+        repositoryUrl: parseGithubUrl(repoUrl)
+          ? `https://github.com/${parseGithubUrl(repoUrl)!.owner}/${parseGithubUrl(repoUrl)!.repo}`
+          : null,
+      },
+      downloadOutcome,
     };
   } catch (err) {
     console.error(`  [ERROR] fetchPackageDetails ${name} → ${(err as Error).message}`);
-    return null;
+    return { details: null, downloadOutcome: { ok: false } };
   }
 }
 
@@ -473,26 +499,28 @@ async function main() {
     stars: number | null;
     repositoryUrl: string | null;
   }[] = [];
+  const downloadStats = createDiscoveryDownloadStats();
 
   console.info("\nFetching package details...");
-  const DETAILS_BATCH = 10;
   const detailsBudget = filteredCandidates.slice(0, maxCandidates * 3);
 
-  for (let i = 0; i < detailsBudget.length; i += DETAILS_BATCH) {
+  for (let i = 0; i < detailsBudget.length; i += DISCOVERY_DETAILS_BATCH_SIZE) {
     if (detailedCandidates.length >= maxCandidates * 2) break;
-    const batch = detailsBudget.slice(i, i + DETAILS_BATCH);
+    const batch = detailsBudget.slice(i, i + DISCOVERY_DETAILS_BATCH_SIZE);
 
     const enriched = await Promise.all(
       batch.map(async (candidate) => {
-        const details = await fetchPackageDetails(candidate.name);
-        if (!details) return { candidate, details: null, repoUrl: null, stars: null };
+        const { details, downloadOutcome } = await fetchPackageDetails(candidate.name);
+        if (!details)
+          return { candidate, details: null, repoUrl: null, stars: null, downloadOutcome };
         const repoUrl = details.repositoryUrl || candidate.repositoryUrl;
         const stars = repoUrl ? await fetchGithubStars(repoUrl) : null;
-        return { candidate, details, repoUrl, stars };
+        return { candidate, details, repoUrl, stars, downloadOutcome };
       })
     );
 
-    for (const { candidate, details, repoUrl, stars } of enriched) {
+    for (const { candidate, details, repoUrl, stars, downloadOutcome } of enriched) {
+      recordDiscoveryDownloadOutcome(downloadStats, downloadOutcome);
       if (detailedCandidates.length >= maxCandidates * 2) break;
 
       if (!details) {
@@ -541,7 +569,14 @@ async function main() {
       );
     }
 
-    if (i + DETAILS_BATCH < detailsBudget.length) await delay(NPM_REGISTRY_DELAY_MS);
+    if (i + DISCOVERY_DETAILS_BATCH_SIZE < detailsBudget.length)
+      await delay(DISCOVERY_DETAILS_DELAY_MS);
+  }
+
+  if (shouldWarnAboutDiscoveryDownloads(downloadStats)) {
+    const warning = `Discovery npm downloads degraded: ${downloadStats.http429} HTTP 429, ${downloadStats.httpErrors} HTTP errors, ${downloadStats.networkErrors} network errors`;
+    console.warn(`[WARN] ${warning}`);
+    emitWarningAnnotation(warning);
   }
 
   printFilterStats(filterStats);
@@ -569,6 +604,10 @@ async function main() {
 **npm search:**
 
 ${formatDiscoverySearchSummary(searchStats)}
+
+**npm downloads:**
+
+${formatDiscoveryDownloadSummary(downloadStats)}
 
 ⏱ ${earlyDuration}s
 `);
@@ -773,6 +812,10 @@ ${formatDiscoverySearchSummary(searchStats)}
 **npm search:**
 
 ${formatDiscoverySearchSummary(searchStats)}
+
+**npm downloads:**
+
+${formatDiscoveryDownloadSummary(downloadStats)}
 
 | Stage | Count |
 |-------|-------|

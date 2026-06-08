@@ -1,5 +1,7 @@
 export const DISCOVERY_SEARCH_BATCH_SIZE = 1;
 export const DISCOVERY_SEARCH_DELAY_MS = 2500;
+export const DISCOVERY_DETAILS_BATCH_SIZE = 1;
+export const DISCOVERY_DETAILS_DELAY_MS = 2500;
 
 export interface DiscoverySearchStats {
   total: number;
@@ -13,6 +15,19 @@ export interface DiscoverySearchStats {
 export interface DiscoverySearchOutcome {
   ok: boolean;
   resultCount: number;
+  status?: number;
+}
+
+export interface DiscoveryDownloadStats {
+  total: number;
+  succeeded: number;
+  http429: number;
+  httpErrors: number;
+  networkErrors: number;
+}
+
+export interface DiscoveryDownloadOutcome {
+  ok: boolean;
   status?: number;
 }
 
@@ -46,6 +61,36 @@ export function recordDiscoverySearchOutcome(
   if (outcome.status === 429) stats.http429++;
 }
 
+export function createDiscoveryDownloadStats(): DiscoveryDownloadStats {
+  return {
+    total: 0,
+    succeeded: 0,
+    http429: 0,
+    httpErrors: 0,
+    networkErrors: 0,
+  };
+}
+
+export function recordDiscoveryDownloadOutcome(
+  stats: DiscoveryDownloadStats,
+  outcome: DiscoveryDownloadOutcome
+): void {
+  stats.total++;
+
+  if (outcome.ok) {
+    stats.succeeded++;
+    return;
+  }
+
+  if (outcome.status == null) {
+    stats.networkErrors++;
+    return;
+  }
+
+  stats.httpErrors++;
+  if (outcome.status === 429) stats.http429++;
+}
+
 export function getRetryDelayMs(response: Response, attempt: number): number {
   const retryAfter = response.headers.get("Retry-After");
   if (retryAfter) {
@@ -66,6 +111,10 @@ export function shouldWarnAboutDiscoverySearch(stats: DiscoverySearchStats): boo
   return stats.http429 > 0 || stats.httpErrors > 0 || stats.networkErrors > 0;
 }
 
+export function shouldWarnAboutDiscoveryDownloads(stats: DiscoveryDownloadStats): boolean {
+  return stats.http429 > 0 || stats.httpErrors > 0 || stats.networkErrors > 0;
+}
+
 export function formatDiscoverySearchSummary(stats: DiscoverySearchStats): string {
   return `| Stage | Count |
 |-------|-------|
@@ -75,4 +124,14 @@ export function formatDiscoverySearchSummary(stats: DiscoverySearchStats): strin
 | npm search HTTP 429 | ${stats.http429} |
 | npm search HTTP errors | ${stats.httpErrors} |
 | npm search network errors | ${stats.networkErrors} |`;
+}
+
+export function formatDiscoveryDownloadSummary(stats: DiscoveryDownloadStats): string {
+  return `| Stage | Count |
+|-------|-------|
+| npm downloads queries | ${stats.total} |
+| npm downloads succeeded | ${stats.succeeded} |
+| npm downloads HTTP 429 | ${stats.http429} |
+| npm downloads HTTP errors | ${stats.httpErrors} |
+| npm downloads network errors | ${stats.networkErrors} |`;
 }
