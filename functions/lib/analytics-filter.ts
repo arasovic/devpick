@@ -14,6 +14,7 @@ const QUALITY_EVENTS = new Set([
   "search",
   "search_zero",
   "outbound",
+  "support_click",
   "catcher_start",
   "catcher_over",
   "not_found",

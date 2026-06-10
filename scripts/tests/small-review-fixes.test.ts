@@ -8,6 +8,7 @@ const weeklyBackup = readFileSync(".github/workflows/weekly-backup.yml", "utf8")
 const weeklyDiscovery = readFileSync(".github/workflows/weekly-discovery.yml", "utf8");
 const discoverPackages = readFileSync("scripts/discover-packages.ts", "utf8");
 const baseLayout = readFileSync("src/layouts/Base.astro", "utf8");
+const aboutPage = readFileSync("src/pages/about.astro", "utf8");
 const discoverStep = weeklyDiscovery.match(
   /- name: Discover packages[\s\S]*?(?=\n      - name: Evaluate candidates)/
 )?.[0];
@@ -33,3 +34,10 @@ assert.match(discoverPackages, /GitHub token not set/);
 
 assert.match(baseLayout, /media="\(prefers-color-scheme: light\)"/);
 assert.match(baseLayout, /media="\(prefers-color-scheme: dark\)"/);
+
+assert.match(baseLayout, /href="https:\/\/www\.patreon\.com\/c\/aras_\/shop"/);
+assert.match(baseLayout, /data-support-source="footer"/);
+assert.match(baseLayout, />Patreon Shop<\/a/);
+assert.match(aboutPage, /href="https:\/\/www\.patreon\.com\/c\/aras_\/shop"/);
+assert.match(aboutPage, /data-support-source="about"/);
+assert.match(aboutPage, /One-time support via Patreon/);

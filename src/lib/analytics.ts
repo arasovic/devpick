@@ -4,6 +4,7 @@ type Events = {
   outbound: { to: "npm" | "github"; pkg: string };
   engaged_session: { path: string; page_type: string; seconds: number };
   content_scroll: { path: string; page_type: string; depth: number };
+  support_click: { path: string; page_type: string; source: string; to: "patreon_shop" };
   catcher_start: undefined;
   catcher_over: { score: number; level: number };
   not_found: { path: string };

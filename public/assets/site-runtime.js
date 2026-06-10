@@ -74,6 +74,12 @@
     }
 
     var host = url.hostname;
+    var supportSource = a.getAttribute("data-support-source");
+    if (supportSource && (host === "www.patreon.com" || host === "patreon.com")) {
+      track("support_click", analyticsProps({ source: supportSource, to: "patreon_shop" }));
+      return;
+    }
+
     var to;
     if (host === "www.npmjs.com" || host === "npmjs.com") to = "npm";
     else if (host === "www.github.com" || host === "github.com") to = "github";

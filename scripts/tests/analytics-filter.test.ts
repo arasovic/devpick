@@ -17,6 +17,13 @@ const engagedBody = JSON.stringify({
   },
 });
 
+const supportClickBody = JSON.stringify({
+  type: "support_click",
+  payload: {
+    url: "https://devpick.co/about",
+  },
+});
+
 function request(headers: Record<string, string>) {
   return new Request("https://devpick.co/api/send", {
     method: "POST",
@@ -78,6 +85,16 @@ assert.equal(
       "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/125 Safari/537.36",
     }),
     engagedBody
+  ).forward,
+  true
+);
+
+assert.equal(
+  getAnalyticsForwardingDecision(
+    request({
+      "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/125 Safari/537.36",
+    }),
+    supportClickBody
   ).forward,
   true
 );
