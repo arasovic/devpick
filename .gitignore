@@ -29,3 +29,5 @@ public/og-preview/
 
 # wrangler local Pages dev cache (do not commit)
 .wrangler/
+
+.pnpm-store/
