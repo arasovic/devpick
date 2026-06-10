@@ -162,11 +162,11 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
           type="button"
           aria-label="Search"
           aria-keyshortcuts="Meta+K Control+K"
-          className="group flex h-8 items-center gap-2 border border-rule-strong px-2.5 type-mono text-[11px] text-mute hover:border-amber hover:text-ink dark:border-rule-dark dark:text-mute-dark dark:hover:text-bone"
+          className="group flex h-8 items-center gap-1.5 border-b border-transparent px-1.5 type-mono text-[11px] text-mute hover:border-amber hover:text-ink focus-visible:border-amber focus-visible:text-ink focus-visible:outline-none dark:text-mute-dark dark:hover:text-bone dark:focus-visible:text-bone"
           onClick={openPalette}
         >
           <svg
-            className="h-4 w-4"
+            className="h-4 w-4 -translate-y-0.5"
             fill="none"
             viewBox="0 0 24 24"
             strokeWidth={1.8}
@@ -179,7 +179,7 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
             />
           </svg>
           <span className="hidden sm:inline">Search</span>
-          <kbd className="hidden border border-rule-strong bg-ink/5 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-ink group-hover:border-amber group-hover:text-amber dark:border-rule-dark dark:bg-bone/10 dark:text-bone sm:inline">
+          <kbd className="hidden type-mono-strong text-[10px] leading-none text-mute group-hover:text-amber dark:text-mute-dark sm:inline">
             ⌘ K
           </kbd>
         </button>
@@ -190,15 +190,15 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
           role="dialog"
           aria-modal="true"
           aria-label="Search devpick"
-          className="fixed inset-0 z-50 bg-coal/85 px-4 pt-[12vh] text-bone"
+          className="fixed inset-0 z-50 bg-ink/20 px-4 pt-[12vh] text-ink dark:bg-coal/85 dark:text-bone"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) closePalette();
           }}
         >
-          <div className="mx-auto w-full max-w-[680px] border border-bone bg-coal">
-            <div className="flex items-center border-b border-rule-dark px-4">
+          <div className="mx-auto w-full max-w-[680px] bg-lab dark:bg-coal border border-rule-strong dark:border-bone">
+            <div className="flex items-center border-b border-rule dark:border-rule-dark px-4">
               <svg
-                className="h-5 w-5 text-mute-dark"
+                className="h-5 w-5 text-mute dark:text-mute-dark"
                 fill="none"
                 viewBox="0 0 24 24"
                 strokeWidth={1.8}
@@ -223,12 +223,12 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
                 value={query}
                 onChange={(e) => handleChange(e.target.value)}
                 onKeyDown={handleKeyDown}
-                className="h-14 min-w-0 flex-1 bg-transparent px-3 type-mono text-[14px] text-bone outline-none placeholder:text-mute-dark"
+                className="h-14 min-w-0 flex-1 bg-transparent px-3 type-mono text-[14px] text-ink outline-none placeholder:text-mute dark:text-bone dark:placeholder:text-mute-dark"
               />
               <button
                 type="button"
                 aria-label="Close search"
-                className="border border-rule-dark px-2 py-1 type-mono text-[10px] text-mute-dark hover:border-bone hover:text-bone"
+                className="border border-rule px-2 py-1 type-mono text-[10px] text-mute hover:border-rule-strong hover:text-ink dark:border-rule-dark dark:text-mute-dark dark:hover:border-bone dark:hover:text-bone"
                 onClick={closePalette}
               >
                 ESC
@@ -240,11 +240,13 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
             )}
 
             {!fetchError && query.trim() && results.length === 0 && !loading && (
-              <div className="px-4 py-5 type-body text-[13px] text-mute-dark">No results</div>
+              <div className="px-4 py-5 type-body text-[13px] text-mute dark:text-mute-dark">
+                No results
+              </div>
             )}
 
             {!query.trim() && !loading && !fetchError && (
-              <div className="px-4 py-5 type-body text-[13px] text-mute-dark">
+              <div className="px-4 py-5 type-body text-[13px] text-mute dark:text-mute-dark">
                 Type a package, category, or comparison.
               </div>
             )}
@@ -257,12 +259,12 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
                     id={`${id}-command-result-${index}`}
                     role="option"
                     aria-selected={index === activeIndex}
-                    className={`grid cursor-pointer grid-cols-[auto_1fr] items-baseline gap-3 border-b border-dotted border-rule-dark px-4 py-3 last:border-b-0 ${
+                    className={`grid cursor-pointer grid-cols-[auto_1fr] items-baseline gap-3 border-b border-dotted border-rule px-4 py-3 last:border-b-0 dark:border-rule-dark ${
                       navigatingUrl === item.url
-                        ? "bg-bone/15"
+                        ? "bg-ink/10 dark:bg-bone/15"
                         : index === activeIndex
-                          ? "bg-bone/10"
-                          : "hover:bg-bone/5"
+                          ? "bg-ink/5 dark:bg-bone/10"
+                          : "hover:bg-ink/5 dark:hover:bg-bone/5"
                     }`}
                     onMouseEnter={() => setActiveIndex(index)}
                     onMouseDown={(e) => {
@@ -276,11 +278,11 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
                       {TYPE_LABELS[item.type]}
                     </span>
                     <span className="min-w-0">
-                      <span className="block truncate type-mono-strong text-[13px] text-bone">
+                      <span className="block truncate type-mono-strong text-[13px] text-ink dark:text-bone">
                         {item.name}
                       </span>
                       {item.description && (
-                        <span className="block truncate type-body text-[11px] text-mute-dark">
+                        <span className="block truncate type-body text-[11px] text-mute dark:text-mute-dark">
                           {item.description}
                         </span>
                       )}

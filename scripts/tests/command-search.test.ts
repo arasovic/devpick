@@ -18,3 +18,17 @@ assert.match(command, /role="dialog"/);
 assert.match(command, /aria-modal="true"/);
 assert.match(command, /e\.key\.toLowerCase\(\) === "k"/);
 assert.match(command, /e\.metaKey \|\| e\.ctrlKey/);
+assert.doesNotMatch(
+  command,
+  /className="group flex h-8 items-center gap-2 border border-rule-strong/
+);
+assert.match(command, /className="h-4 w-4 -translate-y-0\.5"/);
+assert.match(command, /border-b border-transparent/);
+assert.match(command, /dark:bg-coal\/85/);
+assert.match(command, /bg-ink\/20/);
+assert.match(command, /bg-lab dark:bg-coal/);
+assert.match(command, /text-ink dark:text-bone/);
+assert.doesNotMatch(
+  command,
+  /className="fixed inset-0 z-50 bg-coal\/85 px-4 pt-\[12vh\] text-bone"/
+);

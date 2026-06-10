@@ -311,7 +311,7 @@ export default function DownloadChart({ series }: Props) {
           id={tooltipId}
           role="status"
           aria-live="polite"
-          className="pointer-events-none absolute z-10 border border-ink bg-coal text-bone dark:border-bone dark:bg-bone dark:text-ink px-3 py-2 type-mono text-[11px] shadow-[0_8px_24px_rgba(0,0,0,0.5)]"
+          className="pointer-events-none absolute z-10 border border-rule-strong dark:border-bone bg-lab text-ink dark:bg-coal dark:text-bone px-3 py-2 type-mono text-[11px]"
           style={{
             left: `${tooltipLeft}%`,
             top: "0",

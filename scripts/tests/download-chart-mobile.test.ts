@@ -16,5 +16,8 @@ assert.match(chart, /aria-roledescription="line chart"/);
 assert.match(chart, /tabIndex=\{0\}/);
 assert.match(chart, /onKeyDown/);
 assert.match(chart, /role="status"/);
+assert.match(chart, /bg-lab text-ink dark:bg-coal dark:text-bone/);
+assert.match(chart, /border-rule-strong dark:border-bone/);
+assert.doesNotMatch(chart, /bg-coal text-bone dark:border-bone dark:bg-bone dark:text-ink/);
 assert.match(queries, /date_trunc\('month', current_date\)::date - interval '12 months'/);
 assert.match(queries, /date_trunc\('month', current_date\)::date/);
