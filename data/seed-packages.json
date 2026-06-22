@@ -224,6 +224,7 @@
       "name": "API",
       "packages": [
         "@google/genai",
+        "googleapis",
         "@trpc/server",
         "graphql",
         "msw",
@@ -290,7 +291,9 @@
         "socket.io",
         "ws",
         "pusher",
-        "ably"
+        "ably",
+        "engine.io",
+        "faye-websocket"
       ]
     },
     {
@@ -338,6 +341,7 @@
       "name": "Charts",
       "packages": [
         "@nivo/core",
+        "@progress/kendo-react-charts",
         "@visx/visx",
         "chart.js",
         "d3",
@@ -397,6 +401,7 @@
       "slug": "search",
       "name": "Search",
       "packages": [
+        "algoliasearch",
         "fuse.js",
         "minisearch",
         "flexsearch",
@@ -409,7 +414,8 @@
       "packages": [
         "ioredis",
         "keyv",
-        "unstorage"
+        "unstorage",
+        "@vercel/remote-rush"
       ]
     },
     {
@@ -457,7 +463,9 @@
       "name": "JavaScript Runtime",
       "packages": [
         "bun",
-        "deno"
+        "deno",
+        "node",
+        "ts-node"
       ]
     },
     {

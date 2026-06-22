@@ -217,6 +217,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "seed-packages",
+    file: "scripts/tests/seed-packages.test.ts",
+    tags: ["data"],
+    ci: true,
+  },
+  {
     name: "small-review-fixes",
     file: "scripts/tests/small-review-fixes.test.ts",
     tags: ["security", "review"],
