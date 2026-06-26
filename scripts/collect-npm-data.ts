@@ -1,4 +1,4 @@
-import { db } from "./lib/db";
+import { db, warmupDb } from "./lib/db";
 import { packages, dailyDownloads, monthlyDownloads } from "../src/lib/schema";
 import { eq, sql } from "drizzle-orm";
 import { delay, encodePackageName, parseGithubUrl, fetchWithRetry } from "./lib/api";
@@ -49,6 +49,7 @@ function parseNamesFilter(): Set<string> | null {
 async function main() {
   const namesFilter = parseNamesFilter();
   const monthlyRange = getLastCompletedMonthlyDownloadRange();
+  await warmupDb();
   const allRows = await db.select().from(packages);
   const allPackages = namesFilter ? allRows.filter((p) => namesFilter.has(p.name)) : allRows;
   if (namesFilter) {

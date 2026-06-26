@@ -114,6 +114,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "ci-db-warmup",
+    file: "scripts/tests/ci-db-warmup.test.ts",
+    tags: ["ci", "data"],
+    ci: true,
+  },
+  {
     name: "criteria-mobile",
     file: "scripts/tests/comparison-criteria-mobile.test.ts",
     tags: ["ui"],
