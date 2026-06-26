@@ -6,6 +6,7 @@ const searchBar = readFileSync("src/components/SearchBar.tsx", "utf8");
 const searchCommand = readFileSync("src/components/SearchCommand.tsx", "utf8");
 const weeklyBackup = readFileSync(".github/workflows/weekly-backup.yml", "utf8");
 const weeklyDiscovery = readFileSync(".github/workflows/weekly-discovery.yml", "utf8");
+const nightlyUpdate = readFileSync(".github/workflows/nightly-update.yml", "utf8");
 const discoverPackages = readFileSync("scripts/discover-packages.ts", "utf8");
 const baseLayout = readFileSync("src/layouts/Base.astro", "utf8");
 const aboutPage = readFileSync("src/pages/about.astro", "utf8");
@@ -26,6 +27,8 @@ assert.match(searchCommand, /if \(!isSafeInternalPath\(url\)\) return;/);
 
 assert.doesNotMatch(weeklyBackup, /cat response\.json/);
 assert.match(weeklyBackup, /Backup upload verified/);
+
+assert.match(nightlyUpdate, /timeout-minutes: 45/);
 
 assert.ok(discoverStep);
 assert.match(discoverStep, /GITHUB_TOKEN: \$\{\{ secrets\.GH_PAT_TOKEN \}\}/);
