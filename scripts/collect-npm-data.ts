@@ -17,7 +17,7 @@ import {
   type DownloadRange,
 } from "./lib/npm-downloads";
 
-const NPM_DOWNLOAD_REQUEST_INTERVAL_MS = 1100;
+const NPM_DOWNLOAD_REQUEST_INTERVAL_MS = 1600;
 const beforeDownloadRequest = createRequestThrottle(NPM_DOWNLOAD_REQUEST_INTERVAL_MS);
 
 async function fetchRegistryData(name: string) {

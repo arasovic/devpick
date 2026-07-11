@@ -65,7 +65,7 @@ assert.equal(
 let now = 0;
 const waits: number[] = [];
 const throttle = createRequestThrottle(
-  1100,
+  1600,
   () => now,
   async (ms) => {
     waits.push(ms);
@@ -77,11 +77,12 @@ await throttle();
 await throttle();
 now += 100;
 await throttle();
-assert.deepEqual(waits, [1100, 1000]);
+assert.deepEqual(waits, [1600, 1500]);
 
 const collector = readFileSync("scripts/collect-npm-data.ts", "utf8");
 assert.match(collector, /getDownloadCollectionFailure/);
 assert.match(collector, /beforeDownloadRequest/);
+assert.match(collector, /NPM_DOWNLOAD_REQUEST_INTERVAL_MS = 1600/);
 assert.match(
   collector,
   /for \(let i = 0;[\s\S]*?\n\s+}\n\s+dailyComplete\+\+;\n\n\s+const monthlyDaily/
