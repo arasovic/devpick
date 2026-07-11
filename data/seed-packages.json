@@ -340,6 +340,7 @@
       "slug": "charts",
       "name": "Charts",
       "packages": [
+        "@joint/core",
         "@nivo/core",
         "@progress/kendo-react-charts",
         "@visx/visx",
