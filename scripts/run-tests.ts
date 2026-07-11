@@ -258,6 +258,12 @@ const tests: TestDefinition[] = [
     tags: ["security"],
     ci: true,
   },
+  {
+    name: "weekly-discovery-pr-workflow",
+    file: "scripts/tests/weekly-discovery-pr-workflow.test.ts",
+    tags: ["ci", "security"],
+    ci: true,
+  },
 ];
 
 interface Options {

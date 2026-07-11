@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: db-writer
@@ -15,24 +16,46 @@ jobs:
   discover-and-approve:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      AUTOMATION_BRANCH: automation/weekly-discovery
 
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Check automation PR state
+        id: pr_state
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          OPEN_PR=$(gh pr list --base main --head "$AUTOMATION_BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$OPEN_PR" ]; then
+            echo "run_pipeline=false" >> "$GITHUB_OUTPUT"
+            echo "Open automation PR #$OPEN_PR already exists; skipping this run."
+          else
+            echo "run_pipeline=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Setup pnpm
+        if: ${{ steps.pr_state.outputs.run_pipeline == 'true' }}
         uses: pnpm/action-setup@8912a9102ac27614460f54aedde9e1e7f9aec20d # v6.0.5
 
       - name: Setup Node.js
+        if: ${{ steps.pr_state.outputs.run_pipeline == 'true' }}
         uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
           node-version: 22
           cache: pnpm
 
       - name: Install dependencies
+        if: ${{ steps.pr_state.outputs.run_pipeline == 'true' }}
         run: pnpm install --frozen-lockfile
 
       - name: Discover packages
+        if: ${{ steps.pr_state.outputs.run_pipeline == 'true' }}
         run: pnpm discover
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -40,6 +63,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GH_PAT_TOKEN }}
 
       - name: Evaluate candidates (AI)
+        if: ${{ steps.pr_state.outputs.run_pipeline == 'true' }}
         run: pnpm evaluate
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -48,19 +72,46 @@ jobs:
           MAX_AUTO_APPROVE: "3"
 
       - name: Approve selected packages
+        if: ${{ steps.pr_state.outputs.run_pipeline == 'true' }}
         id: approve
         run: pnpm approve --auto-collect
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           GITHUB_TOKEN: ${{ secrets.GH_PAT_TOKEN }}
 
-      - name: Commit and push changes
-        if: ${{ !cancelled() && steps.approve.outputs.data_ready == 'true' }}
+      - name: Publish automation PR
+        if: ${{ !cancelled() && steps.pr_state.outputs.run_pipeline == 'true' && steps.approve.outputs.data_ready == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          gh auth setup-git
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+          WEEK=$(date -u +%G-W%V)
+          OPEN_PR=$(gh pr list --base main --head "$AUTOMATION_BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$OPEN_PR" ]; then
+            echo "Open automation PR #$OPEN_PR appeared during this run; leaving it unchanged."
+            exit 0
+          fi
+          if git ls-remote --exit-code --heads origin "$AUTOMATION_BRANCH" >/dev/null; then
+            git fetch origin "$AUTOMATION_BRANCH:refs/remotes/origin/$AUTOMATION_BRANCH"
+          fi
+          git switch -c "$AUTOMATION_BRANCH"
           git add data/
-          git diff --staged --quiet || git commit -m "auto-grow: add packages $(date +%Y-W%V)"
-          # Pull with rebase to handle race conditions (e.g., manual pushes between discover and push)
-          git pull --rebase origin main || (git rebase --abort && exit 1)
-          git push
+          if git diff --staged --quiet; then
+            echo "No discovery data changes to publish."
+            exit 0
+          fi
+          git commit -m "auto-grow: update discovery data $WEEK"
+          git push --force-with-lease origin HEAD:"$AUTOMATION_BRANCH"
+          if ! gh pr create \
+              --base main \
+              --head "$AUTOMATION_BRANCH" \
+              --title "Auto-grow: weekly discovery $WEEK" \
+              --body "Automated weekly package discovery results. Review the data changes before merging."; then
+            OPEN_PR=$(gh pr list --base main --head "$AUTOMATION_BRANCH" --state open --json number --jq '.[0].number // empty')
+            if [ -z "$OPEN_PR" ]; then
+              exit 1
+            fi
+            echo "Automation PR #$OPEN_PR was created concurrently."
+          fi
