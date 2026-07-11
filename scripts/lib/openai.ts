@@ -1,6 +1,7 @@
 import "dotenv/config";
 import OpenAI from "openai";
 import { jsonrepair } from "jsonrepair";
+import { z } from "zod";
 import type { ResolvedModel } from "./ai-overrides.ts";
 
 const MODEL_PRICING: Record<string, { input: number; output: number }> = {
@@ -26,7 +27,17 @@ const MODEL_PRICING: Record<string, { input: number; output: number }> = {
 
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 export const AI_MODEL = process.env.AI_MODEL ?? "google/gemini-2.5-flash-lite";
-const BUDGET_LIMIT = parseFloat(process.env.AI_BUDGET_LIMIT ?? "1.50");
+
+export function parseBudgetLimit(value: string | undefined): number {
+  const raw = value ?? "1.50";
+  const parsed = Number(raw);
+  if (raw.trim() === "" || !Number.isFinite(parsed) || parsed <= 0) {
+    throw new Error("AI_BUDGET_LIMIT must be a positive finite number");
+  }
+  return parsed;
+}
+
+const BUDGET_LIMIT = parseBudgetLimit(process.env.AI_BUDGET_LIMIT);
 
 const clientCache = new Map<string, OpenAI>();
 
@@ -92,23 +103,32 @@ export async function validateModel(override?: ResolvedModel): Promise<boolean> 
       response_format: { type: "json_object" },
       max_tokens: 20,
     });
-    const content = response.choices[0]?.message?.content;
-    if (!content) return false;
-    const parsed = JSON.parse(cleanJsonResponse(content));
-    return parsed.ok === true;
+    return parseTrackedResponse(
+      model,
+      response.choices[0]?.message?.content,
+      response.usage ?? { prompt_tokens: 0, completion_tokens: 0 },
+      z.object({ ok: z.literal(true) })
+    ).data.ok;
   } catch (e) {
     console.error("Model validation failed:", (e as Error).message);
     return false;
   }
 }
 
-function parseJsonSafe<T>(raw: string): T {
+export function parseValidatedJson<T>(raw: string, schema: z.ZodType<T>): T {
   const cleaned = cleanJsonResponse(raw);
+  let parsed: unknown;
   try {
-    return JSON.parse(cleaned) as T;
+    parsed = JSON.parse(cleaned);
   } catch {
-    return JSON.parse(jsonrepair(cleaned)) as T;
+    parsed = JSON.parse(jsonrepair(cleaned));
   }
+
+  const result = schema.safeParse(parsed);
+  if (!result.success) {
+    throw new Error(`AI response schema invalid: ${z.prettifyError(result.error)}`);
+  }
+  return result.data;
 }
 
 function trackUsage(model: string, usage: { prompt_tokens: number; completion_tokens: number }) {
@@ -121,6 +141,17 @@ function trackUsage(model: string, usage: { prompt_tokens: number; completion_to
     throw new BudgetExceededError(totalCost, BUDGET_LIMIT);
   }
   return { promptTokens: usage.prompt_tokens, completionTokens: usage.completion_tokens };
+}
+
+export function parseTrackedResponse<T>(
+  model: string,
+  content: string | null | undefined,
+  usage: { prompt_tokens: number; completion_tokens: number },
+  schema: z.ZodType<T>
+): { data: T; usage: { promptTokens: number; completionTokens: number } } {
+  const trackedUsage = trackUsage(model, usage);
+  if (!content) throw new Error(`Empty response from ${model}`);
+  return { data: parseValidatedJson(content, schema), usage: trackedUsage };
 }
 
 const FALLBACK_MODEL: ResolvedModel = {
@@ -139,6 +170,7 @@ async function callModel<T>(
   systemPrompt: string,
   userPrompt: string,
   maxTokens: number,
+  schema: z.ZodType<T>,
   override?: ResolvedModel
 ): Promise<{ data: T; model: string; usage: { promptTokens: number; completionTokens: number } }> {
   const model = override?.model ?? AI_MODEL;
@@ -157,11 +189,13 @@ async function callModel<T>(
         max_tokens: maxTokens,
       });
 
-      const content = response.choices[0]?.message?.content;
-      if (!content) throw new Error(`Empty response from ${model}`);
-
-      const data = parseJsonSafe<T>(content);
-      const usage = trackUsage(model, response.usage ?? { prompt_tokens: 0, completion_tokens: 0 });
+      const parsed = parseTrackedResponse(
+        model,
+        response.choices[0]?.message?.content,
+        response.usage ?? { prompt_tokens: 0, completion_tokens: 0 },
+        schema
+      );
+      const { data, usage } = parsed;
       return { data, model, usage };
     } catch (e) {
       if (!isRateLimitError(e) || attempt === maxRetries) throw e;
@@ -180,6 +214,7 @@ export async function generateJSON<T>(
   systemPrompt: string,
   userPrompt: string,
   maxTokens: number,
+  schema: z.ZodType<T>,
   override?: ResolvedModel
 ): Promise<{
   data: T;
@@ -187,7 +222,7 @@ export async function generateJSON<T>(
   usage: { promptTokens: number; completionTokens: number };
 }> {
   try {
-    return await callModel<T>(systemPrompt, userPrompt, maxTokens, override);
+    return await callModel(systemPrompt, userPrompt, maxTokens, schema, override);
   } catch (e) {
     if (e instanceof BudgetExceededError) throw e;
 
@@ -198,7 +233,7 @@ export async function generateJSON<T>(
     console.warn(
       `    ↳ ${primaryModel} failed (${(e as Error).message.slice(0, 80)}), retrying with ${fallbackModel}...`
     );
-    return await callModel<T>(systemPrompt, userPrompt, maxTokens, FALLBACK_MODEL);
+    return await callModel(systemPrompt, userPrompt, maxTokens, schema, FALLBACK_MODEL);
   }
 }
 

@@ -1,0 +1,90 @@
+import assert from "node:assert/strict";
+import { z } from "zod";
+import {
+  categoryClassificationSchema,
+  createEvaluationResponseSchema,
+} from "../lib/ai-response-schemas";
+import {
+  BudgetExceededError,
+  getUsageStats,
+  parseTrackedResponse,
+  parseValidatedJson,
+} from "../lib/openai";
+
+const valueSchema = z.object({ value: z.number().int() });
+assert.deepEqual(parseValidatedJson('{"value":1}', valueSchema), { value: 1 });
+assert.deepEqual(parseValidatedJson('{"value":1,}', valueSchema), { value: 1 });
+assert.throws(() => parseValidatedJson('{"value":"1"}', valueSchema), /schema invalid/);
+
+const usageBeforeInvalidResponse = getUsageStats();
+assert.throws(
+  () =>
+    parseTrackedResponse(
+      "google/gemini-2.5-flash-lite",
+      '{"value":"invalid"}',
+      { prompt_tokens: 100, completion_tokens: 50 },
+      valueSchema
+    ),
+  /schema invalid/
+);
+const usageAfterInvalidResponse = getUsageStats();
+assert.equal(usageAfterInvalidResponse.promptTokens - usageBeforeInvalidResponse.promptTokens, 100);
+assert.equal(
+  usageAfterInvalidResponse.completionTokens - usageBeforeInvalidResponse.completionTokens,
+  50
+);
+assert.throws(
+  () =>
+    parseTrackedResponse(
+      "google/gemini-2.5-flash-lite",
+      '{"value":1}',
+      { prompt_tokens: 0, completion_tokens: 4_000_000 },
+      valueSchema
+    ),
+  BudgetExceededError
+);
+
+assert.deepEqual(categoryClassificationSchema.parse({ category: "charts", confidence: "high" }), {
+  category: "charts",
+  confidence: "high",
+});
+assert.throws(
+  () => categoryClassificationSchema.parse({ category: "charts", confidence: "certain" }),
+  /Invalid option/
+);
+
+const evaluationSchema = createEvaluationResponseSchema(
+  new Set(["alpha", "beta"]),
+  new Set(["charts", "testing"])
+);
+const validEvaluation = {
+  decisions: [
+    { name: "alpha", decision: "approve", score: 82, reasoning: "Distinct use case" },
+    {
+      name: "beta",
+      decision: "reject",
+      score: 40,
+      reasoning: "Insufficient differentiation",
+      categoryOverride: "testing",
+    },
+  ],
+  summary: "One approved and one rejected.",
+};
+assert.deepEqual(evaluationSchema.parse(validEvaluation), validEvaluation);
+
+for (const invalid of [
+  { ...validEvaluation, decisions: [{ ...validEvaluation.decisions[0], score: "82" }] },
+  { ...validEvaluation, decisions: [{ ...validEvaluation.decisions[0], score: 101 }] },
+  { ...validEvaluation, decisions: [{ ...validEvaluation.decisions[0], decision: "maybe" }] },
+  { ...validEvaluation, decisions: [{ ...validEvaluation.decisions[0], name: "unknown" }] },
+  {
+    ...validEvaluation,
+    decisions: [validEvaluation.decisions[0], { ...validEvaluation.decisions[0] }],
+  },
+  {
+    ...validEvaluation,
+    decisions: [{ ...validEvaluation.decisions[0], categoryOverride: "unknown-category" }],
+  },
+]) {
+  assert.throws(() => evaluationSchema.parse(invalid));
+}

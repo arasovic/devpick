@@ -19,6 +19,7 @@ import { resolveModel } from "./lib/ai-overrides";
 import { writeFileSync } from "fs";
 import { resolve } from "path";
 import { writeStepSummary } from "./lib/step-summary";
+import { createEvaluationResponseSchema } from "./lib/ai-response-schemas";
 const MIN_SCORE = 70;
 const DEFAULT_MAX_APPROVE = 3;
 
@@ -144,10 +145,15 @@ async function main() {
 
   let evalResult: EvalResponse;
   try {
-    const { data, model, usage } = await generateJSON<EvalResponse>(
+    const evaluationSchema = createEvaluationResponseSchema(
+      new Set(pendingCandidates.map((candidate) => candidate.name)),
+      new Set(allCategories.map((category) => category.slug))
+    );
+    const { data, model, usage } = await generateJSON(
       prompt.system,
       prompt.user,
       prompt.maxTokens,
+      evaluationSchema,
       evalOverride
     );
     evalResult = data;

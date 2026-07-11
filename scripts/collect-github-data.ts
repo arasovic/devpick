@@ -3,6 +3,7 @@ import { db, warmupDb } from "./lib/db";
 import { packages, githubStats } from "../src/lib/schema";
 import { and, isNotNull, sql } from "drizzle-orm";
 import { delay, fetchWithRetry } from "./lib/api";
+import { parseGitHubRepository } from "./lib/external-schemas";
 
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
 
@@ -65,20 +66,20 @@ async function main() {
         continue;
       }
 
-      const data = await res.json();
+      const data = parseGitHubRepository(await res.json());
 
       await db
         .insert(githubStats)
         .values({
           packageId: pkg.id,
-          stars: data.stargazers_count ?? null,
-          forks: data.forks_count ?? null,
-          openIssues: data.open_issues_count ?? null,
-          subscribers: data.subscribers_count ?? null,
-          lastPush: data.pushed_at ? new Date(data.pushed_at) : null,
-          language: data.language ?? null,
-          topics: data.topics ?? null,
-          archived: data.archived ?? false,
+          stars: data.stars,
+          forks: data.forks,
+          openIssues: data.openIssues,
+          subscribers: data.subscribers,
+          lastPush: data.lastPush,
+          language: data.language,
+          topics: data.topics,
+          archived: data.archived,
         })
         .onConflictDoUpdate({
           target: githubStats.packageId,
@@ -97,7 +98,7 @@ async function main() {
 
       success++;
       console.log(
-        `  [${success + errors}/${githubPackages.length}] ${pkg.name} ✓ (★ ${data.stargazers_count})`
+        `  [${success + errors}/${githubPackages.length}] ${pkg.name} ✓ (★ ${data.stars})`
       );
     } catch (err) {
       errors++;

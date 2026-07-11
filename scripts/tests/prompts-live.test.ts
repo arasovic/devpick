@@ -11,6 +11,11 @@ import {
 import { eq, desc } from "drizzle-orm";
 import { generateJSON, getUsageStats } from "../lib/openai";
 import {
+  categoryOverviewSchema,
+  comparisonContentSchema,
+  packageSummarySchema,
+} from "../lib/ai-response-schemas";
+import {
   buildComparisonPrompt,
   buildPackageSummaryPrompt,
   buildCategoryOverviewPrompt,
@@ -130,6 +135,7 @@ async function testComparison(slug: string, modelOverride?: string) {
     prompt.system,
     prompt.user,
     prompt.maxTokens,
+    comparisonContentSchema,
     modelConfig
   );
 
@@ -178,6 +184,7 @@ async function testPackage(name: string, modelOverride?: string) {
     prompt.system,
     prompt.user,
     prompt.maxTokens,
+    packageSummarySchema,
     modelConfig
   );
 
@@ -235,6 +242,7 @@ async function testCategory(slug: string, modelOverride?: string) {
     prompt.system,
     prompt.user,
     prompt.maxTokens,
+    categoryOverviewSchema,
     modelConfig
   );
 

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   normalizeMessage,
   validateFeedbackPayload,
@@ -246,5 +247,10 @@ assert.equal(
 const successResponse = buildJsonResponse(200, null, "fb_ok");
 assert.equal(successResponse.status, 200);
 assert.equal(await successResponse.text(), '{"ok":true,"request_id":"fb_ok"}');
+
+const feedbackSchema = readFileSync("src/lib/schema.ts", "utf8");
+const feedbackMigration = readFileSync("drizzle/migrations/0010_safe_randall.sql", "utf8");
+assert.doesNotMatch(feedbackSchema, /reporterEmail|reporter_email/);
+assert.match(feedbackMigration, /DROP COLUMN "reporter_email"/);
 
 console.log("feedback core tests passed");

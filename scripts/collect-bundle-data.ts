@@ -2,6 +2,8 @@ import { db, warmupDb } from "./lib/db";
 import { packages, bundleStats } from "../src/lib/schema";
 import { eq, desc, sql } from "drizzle-orm";
 import { delay, encodePackageName, fetchWithRetry, parseSize } from "./lib/api";
+import { parseBundlejsResponse, parseBundlephobiaResponse } from "./lib/external-schemas";
+import { runProviderFallback } from "./lib/provider-fallback";
 
 async function getLatestBundleStat(packageId: number) {
   const rows = await db
@@ -27,15 +29,15 @@ async function tryBundlejs(name: string): Promise<BundleResult | null> {
   const res = await fetchWithRetry(url, {}, 1);
   if (!res.ok) return null;
 
-  const data = await res.json();
-  if (!data || data.error) return null;
+  const data = parseBundlejsResponse(await res.json());
+  if (!data) return null;
 
   return {
-    minSizeBytes: data.size?.rawUncompressedSize ?? null,
-    gzipSizeBytes: data.size?.rawCompressedSize ?? null,
-    installSizeBytes: data.installSize?.total ? parseSize(data.installSize.total) : null,
-    dependencyCount: data.installSize?.packages?.length ?? null,
-    version: data.version?.split("@").pop() ?? null,
+    minSizeBytes: data.minSizeBytes,
+    gzipSizeBytes: data.gzipSizeBytes,
+    installSizeBytes: data.installSize ? parseSize(data.installSize) : null,
+    dependencyCount: data.dependencyCount,
+    version: data.version,
     source: "bundlejs",
   };
 }
@@ -46,12 +48,11 @@ async function tryBundlephobia(name: string, version: string | null): Promise<Bu
   const res = await fetchWithRetry(url, {}, 1);
   if (!res.ok) return null;
 
-  const data = await res.json();
-  if (!data || !data.size) return null;
+  const data = parseBundlephobiaResponse(await res.json());
 
   return {
-    minSizeBytes: data.size ?? null,
-    gzipSizeBytes: data.gzip ?? null,
+    minSizeBytes: data.minSizeBytes,
+    gzipSizeBytes: data.gzipSizeBytes,
     installSizeBytes: null,
     dependencyCount: data.dependencyCount ?? null,
     version: data.version ?? null,
@@ -98,12 +99,17 @@ async function main() {
         continue;
       }
 
-      let result = await tryBundlejs(pkg.name);
-
-      if (!result) {
-        await delay(200);
-        result = await tryBundlephobia(pkg.name, pkg.latestVersion);
-      }
+      const result = await runProviderFallback(
+        () => tryBundlejs(pkg.name),
+        async () => {
+          await delay(200);
+          return tryBundlephobia(pkg.name, pkg.latestVersion);
+        },
+        (provider, error) =>
+          console.warn(
+            `  ${pkg.name} ${provider === "primary" ? "bundlejs" : "bundlephobia"} failed: ${(error as Error).message}`
+          )
+      );
 
       if (!result) {
         errors++;

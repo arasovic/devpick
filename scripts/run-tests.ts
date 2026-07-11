@@ -17,6 +17,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "ai-runtime-schema",
+    file: "scripts/tests/ai-runtime-schema.test.ts",
+    tags: ["ai", "security"],
+    ci: true,
+  },
+  {
     name: "ai-bakeoff-safety",
     file: "scripts/tests/ai-model-bakeoff-safety.test.ts",
     tags: ["ai", "safety"],
@@ -162,6 +168,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "external-schema-validation",
+    file: "scripts/tests/external-schema-validation.test.ts",
+    tags: ["data", "security"],
+    ci: true,
+  },
+  {
     name: "feedback-core",
     file: "scripts/tests/feedback-core.test.ts",
     tags: ["feedback", "functions"],
@@ -226,6 +238,12 @@ const tests: TestDefinition[] = [
     name: "runner",
     file: "scripts/tests/run-tests.test.ts",
     tags: ["test"],
+    ci: true,
+  },
+  {
+    name: "runtime-config-security",
+    file: "scripts/tests/runtime-config-security.test.ts",
+    tags: ["config", "security"],
     ci: true,
   },
   {

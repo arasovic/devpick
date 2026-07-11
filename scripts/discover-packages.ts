@@ -5,6 +5,13 @@ import { sql } from "drizzle-orm";
 import { fetchWithRetry, delay, parseGithubUrl } from "./lib/api";
 import { buildCategoryClassificationPrompt } from "./lib/prompts";
 import { generateJSON, getUsageStats } from "./lib/openai";
+import { categoryClassificationSchema } from "./lib/ai-response-schemas";
+import {
+  parseGitHubRepository,
+  parseNpmPointDownload,
+  parseNpmRegistryPackage,
+  parseNpmSearchResponse,
+} from "./lib/external-schemas";
 import { filterCandidate } from "./lib/package-filter";
 import { readFileSync, writeFileSync, existsSync } from "fs";
 import { resolve } from "path";
@@ -152,8 +159,7 @@ async function searchNpm(query: string): Promise<NpmSearchOutput> {
       console.warn(`  [WARN] npm search "${query}" → HTTP ${res.status} ${res.statusText}`);
       return { results: [], outcome: { ok: false, resultCount: 0, status: res.status } };
     }
-    const data = await res.json();
-    const results = data.objects ?? [];
+    const results = parseNpmSearchResponse(await res.json());
     return { results, outcome: { ok: true, resultCount: results.length } };
   } catch (err) {
     console.warn(`  [WARN] npm search "${query}" → ${(err as Error).message}`);
@@ -197,22 +203,19 @@ async function fetchPackageDetails(name: string): Promise<{
       console.warn(`  [WARN] downloads ${name} → ${downloadsFetch.reason.message} (using 0)`);
       downloadOutcome = { ok: false };
     } else if (downloadsFetch.value.ok) {
-      downloads = await downloadsFetch.value.json();
+      downloads = parseNpmPointDownload(await downloadsFetch.value.json());
       downloadOutcome = { ok: true };
     } else {
       console.warn(`  [WARN] downloads ${name} → HTTP ${downloadsFetch.value.status} (using 0)`);
       downloadOutcome = { ok: false, status: downloadsFetch.value.status };
     }
 
-    const registry = await registryRes.json();
-    const repoUrl =
-      typeof registry.repository === "string"
-        ? registry.repository
-        : (registry.repository?.url ?? null);
+    const registry = parseNpmRegistryPackage(await registryRes.json());
+    const repoUrl = registry.repositoryUrl;
 
     return {
       details: {
-        deprecated: registry.deprecated,
+        deprecated: registry.deprecated ?? undefined,
         weeklyDownloads: downloads?.downloads ?? 0,
         repositoryUrl: parseGithubUrl(repoUrl)
           ? `https://github.com/${parseGithubUrl(repoUrl)!.owner}/${parseGithubUrl(repoUrl)!.repo}`
@@ -248,8 +251,7 @@ async function fetchGithubStars(repoUrl: string): Promise<number | null> {
       }
       return null;
     }
-    const data = await res.json();
-    return data.stargazers_count ?? null;
+    return parseGitHubRepository(await res.json()).stars;
   } catch (err) {
     console.warn(
       `  [WARN] GitHub stars ${parsed.owner}/${parsed.repo} → ${(err as Error).message}`
@@ -639,10 +641,12 @@ ${formatDiscoveryDownloadSummary(downloadStats)}
           allCategories.map((c) => ({ slug: c.slug, name: c.name }))
         );
         try {
-          const { data } = await generateJSON<{
-            category: string;
-            confidence: string;
-          }>(prompt.system, prompt.user, prompt.maxTokens);
+          const { data } = await generateJSON(
+            prompt.system,
+            prompt.user,
+            prompt.maxTokens,
+            categoryClassificationSchema
+          );
           return { candidate, data, error: null as Error | null };
         } catch (err) {
           return { candidate, data: null, error: err as Error };

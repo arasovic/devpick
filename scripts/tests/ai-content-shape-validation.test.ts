@@ -7,6 +7,8 @@ import {
   validatePackageSummaryContent,
 } from "../lib/ai-content-shape";
 import type { PackageData } from "../lib/prompts";
+import { comparisonContentInputSchema, comparisonContentSchema } from "../lib/ai-response-schemas";
+import { formatBulletList, formatProse } from "../../src/lib/format";
 
 const repeatedWords = (count: number) =>
   Array.from({ length: count }, (_, i) => `word${i}`).join(" ");
@@ -68,6 +70,116 @@ assert.deepEqual(
 
 assert.deepEqual(validateCategoryOverviewContent({ overview: repeatedWords(80) }).valid, false);
 assert.deepEqual(validateCategoryOverviewContent({ overview: repeatedWords(160) }).valid, true);
+
+assert.deepEqual(comparisonContentInputSchema.parse({ verdict: 42, criteria: [] }), {
+  verdict: 42,
+  criteria: [],
+});
+assert.throws(() => comparisonContentSchema.parse({ verdict: 42, criteria: [] }));
+
+assert.equal(
+  validateComparisonContent(
+    { verdict: `${repeatedWords(560)} <!-- hidden -->`, criteria: validCriteria },
+    packageA,
+    packageB
+  ).valid,
+  false
+);
+assert.equal(
+  validateComparisonContent(
+    {
+      verdict: repeatedWords(560),
+      criteria: {
+        ...validCriteria,
+        "<strong>Runtime</strong>": validCriteria["Criterion 1"],
+      },
+    },
+    packageA,
+    packageB
+  ).valid,
+  false
+);
+assert.equal(
+  validatePackageSummaryContent({
+    summary: `${repeatedWords(260)} 2 < 3`,
+    whenToUse: "- One\n- Two\n- Three\n- Four\n- Five",
+    whenNotToUse: "- One\n- Two\n- Three\n- Four\n- Five",
+  }).valid,
+  true
+);
+assert.equal(
+  validatePackageSummaryContent({
+    summary: repeatedWords(260),
+    whenToUse: "- One\n- Two\n- <script>alert(1)</script>\n- Four\n- Five",
+    whenNotToUse: "- One\n- Two\n- Three\n- Four\n- Five",
+  }).valid,
+  false
+);
+assert.equal(
+  validateCategoryOverviewContent({ overview: `${repeatedWords(160)} <em>unsafe</em>` }).valid,
+  false
+);
+assert.equal(
+  validateCategoryOverviewContent({
+    overview: `${repeatedWords(160)} Promise<T> and Record<string, unknown>`,
+  }).valid,
+  true
+);
+assert.equal(
+  validateCategoryOverviewContent({
+    overview: `${repeatedWords(160)} <x-foo onclick=alert(1)>unsafe</x-foo>`,
+  }).valid,
+  false
+);
+assert.equal(
+  validateCategoryOverviewContent({
+    overview: `${repeatedWords(160)} <marquee onstart=alert(1)>unsafe</marquee>`,
+  }).valid,
+  false
+);
+assert.equal(
+  validateCategoryOverviewContent({ overview: `${repeatedWords(160)} <SCRIPT>alert(1)` }).valid,
+  false
+);
+assert.equal(
+  validateCategoryOverviewContent({
+    overview: `${repeatedWords(160)} <IFRAME>javascript:alert(1)`,
+  }).valid,
+  false
+);
+assert.equal(
+  validateCategoryOverviewContent({
+    overview: `${repeatedWords(160)} Promise<T> and Array<Result>`,
+  }).valid,
+  true
+);
+assert.equal(
+  validateCategoryOverviewContent({
+    overview: `${repeatedWords(160)} <X, onclick=alert(1)>unsafe`,
+  }).valid,
+  false
+);
+assert.equal(
+  validateCategoryOverviewContent({
+    overview: `${repeatedWords(160)} <T, U onmouseover=alert(1)>unsafe`,
+  }).valid,
+  false
+);
+assert.equal(
+  validateCategoryOverviewContent({
+    overview: `${repeatedWords(160)} Record<string, unknown> and Map<K, V>`,
+  }).valid,
+  true
+);
+
+assert.equal(
+  formatProse(`<script>alert("x" & 'y')</script>`),
+  "<p>&lt;script&gt;alert(&quot;x&quot; &amp; &#39;y&#39;)&lt;/script&gt;</p>"
+);
+assert.equal(
+  formatBulletList("- <img src=x onerror=alert(1)>\n- Safe & sound"),
+  "<ul><li>&lt;img src=x onerror=alert(1)&gt;</li><li>Safe &amp; sound</li></ul>"
+);
 
 const corrected = buildShapeCorrectionPrompt({ system: "system", user: "user", maxTokens: 100 }, [
   "verdict has 120 words, expected at least 550",

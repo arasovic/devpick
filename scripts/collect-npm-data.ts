@@ -16,6 +16,11 @@ import {
   getLastYearDownloadRange,
   type DownloadRange,
 } from "./lib/npm-downloads";
+import {
+  parseNpmDownloadRange,
+  parseNpmPackageDates,
+  parseNpmRegistryPackage,
+} from "./lib/external-schemas";
 
 const NPM_DOWNLOAD_REQUEST_INTERVAL_MS = 1600;
 const beforeDownloadRequest = createRequestThrottle(NPM_DOWNLOAD_REQUEST_INTERVAL_MS);
@@ -24,17 +29,14 @@ async function fetchRegistryData(name: string) {
   const url = `https://registry.npmjs.org/${encodePackageName(name)}/latest`;
   const res = await fetchWithRetry(url);
   if (!res.ok) return null;
-  return res.json();
+  return parseNpmRegistryPackage(await res.json());
 }
 
 async function fetchPackageDates(name: string): Promise<{ created: Date; modified: Date } | null> {
   const url = `https://registry.npmjs.org/${encodePackageName(name)}`;
   const res = await fetchWithRetry(url, {}, 3, 30_000);
   if (!res.ok) return null;
-  const data = await res.json();
-  const time = data?.time;
-  if (!time?.created || !time?.modified) return null;
-  return { created: new Date(time.created), modified: new Date(time.modified) };
+  return parseNpmPackageDates(await res.json());
 }
 
 async function fetchDownloads(
@@ -44,8 +46,7 @@ async function fetchDownloads(
   const url = `https://api.npmjs.org/downloads/range/${range.start}:${range.end}/${encodePackageName(name)}`;
   const res = await fetchWithRetry(url, {}, 3, 15_000, beforeDownloadRequest);
   if (!res.ok) throw new Error(`npm downloads HTTP ${res.status} for ${name}`);
-  const data = await res.json();
-  const downloads = Array.isArray(data.downloads) ? data.downloads : [];
+  const downloads = parseNpmDownloadRange(await res.json());
   const coverage = assessDownloadCoverage(downloads, range);
   if (!coverage.complete) {
     throw new Error(
@@ -91,10 +92,7 @@ async function main() {
       let fetchedDates = false;
 
       if (registry) {
-        const repoUrl =
-          typeof registry.repository === "string"
-            ? registry.repository
-            : (registry.repository?.url ?? null);
+        const repoUrl = registry.repositoryUrl;
 
         const github = parseGithubUrl(repoUrl);
 
@@ -108,11 +106,7 @@ async function main() {
           .set({
             description: registry.description ?? null,
             latestVersion: registry.version ?? null,
-            license:
-              (typeof registry.license === "string"
-                ? registry.license
-                : (registry.license?.type ?? null)
-              )?.slice(0, 255) ?? null,
+            license: registry.license,
             homepage: registry.homepage ?? null,
             repositoryUrl:
               repoUrl
@@ -122,7 +116,7 @@ async function main() {
                 .replace(/^ssh:\/\/git@github\.com\//, "https://github.com/") ?? null,
             githubOwner: github?.owner ?? null,
             githubRepo: github?.repo ?? null,
-            unpackedSize: registry.dist?.unpackedSize ?? null,
+            unpackedSize: registry.unpackedSize,
             registryKeywords: registry.keywords ?? null,
             deprecated: registry.deprecated ?? null,
             updatedAt: new Date(),

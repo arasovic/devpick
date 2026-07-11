@@ -70,7 +70,7 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          AI_BUDGET_LIMIT: "5.00"
+          AI_BUDGET_LIMIT: "1.50"
 
       - name: Audit and fix metric violations
         run: pnpm audit:comparisons:fix

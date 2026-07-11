@@ -1,0 +1,189 @@
+import assert from "node:assert/strict";
+import {
+  parseBundlejsResponse,
+  parseBundlephobiaResponse,
+  parseGitHubRepository,
+  parseNpmDownloadRange,
+  parseNpmPackageDates,
+  parseNpmPointDownload,
+  parseNpmRegistryPackage,
+  parseNpmSearchResponse,
+} from "../lib/external-schemas";
+import { runProviderFallback } from "../lib/provider-fallback";
+
+assert.deepEqual(
+  parseNpmRegistryPackage({
+    version: "1.2.3",
+    description: "Example package",
+    license: { type: "MIT" },
+    homepage: "https://example.com",
+    repository: { url: "git+https://github.com/example/pkg.git" },
+    dist: { unpackedSize: 1234 },
+    keywords: ["example", "test"],
+    deprecated: null,
+  }),
+  {
+    version: "1.2.3",
+    description: "Example package",
+    license: "MIT",
+    homepage: "https://example.com",
+    repositoryUrl: "git+https://github.com/example/pkg.git",
+    unpackedSize: 1234,
+    keywords: ["example", "test"],
+    deprecated: null,
+  }
+);
+
+assert.throws(() => parseNpmRegistryPackage([]), /npm registry package schema invalid/);
+assert.throws(() => parseNpmRegistryPackage({ version: 123 }), /schema invalid/);
+assert.throws(
+  () => parseNpmRegistryPackage({ version: "1.0.0", dist: { unpackedSize: -1 } }),
+  /schema invalid/
+);
+assert.throws(
+  () => parseNpmRegistryPackage({ version: "1.0.0", keywords: ["ok", 2] }),
+  /schema invalid/
+);
+assert.throws(
+  () => parseNpmRegistryPackage({ version: "1.0.0", homepage: `https://${"a".repeat(500)}` }),
+  /schema invalid/
+);
+
+assert.deepEqual(
+  parseNpmPackageDates({
+    time: { created: "2020-01-01T00:00:00.000Z", modified: "2026-01-02T03:04:05.000Z" },
+  }),
+  {
+    created: new Date("2020-01-01T00:00:00.000Z"),
+    modified: new Date("2026-01-02T03:04:05.000Z"),
+  }
+);
+assert.throws(
+  () => parseNpmPackageDates({ time: { created: "not-a-date", modified: "2026-01-01" } }),
+  /schema invalid/
+);
+
+assert.deepEqual(parseNpmPointDownload({ downloads: 42 }), { downloads: 42 });
+assert.throws(() => parseNpmPointDownload({ downloads: -1 }), /schema invalid/);
+
+assert.deepEqual(parseNpmDownloadRange({ downloads: [{ day: "2026-01-01", downloads: 7 }] }), [
+  { day: "2026-01-01", downloads: 7 },
+]);
+assert.throws(
+  () => parseNpmDownloadRange({ downloads: [{ day: "2026-01-01", downloads: "7" }] }),
+  /schema invalid/
+);
+
+assert.equal(
+  parseNpmSearchResponse({
+    objects: [
+      {
+        package: {
+          name: "example",
+          description: "Example",
+          keywords: ["one"],
+          links: { repository: "https://github.com/example/pkg" },
+        },
+        score: { detail: { quality: 0.8, popularity: 0.7, maintenance: 0.9 } },
+      },
+    ],
+  }).length,
+  1
+);
+assert.throws(
+  () =>
+    parseNpmSearchResponse({
+      objects: [
+        {
+          package: { name: "example" },
+          score: { detail: { quality: "0.8", popularity: 0.7, maintenance: 0.9 } },
+        },
+      ],
+    }),
+  /schema invalid/
+);
+
+assert.deepEqual(
+  parseGitHubRepository({
+    stargazers_count: 100,
+    forks_count: 10,
+    open_issues_count: 2,
+    subscribers_count: 5,
+    pushed_at: "2026-01-01T00:00:00Z",
+    language: "TypeScript",
+    topics: ["testing"],
+    archived: false,
+  }),
+  {
+    stars: 100,
+    forks: 10,
+    openIssues: 2,
+    subscribers: 5,
+    lastPush: new Date("2026-01-01T00:00:00Z"),
+    language: "TypeScript",
+    topics: ["testing"],
+    archived: false,
+  }
+);
+assert.throws(
+  () => parseGitHubRepository({ stargazers_count: 1, archived: "false" }),
+  /schema invalid/
+);
+assert.throws(() => parseGitHubRepository({ stargazers_count: 2_147_483_648 }), /schema invalid/);
+
+assert.deepEqual(
+  parseBundlejsResponse({
+    size: { rawUncompressedSize: 1000, rawCompressedSize: 400 },
+    installSize: { total: "2 kB", packages: ["a", "b"] },
+    version: "example@1.0.0",
+  }),
+  {
+    minSizeBytes: 1000,
+    gzipSizeBytes: 400,
+    installSize: "2 kB",
+    dependencyCount: 2,
+    version: "1.0.0",
+  }
+);
+assert.equal(parseBundlejsResponse({ error: "build failed" }), null);
+assert.throws(
+  () => parseBundlejsResponse({ size: { rawUncompressedSize: "1000" } }),
+  /schema invalid/
+);
+
+assert.deepEqual(
+  parseBundlephobiaResponse({ size: 1000, gzip: 400, dependencyCount: 2, version: "1.0.0" }),
+  { minSizeBytes: 1000, gzipSizeBytes: 400, dependencyCount: 2, version: "1.0.0" }
+);
+assert.throws(() => parseBundlephobiaResponse({ size: -1 }), /schema invalid/);
+
+const longLicense = "L".repeat(300);
+assert.equal(
+  parseNpmRegistryPackage({ version: "1.0.0", license: longLicense }).license,
+  longLicense.slice(0, 255)
+);
+
+const providerErrors: string[] = [];
+assert.deepEqual(
+  await runProviderFallback(
+    async () => {
+      return parseBundlejsResponse({ size: { rawUncompressedSize: "schema drift" } });
+    },
+    async () => ({
+      minSizeBytes: 1000,
+      gzipSizeBytes: 400,
+      installSize: null,
+      dependencyCount: 2,
+      version: "1.0.0",
+    }),
+    (provider) => providerErrors.push(provider)
+  ),
+  {
+    minSizeBytes: 1000,
+    gzipSizeBytes: 400,
+    installSize: null,
+    dependencyCount: 2,
+    version: "1.0.0",
+  }
+);
+assert.deepEqual(providerErrors, ["primary"]);

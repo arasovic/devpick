@@ -28,7 +28,19 @@ import {
   validateComparisonContent,
   validatePackageSummaryContent,
   type ContentValidationResult,
+  type CategoryOverviewContent,
+  type ComparisonContent,
+  type PackageSummaryContent,
 } from "./lib/ai-content-shape";
+import {
+  categoryOverviewInputSchema,
+  categoryOverviewSchema,
+  comparisonContentInputSchema,
+  comparisonContentSchema,
+  packageSummaryInputSchema,
+  packageSummarySchema,
+} from "./lib/ai-response-schemas";
+import type { z } from "zod";
 import {
   loadOverrides,
   getPackageOverride,
@@ -58,21 +70,6 @@ const ONLY = new Set(
 function matchesTier(tier: string | undefined, filter: string): boolean {
   if (filter === "default") return !tier || tier === "default";
   return tier === filter;
-}
-
-interface ComparisonResult {
-  verdict: string;
-  criteria: Record<string, { a: string; b: string; winner: "a" | "b" | "tie" }>;
-}
-
-interface PackageSummaryResult {
-  summary: string;
-  whenToUse: string;
-  whenNotToUse: string;
-}
-
-interface CategoryOverviewResult {
-  overview: string;
 }
 
 interface PromptConfig {
@@ -370,10 +367,17 @@ async function confirm(message: string): Promise<boolean> {
 async function generateWithContentValidation<T>(
   prompt: PromptConfig,
   modelConfig: ResolvedModel,
+  schema: z.ZodType<T>,
   validate: (data: T) => ContentValidationResult,
   label: string
 ): Promise<ValidatedGeneration<T>> {
-  const first = await generateJSON<T>(prompt.system, prompt.user, prompt.maxTokens, modelConfig);
+  const first = await generateJSON(
+    prompt.system,
+    prompt.user,
+    prompt.maxTokens,
+    schema,
+    modelConfig
+  );
   const firstValidation = validate(first.data);
 
   if (firstValidation.valid) {
@@ -388,6 +392,7 @@ async function generateWithContentValidation<T>(
     corrected.system,
     corrected.user,
     corrected.maxTokens,
+    schema,
     modelConfig
   );
   const retryValidation = validate(retry.data);
@@ -456,9 +461,10 @@ async function generateComparisons(
         );
 
         const prompt = buildComparisonPrompt(pkgAData, pkgBData, context);
-        const generated = await generateWithContentValidation<ComparisonResult>(
+        const generated = await generateWithContentValidation<ComparisonContent>(
           prompt,
           modelConfig,
+          comparisonContentInputSchema,
           (content) => validateComparisonContent(content, pkgAData, pkgBData),
           `[${i + 1}/${totalThisRound}] ${row.slug}`
         );
@@ -472,7 +478,8 @@ async function generateComparisons(
           continue;
         }
 
-        const { data, model, usage } = generated;
+        const data = comparisonContentSchema.parse(generated.data);
+        const { model, usage } = generated;
 
         await db
           .update(comparisons)
@@ -541,9 +548,10 @@ async function generatePackageSummaries(staleIds: number[]) {
 
       const pkgData = await getPackageData(pkgRow, weeklyDownloadsByPackage);
       const prompt = buildPackageSummaryPrompt(pkgData, override?.context);
-      const generated = await generateWithContentValidation<PackageSummaryResult>(
+      const generated = await generateWithContentValidation<PackageSummaryContent>(
         prompt,
         modelConfig,
+        packageSummaryInputSchema,
         validatePackageSummaryContent,
         `[${i + 1}/${staleIds.length}] ${pkgRow.name}`
       );
@@ -557,7 +565,8 @@ async function generatePackageSummaries(staleIds: number[]) {
         continue;
       }
 
-      const { data, model, usage } = generated;
+      const data = packageSummarySchema.parse(generated.data);
+      const { model, usage } = generated;
 
       await db
         .insert(packageAiContent)
@@ -633,9 +642,10 @@ async function generateCategoryOverviews(
         `  [${i + 1}/${staleCats.length}] ${cat.slug} — ${pkgRows.length} pkgs, ${modelConfig.model}${catOverride?.context ? " +context" : ""}`
       );
       const prompt = buildCategoryOverviewPrompt(cat.name, packageList, catOverride?.context);
-      const generated = await generateWithContentValidation<CategoryOverviewResult>(
+      const generated = await generateWithContentValidation<CategoryOverviewContent>(
         prompt,
         modelConfig,
+        categoryOverviewInputSchema,
         validateCategoryOverviewContent,
         `[${i + 1}/${staleCats.length}] ${cat.slug}`
       );
@@ -649,7 +659,8 @@ async function generateCategoryOverviews(
         continue;
       }
 
-      const { data, model, usage } = generated;
+      const data = categoryOverviewSchema.parse(generated.data);
+      const { model, usage } = generated;
 
       await db
         .update(categories)
