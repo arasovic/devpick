@@ -1,4 +1,4 @@
-import { db } from "./lib/db";
+import { db, warmupDb } from "./lib/db";
 import { packages, bundleStats } from "../src/lib/schema";
 import { eq, desc, sql } from "drizzle-orm";
 import { delay, encodePackageName, fetchWithRetry, parseSize } from "./lib/api";
@@ -68,6 +68,7 @@ function parseTimeBudget(): number {
 async function main() {
   const timeBudget = parseTimeBudget();
   const startTime = Date.now();
+  await warmupDb();
   const allPackages = await db.select().from(packages);
   console.log(
     `Collecting bundle data for ${allPackages.length} packages (time budget: ${(timeBudget / 1000).toFixed(0)}s)...`

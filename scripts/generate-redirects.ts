@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { db } from "./lib/db";
+import { db, warmupDb } from "./lib/db";
 import * as s from "../src/lib/schema";
 
 const ROOT = process.cwd();
@@ -15,6 +15,7 @@ function reverseSlug(slug: string): string {
 }
 
 async function main() {
+  await warmupDb();
   const comparisons = await db.select({ slug: s.comparisons.slug }).from(s.comparisons);
 
   const reverseRules: string[] = [];

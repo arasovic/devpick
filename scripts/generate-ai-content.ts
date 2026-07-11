@@ -1,4 +1,4 @@
-import { db } from "./lib/db";
+import { db, warmupDb } from "./lib/db";
 import {
   packages,
   comparisons,
@@ -683,6 +683,7 @@ async function generateCategoryOverviews(
 async function main() {
   const mainStart = Date.now();
   console.log("=== AI Content Generation ===");
+  await warmupDb();
 
   const overrides = loadOverrides();
   const defaultModel = resolveModel();

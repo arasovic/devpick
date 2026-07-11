@@ -1,12 +1,11 @@
 import "dotenv/config";
-import { neon } from "@neondatabase/serverless";
-import { requireEnv } from "./lib/env";
+import { sql, warmupDb } from "./lib/db";
 import { validateMetricClaims, type PackageData } from "./lib/prompts";
 
-const sql = neon(requireEnv("DATABASE_URL"));
 const FIX = process.argv.includes("--fix");
 
 async function main() {
+  await warmupDb();
   const comparisons = await sql`
     SELECT c.id, c.slug, c.verdict_text,
            c.package_a_id, c.package_b_id

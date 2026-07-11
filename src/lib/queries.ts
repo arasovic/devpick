@@ -31,17 +31,18 @@ function once<T>(fn: () => Promise<T>): () => Promise<T> {
   let promise: Promise<T> | undefined;
   return () => {
     if (!promise) {
-      promise = fn().catch((err) => {
-        promise = undefined;
-        throw err;
-      });
+      promise = warmupDb()
+        .then(fn)
+        .catch((err) => {
+          promise = undefined;
+          throw err;
+        });
     }
     return promise;
   };
 }
 
 const getCachedEnrichments = once(async (): Promise<EnrichmentMaps> => {
-  await warmupDb();
   const [githubRows, bundleRows, aiRows, catRows, weeklyRows] = await Promise.all([
     db.select().from(s.githubStats),
     db.select().from(s.bundleStats),
@@ -449,6 +450,7 @@ export async function getSearchIndexData(): Promise<SearchIndexItem[]> {
 export async function getMonthlyDownloads(
   packageIds?: number[]
 ): Promise<Map<number, MonthlyDownloadPoint[]>> {
+  await warmupDb();
   const completedMonthlyWindow = sql`${s.monthlyDownloads.month} >= (date_trunc('month', current_date)::date - interval '12 months') and ${s.monthlyDownloads.month} < date_trunc('month', current_date)::date`;
   const rows =
     packageIds && packageIds.length > 0

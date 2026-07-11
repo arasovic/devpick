@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { db } from "./lib/db";
+import { db, warmupDb } from "./lib/db";
 import { packages, githubStats } from "../src/lib/schema";
 import { and, isNotNull, sql } from "drizzle-orm";
 import { delay, fetchWithRetry } from "./lib/api";
@@ -29,6 +29,7 @@ function parseNamesFilter(): Set<string> | null {
 
 async function main() {
   const namesFilter = parseNamesFilter();
+  await warmupDb();
   const allRows = await db
     .select()
     .from(packages)

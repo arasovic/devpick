@@ -1,9 +1,6 @@
 import "dotenv/config";
-import { neon } from "@neondatabase/serverless";
 import { writeFileSync } from "node:fs";
-import { requireEnv } from "./lib/env";
-
-const sql = neon(requireEnv("DATABASE_URL"));
+import { sql, warmupDb } from "./lib/db";
 
 function formatDate(date: string | Date): string {
   return new Date(date).toISOString().split("T")[0];
@@ -11,6 +8,7 @@ function formatDate(date: string | Date): string {
 
 async function main() {
   const dates: Record<string, string> = {};
+  await warmupDb();
 
   const [comparisons, packages, categories, compMaxDate, pkgMaxDate] = await Promise.all([
     sql`

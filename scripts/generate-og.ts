@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { sql } from "drizzle-orm";
-import { db } from "./lib/db";
+import { db, warmupDb } from "./lib/db";
 import * as s from "../src/lib/schema";
 import { renderOgImage } from "../src/lib/og";
 import {
@@ -235,6 +235,7 @@ async function main() {
   }
 
   console.log("Fetching data from database...");
+  await warmupDb();
   const data = await fetchOgData();
   console.log(
     `  ${data.packages.length} packages, ${data.comparisons.length} comparisons, ${data.cats.length} categories`

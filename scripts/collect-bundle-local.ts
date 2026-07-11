@@ -5,7 +5,7 @@ import { join } from "path";
 import { tmpdir } from "os";
 import { gzipSync } from "zlib";
 import * as esbuild from "esbuild";
-import { db } from "./lib/db";
+import { db, warmupDb } from "./lib/db";
 import { packages, bundleStats } from "../src/lib/schema";
 import { sql } from "drizzle-orm";
 import { delay } from "./lib/api";
@@ -313,6 +313,7 @@ async function persistResult(
 }
 
 async function main() {
+  await warmupDb();
   const targets = await getTargetPackages();
   console.info(
     `Found ${targets.length} packages needing bundle measurement (missing or version-changed)${isForce ? " (force mode)" : ""}`
