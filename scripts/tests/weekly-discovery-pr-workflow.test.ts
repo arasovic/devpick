@@ -5,7 +5,15 @@ const workflow = readFileSync(".github/workflows/weekly-discovery.yml", "utf8");
 
 assert.match(workflow, /permissions:\n  contents: write\n  pull-requests: write/);
 assert.doesNotMatch(workflow, /timeout-minutes: 15\n    env:\n      GH_TOKEN:/);
-assert.match(workflow, /AUTOMATION_BRANCH: automation\/weekly-discovery/);
+
+const jobStart = workflow.indexOf("discover-and-approve:");
+const stepsStart = workflow.indexOf("\n    steps:", jobStart);
+const jobHeader = workflow.slice(jobStart, stepsStart);
+assert.match(jobHeader, /AUTOMATION_BRANCH: automation\/weekly-discovery/);
+assert.match(
+  jobHeader,
+  /GIT_CONFIG_COUNT: "1"\n      GIT_CONFIG_KEY_0: init\.defaultBranch\n      GIT_CONFIG_VALUE_0: main/
+);
 assert.match(
   workflow,
   /uses: actions\/checkout@[a-f0-9]+[^\n]*\n        with:\n          ref: main\n          persist-credentials: false/
