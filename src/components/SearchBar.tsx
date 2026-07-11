@@ -30,7 +30,6 @@ export default function SearchBar() {
   const [results, setResults] = useState<SearchItem[]>([]);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [isOpen, setIsOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
   const [navigatingUrl, setNavigatingUrl] = useState<string | null>(null);
   const [fetchError, setFetchError] = useState(false);
 
@@ -41,7 +40,6 @@ export default function SearchBar() {
   const lastZeroQuery = useRef<string | null>(null);
 
   useEffect(() => {
-    setIsLoading(true);
     fetch("/search-index.json")
       .then((r) => r.json())
       .then((data: SearchItem[]) => {
@@ -53,7 +51,6 @@ export default function SearchBar() {
           threshold: 0.3,
         });
         fuseRef.current = fuse;
-        setIsLoading(false);
         const q = new URLSearchParams(window.location.search).get("q");
         if (q) {
           setQuery(q);
@@ -65,7 +62,6 @@ export default function SearchBar() {
         }
       })
       .catch(() => {
-        setIsLoading(false);
         setFetchError(true);
       });
   }, []);
@@ -169,9 +165,7 @@ export default function SearchBar() {
           aria-activedescendant={activeId}
           aria-autocomplete="list"
           aria-label="Search packages, categories, and comparisons"
-          placeholder={
-            isLoading ? "Loading search index..." : "Search packages, categories, comparisons..."
-          }
+          placeholder="Search packages, categories, comparisons..."
           value={query}
           onChange={(e) => handleChange(e.target.value)}
           onKeyDown={handleKeyDown}

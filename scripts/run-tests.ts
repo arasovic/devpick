@@ -229,6 +229,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "search-bar-placeholder",
+    file: "scripts/tests/search-bar-placeholder.test.ts",
+    tags: ["ui", "search"],
+    ci: true,
+  },
+  {
     name: "small-review-fixes",
     file: "scripts/tests/small-review-fixes.test.ts",
     tags: ["security", "review"],
