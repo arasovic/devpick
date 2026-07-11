@@ -16,6 +16,7 @@ const agentReadinessLinks = [
 ] as const;
 
 const inlineScriptPattern = /<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+const nullBodyStatuses = new Set([204, 205, 304]);
 const agentSkillMarkdownPaths = new Set([
   "/.well-known/agent-skills/search-packages/SKILL.md",
   "/.well-known/agent-skills/compare-packages/SKILL.md",
@@ -59,6 +60,19 @@ export async function applySecurityHeaders(
   applyBaseSecurityHeaders(headers);
   applyRouteHeaders(request, headers);
   applyAgentReadinessHeaders(headers);
+
+  if (response.status === 101) {
+    for (const [name, value] of headers) response.headers.set(name, value);
+    return response;
+  }
+
+  if (nullBodyStatuses.has(response.status)) {
+    return new Response(null, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  }
 
   if (!isHtmlResponse(headers)) {
     return new Response(response.body, {

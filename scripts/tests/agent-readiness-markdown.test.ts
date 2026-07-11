@@ -49,9 +49,13 @@ for (const toolName of [
 }
 
 const originalFetch = globalThis.fetch;
-globalThis.fetch = async (input) => {
-  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+globalThis.fetch = async (input, init) => {
+  const request = new Request(input, init);
+  const url = request.url;
   if (url === "https://devpick.co/redux-vs-zustand.md") {
+    if (request.headers.get("if-none-match") === '"md-etag"') {
+      return new Response(null, { status: 304, headers: { etag: '"md-etag"' } });
+    }
     return new Response("# redux vs zustand", {
       headers: { "content-type": "text/markdown; charset=utf-8" },
     });
@@ -113,22 +117,22 @@ try {
   assert.equal(wildcardPreferred.headers.get("content-type"), "text/html");
   assert.equal(wildcardPreferred.headers.get("vary"), "Accept");
 
-  const htmlWithInlineScript = '<html><script>window.__test = true;</script></html>';
+  const htmlWithInlineScript = "<html><script>window.__test = true;</script></html>";
   const getHtmlWithInlineScript = await onRequest(
-    createMiddlewareContext(
+    createStaticHtmlMiddlewareContext(
       new Request("https://devpick.co/redux-vs-zustand", {
         headers: { accept: "text/html" },
       }),
-      new Response(htmlWithInlineScript, { headers: { "content-type": "text/html" } })
+      htmlWithInlineScript
     )
   );
   const headHtmlWithInlineScript = await onRequest(
-    createMiddlewareContext(
+    createStaticHtmlMiddlewareContext(
       new Request("https://devpick.co/redux-vs-zustand", {
         headers: { accept: "text/html" },
         method: "HEAD",
       }),
-      new Response(htmlWithInlineScript, { headers: { "content-type": "text/html" } })
+      htmlWithInlineScript
     )
   );
   assert.equal(
@@ -136,6 +140,89 @@ try {
     getHtmlWithInlineScript.headers.get("content-security-policy")
   );
   assert.equal(headHtmlWithInlineScript.headers.get("vary"), "Accept");
+  assert.equal(await headHtmlWithInlineScript.text(), "");
+
+  const apiHeadRequest = new Request("https://devpick.co/api/status", { method: "HEAD" });
+  let apiDownstreamMethod = "";
+  const apiHeadResponse = await onRequest({
+    request: apiHeadRequest,
+    next: async (input?: Request | string, init?: RequestInit) => {
+      const downstreamRequest = new Request(input ?? apiHeadRequest, init);
+      apiDownstreamMethod = downstreamRequest.method;
+      return new Response(null, { headers: { "content-type": "application/json" } });
+    },
+  });
+  assert.equal(apiDownstreamMethod, "HEAD");
+  assert.equal(apiHeadResponse.headers.get("content-security-policy"), null);
+
+  const rangedHeadRequest = new Request("https://devpick.co/redux-vs-zustand", {
+    method: "HEAD",
+    headers: {
+      accept: "text/html",
+      range: "bytes=0-24",
+      "if-range": '"asset-etag"',
+    },
+  });
+  let downstreamRange: string | null = null;
+  let downstreamIfRange: string | null = null;
+  const rangedHeadResponse = await onRequest({
+    request: rangedHeadRequest,
+    next: async (input?: Request | string, init?: RequestInit) => {
+      const downstreamRequest = new Request(input ?? rangedHeadRequest, init);
+      downstreamRange = downstreamRequest.headers.get("range");
+      downstreamIfRange = downstreamRequest.headers.get("if-range");
+      const isPartial = downstreamRange !== null;
+      return new Response(isPartial ? htmlWithInlineScript.slice(0, 25) : htmlWithInlineScript, {
+        status: isPartial ? 206 : 200,
+        headers: { "content-type": "text/html" },
+      });
+    },
+  });
+  assert.equal(downstreamRange, null);
+  assert.equal(downstreamIfRange, null);
+  assert.equal(rangedHeadResponse.status, 200);
+  assert.equal(
+    rangedHeadResponse.headers.get("content-security-policy"),
+    getHtmlWithInlineScript.headers.get("content-security-policy")
+  );
+
+  for (const method of ["GET", "HEAD"]) {
+    const conditionalHtmlRequest = new Request("https://devpick.co/redux-vs-zustand", {
+      method,
+      headers: { accept: "text/html", "if-none-match": '"html-etag"' },
+    });
+    const conditionalHtmlResponse = await onRequest({
+      request: conditionalHtmlRequest,
+      next: async () =>
+        new Response(null, {
+          status: 304,
+          headers: { "content-type": "text/html", etag: '"html-etag"' },
+        }),
+    });
+    assert.equal(conditionalHtmlResponse.status, 304);
+    assert.equal(conditionalHtmlResponse.headers.get("etag"), '"html-etag"');
+    assert.equal(conditionalHtmlResponse.headers.get("content-security-policy"), null);
+    assert.equal(await conditionalHtmlResponse.text(), "");
+  }
+
+  for (const method of ["GET", "HEAD"]) {
+    const conditionalMarkdownResponse = await onRequest(
+      createMiddlewareContext(
+        new Request("https://devpick.co/redux-vs-zustand", {
+          method,
+          headers: { accept: "text/markdown", "if-none-match": '"md-etag"' },
+        }),
+        new Response("html fallback", { headers: { "content-type": "text/html" } })
+      )
+    );
+    assert.equal(conditionalMarkdownResponse.status, 304);
+    assert.equal(
+      conditionalMarkdownResponse.headers.get("content-type"),
+      "text/markdown; charset=utf-8"
+    );
+    assert.equal(conditionalMarkdownResponse.headers.get("vary"), "Accept");
+    assert.equal(await conditionalMarkdownResponse.text(), "");
+  }
 
   const packageSlugWithJsExtension = await onRequest(
     createMiddlewareContext(
@@ -192,6 +279,18 @@ function createMiddlewareContext(request: Request, response: Response) {
   return {
     request,
     next: async () => response,
+  } as never;
+}
+
+function createStaticHtmlMiddlewareContext(request: Request, html: string) {
+  return {
+    request,
+    next: async (input?: Request | string, init?: RequestInit) => {
+      const downstreamRequest = new Request(input ?? request, init);
+      return new Response(downstreamRequest.method === "HEAD" ? null : html, {
+        headers: { "content-type": "text/html" },
+      });
+    },
   } as never;
 }
 

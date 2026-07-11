@@ -2,15 +2,26 @@ import { applySecurityHeaders } from "./lib/security-headers";
 
 interface MiddlewareContext {
   request: Request;
-  next: () => Promise<Response>;
+  next: (input?: Request | string, init?: RequestInit) => Promise<Response>;
 }
 
 export const onRequest = async (context: MiddlewareContext): Promise<Response> => {
   const markdownResponse = await getMarkdownResponse(context.request);
-  const response = markdownResponse ?? (await context.next());
+  const response = markdownResponse ?? (await getDownstreamResponse(context));
   const securedResponse = await applySecurityHeaders(context.request, response);
   return markdownResponse ? securedResponse : withAcceptVary(context.request, securedResponse);
 };
+
+async function getDownstreamResponse(context: MiddlewareContext): Promise<Response> {
+  if (context.request.method !== "HEAD" || !shouldVaryOnAccept(context.request)) {
+    return context.next();
+  }
+
+  const headers = new Headers(context.request.headers);
+  headers.delete("Range");
+  headers.delete("If-Range");
+  return context.next(new Request(context.request, { method: "GET", headers }));
+}
 
 async function getMarkdownResponse(request: Request): Promise<Response | null> {
   if (!shouldNegotiateMarkdown(request)) return null;
@@ -24,7 +35,7 @@ async function getMarkdownResponse(request: Request): Promise<Response | null> {
     redirect: "follow",
   });
 
-  if (!response.ok) return null;
+  if (!response.ok && response.status !== 304) return null;
 
   const headers = new Headers(response.headers);
   headers.set("Content-Type", "text/markdown; charset=utf-8");
