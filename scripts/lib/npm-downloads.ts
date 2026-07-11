@@ -13,8 +13,34 @@ export interface DownloadRange {
   end: string;
 }
 
+export interface DownloadCoverage {
+  complete: boolean;
+  expectedDays: number;
+  receivedDays: number;
+  firstDay: string | null;
+  lastDay: string | null;
+}
+
+export interface DownloadCollectionCoverage {
+  packageCount: number;
+  dailyComplete: number;
+  monthlyComplete: number;
+}
+
 function formatDate(date: Date): string {
   return date.toISOString().slice(0, 10);
+}
+
+function shiftUtcDate(date: Date, days: number): Date {
+  const shifted = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  shifted.setUTCDate(shifted.getUTCDate() + days);
+  return shifted;
+}
+
+function getRangeDayCount(range: DownloadRange): number {
+  const start = new Date(`${range.start}T00:00:00.000Z`).getTime();
+  const end = new Date(`${range.end}T00:00:00.000Z`).getTime();
+  return Math.floor((end - start) / 86_400_000) + 1;
 }
 
 function getDaysInMonth(month: string): number {
@@ -36,6 +62,47 @@ export function getLastCompletedMonthlyDownloadRange(referenceDate = new Date())
     start: formatDate(start),
     end: formatDate(end),
   };
+}
+
+export function getLastYearDownloadRange(referenceDate = new Date()): DownloadRange {
+  return {
+    start: formatDate(shiftUtcDate(referenceDate, -365)),
+    end: formatDate(shiftUtcDate(referenceDate, -1)),
+  };
+}
+
+export function assessDownloadCoverage(
+  rows: DownloadDay[],
+  range: DownloadRange
+): DownloadCoverage {
+  const expectedDays = getRangeDayCount(range);
+  const rangeStart = new Date(`${range.start}T00:00:00.000Z`);
+  const validRows = rows.every(
+    (row) =>
+      /^\d{4}-\d{2}-\d{2}$/.test(row.day) && Number.isInteger(row.downloads) && row.downloads >= 0
+  );
+  const exactSequence = rows.every(
+    (row, index) => row.day === formatDate(shiftUtcDate(rangeStart, index))
+  );
+
+  return {
+    complete: validRows && exactSequence && rows.length === expectedDays,
+    expectedDays,
+    receivedDays: rows.length,
+    firstDay: rows[0]?.day ?? null,
+    lastDay: rows.at(-1)?.day ?? null,
+  };
+}
+
+export function getDownloadCollectionFailure(coverage: DownloadCollectionCoverage): string | null {
+  if (
+    coverage.dailyComplete === coverage.packageCount &&
+    coverage.monthlyComplete === coverage.packageCount
+  ) {
+    return null;
+  }
+
+  return `Download coverage incomplete: daily ${coverage.dailyComplete}/${coverage.packageCount}, monthly ${coverage.monthlyComplete}/${coverage.packageCount}`;
 }
 
 export function aggregateCompleteMonthlyDownloads(daily: DownloadDay[]): MonthlyDownloadTotal[] {

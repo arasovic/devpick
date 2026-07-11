@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, existsSync } from "fs";
 import { resolve } from "path";
 import { execSync, execFileSync } from "child_process";
 import { filterCandidate, formatFilterReason } from "./lib/package-filter";
-import { writeStepSummary, emitWarningAnnotation } from "./lib/step-summary";
+import { writeStepOutput, writeStepSummary, emitWarningAnnotation } from "./lib/step-summary";
 
 interface CandidateEntry {
   name: string;
@@ -384,6 +384,7 @@ async function main() {
     const reportPath = resolve("data/candidates.json");
     writeFileSync(reportPath, JSON.stringify(emptyReport, null, 2) + "\n");
     console.log("Cleared: data/candidates.json");
+    writeStepOutput("data_ready", "true");
 
     if (autoCollect && actualApproved.length > 0) {
       console.info("\n--- Auto-collecting data ---");
@@ -400,6 +401,7 @@ async function main() {
         console.error(
           `You can run 'pnpm collect:npm -- --names=${names} && pnpm collect:github -- --names=${names}' manually`
         );
+        throw err;
       }
     }
   }

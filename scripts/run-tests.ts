@@ -114,6 +114,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "collect-npm-coverage",
+    file: "scripts/tests/collect-npm-coverage.test.ts",
+    tags: ["data", "ci"],
+    ci: true,
+  },
+  {
     name: "ci-db-warmup",
     file: "scripts/tests/ci-db-warmup.test.ts",
     tags: ["ci", "data"],

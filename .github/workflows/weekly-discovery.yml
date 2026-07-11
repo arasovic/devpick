@@ -48,12 +48,14 @@ jobs:
           MAX_AUTO_APPROVE: "3"
 
       - name: Approve selected packages
+        id: approve
         run: pnpm approve --auto-collect
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           GITHUB_TOKEN: ${{ secrets.GH_PAT_TOKEN }}
 
       - name: Commit and push changes
+        if: ${{ !cancelled() && steps.approve.outputs.data_ready == 'true' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"

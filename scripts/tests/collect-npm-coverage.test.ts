@@ -1,0 +1,110 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createRequestThrottle } from "../lib/api";
+import {
+  assessDownloadCoverage,
+  getDownloadCollectionFailure,
+  getLastYearDownloadRange,
+} from "../lib/npm-downloads";
+import { writeStepOutput } from "../lib/step-summary";
+
+function rangeDays(start: string, end: string) {
+  const rows = [];
+  const current = new Date(`${start}T00:00:00.000Z`);
+  const last = new Date(`${end}T00:00:00.000Z`);
+
+  while (current <= last) {
+    rows.push({ day: current.toISOString().slice(0, 10), downloads: 100 });
+    current.setUTCDate(current.getUTCDate() + 1);
+  }
+
+  return rows;
+}
+
+const lastYearRange = getLastYearDownloadRange(new Date("2026-07-11T03:00:00.000Z"));
+assert.deepEqual(lastYearRange, { start: "2025-07-11", end: "2026-07-10" });
+
+const completeRows = rangeDays(lastYearRange.start, lastYearRange.end);
+assert.deepEqual(assessDownloadCoverage(completeRows, lastYearRange), {
+  complete: true,
+  expectedDays: 365,
+  receivedDays: 365,
+  firstDay: "2025-07-11",
+  lastDay: "2026-07-10",
+});
+
+assert.deepEqual(assessDownloadCoverage(completeRows.slice(0, -1), lastYearRange), {
+  complete: false,
+  expectedDays: 365,
+  receivedDays: 364,
+  firstDay: "2025-07-11",
+  lastDay: "2026-07-09",
+});
+
+assert.equal(
+  assessDownloadCoverage([...completeRows, completeRows[0]], lastYearRange).complete,
+  false
+);
+
+const invalidCalendarRows = [...completeRows];
+invalidCalendarRows[234] = { day: "2026-02-30", downloads: 100 };
+assert.equal(assessDownloadCoverage(invalidCalendarRows, lastYearRange).complete, false);
+
+assert.match(
+  getDownloadCollectionFailure({ packageCount: 230, dailyComplete: 225, monthlyComplete: 230 }) ??
+    "",
+  /daily 225\/230/
+);
+assert.equal(
+  getDownloadCollectionFailure({ packageCount: 230, dailyComplete: 230, monthlyComplete: 230 }),
+  null
+);
+
+let now = 0;
+const waits: number[] = [];
+const throttle = createRequestThrottle(
+  1100,
+  () => now,
+  async (ms) => {
+    waits.push(ms);
+    now += ms;
+  }
+);
+
+await throttle();
+await throttle();
+now += 100;
+await throttle();
+assert.deepEqual(waits, [1100, 1000]);
+
+const collector = readFileSync("scripts/collect-npm-data.ts", "utf8");
+assert.match(collector, /getDownloadCollectionFailure/);
+assert.match(collector, /beforeDownloadRequest/);
+assert.match(
+  collector,
+  /for \(let i = 0;[\s\S]*?\n\s+}\n\s+dailyComplete\+\+;\n\n\s+const monthlyDaily/
+);
+assert.match(collector, /if \(monthly\.length > 0\) \{[\s\S]*?\n\s+}\n\s+monthlyComplete\+\+;/);
+
+const approval = readFileSync("scripts/approve-packages.ts", "utf8");
+assert.match(approval, /Auto-collect failed:[\s\S]*?throw err;/);
+assert.match(approval, /writeStepOutput\("data_ready", "true"\)/);
+
+const workflow = readFileSync(".github/workflows/weekly-discovery.yml", "utf8");
+assert.match(workflow, /id: approve/);
+assert.match(
+  workflow,
+  /if: \$\{\{ !cancelled\(\) && steps\.approve\.outputs\.data_ready == 'true' }}/
+);
+
+const outputDirectory = mkdtempSync(join(tmpdir(), "devpick-step-output-"));
+const outputPath = join(outputDirectory, "github-output.txt");
+const originalOutputPath = process.env.GITHUB_OUTPUT;
+process.env.GITHUB_OUTPUT = outputPath;
+writeStepOutput("data_ready", "true");
+assert.equal(readFileSync(outputPath, "utf8"), "data_ready=true\n");
+if (originalOutputPath == null) delete process.env.GITHUB_OUTPUT;
+else process.env.GITHUB_OUTPUT = originalOutputPath;
+rmSync(outputDirectory, { recursive: true });

@@ -4,6 +4,23 @@ export function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+export function createRequestThrottle(
+  minimumIntervalMs: number,
+  now: () => number = Date.now,
+  wait: (ms: number) => Promise<void> = delay
+): () => Promise<void> {
+  let lastRequestAt: number | null = null;
+
+  return async () => {
+    if (lastRequestAt != null) {
+      const remainingMs = minimumIntervalMs - (now() - lastRequestAt);
+      if (remainingMs > 0) await wait(remainingMs);
+    }
+
+    lastRequestAt = now();
+  };
+}
+
 export function encodePackageName(name: string): string {
   return name.replaceAll("/", "%2f");
 }
@@ -21,12 +38,14 @@ export async function fetchWithRetry(
   url: string,
   options: RequestInit = {},
   retries = 3,
-  timeoutMs = 15_000
+  timeoutMs = 15_000,
+  beforeAttempt?: () => Promise<void>
 ): Promise<Response> {
   let lastResponse: Response | null = null;
 
   for (let attempt = 0; attempt < retries; attempt++) {
     try {
+      await beforeAttempt?.();
       const response = await fetch(url, {
         ...options,
         signal: AbortSignal.timeout(timeoutMs),

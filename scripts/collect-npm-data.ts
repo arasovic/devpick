@@ -1,11 +1,24 @@
 import { db, warmupDb } from "./lib/db";
 import { packages, dailyDownloads, monthlyDownloads } from "../src/lib/schema";
 import { eq, sql } from "drizzle-orm";
-import { delay, encodePackageName, parseGithubUrl, fetchWithRetry } from "./lib/api";
+import {
+  createRequestThrottle,
+  delay,
+  encodePackageName,
+  parseGithubUrl,
+  fetchWithRetry,
+} from "./lib/api";
 import {
   aggregateCompleteMonthlyDownloads,
+  assessDownloadCoverage,
+  getDownloadCollectionFailure,
   getLastCompletedMonthlyDownloadRange,
+  getLastYearDownloadRange,
+  type DownloadRange,
 } from "./lib/npm-downloads";
+
+const NPM_DOWNLOAD_REQUEST_INTERVAL_MS = 1100;
+const beforeDownloadRequest = createRequestThrottle(NPM_DOWNLOAD_REQUEST_INTERVAL_MS);
 
 async function fetchRegistryData(name: string) {
   const url = `https://registry.npmjs.org/${encodePackageName(name)}/latest`;
@@ -26,13 +39,20 @@ async function fetchPackageDates(name: string): Promise<{ created: Date; modifie
 
 async function fetchDownloads(
   name: string,
-  range = "last-year"
+  range: DownloadRange
 ): Promise<{ day: string; downloads: number }[]> {
-  const url = `https://api.npmjs.org/downloads/range/${range}/${encodePackageName(name)}`;
-  const res = await fetchWithRetry(url);
-  if (!res.ok) return [];
+  const url = `https://api.npmjs.org/downloads/range/${range.start}:${range.end}/${encodePackageName(name)}`;
+  const res = await fetchWithRetry(url, {}, 3, 15_000, beforeDownloadRequest);
+  if (!res.ok) throw new Error(`npm downloads HTTP ${res.status} for ${name}`);
   const data = await res.json();
-  return data.downloads ?? [];
+  const downloads = Array.isArray(data.downloads) ? data.downloads : [];
+  const coverage = assessDownloadCoverage(downloads, range);
+  if (!coverage.complete) {
+    throw new Error(
+      `npm downloads incomplete for ${name}: ${coverage.receivedDays}/${coverage.expectedDays} days, ${coverage.firstDay ?? "none"}..${coverage.lastDay ?? "none"}`
+    );
+  }
+  return downloads;
 }
 
 function parseNamesFilter(): Set<string> | null {
@@ -48,6 +68,7 @@ function parseNamesFilter(): Set<string> | null {
 
 async function main() {
   const namesFilter = parseNamesFilter();
+  const dailyRange = getLastYearDownloadRange();
   const monthlyRange = getLastCompletedMonthlyDownloadRange();
   await warmupDb();
   const allRows = await db.select().from(packages);
@@ -60,6 +81,8 @@ async function main() {
   let success = 0;
   let errors = 0;
   let versionChanges = 0;
+  let dailyComplete = 0;
+  let monthlyComplete = 0;
 
   for (const pkg of allPackages) {
     try {
@@ -119,48 +142,45 @@ async function main() {
         await delay(500);
       }
 
-      const daily = await fetchDownloads(pkg.name);
+      const daily = await fetchDownloads(pkg.name, dailyRange);
 
-      if (daily.length > 0) {
-        const batchSize = 100;
-        for (let i = 0; i < daily.length; i += batchSize) {
-          const batch = daily.slice(i, i + batchSize);
-          await db
-            .insert(dailyDownloads)
-            .values(
-              batch.map((d) => ({
-                packageId: pkg.id,
-                day: d.day,
-                downloads: d.downloads,
-              }))
-            )
-            .onConflictDoUpdate({
-              target: [dailyDownloads.packageId, dailyDownloads.day],
-              set: { downloads: sql`excluded.downloads` },
-            });
-        }
-
-        const monthlyDaily = await fetchDownloads(
-          pkg.name,
-          `${monthlyRange.start}:${monthlyRange.end}`
-        );
-        const monthly = aggregateCompleteMonthlyDownloads(monthlyDaily);
-        if (monthly.length > 0) {
-          await db
-            .insert(monthlyDownloads)
-            .values(
-              monthly.map((m) => ({
-                packageId: pkg.id,
-                month: m.month,
-                downloads: m.downloads,
-              }))
-            )
-            .onConflictDoUpdate({
-              target: [monthlyDownloads.packageId, monthlyDownloads.month],
-              set: { downloads: sql`excluded.downloads` },
-            });
-        }
+      const batchSize = 100;
+      for (let i = 0; i < daily.length; i += batchSize) {
+        const batch = daily.slice(i, i + batchSize);
+        await db
+          .insert(dailyDownloads)
+          .values(
+            batch.map((d) => ({
+              packageId: pkg.id,
+              day: d.day,
+              downloads: d.downloads,
+            }))
+          )
+          .onConflictDoUpdate({
+            target: [dailyDownloads.packageId, dailyDownloads.day],
+            set: { downloads: sql`excluded.downloads` },
+          });
       }
+      dailyComplete++;
+
+      const monthlyDaily = await fetchDownloads(pkg.name, monthlyRange);
+      const monthly = aggregateCompleteMonthlyDownloads(monthlyDaily);
+      if (monthly.length > 0) {
+        await db
+          .insert(monthlyDownloads)
+          .values(
+            monthly.map((m) => ({
+              packageId: pkg.id,
+              month: m.month,
+              downloads: m.downloads,
+            }))
+          )
+          .onConflictDoUpdate({
+            target: [monthlyDownloads.packageId, monthlyDownloads.month],
+            set: { downloads: sql`excluded.downloads` },
+          });
+      }
+      monthlyComplete++;
 
       success++;
       const dateTag = fetchedDates ? " +dates" : "";
@@ -180,6 +200,16 @@ async function main() {
   console.log(
     `\nDone: ${success} success, ${errors} errors, ${versionChanges} version changes (error rate: ${(errorRate * 100).toFixed(1)}%)`
   );
+
+  const coverageFailure = getDownloadCollectionFailure({
+    packageCount: allPackages.length,
+    dailyComplete,
+    monthlyComplete,
+  });
+  if (coverageFailure) {
+    console.error(coverageFailure);
+    process.exit(1);
+  }
 
   if (errorRate > 0.2) {
     console.error("Error rate exceeded 20%, exiting with failure");
