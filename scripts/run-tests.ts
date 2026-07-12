@@ -83,6 +83,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "tooling-warning-contracts",
+    file: "scripts/tests/tooling-warning-contracts.test.ts",
+    tags: ["tooling", "typescript"],
+    ci: true,
+  },
+  {
     name: "ai-bakeoff",
     file: "scripts/tests/ai-model-bakeoff.test.ts",
     tags: ["ai", "live"],

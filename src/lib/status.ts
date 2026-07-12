@@ -12,7 +12,8 @@ export function getPackageStatus(pkg: StatusInput, now: Date = new Date()): Pack
   if (pkg.deprecated || pkg.archived) return "deprecated";
 
   if (pkg.lastPublished) {
-    const last = pkg.lastPublished instanceof Date ? pkg.lastPublished : new Date(pkg.lastPublished);
+    const last =
+      pkg.lastPublished instanceof Date ? pkg.lastPublished : new Date(pkg.lastPublished);
     if (!isNaN(last.getTime()) && now.getTime() - last.getTime() > TWELVE_MONTHS_MS) {
       return "stale";
     }

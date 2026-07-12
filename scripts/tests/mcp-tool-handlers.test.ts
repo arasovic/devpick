@@ -129,7 +129,10 @@ const dataSource: McpDataSource = {
 };
 
 const search = readJson(await searchPackagesTool.handler({ query: "red", limit: 10 }, dataSource));
-assert.deepEqual(search.packages.map((pkg: McpPackageSummary) => pkg.name), ["redux"]);
+assert.deepEqual(
+  search.packages.map((pkg: McpPackageSummary) => pkg.name),
+  ["redux"]
+);
 assert.equal(search.count, 1);
 
 const comparison = readJson(
@@ -157,7 +160,10 @@ await assert.rejects(
 const trending = readJson(
   await getTrendingTool.handler({ category: "state-management", limit: 1 }, dataSource)
 );
-assert.deepEqual(trending.packages.map((pkg: McpPackageSummary) => pkg.name), ["zustand"]);
+assert.deepEqual(
+  trending.packages.map((pkg: McpPackageSummary) => pkg.name),
+  ["zustand"]
+);
 assert.equal(trending.category, "state-management");
 
 const details = readJson(await getPackageDetailsTool.handler({ name: "vitest" }, dataSource));

@@ -28,8 +28,7 @@ if (!text && typeof value === "number") {
   else display = `${sign === "neg" ? "▼" : "▲"} ${abs}`;
 }
 
-const colorClass =
-  sign === "pos" ? "text-go" : sign === "neg" ? "text-scarlet" : "opacity-40";
+const colorClass = sign === "pos" ? "text-go" : sign === "neg" ? "text-scarlet" : "opacity-40";
 ---
 
 {display && <span class={`type-mono text-[11px] ${colorClass}`}>{display}</span>}

@@ -11,7 +11,10 @@ export function makeComparisonSlug(packageA: string, packageB: string): string {
   return `${a}-vs-${b}`;
 }
 
-export function sortPackageNamesForComparison(packageA: string, packageB: string): [string, string] {
+export function sortPackageNamesForComparison(
+  packageA: string,
+  packageB: string
+): [string, string] {
   return [packageA, packageB].sort((a, b) =>
     comparisonSlugPart(a).localeCompare(comparisonSlugPart(b))
   ) as [string, string];

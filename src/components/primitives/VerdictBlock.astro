@@ -12,12 +12,16 @@ const { html, eyebrow = "VERDICT" } = Astro.props;
 <section class="my-10">
   <div class="h-px bg-scarlet"></div>
   <div class="type-eyebrow-scarlet mt-2.5">{eyebrow}</div>
-  {html ? (
-    <div
-      class="type-body text-[16.5px] leading-[1.65] mt-2 [&>p]:my-0 [&>p+p]:mt-3"
-      set:html={html}
-    />
-  ) : (
-    <div class="type-body text-[16.5px] leading-[1.65] mt-2"><slot /></div>
-  )}
+  {
+    html ? (
+      <div
+        class="type-body text-[16.5px] leading-[1.65] mt-2 [&>p]:my-0 [&>p+p]:mt-3"
+        set:html={html}
+      />
+    ) : (
+      <div class="type-body text-[16.5px] leading-[1.65] mt-2">
+        <slot />
+      </div>
+    )
+  }
 </section>

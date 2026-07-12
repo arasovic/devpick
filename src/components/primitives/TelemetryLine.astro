@@ -25,9 +25,11 @@ const gridCls = hasDelta
 <div class={`grid ${gridCls} items-baseline gap-3 sm:gap-4 py-1.5 ${borderCls}`}>
   <span class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">{label}</span>
   <span class="type-mono-strong text-[14px] text-right">{value}</span>
-  {hasDelta && (
-    <span class="min-w-[70px] text-right">
-      <DeltaIndicator value={deltaValue} text={deltaText} forceSign={deltaForceSign} />
-    </span>
-  )}
+  {
+    hasDelta && (
+      <span class="min-w-[70px] text-right">
+        <DeltaIndicator value={deltaValue} text={deltaText} forceSign={deltaForceSign} />
+      </span>
+    )
+  }
 </div>

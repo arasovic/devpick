@@ -66,7 +66,10 @@ async function searchPackages(db: McpDb, input: SearchPackagesInput): Promise<Mc
   const pattern = `%${input.query}%`;
   const rows = await packageSummaryQuery(db)
     .where(or(ilike(s.packages.name, pattern), ilike(s.packages.description, pattern)))
-    .orderBy(sql`coalesce(${weeklySubquery(db).weeklyDownloads}, 0) desc`, sql`${s.packages.name} asc`)
+    .orderBy(
+      sql`coalesce(${weeklySubquery(db).weeklyDownloads}, 0) desc`,
+      sql`${s.packages.name} asc`
+    )
     .limit(input.limit);
 
   return rows.map(toPackageSummary);
@@ -114,10 +117,7 @@ async function comparePackages(
   };
 }
 
-async function getPackageStats(
-  db: McpDb,
-  input: GetPackageStatsInput
-): Promise<McpPackageStats> {
+async function getPackageStats(db: McpDb, input: GetPackageStatsInput): Promise<McpPackageStats> {
   const row = await getPackageSummaryRowByName(db, input.name);
   return {
     ...toPackageSummary(row),
@@ -196,8 +196,12 @@ async function getPackageDetails(
     categories,
     relatedComparisons: comparisonRows
       .map((comparison) => {
-        const packageAName = comparison.packageAId ? nameById.get(comparison.packageAId) : undefined;
-        const packageBName = comparison.packageBId ? nameById.get(comparison.packageBId) : undefined;
+        const packageAName = comparison.packageAId
+          ? nameById.get(comparison.packageAId)
+          : undefined;
+        const packageBName = comparison.packageBId
+          ? nameById.get(comparison.packageBId)
+          : undefined;
         if (!packageAName || !packageBName) return null;
         return {
           slug: comparison.slug,

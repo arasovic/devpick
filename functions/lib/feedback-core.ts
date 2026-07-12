@@ -1,15 +1,5 @@
-export type PageType =
-  | "comparison"
-  | "package"
-  | "category"
-  | "general"
-  | "not_found";
-export type FeedbackType =
-  | "inaccuracy"
-  | "bug"
-  | "suggestion"
-  | "package_request"
-  | "other";
+export type PageType = "comparison" | "package" | "category" | "general" | "not_found";
+export type FeedbackType = "inaccuracy" | "bug" | "suggestion" | "package_request" | "other";
 export type ErrorCode =
   | "method_not_allowed"
   | "unsupported_media_type"
@@ -33,13 +23,7 @@ type ValidationResult =
   | { ok: true; value: FeedbackInput }
   | { ok: false; field: string; error: ErrorCode };
 
-const pageTypes = new Set<PageType>([
-  "comparison",
-  "package",
-  "category",
-  "general",
-  "not_found",
-]);
+const pageTypes = new Set<PageType>(["comparison", "package", "category", "general", "not_found"]);
 
 const feedbackTypes = new Set<FeedbackType>([
   "inaccuracy",
@@ -82,10 +66,7 @@ export function normalizeMessage(value: string): string {
   return normalized.trim();
 }
 
-export function validateFeedbackPayload(
-  payload: unknown,
-  siteOrigin: string
-): ValidationResult {
+export function validateFeedbackPayload(payload: unknown, siteOrigin: string): ValidationResult {
   if (!isRecord(payload)) {
     return invalid("payload");
   }
@@ -109,11 +90,7 @@ export function validateFeedbackPayload(
 
   const pageSlug = payload.page_slug.trim();
 
-  if (
-    pageSlug === "" ||
-    pageSlug.length > 500 ||
-    hasAsciiControlOrDel(payload.page_slug)
-  ) {
+  if (pageSlug === "" || pageSlug.length > 500 || hasAsciiControlOrDel(payload.page_slug)) {
     return invalid("page_slug");
   }
 
@@ -218,11 +195,7 @@ function isFeedbackType(value: unknown): value is FeedbackType {
 }
 
 function isValidPageUrl(value: unknown, siteOrigin: string): value is string {
-  if (
-    typeof value !== "string" ||
-    value.length > 2_048 ||
-    hasAsciiControlOrDel(value)
-  ) {
+  if (typeof value !== "string" || value.length > 2_048 || hasAsciiControlOrDel(value)) {
     return false;
   }
 

@@ -224,6 +224,9 @@ export const feedback = pgTable(
       "feedback_status_check",
       sql`${table.status} in ('new', 'reviewed', 'fixed', 'dismissed')`
     ),
-    check("feedback_message_length_check", sql`char_length(btrim(${table.message})) between 10 and 2000`),
+    check(
+      "feedback_message_length_check",
+      sql`char_length(btrim(${table.message})) between 10 and 2000`
+    ),
   ]
 );

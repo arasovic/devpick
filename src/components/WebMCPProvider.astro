@@ -73,8 +73,8 @@
       });
     }
 
-    function postMcp(method, params) {
-      return fetch(endpoint, {
+    async function postMcp(method, params) {
+      var response = await fetch(endpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -86,11 +86,8 @@
           method: method,
           params: params,
         }),
-      })
-        .then(function (response) {
-          return response.text();
-        })
-        .then(parseMcpResponse);
+      });
+      return parseMcpResponse(await response.text());
     }
 
     function parseMcpResponse(text) {

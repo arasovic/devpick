@@ -33,9 +33,7 @@ async function main() {
 
   const categoryIdBySlug = new Map(insertedCategories.map((c) => [c.slug, c.id]));
 
-  const allPackageNames = Array.from(
-    new Set(seedData.categories.flatMap((cat) => cat.packages))
-  );
+  const allPackageNames = Array.from(new Set(seedData.categories.flatMap((cat) => cat.packages)));
 
   const packageRows = allPackageNames.map((name) => ({
     name,

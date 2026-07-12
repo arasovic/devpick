@@ -37,10 +37,10 @@ assert.equal(categoryPage.match(/hidden sm:inline-block type-mono-strong/g)?.len
 assert.match(categoryPage, />\s*Status\s*<\/span>/);
 
 assert.match(bestIndex, /grid grid-cols-\[1fr_auto\] sm:grid-cols-\[2fr_1fr_1fr_1fr\]/);
-assert.match(bestIndex, /hidden sm:block type-mono-strong[^>]*>\{cat\.comparisonCount\}/);
+assert.match(bestIndex, /hidden sm:block type-mono-strong[^>]*>\s*\{cat\.comparisonCount\}/);
 assert.match(
   bestIndex,
-  /hidden sm:block type-mono-strong[^>]*>\{formatNumber\(cat\.totalDownloads\)\}/
+  /hidden sm:block type-mono-strong[^>]*>\s*\{formatNumber\(cat\.totalDownloads\)\}/
 );
 
 assert.match(packagePage, /mt-2 break-words/);

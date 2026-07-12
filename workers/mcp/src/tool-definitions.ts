@@ -14,7 +14,8 @@ export const toolDefinitions = [
   },
   {
     name: "compare-packages",
-    description: "Compare two npm packages side-by-side with metrics and a devpick verdict when available.",
+    description:
+      "Compare two npm packages side-by-side with metrics and a devpick verdict when available.",
     inputSchema: comparePackagesInputSchema,
   },
   {
@@ -29,7 +30,8 @@ export const toolDefinitions = [
   },
   {
     name: "get-package-details",
-    description: "Get a full package profile with metrics, AI guidance, categories, and related comparisons.",
+    description:
+      "Get a full package profile with metrics, AI guidance, categories, and related comparisons.",
     inputSchema: getPackageDetailsInputSchema,
   },
 ] as const;

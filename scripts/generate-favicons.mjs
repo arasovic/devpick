@@ -15,10 +15,7 @@ const sizes = [
 console.log("Generating favicons...");
 
 for (const { name, size } of sizes) {
-  await sharp(svgBuffer)
-    .resize(size, size)
-    .png()
-    .toFile(join("public", name));
+  await sharp(svgBuffer).resize(size, size).png().toFile(join("public", name));
   console.log(`  ✓ ${name} (${size}x${size})`);
 }
 

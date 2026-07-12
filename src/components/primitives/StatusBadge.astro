@@ -10,8 +10,7 @@ interface Props {
 const { status, popular = false } = Astro.props;
 
 const text = status === "active" ? "ACTIVE" : status === "stale" ? "STALE" : "DEPRECATED";
-const color =
-  status === "active" ? "text-go" : status === "stale" ? "text-amber" : "text-scarlet";
+const color = status === "active" ? "text-go" : status === "stale" ? "text-amber" : "text-scarlet";
 ---
 
 <span class={`type-mono-strong text-[9.5px] tracking-[0.12em] ${color}`}>
