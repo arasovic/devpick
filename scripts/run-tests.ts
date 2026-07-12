@@ -53,6 +53,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "auto-growth-docs",
+    file: "scripts/tests/auto-growth-docs.test.ts",
+    tags: ["docs", "data", "ci"],
+    ci: true,
+  },
+  {
     name: "mcp-tool-handlers",
     file: "scripts/tests/mcp-tool-handlers.test.ts",
     tags: ["agent", "mcp", "workers"],
