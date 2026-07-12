@@ -5,11 +5,24 @@ interface CandidateStatusGroups {
   blocklisted: string[];
 }
 
-interface CandidateStatusUpdate {
+export interface CandidateStatusUpdate {
   name: string;
   status: string;
   reviewed_at: string;
   reject_reason: string | null;
+}
+
+export function buildCandidateStatusPersistencePayload(
+  updates: CandidateStatusUpdate[],
+  revision: string,
+  allowClosedDiscardTransition: boolean
+) {
+  if (!revision) throw new Error("Candidate decision revision is required");
+  return updates.map((update) => ({
+    ...update,
+    revision,
+    allow_closed_discard_transition: allowClosedDiscardTransition,
+  }));
 }
 
 export function buildCandidateStatusUpdates(

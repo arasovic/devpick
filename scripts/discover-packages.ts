@@ -1,6 +1,12 @@
 import "dotenv/config";
 import { db } from "./lib/db";
-import { packages, categories, candidates, packageCategories } from "../src/lib/schema";
+import {
+  packages,
+  categories,
+  candidates,
+  packageCategories,
+  dailyDownloads,
+} from "../src/lib/schema";
 import { sql } from "drizzle-orm";
 import { fetchWithRetry, delay, parseGithubUrl } from "./lib/api";
 import { buildCategoryClassificationPrompt } from "./lib/prompts";
@@ -36,9 +42,15 @@ import {
   shouldWarnAboutDiscoveryRequests,
   shouldWarnAboutDiscoverySearch,
 } from "./lib/discovery-search";
+import {
+  MAX_PACKAGES_PER_CATEGORY,
+  calculateCategoryGrowthProjection,
+  createDiscoveryTargetPlan,
+  findCompleteAdoptionWindow,
+  parseDiscoveryOptions,
+  roundRobinByCategory,
+} from "./lib/discovery-targeting";
 
-const MAX_PACKAGES_PER_CATEGORY = 12;
-const DEFAULT_MAX_CANDIDATES = 30;
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN || process.env.GH_PAT_TOKEN;
 
 if (!GITHUB_TOKEN) {
@@ -112,6 +124,11 @@ interface NpmSearchResult {
 interface NpmSearchOutput {
   results: NpmSearchResult[];
   outcome: DiscoverySearchOutcome;
+}
+
+interface CategorizedSearchResult extends NpmSearchResult {
+  name: string;
+  sourceCategory: string;
 }
 
 interface CandidateEntry {
@@ -289,38 +306,48 @@ function printFilterStats(stats: FilterStats) {
 
 async function main() {
   const startTime = Date.now();
-  const args = process.argv.slice(2);
-  const dryRun = args.includes("--dry-run");
-  const maxIdx = args.indexOf("--max");
-  const maxCandidates = maxIdx !== -1 ? parseInt(args[maxIdx + 1], 10) : DEFAULT_MAX_CANDIDATES;
-  const catIdx = args.indexOf("--category");
-  const singleCategory = catIdx !== -1 ? args[catIdx + 1] : null;
+  const { dryRun, maxCandidates, categoryBudget, detailBudget, singleCategory } =
+    parseDiscoveryOptions(process.argv.slice(2));
 
   const batchId = getWeekId();
 
   console.info(`=== Package Discovery (${batchId}) ===`);
   console.info(`Mode: ${dryRun ? "DRY RUN" : "LIVE"}`);
   console.info(`Max candidates: ${maxCandidates}`);
+  console.info(`Category budget: ${singleCategory ? 1 : categoryBudget}`);
+  console.info(`Detail budget: ${detailBudget}`);
   if (singleCategory) console.info(`Category filter: ${singleCategory}`);
   console.info();
 
   console.info("Connecting to database...");
-  let allPackages, allCategories, existingCandidates, categoryPackageCounts;
+  let allPackages, allCategories, existingCandidates, categoryPackageCounts, downloadDayCoverage;
   try {
-    [allPackages, allCategories, existingCandidates, categoryPackageCounts] = await Promise.all([
-      db.select({ name: packages.name }).from(packages),
-      db
-        .select({ id: categories.id, slug: categories.slug, name: categories.name })
-        .from(categories),
-      db.select({ name: candidates.name, status: candidates.status }).from(candidates),
-      db
-        .select({
-          categoryId: packageCategories.categoryId,
-          count: sql<number>`count(*)`.as("count"),
-        })
-        .from(packageCategories)
-        .groupBy(packageCategories.categoryId),
-    ]);
+    [allPackages, allCategories, existingCandidates, categoryPackageCounts, downloadDayCoverage] =
+      await Promise.all([
+        db.select({ name: packages.name }).from(packages),
+        db
+          .select({ id: categories.id, slug: categories.slug, name: categories.name })
+          .from(categories),
+        db.select({ name: candidates.name, status: candidates.status }).from(candidates),
+        db
+          .select({
+            categoryId: packageCategories.categoryId,
+            count: sql<number>`count(*)`.as("count"),
+          })
+          .from(packageCategories)
+          .groupBy(packageCategories.categoryId),
+        db
+          .select({
+            day: dailyDownloads.day,
+            packageCount: sql<number>`count(distinct ${dailyDownloads.packageId})`.as(
+              "package_count"
+            ),
+          })
+          .from(dailyDownloads)
+          .groupBy(dailyDownloads.day)
+          .orderBy(sql`${dailyDownloads.day} desc`)
+          .limit(30),
+      ]);
   } catch (err) {
     console.error(`[FATAL] Database connection failed: ${(err as Error).message}`);
     console.error("Check DATABASE_URL environment variable");
@@ -347,15 +374,78 @@ async function main() {
     categoryCountMap.set(row.categoryId, Number(row.count));
   }
 
-  const categoriesToSearch = singleCategory
-    ? allCategories.filter((c) => c.slug === singleCategory)
-    : allCategories;
-
-  if (singleCategory && categoriesToSearch.length === 0) {
-    console.error(`[FATAL] Category "${singleCategory}" not found`);
-    console.error(`Available: ${allCategories.map((c) => c.slug).join(", ")}`);
-    process.exit(1);
+  const adoptionDownloadMap = new Map<number, number>();
+  const adoptionWindow = findCompleteAdoptionWindow(
+    downloadDayCoverage.map((row) => ({
+      day: row.day,
+      packageCount: Number(row.packageCount),
+    })),
+    allPackages.length
+  );
+  const adoptionStartDate = adoptionWindow?.startDate ?? null;
+  const adoptionEndDate = adoptionWindow?.endDate ?? null;
+  if (adoptionStartDate && adoptionEndDate) {
+    const categoryAdoption = await db
+      .select({
+        categoryId: packageCategories.categoryId,
+        downloads: sql<number>`coalesce(sum(${dailyDownloads.downloads}), 0)`.as("downloads"),
+      })
+      .from(packageCategories)
+      .innerJoin(dailyDownloads, sql`${dailyDownloads.packageId} = ${packageCategories.packageId}`)
+      .where(
+        sql`${dailyDownloads.day} >= ${adoptionStartDate} and ${dailyDownloads.day} <= ${adoptionEndDate}`
+      )
+      .groupBy(packageCategories.categoryId);
+    for (const row of categoryAdoption) {
+      adoptionDownloadMap.set(row.categoryId, Number(row.downloads));
+    }
   }
+
+  const targetPlan = createDiscoveryTargetPlan(
+    allCategories.map((category) => ({
+      ...category,
+      packageCount: categoryCountMap.get(category.id) ?? 0,
+      adoptionDownloads: adoptionDownloadMap.get(category.id) ?? 0,
+      searchTerms: CATEGORY_SEARCH_TERMS[category.slug] ?? [],
+    })),
+    categoryBudget,
+    singleCategory,
+    batchId
+  );
+  const targetCategories = targetPlan.targets;
+
+  console.info(
+    `Targeting mode: ${adoptionEndDate ? `coverage + npm adoption proxy (${adoptionStartDate}..${adoptionEndDate})` : "coverage-only"}`
+  );
+  console.info(`Selected categories: ${targetCategories.length}/${allCategories.length}`);
+  for (const target of targetCategories) {
+    console.info(
+      `  ${target.slug}: ${target.packageCount}/${MAX_PACKAGES_PER_CATEGORY}, ${target.adoptionDownloads.toLocaleString()} downloads`
+    );
+  }
+  if (targetPlan.skippedFull.length > 0) {
+    console.info(`Full categories skipped: ${targetPlan.skippedFull.join(", ")}`);
+  }
+  for (const slug of targetPlan.skippedMissingTerms) {
+    console.warn(`  [WARN] No search terms defined for category "${slug}"`);
+  }
+  const targetingRows = targetCategories
+    .map(
+      (target) =>
+        `| ${target.slug} | ${target.selection} | ${target.packageCount}/${MAX_PACKAGES_PER_CATEGORY} | ${target.availableSlots} | ${target.adoptionDownloads.toLocaleString("en-US")} |`
+    )
+    .join("\n");
+  const targetingSummary = `**Targeting mode:** ${
+    adoptionEndDate
+      ? `coverage + npm adoption proxy (${adoptionStartDate}..${adoptionEndDate})`
+      : "coverage-only (download data unavailable)"
+  }
+
+| Category | Selection | Coverage | Open slots | 7-day npm downloads |
+|----------|-----------|----------|------------|---------------------|
+${targetingRows || "| — | — | — | — | — |"}
+
+**Budgets:** ${targetCategories.length} categories · ${targetPlan.searchTasks.length} npm queries · ${detailBudget} candidate enrichments`;
 
   const filterStats: FilterStats = {
     typesPackage: 0,
@@ -377,7 +467,6 @@ async function main() {
 
   let rawCount = 0;
   let dedupCount = 0;
-  const seenNames = new Set<string>();
   const filteredCandidates: {
     name: string;
     description: string;
@@ -385,89 +474,99 @@ async function main() {
     npmPopularity: number;
     npmQuality: number;
     repositoryUrl: string | null;
+    sourceCategories: string[];
   }[] = [];
 
-  console.info(`Searching npm: ${categoriesToSearch.length} categories × 2 terms\n`);
-
-  const searchTasks = categoriesToSearch.flatMap((cat) => {
-    const terms = CATEGORY_SEARCH_TERMS[cat.slug];
-    if (!terms) {
-      console.warn(`  [WARN] No search terms defined for category "${cat.slug}"`);
-      return [];
-    }
-    return terms.map((term) => ({ term }));
-  });
+  const searchTasks = targetPlan.searchTasks;
+  console.info(
+    `Searching npm: ${targetCategories.length} categories, ${searchTasks.length} queries\n`
+  );
 
   const searchStats = createDiscoverySearchStats(searchTasks.length);
-  const searchOutputs: NpmSearchOutput[] = [];
+  const categorizedResults = new Map<string, CategorizedSearchResult[]>(
+    targetCategories.map((category) => [category.slug, []])
+  );
   for (let i = 0; i < searchTasks.length; i += DISCOVERY_SEARCH_BATCH_SIZE) {
     const batch = searchTasks.slice(i, i + DISCOVERY_SEARCH_BATCH_SIZE);
     const batchResults = await Promise.all(batch.map(({ term }) => searchNpm(term)));
-    searchOutputs.push(...batchResults);
-    for (const output of batchResults) recordDiscoverySearchOutcome(searchStats, output.outcome);
+    for (let index = 0; index < batchResults.length; index++) {
+      const output = batchResults[index];
+      const task = batch[index];
+      recordDiscoverySearchOutcome(searchStats, output.outcome);
+      rawCount += output.results.length;
+      const queue = categorizedResults.get(task.categorySlug) ?? [];
+      queue.push(
+        ...output.results.map((result) => ({
+          ...result,
+          name: result.package.name,
+          sourceCategory: task.categorySlug,
+        }))
+      );
+      categorizedResults.set(task.categorySlug, queue);
+    }
     if (i + DISCOVERY_SEARCH_BATCH_SIZE < searchTasks.length)
       await delay(DISCOVERY_SEARCH_DELAY_MS);
   }
 
-  for (const { results } of searchOutputs) {
-    rawCount += results.length;
+  const orderedSearchResults = roundRobinByCategory(
+    targetCategories.map((category) => category.slug),
+    categorizedResults
+  );
+  dedupCount = orderedSearchResults.length;
 
-    for (const result of results) {
-      const name = result.package.name;
-      if (seenNames.has(name)) continue;
-      seenNames.add(name);
-      dedupCount++;
+  for (const result of orderedSearchResults) {
+    const name = result.package.name;
 
-      if (name.startsWith("@types/")) {
-        filterStats.typesPackage++;
-        continue;
-      }
-      if (existingNames.has(name)) {
-        filterStats.alreadyExists++;
-        continue;
-      }
-      if (candidateNames.has(name)) {
-        filterStats.alreadyCandidate++;
-        continue;
-      }
-      if (blockedNames.has(name)) {
-        filterStats.blocked++;
-        continue;
-      }
-      if (result.score.detail.popularity < 0.3) {
-        filterStats.lowPopularity++;
-        continue;
-      }
-      if (result.score.detail.quality < 0.3) {
-        filterStats.lowQuality++;
-        continue;
-      }
-
-      const description = result.package.description ?? "";
-      const smartFilter = filterCandidate(name, description, existingNames);
-      if (smartFilter) {
-        const key = (
-          {
-            vendor_scope: "vendorScope",
-            infra_suffix: "infraSuffix",
-            infra_description: "infraDescription",
-            sub_package: "subPackage",
-            low_star_ratio: "lowStarRatio",
-          } as const
-        )[smartFilter];
-        filterStats[key]++;
-        continue;
-      }
-
-      filteredCandidates.push({
-        name,
-        description,
-        keywords: result.package.keywords ?? [],
-        npmPopularity: Math.round(result.score.detail.popularity * 100),
-        npmQuality: Math.round(result.score.detail.quality * 100),
-        repositoryUrl: result.package.links?.repository ?? null,
-      });
+    if (name.startsWith("@types/")) {
+      filterStats.typesPackage++;
+      continue;
     }
+    if (existingNames.has(name)) {
+      filterStats.alreadyExists++;
+      continue;
+    }
+    if (candidateNames.has(name)) {
+      filterStats.alreadyCandidate++;
+      continue;
+    }
+    if (blockedNames.has(name)) {
+      filterStats.blocked++;
+      continue;
+    }
+    if (result.score.detail.popularity < 0.3) {
+      filterStats.lowPopularity++;
+      continue;
+    }
+    if (result.score.detail.quality < 0.3) {
+      filterStats.lowQuality++;
+      continue;
+    }
+
+    const description = result.package.description ?? "";
+    const smartFilter = filterCandidate(name, description, existingNames);
+    if (smartFilter) {
+      const key = (
+        {
+          vendor_scope: "vendorScope",
+          infra_suffix: "infraSuffix",
+          infra_description: "infraDescription",
+          sub_package: "subPackage",
+          low_star_ratio: "lowStarRatio",
+        } as const
+      )[smartFilter];
+      filterStats[key]++;
+      continue;
+    }
+
+    filteredCandidates.push({
+      name,
+      description,
+      keywords: result.package.keywords ?? [],
+      npmPopularity: Math.round(result.score.detail.popularity * 100),
+      npmQuality: Math.round(result.score.detail.quality * 100),
+      repositoryUrl: result.package.links?.repository ?? null,
+      sourceCategories: result.sourceCategories,
+    });
   }
 
   console.info(
@@ -490,12 +589,13 @@ async function main() {
     weeklyDownloads: number;
     stars: number | null;
     repositoryUrl: string | null;
+    sourceCategories: string[];
   }[] = [];
   const registryStats = createDiscoveryRequestStats();
   const downloadStats = createDiscoveryRequestStats();
 
   console.info("\nFetching package details...");
-  const detailsBudget = filteredCandidates.slice(0, maxCandidates * 3);
+  const detailsBudget = filteredCandidates.slice(0, detailBudget);
 
   for (let i = 0; i < detailsBudget.length; i += DISCOVERY_DETAILS_BATCH_SIZE) {
     if (detailedCandidates.length >= maxCandidates * 2) break;
@@ -605,7 +705,21 @@ async function main() {
       stats: {
         totalCandidates: 0,
         existingPackages: existingNames.size,
-        projectedNewComparisons: 0,
+        candidatePoolComparisonPotential: 0,
+        candidatePoolCoveragePotential: 0,
+        rawResults: rawCount,
+        deduplicatedResults: dedupCount,
+        preFilteredCandidates: filteredCandidates.length,
+        detailCandidatesAttempted: registryStats.total,
+      },
+      targeting: {
+        mode: adoptionEndDate ? "coverage_adoption_proxy" : "coverage_only",
+        adoptionStartDate,
+        adoptionEndDate,
+        categoryBudget: targetCategories.length,
+        searchBudget: targetPlan.searchTasks.length,
+        detailCandidateBudget: detailBudget,
+        categories: targetCategories.map((target) => target.slug),
       },
       candidates: [],
     };
@@ -615,6 +729,17 @@ async function main() {
     writeStepSummary(`## Discovery — ${batchId}
 
 ⚠ No candidates passed smart filter. Nothing to classify.
+
+${targetingSummary}
+
+| Stage | Count |
+|-------|-------|
+| Raw results | ${rawCount} |
+| Deduplicated results | ${dedupCount} |
+| Pre-filter candidates | ${filteredCandidates.length} |
+| Candidate enrichments attempted | ${registryStats.total} |
+| Smart-filter passed | 0 |
+| AI classified | 0 |
 
 **npm search:**
 
@@ -645,11 +770,21 @@ ${formatDiscoveryRequestSummary("npm downloads", downloadStats)}
 
     const aiResults = await Promise.all(
       batch.map(async (candidate) => {
+        const sourceCategories = targetCategories.filter((category) =>
+          candidate.sourceCategories.includes(category.slug)
+        );
+        if (sourceCategories.length === 0) {
+          return {
+            candidate,
+            data: null,
+            error: new Error("Candidate target categories are unavailable"),
+          };
+        }
         const prompt = buildCategoryClassificationPrompt(
           candidate.name,
           candidate.description,
           candidate.keywords,
-          allCategories.map((c) => ({ slug: c.slug, name: c.name }))
+          sourceCategories.map((category) => ({ slug: category.slug, name: category.name }))
         );
         try {
           const { data } = await generateJSON(
@@ -684,23 +819,25 @@ ${formatDiscoveryRequestSummary("npm downloads", downloadStats)}
         continue;
       }
 
-      const matchedCat = allCategories.find((c) => c.slug === data.category);
-      if (!matchedCat) {
+      const matchedCat = targetCategories.find((c) => c.slug === data.category);
+      if (!matchedCat || !candidate.sourceCategories.includes(data.category)) {
         aiErrors++;
-        console.info(`  ✗ ${candidate.name} → AI returned invalid category "${data.category}"`);
-        continue;
-      }
-
-      const currentCount = categoryCountMap.get(matchedCat.id) ?? 0;
-      const pendingCount = categoryDistribution.get(data.category) ?? 0;
-      if (currentCount + pendingCount >= MAX_PACKAGES_PER_CATEGORY) {
-        aiSkippedFull++;
         console.info(
-          `  ✗ ${candidate.name} → ${data.category} FULL (${currentCount + pendingCount}/${MAX_PACKAGES_PER_CATEGORY})`
+          `  ✗ ${candidate.name} → AI returned out-of-target category "${data.category}"`
         );
         continue;
       }
 
+      const currentCount = categoryCountMap.get(matchedCat.id) ?? 0;
+      if (currentCount >= MAX_PACKAGES_PER_CATEGORY) {
+        aiSkippedFull++;
+        console.info(
+          `  ✗ ${candidate.name} → ${data.category} FULL (${currentCount}/${MAX_PACKAGES_PER_CATEGORY})`
+        );
+        continue;
+      }
+
+      const pendingCount = categoryDistribution.get(data.category) ?? 0;
       categoryDistribution.set(data.category, pendingCount + 1);
 
       classifiedCandidates.push({
@@ -720,13 +857,19 @@ ${formatDiscoveryRequestSummary("npm downloads", downloadStats)}
     }
   }
 
-  const projectedComparisons = classifiedCandidates.reduce((sum, c) => {
-    const catSlug = c.suggestedCategory;
-    const matchedCat = allCategories.find((cat) => cat.slug === catSlug);
-    if (!matchedCat) return sum;
-    const existingInCat = categoryCountMap.get(matchedCat.id) ?? 0;
-    return sum + existingInCat;
-  }, 0);
+  const growthProjection = [...categoryDistribution.entries()].reduce(
+    (projection, [slug, count]) => {
+      const category = allCategories.find((candidate) => candidate.slug === slug);
+      const existing = category ? (categoryCountMap.get(category.id) ?? 0) : 0;
+      const categoryProjection = calculateCategoryGrowthProjection(existing, count);
+      return {
+        additions: projection.additions + categoryProjection.additions,
+        comparisons: projection.comparisons + categoryProjection.comparisons,
+      };
+    },
+    { additions: 0, comparisons: 0 }
+  );
+  const projectedComparisons = growthProjection.comparisons;
 
   const usage = getUsageStats();
 
@@ -742,13 +885,11 @@ ${formatDiscoveryRequestSummary("npm downloads", downloadStats)}
   for (const [slug, count] of categoryDistribution.entries()) {
     const cat = allCategories.find((c) => c.slug === slug);
     const existing = cat ? (categoryCountMap.get(cat.id) ?? 0) : 0;
-    const total = existing + count;
-    const fullLabel = total >= MAX_PACKAGES_PER_CATEGORY ? " — FULL" : "";
     console.info(
-      `  ${slug}: ${count} new (would be ${total}/${MAX_PACKAGES_PER_CATEGORY}${fullLabel})`
+      `  ${slug}: ${count} candidates for ${MAX_PACKAGES_PER_CATEGORY - existing} open slots (current ${existing}/${MAX_PACKAGES_PER_CATEGORY})`
     );
   }
-  console.info(`Projected new comparisons: ~${projectedComparisons}`);
+  console.info(`Candidate-pool comparison potential: ${projectedComparisons}`);
 
   if (!dryRun && classifiedCandidates.length > 0) {
     console.info("\nWriting to DB...");
@@ -766,36 +907,28 @@ ${formatDiscoveryRequestSummary("npm downloads", downloadStats)}
       batchId,
     }));
 
-    let dbWritten = 0;
-    let dbErrors = 0;
-    for (const row of dbRows) {
-      try {
-        await db
-          .insert(candidates)
-          .values(row)
-          .onConflictDoUpdate({
-            target: candidates.name,
-            set: {
-              description: row.description,
-              discoverySource: row.discoverySource,
-              suggestedCategory: row.suggestedCategory,
-              npmPopularity: row.npmPopularity,
-              npmQuality: row.npmQuality,
-              weeklyDownloads: row.weeklyDownloads,
-              stars: row.stars,
-              repositoryUrl: row.repositoryUrl,
-              batchId: row.batchId,
-            },
-          });
-        dbWritten++;
-      } catch (err) {
-        dbErrors++;
-        console.error(`  [ERROR] DB write ${row.name} → ${(err as Error).message}`);
-      }
+    const insertedRows = await db
+      .insert(candidates)
+      .values(dbRows)
+      .onConflictDoUpdate({
+        target: candidates.name,
+        set: {
+          description: sql`excluded.description`,
+          discoverySource: sql`excluded.discovery_source`,
+          suggestedCategory: sql`excluded.suggested_category`,
+          npmPopularity: sql`excluded.npm_popularity`,
+          npmQuality: sql`excluded.npm_quality`,
+          weeklyDownloads: sql`excluded.weekly_downloads`,
+          stars: sql`excluded.stars`,
+          repositoryUrl: sql`excluded.repository_url`,
+          batchId: sql`excluded.batch_id`,
+        },
+      })
+      .returning({ name: candidates.name });
+    if (insertedRows.length !== dbRows.length) {
+      throw new Error("candidate discovery write did not persist every classified candidate");
     }
-    console.info(
-      `Written: ${dbWritten} candidates to DB${dbErrors > 0 ? ` (${dbErrors} errors)` : ""}`
-    );
+    console.info(`Written: ${insertedRows.length} candidates to DB`);
   }
 
   const report = {
@@ -804,7 +937,21 @@ ${formatDiscoveryRequestSummary("npm downloads", downloadStats)}
     stats: {
       totalCandidates: classifiedCandidates.length,
       existingPackages: existingNames.size,
-      projectedNewComparisons: projectedComparisons,
+      candidatePoolComparisonPotential: projectedComparisons,
+      candidatePoolCoveragePotential: growthProjection.additions,
+      rawResults: rawCount,
+      deduplicatedResults: dedupCount,
+      preFilteredCandidates: filteredCandidates.length,
+      detailCandidatesAttempted: registryStats.total,
+    },
+    targeting: {
+      mode: adoptionEndDate ? "coverage_adoption_proxy" : "coverage_only",
+      adoptionStartDate,
+      adoptionEndDate,
+      categoryBudget: targetCategories.length,
+      searchBudget: targetPlan.searchTasks.length,
+      detailCandidateBudget: detailBudget,
+      categories: targetCategories.map((target) => target.slug),
     },
     candidates: classifiedCandidates,
   };
@@ -820,13 +967,13 @@ ${formatDiscoveryRequestSummary("npm downloads", downloadStats)}
     .map(([slug, count]) => {
       const cat = allCategories.find((c) => c.slug === slug);
       const existing = cat ? (categoryCountMap.get(cat.id) ?? 0) : 0;
-      const total = existing + count;
-      const fullLabel = total >= MAX_PACKAGES_PER_CATEGORY ? " — FULL" : "";
-      return `| ${slug} | ${count} | ${total}/${MAX_PACKAGES_PER_CATEGORY}${fullLabel} |`;
+      return `| ${slug} | ${count} | ${existing}/${MAX_PACKAGES_PER_CATEGORY} | ${MAX_PACKAGES_PER_CATEGORY - existing} |`;
     })
     .join("\n");
 
   writeStepSummary(`## Discovery — ${batchId}
+
+${targetingSummary}
 
 **npm search:**
 
@@ -840,17 +987,23 @@ ${formatDiscoveryRequestSummary("npm downloads", downloadStats)}
 
 | Stage | Count |
 |-------|-------|
+| Raw results | ${rawCount} |
+| Deduplicated results | ${dedupCount} |
+| Pre-filter candidates | ${filteredCandidates.length} |
+| Candidate enrichments attempted | ${registryStats.total} |
 | Smart-filter passed | ${filterStats.passed} |
 | AI classified | ${classifiedCandidates.length} |
 | AI no-category | ${aiSkippedNoCategory} |
 | AI category-full | ${aiSkippedFull} |
+| Candidate-pool coverage potential | ${growthProjection.additions} |
+| Candidate-pool comparison potential | ${projectedComparisons} |
 
 ⏱ ${duration}s · 💰 $${usage.totalCost.toFixed(4)}
 
 **Pending evaluation by category:**
 
-| Category | New | Total |
-|----------|-----|-------|
+| Category | Candidates | Current | Open slots |
+|----------|------------|---------|------------|
 ${distRows}
 `);
 

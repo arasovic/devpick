@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_PACKAGES_PER_CATEGORY } from "./discovery-targeting";
 
 const packagePart = "[a-z0-9][a-z0-9._~-]*";
 const packageNamePattern = new RegExp(`^(?:@${packagePart}/${packagePart}|${packagePart})$`);
@@ -23,7 +24,19 @@ interface SeedCategory {
   packages: string[];
 }
 
+export interface SeedPromotionCategoryDelta {
+  slug: string;
+  before: number;
+  addedPackages: string[];
+  after: number;
+}
+
 function validateCategory(category: SeedCategory): void {
+  if (category.packages.length > MAX_PACKAGES_PER_CATEGORY) {
+    throw new Error(
+      `Seed promotion exceeds the ${MAX_PACKAGES_PER_CATEGORY}-package limit in ${category.slug}`
+    );
+  }
   if (new Set(category.packages).size !== category.packages.length) {
     throw new Error(`Seed promotion contains duplicate packages in ${category.slug}`);
   }
@@ -93,6 +106,31 @@ export function validateSeedPromotion(baseInput: unknown, currentInput: unknown)
   }
 
   return addedMemberships.sort();
+}
+
+export function getSeedPromotionCategoryDeltas(
+  baseInput: unknown,
+  currentInput: unknown
+): SeedPromotionCategoryDelta[] {
+  const base = seedDataSchema.parse(baseInput);
+  const current = seedDataSchema.parse(currentInput);
+  const baseCategories = new Map(base.categories.map((category) => [category.slug, category]));
+
+  return current.categories.flatMap((category) => {
+    const baseCategory = baseCategories.get(category.slug);
+    if (!baseCategory) return [];
+    const basePackages = new Set(baseCategory.packages);
+    const addedPackages = category.packages.filter((name) => !basePackages.has(name)).sort();
+    if (addedPackages.length === 0) return [];
+    return [
+      {
+        slug: category.slug,
+        before: baseCategory.packages.length,
+        addedPackages,
+        after: category.packages.length,
+      },
+    ];
+  });
 }
 
 interface CandidateApproval {

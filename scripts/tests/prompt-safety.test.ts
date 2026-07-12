@@ -71,8 +71,7 @@ const evaluationPrompt = buildCandidateEvaluationPrompt(
 );
 
 assert.match(evaluationPrompt.user, /suggested slug: runtime/);
-assert.match(evaluationPrompt.user, /- runtime: Runtime/);
-assert.match(evaluationPrompt.user, /- validation: Validation/);
-assert.match(evaluationPrompt.user, /must be one exact slug/);
-assert.match(evaluationPrompt.user, /Never invent a slug/);
-assert.match(evaluationPrompt.user, /Omit categoryOverride/);
+assert.match(evaluationPrompt.user, /Never return categoryOverride/);
+assert.match(evaluationPrompt.user, /every package that independently scores ≥70/);
+assert.match(evaluationPrompt.user, /Do not apply the batch limit yourself/);
+assert.doesNotMatch(evaluationPrompt.user, /Allowed Category Overrides/);

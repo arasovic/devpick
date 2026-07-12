@@ -162,6 +162,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "candidate-decision-finalization",
+    file: "scripts/tests/candidate-decision-finalization.test.ts",
+    tags: ["data", "ci", "security"],
+    ci: true,
+  },
+  {
     name: "criteria-mobile",
     file: "scripts/tests/comparison-criteria-mobile.test.ts",
     tags: ["ui"],
@@ -198,9 +204,21 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "discovery-targeting",
+    file: "scripts/tests/discovery-targeting.test.ts",
+    tags: ["data", "ci"],
+    ci: true,
+  },
+  {
     name: "env",
     file: "scripts/tests/env-validation.test.ts",
     tags: ["config"],
+    ci: true,
+  },
+  {
+    name: "evaluation-selection",
+    file: "scripts/tests/evaluation-selection.test.ts",
+    tags: ["ai", "data", "ci"],
     ci: true,
   },
   {

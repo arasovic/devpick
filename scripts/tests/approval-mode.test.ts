@@ -24,6 +24,14 @@ assert.deepEqual(parseApprovalOptions(["--auto-collect"]), {
   preparePr: false,
 });
 assert.throws(() => parseApprovalOptions(["--prepare-pr", "--auto-collect"]), /cannot be combined/);
+assert.throws(() => parseApprovalOptions(["--prepare-p"]), /Unknown approval option/);
+assert.throws(() => parseApprovalOptions(["--dry-run", "--dry-run"]), /Duplicate approval option/);
+assert.throws(() => parseApprovalOptions(["approve"]), /Unknown approval option/);
+assert.deepEqual(parseApprovalOptions(["--", "--prepare-pr"]), {
+  dryRun: false,
+  autoCollect: false,
+  preparePr: true,
+});
 
 const calls: string[] = [];
 const dependencies = {

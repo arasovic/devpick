@@ -12,7 +12,7 @@ discovery -> evaluation -> PR review -> merge -> Neon seed -> collect -> build -
 
 The weekly workflow may write candidate and evaluation metadata to Neon before review. It does not seed package/category rows, collect package metrics, build the site, or deploy. The automation PR is the production gate for package and category changes.
 
-Closing an automation PR without merging leaves its candidate metadata in Neon. Those candidates remain excluded from later discovery, but their proposed package/category changes never reach Neon or the site.
+Closing an automation PR without merging runs the discard path. Decisions included in the PR become rejected with `pr_closed_unmerged`; deliberately deferred candidates remain pending for the next weekly evaluation. Proposed package/category changes never reach Neon or the site.
 
 ## Operational model
 
@@ -33,7 +33,7 @@ The workflow checks `automation/weekly-discovery` before doing data work. If an 
 
 ### 2. Discovery
 
-`pnpm discover` searches configured database categories. The default limit is 30 candidates.
+`pnpm discover` ranks open database categories by catalog coverage first and by the latest complete seven-day npm download total second. A day is complete only when every current package has data. Downloads are an ecosystem adoption proxy, not search volume or site demand. The default plan selects nine priority categories plus three ISO-week rotating exploration categories, runs at most 24 npm searches, enriches at most 60 candidates, and classifies at most 30 candidates. Each enrichment makes one registry and one download request plus an optional GitHub request. Categories already at the 12-package limit are excluded before network or AI work.
 
 Before AI classification, discovery excludes:
 
@@ -43,13 +43,15 @@ Before AI classification, discovery excludes:
 - deprecated packages and packages below 10,000 weekly downloads;
 - high-download packages with an implausibly low GitHub star ratio.
 
-`google/gemini-2.5-flash-lite` classifies the remaining candidates. Only medium- or high-confidence matches to an existing category are accepted. Discovery limits each category to 12 packages at classification time.
+Search results are interleaved by source category before the detail budget is applied, so one category cannot consume the global budget. `google/gemini-2.5-flash-lite` classifies the remaining candidates against their source category only. Only medium- or high-confidence matches are accepted.
 
 ### 3. Evaluation
 
 `pnpm evaluate` sends pending candidates to the primary `openai/gpt-4.1` model configured in `data/ai-overrides.json`. Runtime validation accepts only known candidates, valid decisions, scores from 0 to 100, non-empty reasoning, and known category overrides.
 
-An AI `approve` decision must score at least 70/100. `MAX_AUTO_APPROVE=3` limits each run to three approvals. Missing decisions become score-zero rejects.
+Each successful evaluation assigns one immutable `eval:<uuid>` revision to every candidate in its report. Merge and close finalization require the Neon row to still carry that exact revision, so a stale closed-PR workflow cannot mutate candidates reevaluated by a newer PR.
+
+An AI `approve` decision must score at least 70/100. `MAX_AUTO_APPROVE=3` limits each run to three approvals. A valid approval beyond that budget remains pending for a later run instead of becoming permanently rejected. Evaluation reserves remaining category slots in score order and rejects out-of-target overrides or approvals that would exceed 12 packages. Missing decisions become score-zero rejects.
 
 On a non-budget primary failure, including schema validation failure, evaluation retries once with the `google/gemini-2.5-flash-lite` fallback. Budget exhaustion does not fall back. The weekly evaluation budget is `$0.50`; discovery uses its separate default `$1.50` process budget.
 
@@ -57,15 +59,19 @@ On a non-budget primary failure, including schema validation failure, evaluation
 
 The workflow runs `pnpm approve --prepare-pr`. This mode:
 
-1. applies approve, reject, and blocklist decisions to candidate metadata;
-2. runs the smart package filter again for approved candidates;
-3. prepares `data/seed-packages.json` and `data/blocklist.json`;
-4. clears `data/candidates.json`;
+1. runs the smart package filter again for approved candidates;
+2. prepares `data/seed-packages.json` and `data/blocklist.json`;
+3. preserves the complete decision report in `data/candidates.json` for review and merge validation;
+4. leaves Neon candidate statuses pending until merge;
 5. skips `pnpm seed` and all collectors.
 
 Only `data/seed-packages.json`, `data/candidates.json`, and `data/blocklist.json` are staged. The workflow creates or updates `automation/weekly-discovery` and opens a PR against `main`; it never commits directly to `main`.
 
-Candidate status updates must affect exactly one Neon row each. Any missing row or database error fails the approval step, and the PR publish step requires the entire job to remain successful.
+PR publication failure therefore leaves every decision recoverable as pending. The publish step requires the entire preparation job to remain successful.
+
+Closing the published PR without merge atomically discards its non-deferred candidate decisions. This prevents a rejected PR from being recreated by the next weekly run while preserving candidates deferred only because the three-approval budget was exhausted.
+
+If a closed PR is reopened and merged before its candidates are reevaluated, merge finalization can safely transition the same revision from `pr_closed_unmerged` to the reviewed decisions. A stale close or merge run fails cardinality validation without partially changing candidate state.
 
 ## Merge promotion
 
@@ -74,12 +80,16 @@ Merging the same-repository `automation/weekly-discovery` PR into `main` starts 
 1. rejects PR files outside the three-file automation allowlist;
 2. validates the seed delta against the PR base commit;
 3. allows no category metadata changes, removals, duplicate memberships, or more than three additions;
-4. verifies every added package has `approved` candidate status in Neon;
-5. seeds only the packages added by that PR, runs all seed writes in one Neon transaction, and fails immediately on an error;
-6. collects npm, GitHub, remote bundle, and local bundle data;
-7. generates AI content and audits metrics;
-8. builds and verifies the site;
-9. deploys to Cloudflare Pages and submits IndexNow URLs.
+4. requires every approved package name and target category in the report to exactly match seed additions;
+5. atomically finalizes every approve, reject, and blocklist decision in Neon while allowing safe workflow reruns;
+6. verifies every added package has `approved` candidate status in Neon;
+7. rejects any category that would exceed the 12-package limit;
+8. writes the actual category coverage delta to the Actions summary;
+9. seeds only the packages added by that PR, runs all seed writes in one Neon transaction, and fails immediately on an error;
+10. collects npm, GitHub, remote bundle, and local bundle data;
+11. generates AI content and audits metrics;
+12. builds and verifies the site;
+13. deploys to Cloudflare Pages and submits IndexNow URLs.
 
 The merge-triggered job only accepts a merged PR targeting `main`, from `automation/weekly-discovery`, in the same repository. It does not use `pull_request_target`.
 
@@ -112,7 +122,8 @@ Do not merge a PR whose diff contains unexpected files or seed removals. Closing
 pnpm discover
 pnpm discover:dry-run
 pnpm discover -- --max 10
-pnpm discover -- --category testing
+pnpm discover -- --category queue
+pnpm discover -- --category-budget 8 --detail-budget 40
 
 pnpm evaluate
 pnpm evaluate:dry-run
@@ -168,4 +179,6 @@ The automation promotion validator rejects removals. Package removal is a separa
 | `data/blocklist.json`                    | Permanent file-backed exclusions                                |
 | `scripts/approve-packages.ts`            | Candidate decisions and PR preparation modes                    |
 | `scripts/validate-seed-promotion.ts`     | Merge-time seed and candidate-status validation                 |
+| `scripts/finalize-closed-candidates.ts`  | Closed-PR candidate decision discard                            |
+| `scripts/lib/discovery-targeting.ts`     | Category selection, budgets, and fair candidate ordering        |
 | `scripts/lib/seed-promotion.ts`          | Pure seed-delta validation                                      |

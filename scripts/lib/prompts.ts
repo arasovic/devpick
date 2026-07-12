@@ -514,7 +514,7 @@ export function buildCandidateEvaluationPrompt(
   candidatesByCategory: Map<string, CandidateForEval[]>,
   categoryContexts: Map<string, CategoryContext>,
   maxApprovals: number,
-  availableCategories: AvailableCategory[]
+  _availableCategories: AvailableCategory[]
 ): { system: string; user: string; maxTokens: number } {
   const system = `You are the package curator for devpick.co, an npm package comparison platform. Your job: decide which candidate packages to ADD to the site. Be highly selective — only approve packages that provide genuine, distinct value for developers comparing tools. Respond in English only. Output valid JSON.`;
 
@@ -558,13 +558,6 @@ export function buildCandidateEvaluationPrompt(
   }
 
   const totalCandidates = [...candidatesByCategory.values()].reduce((sum, c) => sum + c.length, 0);
-  const availableCategoryLines = availableCategories
-    .map(
-      (category) =>
-        `- ${sanitizePromptMetadata(category.slug, 80)}: ${sanitizePromptMetadata(category.name, 120)}`
-    )
-    .join("\n");
-
   const user = `## Site Context
 devpick.co compares npm packages side-by-side. Each category has 4-12 packages.
 Adding a package creates comparison pages with EVERY other package in that category.
@@ -594,18 +587,13 @@ ${sections.join("\n\n")}
 Scoped packages (@scope/name) often inherit star counts from a parent monorepo. Do NOT trust star counts for scoped packages at face value — evaluate based on weekly downloads, npm quality/popularity scores, and the package's own merit instead.
 
 ## Category Validation
-The suggested category may be WRONG. Validate each candidate's category against its actual purpose. If the suggested category is incorrect, include a "categoryOverride" field with the correct category slug. Examples of miscategorization: a hooks utility library categorized as "state-management", a CLI tool categorized as "testing".
-
-## Allowed Category Overrides
-${availableCategoryLines}
-
-The categoryOverride value must be one exact slug from the list above. Never invent a slug, use a category name, or use a placeholder. Omit categoryOverride when the suggested category is correct or no listed category is appropriate.
+Discovery already constrained each candidate to its intended source category. If the package does not belong in the suggested category, REJECT it. Never return categoryOverride.
 
 ## Category Distribution
 Spread approvals across different categories when possible. Approving 2+ packages for the same category in one batch crowds that category — prefer diversity unless a category is genuinely underserved.
 
 ## Budget
-Maximum ${maxApprovals} approvals this batch. Approving 0 is perfectly acceptable — the site's quality bar is high. A bad addition creates N low-value comparison pages that dilute the site.
+The deterministic selector will promote at most ${maxApprovals} approvals this batch. Judge every candidate independently of that batch limit. Approving 0 is perfectly acceptable — the site's quality bar is high. A bad addition creates N low-value comparison pages that dilute the site.
 
 Return JSON:
 {
@@ -618,9 +606,9 @@ Return JSON:
 Rules:
 - Include a decision for EVERY candidate listed above. Do not skip any.
 - Order decisions by score descending.
-- Only "approve" the top packages that score ≥70 AND fit within the budget of ${maxApprovals}.
+- Use "approve" for every package that independently scores ≥70. Do not apply the batch limit yourself; the deterministic selector handles it.
 - Use "blocklist" for packages that should NEVER be considered again (spam, irrelevant, permanent reject).
-- Include categoryOverride only when needed and only with one exact slug from Allowed Category Overrides.
+- Never include categoryOverride. Reject a package that does not fit its suggested category.
 - When in doubt, REJECT. Quality over quantity.`;
 
   const estimatedOutputTokens = Math.min(totalCandidates * 60 + 100, 8000);

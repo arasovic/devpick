@@ -6,6 +6,9 @@ const nightly = readFileSync(".github/workflows/nightly-update.yml", "utf8");
 const bundle = readFileSync(".github/workflows/weekly-bundle-local.yml", "utf8");
 const approval = readFileSync("scripts/approve-packages.ts", "utf8");
 const validator = readFileSync("scripts/validate-seed-promotion.ts", "utf8");
+const finalization = readFileSync("scripts/lib/candidate-decision-finalization.ts", "utf8");
+const closeFinalization = readFileSync("scripts/finalize-closed-candidates.ts", "utf8");
+const statusPersistence = readFileSync("scripts/lib/candidate-status-persistence.ts", "utf8");
 const seedSource = readFileSync("scripts/seed.ts", "utf8");
 
 assert.match(weekly, /run: pnpm approve --prepare-pr/);
@@ -29,11 +32,11 @@ assert.match(
 );
 assert.match(
   nightly,
-  /github\.event_name == 'pull_request'[\s\S]*github\.event\.pull_request\.merged == true[\s\S]*github\.event\.pull_request\.base\.ref == 'main'[\s\S]*github\.event\.pull_request\.head\.ref == 'automation\/weekly-discovery'[\s\S]*github\.event\.pull_request\.head\.repo\.full_name == github\.repository/
+  /github\.event_name == 'pull_request'[\s\S]*github\.event\.pull_request\.base\.ref == 'main'[\s\S]*github\.event\.pull_request\.head\.ref == 'automation\/weekly-discovery'[\s\S]*github\.event\.pull_request\.head\.repo\.full_name == github\.repository/
 );
 assert.match(
   nightly,
-  /ref: \$\{\{ github\.event_name == 'pull_request' && github\.event\.pull_request\.merge_commit_sha \|\| github\.sha \}\}/
+  /github\.event\.pull_request\.merged == true && github\.event\.pull_request\.merge_commit_sha \|\| github\.event\.pull_request\.head\.sha/
 );
 assert.match(nightly, /persist-credentials: false/);
 assert.doesNotMatch(nightly, /^  actions: write$/m);
@@ -60,8 +63,27 @@ assert.match(scopeBody, /\[file\.filename, file\.previous_filename\]/);
 assert.match(scopeBody, /!allowedPaths\.has\(path\)/);
 
 assert.match(nightly, /id: promotion/);
+assert.match(
+  nightly,
+  /- name: Validate seed promotion\n        id: promotion\n        if: \$\{\{ github\.event_name == 'pull_request' && github\.event\.pull_request\.merged == true \}\}/
+);
+assert.match(
+  nightly,
+  /- name: Finalize closed candidate batch\n        if: \$\{\{ github\.event_name == 'pull_request' && github\.event\.pull_request\.merged == false \}\}[\s\S]*run: pnpm finalize:closed-candidates/
+);
+assert.match(closeFinalization, /buildClosedCandidateDecisionFinalization/);
+assert.match(closeFinalization, /closed PR finalization did not match every candidate decision/);
 assert.match(nightly, /pnpm validate:seed-promotion -- --base-ref "\$BASE_REF"/);
 assert.match(validator, /findInvalidCandidateApprovals\(addedPackages, rows\)/);
+assert.match(validator, /buildCandidateDecisionFinalization\(candidateReport, new Date\(\)\)/);
+assert.match(
+  validator,
+  /assertApprovedPackagesMatchSeed\(finalization\.approvedTargets, categoryDeltas\)/
+);
+assert.match(validator, /getSeedPromotionCategoryDeltas\(baseSeed, currentSeed\)/);
+assert.match(validator, /candidate decision finalization did not match every report row/);
+assert.match(validator, /Candidate decisions finalized/);
+assert.match(finalization, /Candidate decision report must contain unique package names/);
 assert.match(validator, /writeStepOutput\("promote", "false"\)/);
 assert.match(validator, /writeStepOutput\("promote", "true"\)/);
 assert.match(validator, /writeStepOutput\("names", addedPackages\.join\(","\)\)/);
@@ -142,17 +164,26 @@ for (const workflow of [weekly, nightly, bundle]) {
 
 assert.match(approval, /runApprovalProduction\(/);
 assert.match(approval, /buildCandidateStatusUpdates\(/);
+assert.match(approval, /if \(!preparePr\) \{/);
+assert.match(approval, /Prepared: data\/candidates\.json/);
 assert.match(
   readFileSync("scripts/lib/candidate-status-updates.ts", "utf8"),
   /Candidate decisions must contain unique package names/
 );
-assert.match(approval, /WITH payload AS \(/);
-assert.match(approval, /JOIN payload ON payload\.name = candidates\.name/);
-assert.match(approval, /AND \(SELECT count FROM matched\) = \(SELECT count\(\*\) FROM payload\)/);
-assert.match(approval, /updateResult\.rows\.length !== statusUpdates\.length/);
+assert.match(approval, /persistCandidateStatusUpdates\(/);
+assert.match(statusPersistence, /WITH payload AS \(/);
+assert.match(statusPersistence, /JOIN payload ON payload\.name = candidates\.name/);
+assert.match(statusPersistence, /candidates\.batch_id = payload\.revision/);
+assert.match(statusPersistence, /payload\.allow_closed_discard_transition/);
+assert.match(statusPersistence, /candidates\.reject_reason = 'pr_closed_unmerged'/);
+assert.match(
+  statusPersistence,
+  /AND \(SELECT count FROM matched\) = \(SELECT count\(\*\) FROM payload\)/
+);
+assert.match(statusPersistence, /updateResult\.rows\.length !== updates\.length/);
 assert.doesNotMatch(approval, /\.update\(candidates\)/);
 assert.ok(
-  approval.indexOf("const updateResult = await db.execute") <
+  approval.indexOf("const updatedCount = await persistCandidateStatusUpdates") <
     approval.indexOf("writeFileSync(pendingSeedWrite.path")
 );
 assert.match(seedSource, /await db\.batch\(\[/);

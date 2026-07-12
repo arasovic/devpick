@@ -1,6 +1,4 @@
 import "dotenv/config";
-import { db } from "./lib/db";
-import { sql } from "drizzle-orm";
 import { readFileSync, writeFileSync, existsSync } from "fs";
 import { resolve } from "path";
 import { execSync, execFileSync } from "child_process";
@@ -9,6 +7,8 @@ import { writeStepOutput, writeStepSummary, emitWarningAnnotation } from "./lib/
 import { parseApprovalOptions } from "./lib/approval-options";
 import { runApprovalProduction } from "./lib/approval-production";
 import { buildCandidateStatusUpdates } from "./lib/candidate-status-updates";
+import { persistCandidateStatusUpdates } from "./lib/candidate-status-persistence";
+import { MAX_PACKAGES_PER_CATEGORY } from "./lib/discovery-targeting";
 
 interface CandidateEntry {
   name: string;
@@ -22,6 +22,7 @@ interface CandidateEntry {
   repositoryUrl: string | null;
   decision: string;
   categoryOverride?: string;
+  rejectionReason?: "filter_override";
 }
 
 interface CandidatesReport {
@@ -249,6 +250,11 @@ async function main() {
       }
 
       if (!category.packages.includes(c.name)) {
+        if (category.packages.length >= MAX_PACKAGES_PER_CATEGORY) {
+          throw new Error(
+            `Category ${categorySlug} reached the ${MAX_PACKAGES_PER_CATEGORY}-package limit`
+          );
+        }
         category.packages.push(c.name);
         category.packages.sort();
         console.log(`  ✓ ${c.name} → ${categorySlug} (${category.packages.length} packages)`);
@@ -281,42 +287,24 @@ async function main() {
   }
 
   if (!dryRun) {
-    console.log("\n--- Updating database ---");
-    const now = new Date();
-    const statusUpdates = buildCandidateStatusUpdates(
-      {
-        approved: actualApproved.map((candidate) => candidate.name),
-        filtered: filtered.map((candidate) => candidate.name),
-        rejected: rejected.map((candidate) => candidate.name),
-        blocklisted: blocklisted.map((candidate) => candidate.name),
-      },
-      now
-    );
-    const statusPayload = JSON.stringify(statusUpdates);
-    const updateResult = await db.execute<{ name: string }>(sql`
-      WITH payload AS (
-        SELECT *
-        FROM jsonb_to_recordset(${statusPayload}::jsonb)
-          AS item(name text, status text, reviewed_at timestamptz, reject_reason text)
-      ), matched AS (
-        SELECT count(*)::integer AS count
-        FROM candidates
-        JOIN payload ON payload.name = candidates.name
-      )
-      UPDATE candidates
-      SET
-        status = payload.status,
-        reviewed_at = payload.reviewed_at,
-        reject_reason = payload.reject_reason
-      FROM payload
-      WHERE candidates.name = payload.name
-        AND (SELECT count FROM matched) = (SELECT count(*) FROM payload)
-      RETURNING candidates.name
-    `);
-    if (updateResult.rows.length !== statusUpdates.length) {
-      throw new Error("candidate DB updates did not match every decision");
+    if (!preparePr) {
+      console.info("\n--- Updating database ---");
+      const statusUpdates = buildCandidateStatusUpdates(
+        {
+          approved: actualApproved.map((candidate) => candidate.name),
+          filtered: filtered.map((candidate) => candidate.name),
+          rejected: rejected.map((candidate) => candidate.name),
+          blocklisted: blocklisted.map((candidate) => candidate.name),
+        },
+        new Date()
+      );
+      const updatedCount = await persistCandidateStatusUpdates(
+        statusUpdates,
+        report.batch,
+        "candidate DB updates did not match every decision"
+      );
+      console.info(`DB: ${updatedCount} statuses updated`);
     }
-    console.info(`DB: ${statusUpdates.length} statuses updated`);
 
     if (pendingSeedWrite) {
       writeFileSync(pendingSeedWrite.path, pendingSeedWrite.content);
@@ -370,19 +358,33 @@ async function main() {
       }
     );
 
-    const emptyReport: CandidatesReport = {
-      generatedAt: new Date().toISOString(),
-      batch: report.batch,
-      stats: {
-        totalCandidates: 0,
-        existingPackages: 0,
-        projectedNewComparisons: 0,
-      },
-      candidates: [],
-    };
     const reportPath = resolve("data/candidates.json");
-    writeFileSync(reportPath, JSON.stringify(emptyReport, null, 2) + "\n");
-    console.log("Cleared: data/candidates.json");
+    if (preparePr) {
+      const filteredNames = new Set(filtered.map((candidate) => candidate.name));
+      const preparedReport: CandidatesReport = {
+        ...report,
+        candidates: report.candidates.map((candidate) =>
+          filteredNames.has(candidate.name)
+            ? { ...candidate, decision: "reject", rejectionReason: "filter_override" }
+            : candidate
+        ),
+      };
+      writeFileSync(reportPath, JSON.stringify(preparedReport, null, 2) + "\n");
+      console.info("Prepared: data/candidates.json");
+    } else {
+      const emptyReport: CandidatesReport = {
+        generatedAt: new Date().toISOString(),
+        batch: report.batch,
+        stats: {
+          totalCandidates: 0,
+          existingPackages: 0,
+          projectedNewComparisons: 0,
+        },
+        candidates: [],
+      };
+      writeFileSync(reportPath, JSON.stringify(emptyReport, null, 2) + "\n");
+      console.info("Cleared: data/candidates.json");
+    }
     writeStepOutput("data_ready", "true");
   }
 

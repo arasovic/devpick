@@ -23,7 +23,6 @@ jobs:
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (
         github.event_name == 'pull_request' &&
-        github.event.pull_request.merged == true &&
         github.event.pull_request.base.ref == 'main' &&
         github.event.pull_request.head.ref == 'automation/weekly-discovery' &&
         github.event.pull_request.head.repo.full_name == github.repository
@@ -70,7 +69,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.merge_commit_sha || github.sha }}
+          ref: ${{ github.event_name == 'pull_request' && (github.event.pull_request.merged == true && github.event.pull_request.merge_commit_sha || github.event.pull_request.head.sha) || github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -88,10 +87,16 @@ jobs:
 
       - name: Validate seed promotion
         id: promotion
-        if: ${{ github.event_name == 'pull_request' }}
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.merged == true }}
         run: pnpm validate:seed-promotion -- --base-ref "$BASE_REF"
         env:
           BASE_REF: ${{ github.event.pull_request.base.sha }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      - name: Finalize closed candidate batch
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.merged == false }}
+        run: pnpm finalize:closed-candidates
+        env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
       - name: Seed catalog

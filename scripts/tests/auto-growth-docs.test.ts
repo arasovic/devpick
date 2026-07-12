@@ -5,7 +5,10 @@ const englishGuide = readFileSync("docs/auto-growth.md", "utf8");
 const weeklyWorkflow = readFileSync(".github/workflows/weekly-discovery.yml", "utf8");
 const nightlyWorkflow = readFileSync(".github/workflows/nightly-update.yml", "utf8");
 const discoverySource = readFileSync("scripts/discover-packages.ts", "utf8");
+const targetingSource = readFileSync("scripts/lib/discovery-targeting.ts", "utf8");
 const evaluationSource = readFileSync("scripts/evaluate-candidates.ts", "utf8");
+const promotionSource = readFileSync("scripts/validate-seed-promotion.ts", "utf8");
+const closeFinalizationSource = readFileSync("scripts/finalize-closed-candidates.ts", "utf8");
 const openAiSource = readFileSync("scripts/lib/openai.ts", "utf8");
 const modelConfig = JSON.parse(readFileSync("data/ai-overrides.json", "utf8"));
 
@@ -24,10 +27,33 @@ assert.match(
   nightlyWorkflow,
   /- name: Seed catalog\n        if: \$\{\{ github\.event_name == 'pull_request'[\s\S]*run: pnpm seed -- --names="\$PROMOTION_NAMES"/
 );
-assert.match(discoverySource, /const MAX_PACKAGES_PER_CATEGORY = 12;/);
-assert.match(discoverySource, /const DEFAULT_MAX_CANDIDATES = 30;/);
+assert.match(discoverySource, /createDiscoveryTargetPlan/);
+assert.match(discoverySource, /roundRobinByCategory/);
+assert.match(targetingSource, /MAX_PACKAGES_PER_CATEGORY = 12/);
+assert.match(targetingSource, /DEFAULT_DISCOVERY_CATEGORY_BUDGET = 12/);
+assert.match(targetingSource, /DEFAULT_DISCOVERY_DETAIL_BUDGET = 60/);
+assert.match(targetingSource, /MAX_DISCOVERY_SEARCH_TERMS_PER_CATEGORY = 2/);
+assert.match(discoverySource, /findCompleteAdoptionWindow/);
+assert.match(discoverySource, /\.values\(dbRows\)/);
+assert.match(discoverySource, /\.returning\(\{ name: candidates\.name \}\)/);
+assert.match(
+  discoverySource,
+  /candidate discovery write did not persist every classified candidate/
+);
+assert.doesNotMatch(discoverySource, /for \(const row of dbRows\)/);
 assert.match(evaluationSource, /const MIN_SCORE = 70;/);
 assert.match(evaluationSource, /const DEFAULT_MAX_APPROVE = 3;/);
+assert.match(evaluationSource, /jsonb_to_recordset/);
+assert.match(evaluationSource, /candidates\.status = 'pending'/);
+assert.match(evaluationSource, /did not match every pending candidate/);
+assert.match(promotionSource, /buildCandidateDecisionFinalization/);
+assert.match(promotionSource, /assertApprovedPackagesMatchSeed/);
+assert.match(promotionSource, /getSeedPromotionCategoryDeltas/);
+assert.match(promotionSource, /Candidate decisions finalized/);
+assert.match(closeFinalizationSource, /buildClosedCandidateDecisionFinalization/);
+assert.match(closeFinalizationSource, /persistCandidateStatusUpdates/);
+assert.match(evaluationSource, /const evaluationRevision = `eval:\$\{randomUUID\(\)\}`/);
+assert.match(evaluationSource, /batch_id = payload\.revision/);
 assert.match(
   openAiSource,
   /AI_MODEL = process\.env\.AI_MODEL \?\? "google\/gemini-2\.5-flash-lite"/
@@ -45,6 +71,8 @@ for (const guide of [englishGuide]) {
     "70/100",
     "MAX_AUTO_APPROVE=3",
     "12",
+    "24",
+    "60",
     "30",
     "pnpm discover",
     "pnpm evaluate",
@@ -71,7 +99,10 @@ assert.match(englishGuide, /AI evaluates and approves candidates automatically/i
 assert.match(englishGuide, /open automation PR exists[\s\S]*entire run is skipped/i);
 assert.match(englishGuide, /automation PR is the production gate/i);
 assert.match(englishGuide, /does not seed package\/category rows[\s\S]*collect package metrics/i);
-assert.match(englishGuide, /Closing an automation PR without merging[\s\S]*remain excluded/i);
+assert.match(englishGuide, /Closing an automation PR without merging[\s\S]*discard path/i);
+assert.match(englishGuide, /leaves Neon candidate statuses pending until merge/i);
+assert.match(englishGuide, /actual category coverage delta/i);
+assert.match(englishGuide, /pr_closed_unmerged/i);
 assert.match(englishGuide, /non-budget primary failure[\s\S]*fallback/i);
 assert.match(englishGuide, /seed failure[\s\S]*stops downstream steps/i);
 assert.match(englishGuide, /rerunning the old job[\s\S]*original event SHA/i);

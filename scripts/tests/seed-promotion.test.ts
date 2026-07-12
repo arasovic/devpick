@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import { findInvalidCandidateApprovals, validateSeedPromotion } from "../lib/seed-promotion";
+import {
+  findInvalidCandidateApprovals,
+  getSeedPromotionCategoryDeltas,
+  validateSeedPromotion,
+} from "../lib/seed-promotion";
 import { buildSeedLinkRows, selectSeedPackageNames } from "../lib/seed-selection";
 
 const baseSeed = {
@@ -19,6 +23,19 @@ assert.deepEqual(
     ],
   }),
   ["playwright", "valibot"]
+);
+
+assert.deepEqual(
+  getSeedPromotionCategoryDeltas(baseSeed, {
+    categories: [
+      { slug: "testing", name: "Testing", packages: ["jest", "playwright", "vitest"] },
+      { slug: "validation", name: "Validation", packages: ["valibot", "zod"] },
+    ],
+  }),
+  [
+    { slug: "testing", before: 2, addedPackages: ["playwright"], after: 3 },
+    { slug: "validation", before: 1, addedPackages: ["valibot"], after: 2 },
+  ]
 );
 
 assert.throws(
@@ -89,6 +106,21 @@ assert.throws(
       ],
     }),
   /must not recategorize existing package zod/
+);
+
+assert.throws(
+  () =>
+    validateSeedPromotion(baseSeed, {
+      categories: [
+        {
+          slug: "testing",
+          name: "Testing",
+          packages: Array.from({ length: 13 }, (_, index) => `package-${index}`),
+        },
+        { slug: "validation", name: "Validation", packages: ["zod"] },
+      ],
+    }),
+  /12-package limit/
 );
 
 assert.deepEqual(

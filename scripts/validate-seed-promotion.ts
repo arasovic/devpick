@@ -4,8 +4,17 @@ import { readFileSync } from "node:fs";
 import { inArray } from "drizzle-orm";
 import { candidates } from "../src/lib/schema";
 import { db, warmupDb } from "./lib/db";
-import { findInvalidCandidateApprovals, validateSeedPromotion } from "./lib/seed-promotion";
-import { writeStepOutput } from "./lib/step-summary";
+import {
+  findInvalidCandidateApprovals,
+  getSeedPromotionCategoryDeltas,
+  validateSeedPromotion,
+} from "./lib/seed-promotion";
+import { writeStepOutput, writeStepSummary } from "./lib/step-summary";
+import {
+  assertApprovedPackagesMatchSeed,
+  buildCandidateDecisionFinalization,
+} from "./lib/candidate-decision-finalization";
+import { persistCandidateStatusUpdates } from "./lib/candidate-status-persistence";
 
 async function main() {
   const args = process.argv.slice(2);
@@ -23,15 +32,32 @@ async function main() {
   );
   const currentSeed = JSON.parse(readFileSync("data/seed-packages.json", "utf8"));
   const addedPackages = validateSeedPromotion(baseSeed, currentSeed);
+  const categoryDeltas = getSeedPromotionCategoryDeltas(baseSeed, currentSeed);
+  const candidateReport = JSON.parse(readFileSync("data/candidates.json", "utf8"));
+  const finalization = buildCandidateDecisionFinalization(candidateReport, new Date());
+  assertApprovedPackagesMatchSeed(finalization.approvedTargets, categoryDeltas);
+
+  if (finalization.updates.length > 0) {
+    const finalizedCount = await persistCandidateStatusUpdates(
+      finalization.updates,
+      finalization.revision,
+      "candidate decision finalization did not match every report row",
+      true
+    );
+    console.info(`Candidate decisions finalized: ${finalizedCount}`);
+  }
 
   if (addedPackages.length === 0) {
     writeStepOutput("promote", "false");
     writeStepOutput("names", "");
+    writeStepSummary(
+      `## Seed Promotion\n\nCandidate decisions finalized: ${finalization.updates.length}\n\nNo category coverage change.\n`
+    );
     console.info("Seed promotion contains no new packages");
     return;
   }
 
-  await warmupDb();
+  if (finalization.updates.length === 0) await warmupDb();
   const rows = await db
     .select({ name: candidates.name, status: candidates.status })
     .from(candidates)
@@ -46,6 +72,20 @@ async function main() {
 
   writeStepOutput("promote", "true");
   writeStepOutput("names", addedPackages.join(","));
+  const deltaRows = categoryDeltas
+    .map(
+      (delta) =>
+        `| \`${delta.slug}\` | ${delta.before} | ${delta.addedPackages.map((name) => `\`${name}\``).join(", ")} | ${delta.after} |`
+    )
+    .join("\n");
+  writeStepSummary(`## Seed Promotion
+
+Candidate decisions finalized: ${finalization.updates.length}
+
+| Category | Before | Added | After |
+|----------|--------|-------|-------|
+${deltaRows}
+`);
   console.info(`Seed promotion validated: ${addedPackages.join(", ")}`);
 }
 

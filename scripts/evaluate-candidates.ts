@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { randomUUID } from "node:crypto";
 import { db } from "./lib/db";
 import {
   candidates,
@@ -20,16 +21,15 @@ import { writeFileSync } from "fs";
 import { resolve } from "path";
 import { writeStepSummary } from "./lib/step-summary";
 import { createEvaluationResponseSchema } from "./lib/ai-response-schemas";
+import {
+  parseEvaluationOptions,
+  selectEvaluationDecisions,
+  type EvaluationDecision,
+} from "./lib/evaluation-selection";
 const MIN_SCORE = 70;
 const DEFAULT_MAX_APPROVE = 3;
 
-interface EvalDecision {
-  name: string;
-  decision: "approve" | "reject" | "blocklist";
-  score: number;
-  reasoning: string;
-  categoryOverride?: string;
-}
+type EvalDecision = EvaluationDecision;
 
 interface EvalResponse {
   decisions: EvalDecision[];
@@ -38,13 +38,11 @@ interface EvalResponse {
 
 async function main() {
   const startTime = Date.now();
-  const args = process.argv.slice(2);
-  const dryRun = args.includes("--dry-run");
-  const maxIdx = args.indexOf("--max");
-  const maxApprove =
-    maxIdx !== -1
-      ? parseInt(args[maxIdx + 1], 10)
-      : parseInt(process.env.MAX_AUTO_APPROVE ?? String(DEFAULT_MAX_APPROVE), 10);
+  const { dryRun, maxApprove } = parseEvaluationOptions(
+    process.argv.slice(2),
+    process.env.MAX_AUTO_APPROVE,
+    DEFAULT_MAX_APPROVE
+  );
 
   console.log("=== Candidate Evaluation ===");
   console.log(`Mode: ${dryRun ? "DRY RUN" : "LIVE"}`);
@@ -200,41 +198,44 @@ async function main() {
     }
   }
 
-  let approveCount = 0;
-  const approved: EvalDecision[] = [];
-  const rejected: EvalDecision[] = [];
-  const blocklisted: EvalDecision[] = [];
-
-  const sorted = validDecisions.sort((a, b) => b.score - a.score);
+  const categoryCounts = new Map(
+    [...categoryContexts.entries()].map(([slug, context]) => [
+      slug,
+      context.existingPackages.length,
+    ])
+  );
+  const { approved, rejected, blocklisted, deferred, sorted } = selectEvaluationDecisions(
+    validDecisions,
+    pendingCandidates.map((candidate) => ({
+      name: candidate.name,
+      suggestedCategory: candidate.suggestedCategory ?? "unknown",
+    })),
+    categoryCounts,
+    MIN_SCORE,
+    maxApprove
+  );
 
   for (const d of sorted) {
-    if (d.decision === "approve" && d.score >= MIN_SCORE && approveCount < maxApprove) {
-      approved.push(d);
-      approveCount++;
-      const catNote = d.categoryOverride ? ` (category → ${d.categoryOverride})` : "";
-      console.log(`  ✓ [${d.score}] ${d.name} → APPROVE${catNote}`);
-      console.log(`    ${d.reasoning}`);
-    } else if (d.decision === "blocklist") {
-      blocklisted.push(d);
-      console.log(`  ⊘ [${d.score}] ${d.name} → BLOCKLIST`);
-      console.log(`    ${d.reasoning}`);
+    if (approved.includes(d)) {
+      console.info(`  ✓ [${d.score}] ${d.name} → APPROVE`);
+    } else if (blocklisted.includes(d)) {
+      console.info(`  ⊘ [${d.score}] ${d.name} → BLOCKLIST`);
+    } else if (deferred.includes(d)) {
+      console.info(`  ◷ [${d.score}] ${d.name} → DEFER (approval budget exhausted)`);
     } else {
-      const overrideReason =
-        d.decision === "approve" && d.score < MIN_SCORE
-          ? ` (score ${d.score} below min ${MIN_SCORE})`
-          : d.decision === "approve" && approveCount >= maxApprove
-            ? ` (budget exhausted)`
-            : "";
-      rejected.push({ ...d, decision: "reject" });
-      console.log(`  ✗ [${d.score}] ${d.name} → REJECT${overrideReason}`);
-      console.log(`    ${d.reasoning}`);
+      const rejectedDecision = rejected.find((decision) => decision.name === d.name);
+      console.info(`  ✗ [${d.score}] ${d.name} → REJECT`);
+      if (rejectedDecision) console.info(`    ${rejectedDecision.reasoning}`);
+      continue;
     }
+    console.info(`    ${d.reasoning}`);
   }
 
   console.log(`\n=== Summary ===`);
   console.log(`Approved: ${approved.length}`);
   console.log(`Rejected: ${rejected.length}`);
   console.log(`Blocklisted: ${blocklisted.length}`);
+  console.info(`Deferred: ${deferred.length}`);
 
   const usage = getUsageStats();
   console.log(`AI cost: $${usage.totalCost.toFixed(4)}`);
@@ -245,40 +246,46 @@ async function main() {
   }
 
   console.log("\nUpdating DB...");
-  const now = new Date();
-  let dbErrors = 0;
-
-  for (const d of [...approved, ...rejected, ...blocklisted]) {
-    try {
-      await db
-        .update(candidates)
-        .set({
-          aiScore: d.score,
-          aiReasoning: d.reasoning,
-          ...(d.decision === "approve"
-            ? { status: "evaluated" as const, reviewedAt: now }
-            : {
-                status: d.decision === "blocklist" ? "blocklisted" : "rejected",
-                reviewedAt: now,
-                rejectReason: d.decision === "blocklist" ? "ai_blocklist" : "ai_reject",
-              }),
-        })
-        .where(eq(candidates.name, d.name));
-    } catch (err) {
-      dbErrors++;
-      console.error(`  [ERROR] DB update ${d.name}: ${(err as Error).message}`);
-    }
-  }
-
-  if (dbErrors > 0) {
-    console.warn(`[WARN] ${dbErrors} DB update errors`);
+  const evaluationRevision = `eval:${randomUUID()}`;
+  const evaluationUpdates = [...approved, ...rejected, ...blocklisted, ...deferred].map(
+    (decision) => ({
+      name: decision.name,
+      score: decision.score,
+      reasoning: decision.reasoning,
+      revision: evaluationRevision,
+    })
+  );
+  const updateResult = await db.execute<{ name: string }>(sql`
+    WITH payload AS (
+      SELECT *
+      FROM jsonb_to_recordset(${JSON.stringify(evaluationUpdates)}::jsonb)
+        AS item(name text, score integer, reasoning text, revision text)
+    ), matched AS (
+      SELECT count(*)::integer AS count
+      FROM candidates
+      JOIN payload ON payload.name = candidates.name
+      WHERE candidates.status = 'pending'
+    )
+    UPDATE candidates
+    SET
+      ai_score = payload.score,
+      ai_reasoning = payload.reasoning,
+      batch_id = payload.revision
+    FROM payload
+    WHERE candidates.name = payload.name
+      AND candidates.status = 'pending'
+      AND (SELECT count FROM matched) = (SELECT count(*) FROM payload)
+    RETURNING candidates.name
+  `);
+  if (updateResult.rows.length !== evaluationUpdates.length) {
+    throw new Error("candidate evaluation DB updates did not match every pending candidate");
   }
 
   const report = {
     generatedAt: new Date().toISOString(),
-    batch: pendingCandidates[0]?.batchId ?? "unknown",
+    batch: evaluationRevision,
     stats: {
-      totalCandidates: approved.length + rejected.length + blocklisted.length,
+      totalCandidates: approved.length + rejected.length + blocklisted.length + deferred.length,
       existingPackages: 0,
       projectedNewComparisons: 0,
     },
@@ -329,6 +336,21 @@ async function main() {
           decision: "blocklist",
         };
       }),
+      ...deferred.map((d) => {
+        const c = pendingCandidates.find((p) => p.name === d.name)!;
+        return {
+          name: d.name,
+          description: c.description ?? "",
+          suggestedCategory: c.suggestedCategory ?? "",
+          weeklyDownloads: c.weeklyDownloads ?? 0,
+          stars: c.stars ?? null,
+          npmPopularity: c.npmPopularity ?? 0,
+          npmQuality: c.npmQuality ?? 0,
+          discoverySource: c.discoverySource,
+          repositoryUrl: c.repositoryUrl ?? null,
+          decision: "pending",
+        };
+      }),
     ],
   };
 
@@ -344,8 +366,14 @@ async function main() {
     .map((d) => {
       const cand = pendingCandidates.find((c) => c.name === d.name);
       const cat = cand?.suggestedCategory ?? "?";
-      const icon = approved.includes(d) ? "✅" : d.decision === "blocklist" ? "⊘" : "❌";
-      return `| ${d.score} | \`${d.name}\` | ${cat} | ${icon} ${d.decision} |`;
+      const outcome = approved.includes(d)
+        ? "✅ approve"
+        : blocklisted.includes(d)
+          ? "⊘ blocklist"
+          : deferred.includes(d)
+            ? "◷ pending"
+            : "❌ reject";
+      return `| ${d.score} | \`${d.name}\` | ${cat} | ${outcome} |`;
     })
     .join("\n");
 
@@ -356,6 +384,7 @@ async function main() {
 | ✅ Approved | ${approved.length} |
 | ❌ Rejected | ${rejected.length} |
 | ⊘ Blocklisted | ${blocklisted.length} |
+| ◷ Deferred | ${deferred.length} |
 
 ⏱ ${duration}s · 💰 $${usage.totalCost.toFixed(4)} · Model: \`${evalOverride.model}\`
 
