@@ -203,6 +203,7 @@
       "name": "Linting & Formatting",
       "packages": [
         "@biomejs/biome",
+        "@rslint/core",
         "dprint-node",
         "eslint",
         "oxlint",
