@@ -2,29 +2,38 @@
 
 ## Purpose
 
-The weekly workflow discovers npm packages, classifies them, evaluates them, auto-approves a limited set, updates the catalog, collects initial data, and opens a review PR. AI evaluates and approves candidates automatically; humans no longer edit candidate decisions in the normal workflow.
+The auto-growth system discovers npm packages, evaluates candidates, prepares a review PR, and promotes approved catalog changes only after merge. AI evaluates and approves candidates automatically; humans review the generated repository changes and control production promotion through the PR.
+
+## Production boundary
+
+```text
+discovery -> evaluation -> PR review -> merge -> Neon seed -> collect -> build -> deploy
+```
+
+The weekly workflow may write candidate and evaluation metadata to Neon before review. It does not seed package/category rows, collect package metrics, build the site, or deploy. The automation PR is the production gate for package and category changes.
+
+Closing an automation PR without merging leaves its candidate metadata in Neon. Those candidates remain excluded from later discovery, but their proposed package/category changes never reach Neon or the site.
 
 ## Operational model
 
-| Stage                                                   | Owner                          | Schedule             |
-| ------------------------------------------------------- | ------------------------------ | -------------------- |
-| Discovery, evaluation, approval, and initial collection | GitHub Actions                 | Monday 06:00 UTC     |
-| Data change review and repository synchronization       | Human through the generated PR | After the weekly run |
-| Full collection, content generation, build, and deploy  | GitHub Actions                 | Daily at 03:00 UTC   |
+| Stage                                     | Owner                          | Schedule                                 |
+| ----------------------------------------- | ------------------------------ | ---------------------------------------- |
+| Discovery, evaluation, and PR preparation | GitHub Actions                 | Monday 06:00 UTC                         |
+| Data review and merge                     | Human through the generated PR | After the weekly run                     |
+| Merge validation and atomic Neon seed     | GitHub Actions                 | Immediately after a package-adding merge |
+| Full collection, build, and deploy        | GitHub Actions                 | After promotion and daily at 03:00 UTC   |
 
-The weekly job updates candidate state in Neon and repository data before it opens the PR. It also attempts to seed approved packages and collect their npm and GitHub data. After a successful seed, the next nightly run can build and deploy from the updated database before PR merge. The PR is not a database or deployment gate, and closing the PR does not roll back database changes.
-
-`pnpm seed` failure is logged and swallowed by the approval script. A PR and green checks therefore do not prove that approved package and category rows reached Neon. Review the full workflow log as well as the PR diff.
+All three database-writing workflows use the shared `db-writer` concurrency group with `queue: max`. One run executes at a time and queued runs are retained.
 
 ## Weekly automation
 
 ### 1. PR precheck
 
-The workflow checks `automation/weekly-discovery` before doing any data work. If an open automation PR exists, the entire run is skipped. The fixed branch and open-PR check prevent duplicate weekly PRs.
+The workflow checks `automation/weekly-discovery` before doing data work. If an open automation PR exists, the entire run is skipped.
 
 ### 2. Discovery
 
-`pnpm discover` searches all configured database categories that have discovery search terms. The default limit is 30 candidates.
+`pnpm discover` searches configured database categories. The default limit is 30 candidates.
 
 Before AI classification, discovery excludes:
 
@@ -34,56 +43,51 @@ Before AI classification, discovery excludes:
 - deprecated packages and packages below 10,000 weekly downloads;
 - high-download packages with an implausibly low GitHub star ratio.
 
-`google/gemini-2.5-flash-lite` classifies the remaining candidates in the scheduled workflow. Discovery takes this model from the shared `AI_MODEL` setting, whose default is defined in `scripts/lib/openai.ts`. Only medium- or high-confidence matches to an existing category are accepted. Discovery limits each category to 12 packages at classification time and writes candidates with `pending` status.
+`google/gemini-2.5-flash-lite` classifies the remaining candidates. Only medium- or high-confidence matches to an existing category are accepted. Discovery limits each category to 12 packages at classification time.
 
 ### 3. Evaluation
 
-`pnpm evaluate` sends pending candidates and current category context to the primary `openai/gpt-4.1` model configured by the `evaluate` entry in `data/ai-overrides.json`. The runtime schema accepts only known candidates, valid decisions, scores from 0 to 100, non-empty reasoning, and known category overrides.
+`pnpm evaluate` sends pending candidates to the primary `openai/gpt-4.1` model configured in `data/ai-overrides.json`. Runtime validation accepts only known candidates, valid decisions, scores from 0 to 100, non-empty reasoning, and known category overrides.
 
-Candidates are sorted by score. An AI `approve` decision must score at least 70/100, and `MAX_AUTO_APPROVE=3` limits each run to three approvals. Missing decisions become score-zero rejects.
+An AI `approve` decision must score at least 70/100. `MAX_AUTO_APPROVE=3` limits each run to three approvals. Missing decisions become score-zero rejects.
 
-On a non-budget primary failure, including schema validation failure, the evaluation retries once with the shared `AI_MODEL` fallback, which is `google/gemini-2.5-flash-lite` in the scheduled workflow. Budget exhaustion does not fall back. For AI-call failures, no decision is applied when the budget is exceeded or both the primary and fallback calls fail. Other database, file, or summary errors can also make the script exit nonzero, including after earlier state changes.
+On a non-budget primary failure, including schema validation failure, evaluation retries once with the `google/gemini-2.5-flash-lite` fallback. Budget exhaustion does not fall back. The weekly evaluation budget is `$0.50`; discovery uses its separate default `$1.50` process budget.
 
-The weekly evaluation budget is `$0.50`. Discovery classification uses a separate process with the default `$1.50` budget.
+### 4. PR preparation
 
-### 4. Approval and initial collection
+The workflow runs `pnpm approve --prepare-pr`. This mode:
 
-The workflow runs `pnpm approve --auto-collect`.
-
-It:
-
-1. applies the generated approve, reject, and blocklist decisions;
+1. applies approve, reject, and blocklist decisions to candidate metadata;
 2. runs the smart package filter again for approved candidates;
-3. updates `data/seed-packages.json` and `data/blocklist.json`;
-4. updates candidate statuses in Neon and attempts `pnpm seed`;
-5. clears `data/candidates.json`;
-6. collects npm and GitHub data only for newly approved packages.
+3. prepares `data/seed-packages.json` and `data/blocklist.json`;
+4. clears `data/candidates.json`;
+5. skips `pnpm seed` and all collectors.
 
-Bundle data, AI content, audits, the site build, and deployment are not part of this scoped collection.
+Only `data/seed-packages.json`, `data/candidates.json`, and `data/blocklist.json` are staged. The workflow creates or updates `automation/weekly-discovery` and opens a PR against `main`; it never commits directly to `main`.
 
-### 5. Automation PR
+Candidate status updates must affect exactly one Neon row each. Any missing row or database error fails the approval step, and the PR publish step requires the entire job to remain successful.
 
-If `data/` changed, the workflow creates or updates `automation/weekly-discovery` with `--force-with-lease` and opens a PR against `main`. It never commits directly to `main`. If no data changed, it exits without a branch update or PR.
+## Merge promotion
 
-The PR is the review and repository synchronization surface. It is not a rollback mechanism for Neon.
+Merging the same-repository `automation/weekly-discovery` PR into `main` starts the production pipeline immediately. The job checks out the exact merge commit and:
 
-### 6. Nightly handoff
+1. rejects PR files outside the three-file automation allowlist;
+2. validates the seed delta against the PR base commit;
+3. allows no category metadata changes, removals, duplicate memberships, or more than three additions;
+4. verifies every added package has `approved` candidate status in Neon;
+5. seeds only the packages added by that PR, runs all seed writes in one Neon transaction, and fails immediately on an error;
+6. collects npm, GitHub, remote bundle, and local bundle data;
+7. generates AI content and audits metrics;
+8. builds and verifies the site;
+9. deploys to Cloudflare Pages and submits IndexNow URLs.
 
-At 03:00 UTC, the nightly workflow reads the current Neon data and runs:
+The merge-triggered job only accepts a merged PR targeting `main`, from `automation/weekly-discovery`, in the same repository. It does not use `pull_request_target`.
 
-1. npm and GitHub collection;
-2. remote bundle collection and local esbuild fallback;
-3. AI content generation;
-4. metric audit and repair;
-5. OG generation and the static site build;
-6. Markdown verification;
-7. Cloudflare Pages deployment and IndexNow submission.
+A metadata-only automation PR with no package additions finishes after validation without seeding, collecting, building, or deploying.
 
-After a successful weekly seed, nightly deployment does not wait for PR merge. If seed fails, repository data and Neon may be out of sync.
+The scheduled nightly path runs collection through deployment at 03:00 UTC without seeding repository changes. Manual dispatch is allowed only from `main`, runs on demand, and follows the same collection-to-deploy path.
 
 ## Review with GitHub CLI
-
-List and inspect the automation PR:
 
 ```bash
 gh pr list --base main --head automation/weekly-discovery --state open
@@ -92,62 +96,43 @@ gh pr diff automation/weekly-discovery
 gh pr checks automation/weekly-discovery
 ```
 
-Verify that approved packages are in the intended category, seed changes match the Actions summary, blocklist changes are intentional, and all checks are green. Checks are insufficient because a seed failure can be swallowed. Inspect the full workflow log and require this negative filter to return no matches:
-
-```bash
-gh run list --workflow weekly-discovery.yml --limit 5
-gh run view <run-id> --log | rg '\[ERROR\] Seed failed|\[ERROR\] Auto-collect failed'
-```
-
-Then synchronize `main`:
+Confirm that additions are in existing intended categories, there are at most three new packages, no package/category membership was removed, blocklist changes are intentional, only the three allowed data files changed, and checks pass.
 
 ```bash
 gh pr merge --squash --delete-branch automation/weekly-discovery
+gh run list --workflow nightly-update.yml --limit 5
+gh run view <run-id> --log-failed
 ```
 
-If the PR is wrong, do not assume closing it is sufficient. The weekly job may already have changed Neon. Reconcile the database and repository data before the next nightly run.
+Do not merge a PR whose diff contains unexpected files or seed removals. Closing it without merging prevents package/category and site promotion.
 
 ## Manual and diagnostic commands
 
 ```bash
-# Discovery
 pnpm discover
 pnpm discover:dry-run
 pnpm discover -- --max 10
 pnpm discover -- --category testing
 
-# Evaluation
 pnpm evaluate
 pnpm evaluate:dry-run
 pnpm evaluate -- --max 2
 
-# Approval
 pnpm approve
 pnpm approve:dry-run
+pnpm approve -- --prepare-pr
 pnpm approve -- --auto-collect
+
+gh workflow run nightly-update.yml --ref main
 ```
 
-`pnpm discover:dry-run` suppresses database writes but still rewrites `data/candidates.json`. `pnpm evaluate:dry-run` and `pnpm approve:dry-run` do not write their normal outputs.
+`pnpm discover:dry-run` suppresses database writes but still rewrites `data/candidates.json`. `pnpm evaluate:dry-run` and `pnpm approve:dry-run` do not write their normal outputs. `--prepare-pr` and `--auto-collect` are mutually exclusive.
 
-Use the manual commands for diagnosis or recovery, not as the normal weekly routine. The workflow command remains `pnpm approve --auto-collect`.
-
-## Safety controls and limits
-
-- Discovery defaults to 30 candidates and classification caps a category at 12 packages.
-- npm popularity and quality must each be at least `0.3`; weekly downloads must be at least 10,000.
-- Deprecated, vendor, infrastructure, sub-package, and suspicious star/download candidates are filtered.
-- Evaluation requires 70/100 and allows at most three approvals through `MAX_AUTO_APPROVE=3`.
-- Runtime schemas reject malformed or unknown AI decisions; evaluation uses one fallback attempt and then fails closed.
-- The shared `db-writer` concurrency group permits at most one running and one pending workflow by default. `cancel-in-progress: false` protects the running workflow, but a newer run may replace an existing pending run.
-- An open automation PR skips the next weekly run.
-- There is no last-publish-within-two-years discovery filter.
-- The 12-package cap is enforced during classification, not as a universal post-approval database constraint.
+Use `pnpm approve -- --prepare-pr` for automation-compatible PR preparation. Direct approval modes are diagnostic or recovery tools; their seed and collection failures propagate as nonzero exits. Manual nightly dispatch does not promote seed changes.
 
 ## Troubleshooting
 
 ### No weekly PR
-
-Check for an existing automation PR and inspect the latest workflow run:
 
 ```bash
 gh pr list --base main --head automation/weekly-discovery --state open
@@ -155,31 +140,32 @@ gh run list --workflow weekly-discovery.yml --limit 5
 gh run view <run-id> --log-failed
 ```
 
-Zero candidates may mean exclusions or filters removed every result, but it can also follow degraded npm or GitHub requests. Check the Actions summary and warning counters before concluding coverage is complete.
+An open automation PR skips the run. Zero candidates can also mean every result was excluded or filtered; check the Actions summary and warning counters.
 
-### Failed auto-collection with a PR present
+### Merge did not deploy
 
-The publish step can still create a PR after scoped auto-collection fails. Do not merge only because the PR exists. Inspect the failed logs, verify Neon and repository state, then rerun or reconcile the failed collection.
+Inspect the merge-triggered `nightly-update.yml` run. A scope violation, invalid seed delta, missing Neon approval status, seed failure, collector failure, build failure, or deploy failure stops downstream steps.
 
-### Seed failure with green checks
+```bash
+gh run list --workflow nightly-update.yml --event pull_request --limit 10
+gh run view <run-id> --log-failed
+```
 
-`pnpm seed` failure is emitted as `[ERROR] Seed failed` but does not fail the approval step by itself. `gh run view <run-id> --log-failed` is not enough for this case because the step may be green. Search the full log with the negative filter above. If it matches, do not merge based on the PR alone; reconcile `data/seed-packages.json`, package rows, and category links in Neon, then rerun the scoped collectors.
+For a transient failure or a Neon-only state correction, rerun the same merge-triggered job with `gh run rerun <run-id>`. For an invalid scope or seed delta, revert or correct the merged repository data in a separate reviewed change; rerunning the old job still uses its original event SHA. A new manual dispatch cannot bypass merge validation, and a later promotion cannot seed an earlier failed PR's additions.
 
-### Removing an automatically approved package
+### Removing a package
 
-Editing `data/seed-packages.json` alone does not remove existing Neon package or category rows. Treat removal as a database and repository reconciliation task; verify both states before the nightly build.
+The automation promotion validator rejects removals. Package removal is a separate repository and database reconciliation operation and must not be smuggled through the weekly automation PR.
 
 ## File reference
 
-| File                                     | Purpose                                                             |
-| ---------------------------------------- | ------------------------------------------------------------------- |
-| `.github/workflows/weekly-discovery.yml` | Weekly automation, branch publication, and PR creation              |
-| `.github/workflows/nightly-update.yml`   | Full collection, build, deployment, and IndexNow                    |
-| `data/candidates.json`                   | Transient generated discovery/evaluation report; approval clears it |
-| `data/seed-packages.json`                | Repository source of truth for category membership                  |
-| `data/blocklist.json`                    | Permanent file-backed exclusions                                    |
-| `data/ai-overrides.json`                 | Primary evaluation model configuration                              |
-| `scripts/discover-packages.ts`           | Discovery, filters, and category classification                     |
-| `scripts/evaluate-candidates.ts`         | AI scoring and automatic decisions                                  |
-| `scripts/approve-packages.ts`            | Seed updates, status updates, and scoped collection                 |
-| `scripts/lib/openai.ts`                  | Shared default/fallback model and process budget                    |
+| File                                     | Purpose                                                         |
+| ---------------------------------------- | --------------------------------------------------------------- |
+| `.github/workflows/weekly-discovery.yml` | Discovery, evaluation, PR preparation, and PR creation          |
+| `.github/workflows/nightly-update.yml`   | Merge validation, seed, collection, build, deploy, and IndexNow |
+| `data/candidates.json`                   | Transient discovery/evaluation report                           |
+| `data/seed-packages.json`                | Repository source of truth for category membership              |
+| `data/blocklist.json`                    | Permanent file-backed exclusions                                |
+| `scripts/approve-packages.ts`            | Candidate decisions and PR preparation modes                    |
+| `scripts/validate-seed-promotion.ts`     | Merge-time seed and candidate-status validation                 |
+| `scripts/lib/seed-promotion.ts`          | Pure seed-delta validation                                      |

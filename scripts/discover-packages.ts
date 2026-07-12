@@ -6,6 +6,7 @@ import { fetchWithRetry, delay, parseGithubUrl } from "./lib/api";
 import { buildCategoryClassificationPrompt } from "./lib/prompts";
 import { generateJSON, getUsageStats } from "./lib/openai";
 import { categoryClassificationSchema } from "./lib/ai-response-schemas";
+import { buildCandidateExclusionSets } from "./lib/candidate-exclusions";
 import {
   parseGitHubRepository,
   parseNpmPointDownload,
@@ -343,14 +344,11 @@ async function main() {
   );
 
   const existingNames = new Set(allPackages.map((p) => p.name));
-  const candidateNames = new Set(existingCandidates.map((c) => c.name));
-  const blockedNames = new Set(
-    existingCandidates
-      .filter((c) => c.status === "blocklisted" || c.status === "rejected")
-      .map((c) => c.name)
-  );
   const fileBlocklist = loadBlocklist();
-  for (const name of fileBlocklist) blockedNames.add(name);
+  const { candidateNames, blockedNames } = buildCandidateExclusionSets(
+    existingCandidates,
+    fileBlocklist
+  );
 
   console.info(
     `Exclusions: ${existingNames.size} existing + ${candidateNames.size} candidates + ${blockedNames.size} blocked\n`

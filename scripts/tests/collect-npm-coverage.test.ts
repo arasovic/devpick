@@ -97,7 +97,7 @@ const workflow = readFileSync(".github/workflows/weekly-discovery.yml", "utf8");
 assert.match(workflow, /id: approve/);
 assert.match(
   workflow,
-  /if: \$\{\{ !cancelled\(\) && steps\.pr_state\.outputs\.run_pipeline == 'true' && steps\.approve\.outputs\.data_ready == 'true' }}/
+  /if: \$\{\{ success\(\) && steps\.pr_state\.outputs\.run_pipeline == 'true' && steps\.approve\.outputs\.data_ready == 'true' }}/
 );
 
 const outputDirectory = mkdtempSync(join(tmpdir(), "devpick-step-output-"));

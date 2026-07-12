@@ -38,6 +38,15 @@ for (const nextStep of ["Evaluate candidates (AI)", "Approve selected packages"]
   assert.match(stepBody, /if: \$\{\{ steps\.pr_state\.outputs\.run_pipeline == 'true' \}\}/);
 }
 
+const approvalStart = workflow.indexOf("- name: Approve selected packages");
+const approvalBody = workflow.slice(
+  approvalStart,
+  workflow.indexOf("\n      - name:", approvalStart + 1)
+);
+assert.match(approvalBody, /run: pnpm approve --prepare-pr/);
+assert.doesNotMatch(approvalBody, /--auto-collect/);
+assert.doesNotMatch(approvalBody, /GITHUB_TOKEN/);
+
 const discoverBody = workflow.slice(
   discoverStart,
   workflow.indexOf("\n      - name:", discoverStart + 1)
@@ -49,7 +58,7 @@ assert.ok(publishStart >= 0);
 const publishBody = workflow.slice(publishStart);
 assert.match(
   publishBody,
-  /if: \$\{\{ !cancelled\(\) && steps\.pr_state\.outputs\.run_pipeline == 'true' && steps\.approve\.outputs\.data_ready == 'true' \}\}/
+  /if: \$\{\{ success\(\) && steps\.pr_state\.outputs\.run_pipeline == 'true' && steps\.approve\.outputs\.data_ready == 'true' \}\}/
 );
 assert.match(publishBody, /git switch -c "\$AUTOMATION_BRANCH"/);
 assert.match(publishBody, /git diff --staged --quiet/);
@@ -57,6 +66,10 @@ assert.match(publishBody, /git push --force-with-lease origin HEAD:"\$AUTOMATION
 assert.match(publishBody, /GH_TOKEN: \$\{\{ github\.token \}\}/);
 assert.match(publishBody, /gh auth setup-git/);
 assert.match(publishBody, /gh pr create/);
+assert.match(
+  publishBody,
+  /git add data\/seed-packages\.json data\/candidates\.json data\/blocklist\.json/
+);
 assert.match(publishBody, /--base main/);
 assert.match(publishBody, /--head "\$AUTOMATION_BRANCH"/);
 assert.match(publishBody, /if ! gh pr create[\s\S]*?if \[ -z "\$OPEN_PR" \]; then\n\s+exit 1/);

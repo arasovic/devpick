@@ -35,6 +35,7 @@
     "discover": "tsx scripts/discover-packages.ts",
     "discover:dry-run": "tsx scripts/discover-packages.ts --dry-run",
     "approve": "tsx scripts/approve-packages.ts",
+    "validate:seed-promotion": "tsx scripts/validate-seed-promotion.ts",
     "evaluate": "tsx scripts/evaluate-candidates.ts",
     "evaluate:dry-run": "tsx scripts/evaluate-candidates.ts --dry-run",
     "approve:dry-run": "tsx scripts/approve-packages.ts --dry-run",

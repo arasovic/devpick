@@ -1,12 +1,14 @@
 import "dotenv/config";
 import { db } from "./lib/db";
-import { candidates } from "../src/lib/schema";
-import { eq, and, ne } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { readFileSync, writeFileSync, existsSync } from "fs";
 import { resolve } from "path";
 import { execSync, execFileSync } from "child_process";
 import { filterCandidate, formatFilterReason } from "./lib/package-filter";
 import { writeStepOutput, writeStepSummary, emitWarningAnnotation } from "./lib/step-summary";
+import { parseApprovalOptions } from "./lib/approval-options";
+import { runApprovalProduction } from "./lib/approval-production";
+import { buildCandidateStatusUpdates } from "./lib/candidate-status-updates";
 
 interface CandidateEntry {
   name: string;
@@ -135,13 +137,13 @@ function loadBlocklist(): { packages: string[] } {
 }
 
 async function main() {
-  const args = process.argv.slice(2);
-  const dryRun = args.includes("--dry-run");
-  const autoCollect = args.includes("--auto-collect");
+  const options = parseApprovalOptions(process.argv.slice(2));
+  const { dryRun, autoCollect, preparePr } = options;
 
   console.log("=== Package Approval ===");
   console.log(`Mode: ${dryRun ? "DRY RUN" : "LIVE"}`);
   if (autoCollect) console.log("Auto-collect: enabled");
+  if (preparePr) console.info("Production: deferred until PR merge");
   console.log();
 
   const report = loadCandidates();
@@ -208,6 +210,7 @@ async function main() {
 
   let filtered: CandidateEntry[] = [];
   let actualApproved = approved;
+  let pendingSeedWrite: { path: string; content: string } | null = null;
 
   if (approved.length > 0) {
     console.log("\n--- Approved packages ---");
@@ -256,8 +259,10 @@ async function main() {
 
     if (!dryRun) {
       const seedPath = resolve("data/seed-packages.json");
-      writeFileSync(seedPath, JSON.stringify(seedData, null, 2) + "\n");
-      console.log(`\nUpdated: data/seed-packages.json`);
+      pendingSeedWrite = {
+        path: seedPath,
+        content: JSON.stringify(seedData, null, 2) + "\n",
+      };
     }
   }
 
@@ -278,74 +283,44 @@ async function main() {
   if (!dryRun) {
     console.log("\n--- Updating database ---");
     const now = new Date();
-    let dbErrors = 0;
-
-    for (const c of actualApproved) {
-      try {
-        await db
-          .update(candidates)
-          .set({ status: "approved", reviewedAt: now })
-          .where(eq(candidates.name, c.name));
-      } catch (err) {
-        dbErrors++;
-        console.error(`  [ERROR] DB update ${c.name} → ${(err as Error).message}`);
-      }
+    const statusUpdates = buildCandidateStatusUpdates(
+      {
+        approved: actualApproved.map((candidate) => candidate.name),
+        filtered: filtered.map((candidate) => candidate.name),
+        rejected: rejected.map((candidate) => candidate.name),
+        blocklisted: blocklisted.map((candidate) => candidate.name),
+      },
+      now
+    );
+    const statusPayload = JSON.stringify(statusUpdates);
+    const updateResult = await db.execute<{ name: string }>(sql`
+      WITH payload AS (
+        SELECT *
+        FROM jsonb_to_recordset(${statusPayload}::jsonb)
+          AS item(name text, status text, reviewed_at timestamptz, reject_reason text)
+      ), matched AS (
+        SELECT count(*)::integer AS count
+        FROM candidates
+        JOIN payload ON payload.name = candidates.name
+      )
+      UPDATE candidates
+      SET
+        status = payload.status,
+        reviewed_at = payload.reviewed_at,
+        reject_reason = payload.reject_reason
+      FROM payload
+      WHERE candidates.name = payload.name
+        AND (SELECT count FROM matched) = (SELECT count(*) FROM payload)
+      RETURNING candidates.name
+    `);
+    if (updateResult.rows.length !== statusUpdates.length) {
+      throw new Error("candidate DB updates did not match every decision");
     }
+    console.info(`DB: ${statusUpdates.length} statuses updated`);
 
-    for (const c of filtered) {
-      try {
-        await db
-          .update(candidates)
-          .set({
-            status: "rejected",
-            reviewedAt: now,
-            rejectReason: "filter_override",
-          })
-          .where(eq(candidates.name, c.name));
-      } catch (err) {
-        dbErrors++;
-        console.error(`  [ERROR] DB update ${c.name} → ${(err as Error).message}`);
-      }
-    }
-
-    for (const c of rejected) {
-      try {
-        await db
-          .update(candidates)
-          .set({
-            status: "rejected",
-            reviewedAt: now,
-            rejectReason: "manual_reject",
-          })
-          .where(and(eq(candidates.name, c.name), ne(candidates.status, "rejected")));
-      } catch (err) {
-        dbErrors++;
-        console.error(`  [ERROR] DB update ${c.name} → ${(err as Error).message}`);
-      }
-    }
-
-    for (const c of blocklisted) {
-      try {
-        await db
-          .update(candidates)
-          .set({
-            status: "blocklisted",
-            reviewedAt: now,
-            rejectReason: "blocklisted",
-          })
-          .where(eq(candidates.name, c.name));
-      } catch (err) {
-        dbErrors++;
-        console.error(`  [ERROR] DB update ${c.name} → ${(err as Error).message}`);
-      }
-    }
-
-    if (dbErrors > 0) {
-      console.warn(`[WARN] ${dbErrors} DB update errors`);
-    } else {
-      console.log(
-        `DB: ${actualApproved.length + filtered.length + rejected.length + blocklisted.length} statuses updated`
-      );
+    if (pendingSeedWrite) {
+      writeFileSync(pendingSeedWrite.path, pendingSeedWrite.content);
+      console.info("Updated: data/seed-packages.json");
     }
 
     const blocklist = loadBlocklist();
@@ -361,15 +336,39 @@ async function main() {
       console.log(`Blocklist: ${blocklist.packages.length} total entries`);
     }
 
-    if (actualApproved.length > 0) {
-      console.log("\n--- Running seed ---");
-      try {
-        execSync("pnpm seed", { stdio: "inherit" });
-      } catch (err) {
-        console.error(`[ERROR] Seed failed: ${(err as Error).message}`);
-        console.error("You may need to run 'pnpm seed' manually");
+    runApprovalProduction(
+      options,
+      actualApproved.map((candidate) => candidate.name),
+      {
+        seed: () => {
+          console.info("\n--- Running seed ---");
+          try {
+            execSync("pnpm seed", { stdio: "inherit" });
+          } catch (err) {
+            console.error(`[ERROR] Seed failed: ${(err as Error).message}`);
+            throw err;
+          }
+        },
+        collect: (names) => {
+          console.info("\n--- Auto-collecting data ---");
+          const nameFilter = names.join(",");
+          try {
+            execFileSync("pnpm", ["collect:npm", "--", `--names=${nameFilter}`], {
+              stdio: "inherit",
+            });
+            execFileSync("pnpm", ["collect:github", "--", `--names=${nameFilter}`], {
+              stdio: "inherit",
+            });
+          } catch (err) {
+            console.error(`[ERROR] Auto-collect failed: ${(err as Error).message}`);
+            console.error(
+              `You can run 'pnpm collect:npm -- --names=${nameFilter} && pnpm collect:github -- --names=${nameFilter}' manually`
+            );
+            throw err;
+          }
+        },
       }
-    }
+    );
 
     const emptyReport: CandidatesReport = {
       generatedAt: new Date().toISOString(),
@@ -385,25 +384,6 @@ async function main() {
     writeFileSync(reportPath, JSON.stringify(emptyReport, null, 2) + "\n");
     console.log("Cleared: data/candidates.json");
     writeStepOutput("data_ready", "true");
-
-    if (autoCollect && actualApproved.length > 0) {
-      console.info("\n--- Auto-collecting data ---");
-      const names = actualApproved.map((c) => c.name).join(",");
-      try {
-        execFileSync("pnpm", ["collect:npm", "--", `--names=${names}`], {
-          stdio: "inherit",
-        });
-        execFileSync("pnpm", ["collect:github", "--", `--names=${names}`], {
-          stdio: "inherit",
-        });
-      } catch (err) {
-        console.error(`[ERROR] Auto-collect failed: ${(err as Error).message}`);
-        console.error(
-          `You can run 'pnpm collect:npm -- --names=${names} && pnpm collect:github -- --names=${names}' manually`
-        );
-        throw err;
-      }
-    }
   }
 
   const filterCount = filtered.length;
@@ -431,6 +411,9 @@ async function main() {
   if (autoCollect && actualApproved.length > 0) {
     summaryParts.push("", `🔄 Auto-collect: enabled (${actualApproved.length} packages)`);
   }
+  if (preparePr && actualApproved.length > 0) {
+    summaryParts.push("", "⏸ Production seed and collection are deferred until PR merge.");
+  }
   if (actualApproved.length > 0) {
     summaryParts.push(
       "",
@@ -456,6 +439,8 @@ async function main() {
   if (dryRun) {
     console.log("\nDRY RUN — no changes applied");
     console.log("Remove --dry-run to apply these changes");
+  } else if (preparePr && actualApproved.length > 0) {
+    console.info("\nNext step: review and merge the automation PR to start production promotion");
   } else if (actualApproved.length > 0) {
     console.log("\nNext steps:");
     console.log("  1. git add data/");

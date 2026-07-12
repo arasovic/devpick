@@ -1,74 +1,75 @@
 import { sql } from "drizzle-orm";
-import { db } from "./lib/db";
-import { ecosystems, categories, packages, packageCategories } from "../src/lib/schema";
 import seedData from "../data/seed-packages.json";
+import { db } from "./lib/db";
+import { buildSeedLinkRows, selectSeedPackageNames } from "./lib/seed-selection";
 
 async function main() {
   console.info("Seeding database...");
 
-  const [ecosystem] = await db
-    .insert(ecosystems)
-    .values({ slug: "npm", name: "npm", registryUrl: "https://registry.npmjs.org" })
-    .onConflictDoUpdate({
-      target: ecosystems.slug,
-      set: { name: sql`excluded.name`, registryUrl: sql`excluded.registry_url` },
-    })
-    .returning();
-
-  console.info(`Ecosystem: ${ecosystem.name} (id: ${ecosystem.id})`);
-
-  const categoryRows = seedData.categories.map((cat) => ({
-    slug: cat.slug,
-    name: cat.name,
+  const categoryRows = seedData.categories.map((category) => ({
+    slug: category.slug,
+    name: category.name,
   }));
+  const allPackageNames = Array.from(
+    new Set(seedData.categories.flatMap((category) => category.packages))
+  );
+  const args = process.argv.slice(2);
+  const scoped = args.some((argument) => argument.startsWith("--names="));
+  const selectedPackageNames = selectSeedPackageNames(allPackageNames, args);
+  const packageRows = selectedPackageNames.map((name) => ({ name }));
+  const linkRows = buildSeedLinkRows(seedData.categories, selectedPackageNames);
 
-  const insertedCategories = await db
-    .insert(categories)
-    .values(categoryRows)
-    .onConflictDoUpdate({
-      target: categories.slug,
-      set: { name: sql`excluded.name` },
-    })
-    .returning();
+  const categoryPayload = JSON.stringify(categoryRows);
+  const packagePayload = JSON.stringify(packageRows);
+  const linkPayload = JSON.stringify(linkRows);
 
-  const categoryIdBySlug = new Map(insertedCategories.map((c) => [c.slug, c.id]));
+  const categoryQuery = scoped
+    ? db.execute(sql`
+        INSERT INTO categories (slug, name)
+        SELECT payload.slug, payload.name
+        FROM jsonb_to_recordset(${categoryPayload}::jsonb) AS payload(slug text, name text)
+        ON CONFLICT (slug) DO NOTHING
+      `)
+    : db.execute(sql`
+        INSERT INTO categories (slug, name)
+        SELECT payload.slug, payload.name
+        FROM jsonb_to_recordset(${categoryPayload}::jsonb) AS payload(slug text, name text)
+        ON CONFLICT (slug) DO UPDATE
+        SET name = excluded.name
+      `);
 
-  const allPackageNames = Array.from(new Set(seedData.categories.flatMap((cat) => cat.packages)));
-
-  const packageRows = allPackageNames.map((name) => ({
-    name,
-    ecosystemId: ecosystem.id,
-  }));
-
-  const insertedPackages = await db
-    .insert(packages)
-    .values(packageRows)
-    .onConflictDoUpdate({
-      target: [packages.ecosystemId, packages.name],
-      set: { ecosystemId: sql`excluded.ecosystem_id` },
-    })
-    .returning();
-
-  const packageIdByName = new Map(insertedPackages.map((p) => [p.name, p.id]));
-
-  const linkRows = seedData.categories.flatMap((cat) => {
-    const categoryId = categoryIdBySlug.get(cat.slug);
-    if (!categoryId) return [];
-    return cat.packages
-      .map((pkgName) => {
-        const packageId = packageIdByName.get(pkgName);
-        if (!packageId) return null;
-        return { packageId, categoryId };
-      })
-      .filter((row): row is { packageId: number; categoryId: number } => row !== null);
-  });
-
-  if (linkRows.length > 0) {
-    await db.insert(packageCategories).values(linkRows).onConflictDoNothing();
-  }
+  await db.batch([
+    db.execute(sql`
+      INSERT INTO ecosystems (slug, name, registry_url)
+      VALUES ('npm', 'npm', 'https://registry.npmjs.org')
+      ON CONFLICT (slug) DO UPDATE
+      SET name = excluded.name, registry_url = excluded.registry_url
+    `),
+    categoryQuery,
+    db.execute(sql`
+      INSERT INTO packages (name, ecosystem_id)
+      SELECT payload.name, ecosystems.id
+      FROM jsonb_to_recordset(${packagePayload}::jsonb) AS payload(name text)
+      JOIN ecosystems ON ecosystems.slug = 'npm'
+      ON CONFLICT (ecosystem_id, name) DO UPDATE
+      SET ecosystem_id = excluded.ecosystem_id
+    `),
+    db.execute(sql`
+      INSERT INTO package_categories (package_id, category_id)
+      SELECT packages.id, categories.id
+      FROM jsonb_to_recordset(${linkPayload}::jsonb)
+        AS payload(package_name text, category_slug text)
+      JOIN ecosystems ON ecosystems.slug = 'npm'
+      JOIN packages
+        ON packages.ecosystem_id = ecosystems.id
+        AND packages.name = payload.package_name
+      JOIN categories ON categories.slug = payload.category_slug
+      ON CONFLICT DO NOTHING
+    `),
+  ]);
 
   console.info(
-    `Done: 1 ecosystem, ${insertedCategories.length} categories, ${insertedPackages.length} packages, ${linkRows.length} links`
+    `Done: 1 ecosystem, ${categoryRows.length} categories, ${packageRows.length} packages, ${linkRows.length} links`
   );
 }
 

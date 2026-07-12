@@ -3,22 +3,72 @@ on:
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    types: [closed]
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: db-writer
   cancel-in-progress: false
+  queue: max
 
 jobs:
   update-and-deploy:
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (
+        github.event_name == 'pull_request' &&
+        github.event.pull_request.merged == true &&
+        github.event.pull_request.base.ref == 'main' &&
+        github.event.pull_request.head.ref == 'automation/weekly-discovery' &&
+        github.event.pull_request.head.repo.full_name == github.repository
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
     steps:
+      - name: Validate automation PR scope
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CHANGED_FILE_COUNT: ${{ github.event.pull_request.changed_files }}
+        run: |
+          if [ "$CHANGED_FILE_COUNT" -lt 1 ] || [ "$CHANGED_FILE_COUNT" -gt 3 ]; then
+            echo "::error::Automation PR must change between 1 and 3 files"
+            exit 1
+          fi
+          FILES_JSON=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100")
+          FILES_JSON="$FILES_JSON" node -e '
+          const files = JSON.parse(process.env.FILES_JSON);
+          const expectedCount = Number(process.env.CHANGED_FILE_COUNT);
+          const allowedPaths = new Set([
+            "data/seed-packages.json",
+            "data/candidates.json",
+            "data/blocklist.json"
+          ]);
+          if (!Array.isArray(files) || files.length !== expectedCount) {
+            throw new Error("Automation PR file response does not match changed_files");
+          }
+          const paths = files.flatMap((file) =>
+            [file.filename, file.previous_filename].filter(Boolean)
+          );
+          const invalidPaths = paths.filter((path) => !allowedPaths.has(path));
+          if (invalidPaths.length > 0) {
+            throw new Error(`Automation PR contains files outside the promotion allowlist: ${JSON.stringify(invalidPaths)}`);
+          }
+          '
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.merge_commit_sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup pnpm
         uses: pnpm/action-setup@8912a9102ac27614460f54aedde9e1e7f9aec20d # v6.0.5
@@ -32,7 +82,23 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Validate seed promotion
+        id: promotion
+        if: ${{ github.event_name == 'pull_request' }}
+        run: pnpm validate:seed-promotion -- --base-ref "$BASE_REF"
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.sha }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      - name: Seed catalog
+        if: ${{ github.event_name == 'pull_request' && steps.promotion.outputs.promote == 'true' }}
+        run: pnpm seed -- --names="$PROMOTION_NAMES"
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PROMOTION_NAMES: ${{ steps.promotion.outputs.names }}
+
       - name: Restore OG cache
+        if: ${{ github.event_name != 'pull_request' || steps.promotion.outputs.promote == 'true' }}
         uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
         with:
           path: |
@@ -43,29 +109,34 @@ jobs:
             og-${{ hashFiles('src/lib/og-templates.tsx', 'src/lib/og.ts') }}-
 
       - name: Collect npm data
+        if: ${{ github.event_name != 'pull_request' || steps.promotion.outputs.promote == 'true' }}
         run: pnpm collect:npm
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
       - name: Collect GitHub data
+        if: ${{ github.event_name != 'pull_request' || steps.promotion.outputs.promote == 'true' }}
         run: pnpm collect:github
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           GITHUB_TOKEN: ${{ secrets.GH_PAT_TOKEN }}
 
       - name: Collect bundle size data (remote APIs)
+        if: ${{ github.event_name != 'pull_request' || steps.promotion.outputs.promote == 'true' }}
         timeout-minutes: 5
         run: pnpm collect:bundle
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
       - name: Collect bundle size data (local esbuild fallback)
+        if: ${{ github.event_name != 'pull_request' || steps.promotion.outputs.promote == 'true' }}
         timeout-minutes: 10
         run: pnpm collect:bundle:local
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
       - name: Generate AI content
+        if: ${{ github.event_name != 'pull_request' || steps.promotion.outputs.promote == 'true' }}
         run: pnpm tsx scripts/generate-ai-content.ts --yes
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -73,25 +144,29 @@ jobs:
           AI_BUDGET_LIMIT: "1.50"
 
       - name: Audit and fix metric violations
+        if: ${{ github.event_name != 'pull_request' || steps.promotion.outputs.promote == 'true' }}
         run: pnpm audit:comparisons:fix
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
       - name: Build site
+        if: ${{ github.event_name != 'pull_request' || steps.promotion.outputs.promote == 'true' }}
         run: pnpm build
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
       - name: Verify Markdown output
+        if: ${{ github.event_name != 'pull_request' || steps.promotion.outputs.promote == 'true' }}
         run: pnpm verify:markdown
 
       - name: Deploy to Cloudflare Pages
+        if: ${{ github.event_name != 'pull_request' || steps.promotion.outputs.promote == 'true' }}
         run: pnpm deploy:site
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
 
       - name: Notify IndexNow
-        if: success()
+        if: ${{ success() && (github.event_name != 'pull_request' || steps.promotion.outputs.promote == 'true') }}
         run: |
           node -e "
           const fs = require('fs');

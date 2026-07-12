@@ -11,6 +11,7 @@ permissions:
 concurrency:
   group: db-writer
   cancel-in-progress: false
+  queue: max
 
 jobs:
   discover-and-approve:
@@ -77,13 +78,12 @@ jobs:
       - name: Approve selected packages
         if: ${{ steps.pr_state.outputs.run_pipeline == 'true' }}
         id: approve
-        run: pnpm approve --auto-collect
+        run: pnpm approve --prepare-pr
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          GITHUB_TOKEN: ${{ secrets.GH_PAT_TOKEN }}
 
       - name: Publish automation PR
-        if: ${{ !cancelled() && steps.pr_state.outputs.run_pipeline == 'true' && steps.approve.outputs.data_ready == 'true' }}
+        if: ${{ success() && steps.pr_state.outputs.run_pipeline == 'true' && steps.approve.outputs.data_ready == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -100,7 +100,7 @@ jobs:
             git fetch origin "$AUTOMATION_BRANCH:refs/remotes/origin/$AUTOMATION_BRANCH"
           fi
           git switch -c "$AUTOMATION_BRANCH"
-          git add data/
+          git add data/seed-packages.json data/candidates.json data/blocklist.json
           if git diff --staged --quiet; then
             echo "No discovery data changes to publish."
             exit 0

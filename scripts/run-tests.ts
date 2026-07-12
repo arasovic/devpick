@@ -59,6 +59,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "auto-growth-promotion-gate",
+    file: "scripts/tests/auto-growth-promotion-gate.test.ts",
+    tags: ["ci", "data", "security"],
+    ci: true,
+  },
+  {
     name: "mcp-tool-handlers",
     file: "scripts/tests/mcp-tool-handlers.test.ts",
     tags: ["agent", "mcp", "workers"],
@@ -108,6 +114,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "approval-mode",
+    file: "scripts/tests/approval-mode.test.ts",
+    tags: ["data", "ci"],
+    ci: true,
+  },
+  {
     name: "build-info-tombstone",
     file: "scripts/tests/build-info-tombstone.test.ts",
     tags: ["security", "functions"],
@@ -141,6 +153,12 @@ const tests: TestDefinition[] = [
     name: "ci-db-warmup",
     file: "scripts/tests/ci-db-warmup.test.ts",
     tags: ["ci", "data"],
+    ci: true,
+  },
+  {
+    name: "candidate-exclusions",
+    file: "scripts/tests/candidate-exclusions.test.ts",
+    tags: ["data", "ci"],
     ci: true,
   },
   {
@@ -268,6 +286,12 @@ const tests: TestDefinition[] = [
     name: "seed-packages",
     file: "scripts/tests/seed-packages.test.ts",
     tags: ["data"],
+    ci: true,
+  },
+  {
+    name: "seed-promotion",
+    file: "scripts/tests/seed-promotion.test.ts",
+    tags: ["data", "security"],
     ci: true,
   },
   {

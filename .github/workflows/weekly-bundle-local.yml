@@ -11,6 +11,7 @@ permissions:
 concurrency:
   group: db-writer
   cancel-in-progress: false
+  queue: max
 
 jobs:
   bundle-local:
