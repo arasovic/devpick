@@ -10,25 +10,29 @@ export interface DiscoverySearchStats {
   http429: number;
   httpErrors: number;
   networkErrors: number;
+  schemaErrors: number;
 }
 
-export interface DiscoverySearchOutcome {
-  ok: boolean;
-  resultCount: number;
-  status?: number;
-}
+export type DiscoveryRequestOutcome =
+  | { ok: true }
+  | { ok: false; kind: "http"; status: number }
+  | { ok: false; kind: "network" | "schema" };
 
-export interface DiscoveryDownloadStats {
+export type DiscoverySearchOutcome = DiscoveryRequestOutcome & { resultCount: number };
+
+export interface DiscoveryRequestStats {
   total: number;
   succeeded: number;
   http429: number;
   httpErrors: number;
   networkErrors: number;
+  schemaErrors: number;
 }
 
-export interface DiscoveryDownloadOutcome {
-  ok: boolean;
-  status?: number;
+export interface DiscoveryParsedResponse<T> {
+  data: T | null;
+  outcome: DiscoveryRequestOutcome;
+  error: string | null;
 }
 
 export function createDiscoverySearchStats(total: number): DiscoverySearchStats {
@@ -39,6 +43,7 @@ export function createDiscoverySearchStats(total: number): DiscoverySearchStats 
     http429: 0,
     httpErrors: 0,
     networkErrors: 0,
+    schemaErrors: 0,
   };
 }
 
@@ -52,28 +57,28 @@ export function recordDiscoverySearchOutcome(
     return;
   }
 
-  if (outcome.status == null) {
-    stats.networkErrors++;
-    return;
+  if (outcome.kind === "network") stats.networkErrors++;
+  if (outcome.kind === "schema") stats.schemaErrors++;
+  if (outcome.kind === "http") {
+    stats.httpErrors++;
+    if (outcome.status === 429) stats.http429++;
   }
-
-  stats.httpErrors++;
-  if (outcome.status === 429) stats.http429++;
 }
 
-export function createDiscoveryDownloadStats(): DiscoveryDownloadStats {
+export function createDiscoveryRequestStats(): DiscoveryRequestStats {
   return {
     total: 0,
     succeeded: 0,
     http429: 0,
     httpErrors: 0,
     networkErrors: 0,
+    schemaErrors: 0,
   };
 }
 
-export function recordDiscoveryDownloadOutcome(
-  stats: DiscoveryDownloadStats,
-  outcome: DiscoveryDownloadOutcome
+export function recordDiscoveryRequestOutcome(
+  stats: DiscoveryRequestStats,
+  outcome: DiscoveryRequestOutcome
 ): void {
   stats.total++;
 
@@ -82,13 +87,75 @@ export function recordDiscoveryDownloadOutcome(
     return;
   }
 
-  if (outcome.status == null) {
-    stats.networkErrors++;
-    return;
+  if (outcome.kind === "network") stats.networkErrors++;
+  if (outcome.kind === "schema") stats.schemaErrors++;
+  if (outcome.kind === "http") {
+    stats.httpErrors++;
+    if (outcome.status === 429) stats.http429++;
+  }
+}
+
+export async function parseDiscoverySettledResponse<T>(
+  result: PromiseSettledResult<Response>,
+  parser: (value: unknown) => T
+): Promise<DiscoveryParsedResponse<T>> {
+  if (result.status === "rejected") {
+    return {
+      data: null,
+      outcome: { ok: false, kind: "network" },
+      error: result.reason instanceof Error ? result.reason.message : String(result.reason),
+    };
   }
 
-  stats.httpErrors++;
-  if (outcome.status === 429) stats.http429++;
+  if (!result.value.ok) {
+    return {
+      data: null,
+      outcome: { ok: false, kind: "http", status: result.value.status },
+      error: `HTTP ${result.value.status} ${result.value.statusText}`.trim(),
+    };
+  }
+
+  let value: unknown;
+  try {
+    value = await result.value.json();
+  } catch (error) {
+    const kind = error instanceof SyntaxError ? "schema" : "network";
+    return {
+      data: null,
+      outcome: { ok: false, kind },
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+
+  try {
+    return {
+      data: parser(value),
+      outcome: { ok: true },
+      error: null,
+    };
+  } catch (error) {
+    return {
+      data: null,
+      outcome: { ok: false, kind: "schema" },
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+export async function parseDiscoveryPackageResponses<Registry, Downloads>(
+  registryResult: PromiseSettledResult<Response>,
+  downloadsResult: PromiseSettledResult<Response>,
+  registryParser: (value: unknown) => Registry,
+  downloadsParser: (value: unknown) => Downloads
+): Promise<{
+  registry: DiscoveryParsedResponse<Registry>;
+  downloads: DiscoveryParsedResponse<Downloads>;
+}> {
+  const [registry, downloads] = await Promise.all([
+    parseDiscoverySettledResponse(registryResult, registryParser),
+    parseDiscoverySettledResponse(downloadsResult, downloadsParser),
+  ]);
+  return { registry, downloads };
 }
 
 export function getRetryDelayMs(response: Response, attempt: number): number {
@@ -108,11 +175,15 @@ export function getRetryDelayMs(response: Response, attempt: number): number {
 }
 
 export function shouldWarnAboutDiscoverySearch(stats: DiscoverySearchStats): boolean {
-  return stats.http429 > 0 || stats.httpErrors > 0 || stats.networkErrors > 0;
+  return (
+    stats.http429 > 0 || stats.httpErrors > 0 || stats.networkErrors > 0 || stats.schemaErrors > 0
+  );
 }
 
-export function shouldWarnAboutDiscoveryDownloads(stats: DiscoveryDownloadStats): boolean {
-  return stats.http429 > 0 || stats.httpErrors > 0 || stats.networkErrors > 0;
+export function shouldWarnAboutDiscoveryRequests(stats: DiscoveryRequestStats): boolean {
+  return (
+    stats.http429 > 0 || stats.httpErrors > 0 || stats.networkErrors > 0 || stats.schemaErrors > 0
+  );
 }
 
 export function shouldWarnAboutDiscoveryGithubStars(status: number): boolean {
@@ -127,15 +198,17 @@ export function formatDiscoverySearchSummary(stats: DiscoverySearchStats): strin
 | npm search empty results | ${stats.empty} |
 | npm search HTTP 429 | ${stats.http429} |
 | npm search HTTP errors | ${stats.httpErrors} |
-| npm search network errors | ${stats.networkErrors} |`;
+| npm search network errors | ${stats.networkErrors} |
+| npm search schema errors | ${stats.schemaErrors} |`;
 }
 
-export function formatDiscoveryDownloadSummary(stats: DiscoveryDownloadStats): string {
+export function formatDiscoveryRequestSummary(stage: string, stats: DiscoveryRequestStats): string {
   return `| Stage | Count |
 |-------|-------|
-| npm downloads queries | ${stats.total} |
-| npm downloads succeeded | ${stats.succeeded} |
-| npm downloads HTTP 429 | ${stats.http429} |
-| npm downloads HTTP errors | ${stats.httpErrors} |
-| npm downloads network errors | ${stats.networkErrors} |`;
+| ${stage} queries | ${stats.total} |
+| ${stage} succeeded | ${stats.succeeded} |
+| ${stage} HTTP 429 | ${stats.http429} |
+| ${stage} HTTP errors | ${stats.httpErrors} |
+| ${stage} network errors | ${stats.networkErrors} |
+| ${stage} schema errors | ${stats.schemaErrors} |`;
 }

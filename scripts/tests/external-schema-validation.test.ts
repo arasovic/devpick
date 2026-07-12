@@ -34,6 +34,25 @@ assert.deepEqual(
   }
 );
 
+assert.deepEqual(
+  parseNpmRegistryPackage({
+    version: "0.0.16",
+    repository: { type: "git", directory: "github.com/example/pkg" },
+  }),
+  {
+    version: "0.0.16",
+    description: null,
+    license: null,
+    homepage: null,
+    repositoryUrl: null,
+    unpackedSize: null,
+    keywords: null,
+    deprecated: null,
+  }
+);
+
+assert.equal(parseNpmRegistryPackage({ version: "2.0.5", deprecated: false }).deprecated, null);
+
 assert.throws(() => parseNpmRegistryPackage([]), /npm registry package schema invalid/);
 assert.throws(() => parseNpmRegistryPackage({ version: 123 }), /schema invalid/);
 assert.throws(
@@ -46,6 +65,18 @@ assert.throws(
 );
 assert.throws(
   () => parseNpmRegistryPackage({ version: "1.0.0", homepage: `https://${"a".repeat(500)}` }),
+  /schema invalid/
+);
+assert.throws(
+  () => parseNpmRegistryPackage({ version: "1.0.0", repository: { url: 42 } }),
+  /schema invalid/
+);
+assert.throws(
+  () => parseNpmRegistryPackage({ version: "1.0.0", repository: {} }),
+  /schema invalid/
+);
+assert.throws(
+  () => parseNpmRegistryPackage({ version: "1.0.0", deprecated: true }),
   /schema invalid/
 );
 

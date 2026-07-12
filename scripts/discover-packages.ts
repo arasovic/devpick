@@ -22,16 +22,18 @@ import {
   DISCOVERY_DETAILS_DELAY_MS,
   DISCOVERY_SEARCH_BATCH_SIZE,
   DISCOVERY_SEARCH_DELAY_MS,
-  type DiscoveryDownloadOutcome,
+  type DiscoveryRequestOutcome,
   type DiscoverySearchOutcome,
-  createDiscoveryDownloadStats,
+  createDiscoveryRequestStats,
   createDiscoverySearchStats,
-  formatDiscoveryDownloadSummary,
+  formatDiscoveryRequestSummary,
   formatDiscoverySearchSummary,
-  recordDiscoveryDownloadOutcome,
+  parseDiscoveryPackageResponses,
+  parseDiscoverySettledResponse,
+  recordDiscoveryRequestOutcome,
   recordDiscoverySearchOutcome,
-  shouldWarnAboutDiscoveryDownloads,
   shouldWarnAboutDiscoveryGithubStars,
+  shouldWarnAboutDiscoveryRequests,
   shouldWarnAboutDiscoverySearch,
 } from "./lib/discovery-search";
 
@@ -154,18 +156,16 @@ function getWeekId(): string {
 
 async function searchNpm(query: string): Promise<NpmSearchOutput> {
   const url = `https://registry.npmjs.org/-/v1/search?text=${encodeURIComponent(query)}&size=20`;
-  try {
-    const res = await fetchWithRetry(url);
-    if (!res.ok) {
-      console.warn(`  [WARN] npm search "${query}" → HTTP ${res.status} ${res.statusText}`);
-      return { results: [], outcome: { ok: false, resultCount: 0, status: res.status } };
-    }
-    const results = parseNpmSearchResponse(await res.json());
-    return { results, outcome: { ok: true, resultCount: results.length } };
-  } catch (err) {
-    console.warn(`  [WARN] npm search "${query}" → ${(err as Error).message}`);
-    return { results: [], outcome: { ok: false, resultCount: 0 } };
+  const [fetchResult] = await Promise.allSettled([fetchWithRetry(url)]);
+  const parsed = await parseDiscoverySettledResponse(fetchResult, parseNpmSearchResponse);
+  if (!parsed.data) {
+    console.warn(`  [WARN] npm search "${query}" → ${parsed.error}`);
+    return { results: [], outcome: { ...parsed.outcome, resultCount: 0 } };
   }
+  return {
+    results: parsed.data,
+    outcome: { ...parsed.outcome, resultCount: parsed.data.length },
+  };
 }
 
 async function fetchPackageDetails(name: string): Promise<{
@@ -174,60 +174,48 @@ async function fetchPackageDetails(name: string): Promise<{
     weeklyDownloads: number;
     repositoryUrl: string | null;
   } | null;
-  downloadOutcome: DiscoveryDownloadOutcome;
+  registryOutcome: DiscoveryRequestOutcome;
+  downloadOutcome: DiscoveryRequestOutcome;
 }> {
   const encodedName = name.replaceAll("/", "%2f");
 
-  try {
-    const [registryFetch, downloadsFetch] = await Promise.allSettled([
-      fetchWithRetry(`https://registry.npmjs.org/${encodedName}/latest`),
-      fetchWithRetry(`https://api.npmjs.org/downloads/point/last-week/${encodedName}`),
-    ]);
+  const [registryFetch, downloadsFetch] = await Promise.allSettled([
+    fetchWithRetry(`https://registry.npmjs.org/${encodedName}/latest`),
+    fetchWithRetry(`https://api.npmjs.org/downloads/point/last-week/${encodedName}`),
+  ]);
+  const { registry: registryResult, downloads: downloadsResult } =
+    await parseDiscoveryPackageResponses(
+      registryFetch,
+      downloadsFetch,
+      parseNpmRegistryPackage,
+      parseNpmPointDownload
+    );
 
-    if (registryFetch.status === "rejected") {
-      console.error(`  [ERROR] registry ${name} → ${registryFetch.reason.message}`);
-      return { details: null, downloadOutcome: { ok: false } };
-    }
-
-    const registryRes = registryFetch.value;
-    if (!registryRes.ok) {
-      console.error(
-        `  [ERROR] registry ${name} → HTTP ${registryRes.status} ${registryRes.statusText}`
-      );
-      return { details: null, downloadOutcome: { ok: false } };
-    }
-
-    let downloads: { downloads?: number } | null = null;
-    let downloadOutcome: DiscoveryDownloadOutcome;
-
-    if (downloadsFetch.status === "rejected") {
-      console.warn(`  [WARN] downloads ${name} → ${downloadsFetch.reason.message} (using 0)`);
-      downloadOutcome = { ok: false };
-    } else if (downloadsFetch.value.ok) {
-      downloads = parseNpmPointDownload(await downloadsFetch.value.json());
-      downloadOutcome = { ok: true };
-    } else {
-      console.warn(`  [WARN] downloads ${name} → HTTP ${downloadsFetch.value.status} (using 0)`);
-      downloadOutcome = { ok: false, status: downloadsFetch.value.status };
-    }
-
-    const registry = parseNpmRegistryPackage(await registryRes.json());
-    const repoUrl = registry.repositoryUrl;
-
-    return {
-      details: {
-        deprecated: registry.deprecated ?? undefined,
-        weeklyDownloads: downloads?.downloads ?? 0,
-        repositoryUrl: parseGithubUrl(repoUrl)
-          ? `https://github.com/${parseGithubUrl(repoUrl)!.owner}/${parseGithubUrl(repoUrl)!.repo}`
-          : null,
-      },
-      downloadOutcome,
-    };
-  } catch (err) {
-    console.error(`  [ERROR] fetchPackageDetails ${name} → ${(err as Error).message}`);
-    return { details: null, downloadOutcome: { ok: false } };
+  if (!downloadsResult.data) {
+    console.warn(`  [WARN] downloads ${name} → ${downloadsResult.error} (using 0)`);
   }
+  if (!registryResult.data) {
+    console.error(`  [ERROR] registry ${name} → ${registryResult.error}`);
+    return {
+      details: null,
+      registryOutcome: registryResult.outcome,
+      downloadOutcome: downloadsResult.outcome,
+    };
+  }
+
+  const repoUrl = registryResult.data.repositoryUrl;
+  const parsedRepoUrl = parseGithubUrl(repoUrl);
+  return {
+    details: {
+      deprecated: registryResult.data.deprecated ?? undefined,
+      weeklyDownloads: downloadsResult.data?.downloads ?? 0,
+      repositoryUrl: parsedRepoUrl
+        ? `https://github.com/${parsedRepoUrl.owner}/${parsedRepoUrl.repo}`
+        : null,
+    },
+    registryOutcome: registryResult.outcome,
+    downloadOutcome: downloadsResult.outcome,
+  };
 }
 
 async function fetchGithubStars(repoUrl: string): Promise<number | null> {
@@ -292,7 +280,7 @@ function printFilterStats(stats: FilterStats) {
   if (stats.alreadyCandidate > 0)
     console.info(`  Already a candidate:     ${stats.alreadyCandidate}`);
   if (stats.blocked > 0) console.info(`  Blocklisted/rejected:    ${stats.blocked}`);
-  if (stats.registryFailed > 0) console.info(`  Registry fetch failed:   ${stats.registryFailed}`);
+  if (stats.registryFailed > 0) console.info(`  Registry details failed: ${stats.registryFailed}`);
   if (stats.deprecated > 0) console.info(`  Deprecated:              ${stats.deprecated}`);
   if (stats.lowDownloads > 0) console.info(`  Low downloads (<10K/wk): ${stats.lowDownloads}`);
   if (stats.lowStarRatio > 0) console.info(`  Inflated downloads:      ${stats.lowStarRatio}`);
@@ -486,7 +474,7 @@ async function main() {
     `Raw: ${rawCount} → Dedup: ${dedupCount} → Pre-filter: ${filteredCandidates.length}`
   );
   if (shouldWarnAboutDiscoverySearch(searchStats)) {
-    const warning = `Discovery npm search degraded: ${searchStats.http429} HTTP 429, ${searchStats.httpErrors} HTTP errors, ${searchStats.networkErrors} network errors`;
+    const warning = `Discovery npm search degraded: ${searchStats.http429} HTTP 429, ${searchStats.httpErrors} HTTP errors, ${searchStats.networkErrors} network errors, ${searchStats.schemaErrors} schema errors`;
     console.warn(`[WARN] ${warning}`);
     emitWarningAnnotation(warning);
   }
@@ -503,7 +491,8 @@ async function main() {
     stars: number | null;
     repositoryUrl: string | null;
   }[] = [];
-  const downloadStats = createDiscoveryDownloadStats();
+  const registryStats = createDiscoveryRequestStats();
+  const downloadStats = createDiscoveryRequestStats();
 
   console.info("\nFetching package details...");
   const detailsBudget = filteredCandidates.slice(0, maxCandidates * 3);
@@ -514,17 +503,34 @@ async function main() {
 
     const enriched = await Promise.all(
       batch.map(async (candidate) => {
-        const { details, downloadOutcome } = await fetchPackageDetails(candidate.name);
+        const { details, registryOutcome, downloadOutcome } = await fetchPackageDetails(
+          candidate.name
+        );
         if (!details)
-          return { candidate, details: null, repoUrl: null, stars: null, downloadOutcome };
+          return {
+            candidate,
+            details: null,
+            repoUrl: null,
+            stars: null,
+            registryOutcome,
+            downloadOutcome,
+          };
         const repoUrl = details.repositoryUrl || candidate.repositoryUrl;
         const stars = repoUrl ? await fetchGithubStars(repoUrl) : null;
-        return { candidate, details, repoUrl, stars, downloadOutcome };
+        return { candidate, details, repoUrl, stars, registryOutcome, downloadOutcome };
       })
     );
 
-    for (const { candidate, details, repoUrl, stars, downloadOutcome } of enriched) {
-      recordDiscoveryDownloadOutcome(downloadStats, downloadOutcome);
+    for (const {
+      candidate,
+      details,
+      repoUrl,
+      stars,
+      registryOutcome,
+      downloadOutcome,
+    } of enriched) {
+      recordDiscoveryRequestOutcome(registryStats, registryOutcome);
+      recordDiscoveryRequestOutcome(downloadStats, downloadOutcome);
       if (detailedCandidates.length >= maxCandidates * 2) break;
 
       if (!details) {
@@ -577,8 +583,13 @@ async function main() {
       await delay(DISCOVERY_DETAILS_DELAY_MS);
   }
 
-  if (shouldWarnAboutDiscoveryDownloads(downloadStats)) {
-    const warning = `Discovery npm downloads degraded: ${downloadStats.http429} HTTP 429, ${downloadStats.httpErrors} HTTP errors, ${downloadStats.networkErrors} network errors`;
+  if (shouldWarnAboutDiscoveryRequests(registryStats)) {
+    const warning = `Discovery npm registry degraded: ${registryStats.http429} HTTP 429, ${registryStats.httpErrors} HTTP errors, ${registryStats.networkErrors} network errors, ${registryStats.schemaErrors} schema errors`;
+    console.warn(`[WARN] ${warning}`);
+    emitWarningAnnotation(warning);
+  }
+  if (shouldWarnAboutDiscoveryRequests(downloadStats)) {
+    const warning = `Discovery npm downloads degraded: ${downloadStats.http429} HTTP 429, ${downloadStats.httpErrors} HTTP errors, ${downloadStats.networkErrors} network errors, ${downloadStats.schemaErrors} schema errors`;
     console.warn(`[WARN] ${warning}`);
     emitWarningAnnotation(warning);
   }
@@ -609,9 +620,11 @@ async function main() {
 
 ${formatDiscoverySearchSummary(searchStats)}
 
-**npm downloads:**
+**npm registry and downloads:**
 
-${formatDiscoveryDownloadSummary(downloadStats)}
+${formatDiscoveryRequestSummary("npm registry", registryStats)}
+
+${formatDiscoveryRequestSummary("npm downloads", downloadStats)}
 
 ⏱ ${earlyDuration}s
 `);
@@ -819,9 +832,11 @@ ${formatDiscoveryDownloadSummary(downloadStats)}
 
 ${formatDiscoverySearchSummary(searchStats)}
 
-**npm downloads:**
+**npm registry and downloads:**
 
-${formatDiscoveryDownloadSummary(downloadStats)}
+${formatDiscoveryRequestSummary("npm registry", registryStats)}
+
+${formatDiscoveryRequestSummary("npm downloads", downloadStats)}
 
 | Stage | Count |
 |-------|-------|

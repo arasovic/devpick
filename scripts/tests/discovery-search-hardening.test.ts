@@ -4,15 +4,17 @@ import {
   DISCOVERY_DETAILS_DELAY_MS,
   DISCOVERY_SEARCH_BATCH_SIZE,
   DISCOVERY_SEARCH_DELAY_MS,
-  createDiscoveryDownloadStats,
+  createDiscoveryRequestStats,
   createDiscoverySearchStats,
-  formatDiscoveryDownloadSummary,
+  formatDiscoveryRequestSummary,
   formatDiscoverySearchSummary,
   getRetryDelayMs,
-  recordDiscoveryDownloadOutcome,
+  parseDiscoveryPackageResponses,
+  parseDiscoverySettledResponse,
+  recordDiscoveryRequestOutcome,
   recordDiscoverySearchOutcome,
   shouldWarnAboutDiscoveryGithubStars,
-  shouldWarnAboutDiscoveryDownloads,
+  shouldWarnAboutDiscoveryRequests,
   shouldWarnAboutDiscoverySearch,
 } from "../lib/discovery-search";
 
@@ -32,8 +34,18 @@ assert.equal(getRetryDelayMs(new Response(null, { status: 429 }), 2), 4000);
 const stats = createDiscoverySearchStats(4);
 recordDiscoverySearchOutcome(stats, { ok: true, resultCount: 12 });
 recordDiscoverySearchOutcome(stats, { ok: true, resultCount: 0 });
-recordDiscoverySearchOutcome(stats, { ok: false, status: 429, resultCount: 0 });
-recordDiscoverySearchOutcome(stats, { ok: false, status: 500, resultCount: 0 });
+recordDiscoverySearchOutcome(stats, {
+  ok: false,
+  kind: "http",
+  status: 429,
+  resultCount: 0,
+});
+recordDiscoverySearchOutcome(stats, {
+  ok: false,
+  kind: "http",
+  status: 500,
+  resultCount: 0,
+});
 
 assert.deepEqual(stats, {
   total: 4,
@@ -42,6 +54,7 @@ assert.deepEqual(stats, {
   http429: 1,
   httpErrors: 2,
   networkErrors: 0,
+  schemaErrors: 0,
 });
 assert.equal(shouldWarnAboutDiscoverySearch(stats), true);
 
@@ -51,26 +64,111 @@ assert.match(summary, /\| npm search queries \| 4 \|/);
 assert.match(summary, /\| npm search HTTP 429 \| 1 \|/);
 assert.match(summary, /\| npm search empty results \| 1 \|/);
 
-const downloadStats = createDiscoveryDownloadStats();
-recordDiscoveryDownloadOutcome(downloadStats, { ok: true });
-recordDiscoveryDownloadOutcome(downloadStats, { ok: false, status: 429 });
-recordDiscoveryDownloadOutcome(downloadStats, { ok: false, status: 503 });
-recordDiscoveryDownloadOutcome(downloadStats, { ok: false });
+const requestStats = createDiscoveryRequestStats();
+recordDiscoveryRequestOutcome(requestStats, { ok: true });
+recordDiscoveryRequestOutcome(requestStats, { ok: false, kind: "http", status: 429 });
+recordDiscoveryRequestOutcome(requestStats, { ok: false, kind: "http", status: 503 });
+recordDiscoveryRequestOutcome(requestStats, { ok: false, kind: "network" });
+recordDiscoveryRequestOutcome(requestStats, { ok: false, kind: "schema" });
 
-assert.deepEqual(downloadStats, {
-  total: 4,
+assert.deepEqual(requestStats, {
+  total: 5,
   succeeded: 1,
   http429: 1,
   httpErrors: 2,
   networkErrors: 1,
+  schemaErrors: 1,
 });
-assert.equal(shouldWarnAboutDiscoveryDownloads(downloadStats), true);
+assert.equal(shouldWarnAboutDiscoveryRequests(requestStats), true);
 
-const downloadSummary = formatDiscoveryDownloadSummary(downloadStats);
+const requestSummary = formatDiscoveryRequestSummary("npm downloads", requestStats);
 
-assert.match(downloadSummary, /\| npm downloads queries \| 4 \|/);
-assert.match(downloadSummary, /\| npm downloads HTTP 429 \| 1 \|/);
-assert.match(downloadSummary, /\| npm downloads network errors \| 1 \|/);
+assert.match(requestSummary, /\| npm downloads queries \| 5 \|/);
+assert.match(requestSummary, /\| npm downloads HTTP 429 \| 1 \|/);
+assert.match(requestSummary, /\| npm downloads network errors \| 1 \|/);
+assert.match(requestSummary, /\| npm downloads schema errors \| 1 \|/);
+
+const validResponse = await parseDiscoverySettledResponse(
+  {
+    status: "fulfilled",
+    value: new Response(JSON.stringify({ downloads: 123 }), { status: 200 }),
+  },
+  (value) => value as { downloads: number }
+);
+assert.deepEqual(validResponse, {
+  data: { downloads: 123 },
+  outcome: { ok: true },
+  error: null,
+});
+
+const schemaResponse = await parseDiscoverySettledResponse(
+  {
+    status: "fulfilled",
+    value: new Response(JSON.stringify({ downloads: "invalid" }), { status: 200 }),
+  },
+  () => {
+    throw new Error("schema invalid");
+  }
+);
+assert.deepEqual(schemaResponse, {
+  data: null,
+  outcome: { ok: false, kind: "schema" },
+  error: "schema invalid",
+});
+
+const networkResponse = await parseDiscoverySettledResponse(
+  { status: "rejected", reason: new Error("connection reset") },
+  (value) => value
+);
+assert.deepEqual(networkResponse, {
+  data: null,
+  outcome: { ok: false, kind: "network" },
+  error: "connection reset",
+});
+
+const bodyNetworkResponse = await parseDiscoverySettledResponse(
+  {
+    status: "fulfilled",
+    value: new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.error(new Error("body connection reset"));
+        },
+      }),
+      { status: 200 }
+    ),
+  },
+  (value) => value
+);
+assert.deepEqual(bodyNetworkResponse, {
+  data: null,
+  outcome: { ok: false, kind: "network" },
+  error: "body connection reset",
+});
+
+const independentPackageResponses = await parseDiscoveryPackageResponses(
+  {
+    status: "fulfilled",
+    value: new Response(JSON.stringify({ repository: [] }), { status: 200 }),
+  },
+  {
+    status: "fulfilled",
+    value: new Response(JSON.stringify({ downloads: 123 }), { status: 200 }),
+  },
+  () => {
+    throw new Error("registry schema invalid");
+  },
+  (value) => value as { downloads: number }
+);
+assert.deepEqual(independentPackageResponses.registry.outcome, {
+  ok: false,
+  kind: "schema",
+});
+assert.deepEqual(independentPackageResponses.downloads, {
+  data: { downloads: 123 },
+  outcome: { ok: true },
+  error: null,
+});
 
 assert.equal(shouldWarnAboutDiscoveryGithubStars(404), false);
 assert.equal(shouldWarnAboutDiscoveryGithubStars(403), true);

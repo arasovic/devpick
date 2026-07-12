@@ -46,9 +46,23 @@ const npmLicenseSchema = z.union([
 ]);
 const npmRepositorySchema = z.union([
   z.string().max(500),
-  z.object({ url: z.string().max(500) }).transform((repository) => repository.url),
+  z
+    .object({
+      type: z.string().max(100).optional(),
+      url: z.string().max(500).optional(),
+      directory: z.string().max(500).optional(),
+    })
+    .refine(
+      (repository) =>
+        repository.type !== undefined ||
+        repository.url !== undefined ||
+        repository.directory !== undefined,
+      "Repository object must contain type, url, or directory"
+    )
+    .transform((repository) => repository.url ?? null),
   z.null(),
 ]);
+const npmDeprecatedSchema = z.union([nullableText, z.literal(false).transform(() => null)]);
 const npmRegistryPackageSchema = z
   .object({
     version: z.string().min(1).max(100),
@@ -62,7 +76,7 @@ const npmRegistryPackageSchema = z
       .optional()
       .transform((value) => value ?? null),
     keywords: nullableStringArray,
-    deprecated: nullableText,
+    deprecated: npmDeprecatedSchema,
   })
   .transform((value) => ({
     version: value.version,
