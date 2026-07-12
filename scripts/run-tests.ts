@@ -138,6 +138,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "mobile-layout",
+    file: "scripts/tests/mobile-layout.test.ts",
+    tags: ["ui"],
+    ci: true,
+  },
+  {
     name: "criteria",
     file: "scripts/tests/comparison-criteria.test.ts",
     tags: ["content"],
