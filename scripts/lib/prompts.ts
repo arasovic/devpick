@@ -505,10 +505,16 @@ export interface CategoryContext {
   }[];
 }
 
+export interface AvailableCategory {
+  slug: string;
+  name: string;
+}
+
 export function buildCandidateEvaluationPrompt(
   candidatesByCategory: Map<string, CandidateForEval[]>,
   categoryContexts: Map<string, CategoryContext>,
-  maxApprovals: number
+  maxApprovals: number,
+  availableCategories: AvailableCategory[]
 ): { system: string; user: string; maxTokens: number } {
   const system = `You are the package curator for devpick.co, an npm package comparison platform. Your job: decide which candidate packages to ADD to the site. Be highly selective — only approve packages that provide genuine, distinct value for developers comparing tools. Respond in English only. Output valid JSON.`;
 
@@ -547,11 +553,17 @@ export function buildCandidateEvaluationPrompt(
       .join("\n");
 
     sections.push(
-      `### ${catName || safeCatSlug} (${existing.length} existing: ${existingList})\n${candidateLines}`
+      `### ${catName || safeCatSlug} (suggested slug: ${safeCatSlug}; ${existing.length} existing: ${existingList})\n${candidateLines}`
     );
   }
 
   const totalCandidates = [...candidatesByCategory.values()].reduce((sum, c) => sum + c.length, 0);
+  const availableCategoryLines = availableCategories
+    .map(
+      (category) =>
+        `- ${sanitizePromptMetadata(category.slug, 80)}: ${sanitizePromptMetadata(category.name, 120)}`
+    )
+    .join("\n");
 
   const user = `## Site Context
 devpick.co compares npm packages side-by-side. Each category has 4-12 packages.
@@ -584,6 +596,11 @@ Scoped packages (@scope/name) often inherit star counts from a parent monorepo. 
 ## Category Validation
 The suggested category may be WRONG. Validate each candidate's category against its actual purpose. If the suggested category is incorrect, include a "categoryOverride" field with the correct category slug. Examples of miscategorization: a hooks utility library categorized as "state-management", a CLI tool categorized as "testing".
 
+## Allowed Category Overrides
+${availableCategoryLines}
+
+The categoryOverride value must be one exact slug from the list above. Never invent a slug, use a category name, or use a placeholder. Omit categoryOverride when the suggested category is correct or no listed category is appropriate.
+
 ## Category Distribution
 Spread approvals across different categories when possible. Approving 2+ packages for the same category in one batch crowds that category — prefer diversity unless a category is genuinely underserved.
 
@@ -593,7 +610,7 @@ Maximum ${maxApprovals} approvals this batch. Approving 0 is perfectly acceptabl
 Return JSON:
 {
   "decisions": [
-    { "name": "package-name", "decision": "approve" | "reject" | "blocklist", "score": 0-100, "reasoning": "1-2 sentence explanation", "categoryOverride": "correct-slug (only if suggested category is wrong, omit otherwise)" }
+    { "name": "package-name", "decision": "approve" | "reject" | "blocklist", "score": 0-100, "reasoning": "1-2 sentence explanation" }
   ],
   "summary": "1-sentence batch summary"
 }
@@ -603,6 +620,7 @@ Rules:
 - Order decisions by score descending.
 - Only "approve" the top packages that score ≥70 AND fit within the budget of ${maxApprovals}.
 - Use "blocklist" for packages that should NEVER be considered again (spam, irrelevant, permanent reject).
+- Include categoryOverride only when needed and only with one exact slug from Allowed Category Overrides.
 - When in doubt, REJECT. Quality over quantity.`;
 
   const estimatedOutputTokens = Math.min(totalCandidates * 60 + 100, 8000);

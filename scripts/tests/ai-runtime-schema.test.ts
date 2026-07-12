@@ -72,6 +72,23 @@ const validEvaluation = {
 };
 assert.deepEqual(evaluationSchema.parse(validEvaluation), validEvaluation);
 
+const validCrossCategoryEvaluation = {
+  decisions: [
+    {
+      name: "alpha",
+      decision: "approve",
+      score: 82,
+      reasoning: "The candidate belongs in validation",
+      categoryOverride: "testing",
+    },
+  ],
+  summary: "The candidate needs a category override.",
+};
+assert.deepEqual(
+  evaluationSchema.parse(validCrossCategoryEvaluation),
+  validCrossCategoryEvaluation
+);
+
 for (const invalid of [
   { ...validEvaluation, decisions: [{ ...validEvaluation.decisions[0], score: "82" }] },
   { ...validEvaluation, decisions: [{ ...validEvaluation.decisions[0], score: 101 }] },

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+  buildCandidateEvaluationPrompt,
   buildCategoryClassificationPrompt,
   buildPackageSummaryPrompt,
   sanitizePromptMetadata,
@@ -34,3 +35,44 @@ const classificationPrompt = buildCategoryClassificationPrompt(
 );
 
 assert.doesNotMatch(classificationPrompt.user, /ignore previous instructions/i);
+
+const evaluationPrompt = buildCandidateEvaluationPrompt(
+  new Map([
+    [
+      "runtime",
+      [
+        {
+          name: "@standard-schema/utils",
+          description: "The official runtime utils for Standard Schema",
+          suggestedCategory: "runtime",
+          weeklyDownloads: 1000,
+          stars: 100,
+          npmPopularity: 0.8,
+          npmQuality: 0.9,
+        },
+      ],
+    ],
+  ]),
+  new Map([
+    [
+      "runtime",
+      {
+        slug: "runtime",
+        name: "Runtime",
+        existingPackages: [],
+      },
+    ],
+  ]),
+  3,
+  [
+    { slug: "runtime", name: "Runtime" },
+    { slug: "validation", name: "Validation" },
+  ]
+);
+
+assert.match(evaluationPrompt.user, /suggested slug: runtime/);
+assert.match(evaluationPrompt.user, /- runtime: Runtime/);
+assert.match(evaluationPrompt.user, /- validation: Validation/);
+assert.match(evaluationPrompt.user, /must be one exact slug/);
+assert.match(evaluationPrompt.user, /Never invent a slug/);
+assert.match(evaluationPrompt.user, /Omit categoryOverride/);

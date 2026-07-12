@@ -141,7 +141,12 @@ async function main() {
   }
 
   console.log("\nCalling AI for batch evaluation...");
-  const prompt = buildCandidateEvaluationPrompt(candidatesByCategory, categoryContexts, maxApprove);
+  const prompt = buildCandidateEvaluationPrompt(
+    candidatesByCategory,
+    categoryContexts,
+    maxApprove,
+    allCategories
+  );
 
   let evalResult: EvalResponse;
   try {
