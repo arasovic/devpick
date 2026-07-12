@@ -30,6 +30,10 @@ jobs:
       )
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: init.defaultBranch
+      GIT_CONFIG_VALUE_0: main
 
     steps:
       - name: Validate automation PR scope
@@ -97,8 +101,19 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           PROMOTION_NAMES: ${{ steps.promotion.outputs.names }}
 
-      - name: Restore OG cache
-        if: ${{ github.event_name != 'pull_request' || steps.promotion.outputs.promote == 'true' }}
+      - name: Restore OG cache for promotion
+        if: ${{ github.event_name == 'pull_request' && steps.promotion.outputs.promote == 'true' }}
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: |
+            .og-cache/
+            public/og/
+          key: og-${{ hashFiles('src/lib/og-templates.tsx', 'src/lib/og.ts') }}-${{ github.run_id }}
+          restore-keys: |
+            og-${{ hashFiles('src/lib/og-templates.tsx', 'src/lib/og.ts') }}-
+
+      - name: Restore and save OG cache
+        if: ${{ github.event_name != 'pull_request' }}
         uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
         with:
           path: |

@@ -36,6 +36,11 @@ assert.match(
   /ref: \$\{\{ github\.event_name == 'pull_request' && github\.event\.pull_request\.merge_commit_sha \|\| github\.sha \}\}/
 );
 assert.match(nightly, /persist-credentials: false/);
+assert.doesNotMatch(nightly, /^  actions: write$/m);
+assert.match(
+  nightly,
+  /GIT_CONFIG_COUNT: "1"\n      GIT_CONFIG_KEY_0: init\.defaultBranch\n      GIT_CONFIG_VALUE_0: main/
+);
 
 const scopeStart = nightly.indexOf("- name: Validate automation PR scope");
 const checkoutStart = nightly.indexOf("- name: Checkout");
@@ -64,7 +69,6 @@ assert.match(validator, /writeStepOutput\("names", addedPackages\.join\(","\)\)/
 const productionCondition =
   /if: \$\{\{ github\.event_name != 'pull_request' \|\| steps\.promotion\.outputs\.promote == 'true' \}\}/;
 for (const stepName of [
-  "Restore OG cache",
   "Collect npm data",
   "Collect GitHub data",
   "Collect bundle size data (remote APIs)",
@@ -79,6 +83,25 @@ for (const stepName of [
   const stepEnd = nightly.indexOf("\n      - name:", stepStart + 1);
   assert.match(nightly.slice(stepStart, stepEnd), productionCondition);
 }
+
+const promotionCacheStart = nightly.indexOf("- name: Restore OG cache for promotion");
+const promotionCacheEnd = nightly.indexOf("\n      - name:", promotionCacheStart + 1);
+const promotionCacheStep = nightly.slice(promotionCacheStart, promotionCacheEnd);
+assert.match(
+  promotionCacheStep,
+  /if: \$\{\{ github\.event_name == 'pull_request' && steps\.promotion\.outputs\.promote == 'true' \}\}/
+);
+assert.match(
+  promotionCacheStep,
+  /uses: actions\/cache\/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae/
+);
+assert.doesNotMatch(promotionCacheStep, /uses: actions\/cache@/);
+
+const scheduledCacheStart = nightly.indexOf("- name: Restore and save OG cache");
+const scheduledCacheEnd = nightly.indexOf("\n      - name:", scheduledCacheStart + 1);
+const scheduledCacheStep = nightly.slice(scheduledCacheStart, scheduledCacheEnd);
+assert.match(scheduledCacheStep, /if: \$\{\{ github\.event_name != 'pull_request' \}\}/);
+assert.match(scheduledCacheStep, /uses: actions\/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae/);
 
 const seedStepStart = nightly.indexOf("- name: Seed catalog");
 const seedStepEnd = nightly.indexOf("\n      - name:", seedStepStart + 1);
