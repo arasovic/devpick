@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 interface SeedData {
   categories: Array<{
@@ -9,10 +9,11 @@ interface SeedData {
 }
 
 const seedData = JSON.parse(readFileSync("data/seed-packages.json", "utf8")) as SeedData;
-const sitemapDates = JSON.parse(readFileSync("sitemap-dates.json", "utf8")) as Record<
-  string,
-  string
->;
+// sitemap-dates.json is a DB-generated artifact (gitignored); skip the
+// cross-check when it is absent (e.g. fresh CI checkout).
+const sitemapDates = (
+  existsSync("sitemap-dates.json") ? JSON.parse(readFileSync("sitemap-dates.json", "utf8")) : {}
+) as Record<string, string>;
 
 const seededPackages = new Set(seedData.categories.flatMap((category) => category.packages));
 const sitemapPackages = Object.keys(sitemapDates)
