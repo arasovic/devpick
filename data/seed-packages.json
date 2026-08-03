@@ -484,6 +484,7 @@
       "name": "Payment",
       "packages": [
         "@lemonsqueezy/lemonsqueezy.js",
+        "@polar-sh/checkout",
         "@tosspayments/payment-widget-sdk",
         "stripe"
       ]
