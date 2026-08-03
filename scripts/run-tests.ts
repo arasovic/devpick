@@ -89,6 +89,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "mcp-protocol-v2",
+    file: "scripts/tests/mcp-protocol-v2.test.ts",
+    tags: ["agent", "mcp", "workers", "protocol"],
+    ci: true,
+  },
+  {
     name: "webmcp-provider",
     file: "scripts/tests/webmcp-provider.test.ts",
     tags: ["agent", "ui", "mcp"],

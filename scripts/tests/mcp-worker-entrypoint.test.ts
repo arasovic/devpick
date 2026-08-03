@@ -17,8 +17,9 @@ assert.match(workspace, /workers\/mcp/);
 const workerPackage = JSON.parse(readFileSync("workers/mcp/package.json", "utf8"));
 assert.equal(workerPackage.name, "@devpick/mcp");
 assert.equal(workerPackage.private, true);
-assert.equal(workerPackage.dependencies["@modelcontextprotocol/sdk"], "1.29.0");
-assert.equal(workerPackage.dependencies.agents, "^0.14.5");
+assert.equal(workerPackage.dependencies["@modelcontextprotocol/sdk"], "1.30.0");
+assert.equal(workerPackage.dependencies["@modelcontextprotocol/server"], "2.0.0");
+assert.equal(workerPackage.dependencies.agents, "0.20.1");
 assert.equal(workerPackage.dependencies.zod, "^4.4.3");
 
 const wranglerConfig = readFileSync("workers/mcp/wrangler.toml", "utf8");
@@ -40,6 +41,7 @@ assert.match(devVarsExample, /^DATABASE_URL=$/m);
 
 const indexSource = readFileSync("workers/mcp/src/index.ts", "utf8");
 assert.match(indexSource, /createMcpHandler/);
+assert.match(indexSource, /agents\/mcp\/server/);
 assert.match(indexSource, /createWorkerFetch/);
 
 const dataSource = readFileSync("workers/mcp/src/data.ts", "utf8");
@@ -75,7 +77,7 @@ const server = createServer({
   },
 });
 
-assert.equal(typeof server.connect, "function");
+assert.equal(typeof server.registerTool, "function");
 
 const request = new Request("https://mcp.devpick.co/mcp", { method: "POST" });
 const env = {
@@ -91,9 +93,21 @@ let handlerRequest: Request | undefined;
 let handlerEnv: unknown;
 let handlerCtx: unknown;
 const fetch = createWorkerFetch((createdServer, options) => {
-  assert.equal(typeof createdServer.connect, "function");
+  assert.equal(typeof createdServer, "function");
   handlerRoute = options.route;
+  assert.equal(options.legacy, "stateless");
+  assert.deepEqual(options.allowedHostnames, ["mcp.devpick.co", "localhost", "127.0.0.1"]);
+  assert.deepEqual(options.allowedOriginHostnames, [
+    "devpick.co",
+    "mcp.devpick.co",
+    "claude.ai",
+    "claude.com",
+    "localhost",
+    "127.0.0.1",
+  ]);
   return async (nextRequest, nextEnv, nextCtx) => {
+    const serverInstance = await createdServer({} as never);
+    assert.equal("registerTool" in serverInstance, true);
     handlerRequest = nextRequest;
     handlerEnv = nextEnv;
     handlerCtx = nextCtx;

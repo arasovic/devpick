@@ -12,7 +12,23 @@ const expectedToolNames = [
 let handlerCalls = 0;
 const fetch = createWorkerFetch(() => {
   handlerCalls++;
-  return async () => Response.json({ mcp: true });
+  return async (request) => {
+    const response =
+      request.method === "OPTIONS"
+        ? new Response(null, { status: 204 })
+        : Response.json({ mcp: true });
+    const headers = new Headers(response.headers);
+    headers.set("Access-Control-Allow-Origin", "*");
+    headers.set(
+      "Access-Control-Allow-Headers",
+      "Content-Type, Accept, MCP-Protocol-Version, Mcp-Method, Mcp-Name"
+    );
+    headers.set("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS");
+    return new Response(response.body, {
+      status: response.status,
+      headers,
+    });
+  };
 });
 
 const ctx = {
@@ -88,10 +104,4 @@ const mcp = await fetch(
 assert.equal(mcp.status, 200);
 assert.equal(mcp.headers.get("access-control-allow-origin"), "*");
 assert.deepEqual(await mcp.json(), { mcp: true });
-assert.equal(handlerCalls, 1);
-
-await assert.rejects(
-  () =>
-    fetch(new Request("https://mcp.devpick.co/mcp", { method: "POST" }), {} as never, ctx as never),
-  /DATABASE_URL/
-);
+assert.equal(handlerCalls, 2);

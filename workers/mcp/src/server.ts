@@ -1,4 +1,4 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer } from "@modelcontextprotocol/server";
 import type { McpDataSource } from "./data-source";
 import {
   comparePackagesInputSchema,
@@ -21,38 +21,48 @@ export function createServer(dataSource: McpDataSource): McpServer {
     version: "1.0.0",
   });
 
-  server.tool(
+  server.registerTool(
     searchPackagesTool.name,
-    searchPackagesTool.description,
-    searchPackagesInputSchema.shape,
+    {
+      description: searchPackagesTool.description,
+      inputSchema: searchPackagesInputSchema,
+    },
     async (input) => searchPackagesTool.handler(input, dataSource)
   );
 
-  server.tool(
+  server.registerTool(
     comparePackagesTool.name,
-    comparePackagesTool.description,
-    comparePackagesInputSchema.shape,
+    {
+      description: comparePackagesTool.description,
+      inputSchema: comparePackagesInputSchema,
+    },
     async (input) => comparePackagesTool.handler(input, dataSource)
   );
 
-  server.tool(
+  server.registerTool(
     getPackageStatsTool.name,
-    getPackageStatsTool.description,
-    getPackageStatsInputSchema.shape,
+    {
+      description: getPackageStatsTool.description,
+      inputSchema: getPackageStatsInputSchema,
+    },
     async (input) => getPackageStatsTool.handler(input, dataSource)
   );
 
-  server.tool(
+  server.registerTool(
     getTrendingTool.name,
-    getTrendingTool.description,
-    getTrendingInputSchema.shape,
+    {
+      description: getTrendingTool.description,
+      inputSchema: getTrendingInputSchema,
+    },
     async (input) => getTrendingTool.handler(input, dataSource)
   );
 
-  server.tool(
+  server.registerTool(
     getPackageDetailsTool.name,
-    getPackageDetailsTool.description,
-    getPackageDetailsInputSchema.shape,
+    {
+      description: getPackageDetailsTool.description,
+      inputSchema: getPackageDetailsInputSchema,
+    },
     async (input) => getPackageDetailsTool.handler(input, dataSource)
   );
 

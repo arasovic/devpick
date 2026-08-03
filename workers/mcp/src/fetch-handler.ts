@@ -1,3 +1,5 @@
+import type { McpServerFactory } from "@modelcontextprotocol/server";
+import type { CreateMcpHandlerOptions } from "agents/mcp/server";
 import { createNeonMcpDataSource } from "./data";
 import { createMcpDb } from "./db";
 import type { Env } from "./env";
@@ -13,24 +15,40 @@ type McpRequestHandler<TContext> = (
 ) => Response | Promise<Response>;
 
 type McpHandlerFactory<TContext> = (
-  server: ReturnType<typeof createServer>,
-  options: { route: string }
+  serverFactory: McpServerFactory,
+  options: CreateMcpHandlerOptions
 ) => McpRequestHandler<TContext>;
 
 export function createWorkerFetch<TContext>(createMcpHandler: McpHandlerFactory<TContext>) {
   return async function fetch(request: Request, env: Env, ctx: TContext): Promise<Response> {
-    if (request.method === "OPTIONS") return withCors(new Response(null, { status: 204 }));
-
     const url = new URL(request.url);
-    if (url.pathname === "/health") return withCors(jsonResponse(createHealthDocument(), request));
+    if (url.pathname === "/health") {
+      if (request.method === "OPTIONS") return withPublicCors(new Response(null, { status: 204 }));
+      return withPublicCors(jsonResponse(createHealthDocument(), request));
+    }
     if (url.pathname === "/.well-known/openapi.json") {
-      return withCors(jsonResponse(createOpenApiDocument(), request));
+      if (request.method === "OPTIONS") return withPublicCors(new Response(null, { status: 204 }));
+      return withPublicCors(jsonResponse(createOpenApiDocument(), request));
     }
 
-    const db = createMcpDb(requireDatabaseUrl(env));
-    const server = createServer(createNeonMcpDataSource(db));
-    const response = await createMcpHandler(server, { route: MCP_ROUTE })(request, env, ctx);
-    return withCors(response);
+    const serverFactory = () => {
+      const db = createMcpDb(requireDatabaseUrl(env));
+      return createServer(createNeonMcpDataSource(db));
+    };
+    const handler = createMcpHandler(serverFactory, {
+      route: MCP_ROUTE,
+      legacy: "stateless",
+      allowedHostnames: ["mcp.devpick.co", "localhost", "127.0.0.1"],
+      allowedOriginHostnames: [
+        "devpick.co",
+        "mcp.devpick.co",
+        "claude.ai",
+        "claude.com",
+        "localhost",
+        "127.0.0.1",
+      ],
+    });
+    return handler(request, env, ctx);
   };
 }
 
@@ -42,7 +60,7 @@ function jsonResponse(value: unknown, request: Request): Response {
   });
 }
 
-function withCors(response: Response): Response {
+function withPublicCors(response: Response): Response {
   const headers = new Headers(response.headers);
   headers.set("Access-Control-Allow-Origin", "*");
   headers.set("Access-Control-Allow-Methods", "GET, HEAD, POST, OPTIONS");

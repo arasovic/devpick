@@ -1,4 +1,4 @@
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { McpDataSource } from "../data-source";
 import { jsonContent } from "../result";
 import type { GetPackageStatsInput } from "../schemas";
