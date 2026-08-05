@@ -317,7 +317,7 @@ const description = truncateAtSentence(
                   {row.label}
                 </dt>
                 <dd class={`type-mono-strong text-[13px] ${row.winner === "a" ? "text-go" : ""}`}>
-                  {row.a ?? "—"}
+                  {row.a ?? "N/A"}
                 </dd>
               </div>
             ))
@@ -361,7 +361,7 @@ const description = truncateAtSentence(
                   {row.label}
                 </dt>
                 <dd class={`type-mono-strong text-[13px] ${row.winner === "b" ? "text-go" : ""}`}>
-                  {row.b ?? "—"}
+                  {row.b ?? "N/A"}
                 </dd>
               </div>
             ))
@@ -376,7 +376,7 @@ const description = truncateAtSentence(
       <section class="mb-10">
         <EyebrowLabel>DOWNLOAD TRENDS</EyebrowLabel>
         <h2 class="type-display text-[22px] mt-2 mb-4">
-          {pkgA.name} vs {pkgB.name} downloads — last 12 months
+          {pkgA.name} vs {pkgB.name} downloads · last 12 months
         </h2>
         <div class="border border-rule dark:border-rule-dark p-3 sm:p-4">
           <DownloadChart client:load series={chartSeries} />
@@ -390,7 +390,7 @@ const description = truncateAtSentence(
       <section class="mb-10">
         <EyebrowLabel>FEATURE COMPARISON</EyebrowLabel>
         <h2 class="type-display text-[22px] mt-2 mb-4">
-          Criteria — {pkgA.name} vs {pkgB.name}
+          Criteria · {pkgA.name} vs {pkgB.name}
         </h2>
         <dl class="sm:hidden border-y border-rule-strong dark:border-bone">
           {criteriaEntries.map(([name, c]) => (

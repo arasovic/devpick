@@ -24,7 +24,7 @@ const totalComparisons = new Set(allCategories.flatMap((c) => c.comparisons.map(
 const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
 const pageUrl = `${siteUrl}/best`;
 
-const title = `All Categories — npm Package Library Index | devpick`;
+const title = `All Categories · npm Package Library Index | devpick`;
 const description = `Browse ${categoriesWithCounts.length} curated categories of npm libraries: state management, testing, validation, CSS frameworks, and more.`;
 
 const breadcrumbLd = safeJsonLd({
