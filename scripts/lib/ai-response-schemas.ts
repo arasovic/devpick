@@ -1,4 +1,32 @@
 import { z } from "zod";
+import { factCandidateSchema } from "./package-facts";
+
+export const factExtractionResponseSchema = z
+  .object({
+    candidates: z.array(factCandidateSchema).min(1).max(20),
+  })
+  .strict();
+
+export const factVerificationResponseSchema = z
+  .object({
+    assessments: z
+      .array(
+        z
+          .object({
+            candidateId: z.string().regex(/^candidate-\d{3}$/u),
+            supported: z.boolean(),
+            reasonCode: z.enum(["supported", "contradicted", "insufficient", "wrong_package"]),
+            explanation: z.string().max(300),
+          })
+          .strict()
+      )
+      .min(1)
+      .max(20),
+  })
+  .strict();
+
+export type FactExtractionResponse = z.infer<typeof factExtractionResponseSchema>;
+export type FactVerificationResponse = z.infer<typeof factVerificationResponseSchema>;
 
 export const categoryClassificationSchema = z.object({
   category: z.string().min(1),

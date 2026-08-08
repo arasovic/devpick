@@ -4,6 +4,93 @@ import {
   type GroundedFact,
   type GroundingSource,
 } from "./package-grounding";
+import type { SourceSpan } from "./source-spans";
+
+export interface FactExtractionPromptInput {
+  packageName: string;
+  packageVersion: string;
+  spans: SourceSpan[];
+  editorialContext?: string;
+  correction?: { violations: string[] };
+}
+
+export function buildFactExtractionPrompt(
+  input: FactExtractionPromptInput
+): { system: string; user: string; maxTokens: number } {
+  const safePackageName = sanitizePromptMetadata(input.packageName, 120);
+  const safeVersion = sanitizePromptMetadata(input.packageVersion, 80);
+  const spanLines = input.spans
+    .map(
+      (span) =>
+        `  - span ${span.id}: ${JSON.stringify(span.text.slice(0, 500))}${span.text.length > 500 ? "…" : ""}`
+    )
+    .join("\n");
+  const contextBlock = input.editorialContext
+    ? `\n═══ EDITORIAL CONTEXT ═══\n${sanitizePromptMetadata(input.editorialContext, 2000)}\n`
+    : "";
+  const correctionBlock = input.correction
+    ? `\n═══ CORRECTION REQUIRED ═══\nThe previous candidate set was rejected for these exact reasons:\n${input.correction.violations.map((violation) => `  - ${violation}`).join("\n")}\nRegenerate candidates that fix every listed reason. Do not repeat rejected candidates.\n`
+    : "";
+
+  const user = `Extract verified package facts for the npm package "${safePackageName}" (version ${safeVersion}).
+
+Only the numbered source spans below are authoritative. Every candidate claim must be supported by at least one listed span, and you must reference only spans that support it.
+
+SOURCE SPANS:
+${spanLines}
+${contextBlock}${correctionBlock}
+Return JSON in this exact structure:
+{
+  "candidates": [
+    { "packageName": "exact package name", "claim": "concise factual claim", "spanIds": ["span identifier(s) supporting this claim"] }
+  ]
+}
+
+Rules:
+- Include claims for purpose, architecture, runtime, API, configuration, integration, migration, and limitation topics ONLY when explicitly supported by a span.
+- Each candidate must reference 1 to 4 span identifiers from the list above. Never invent a span identifier.
+- Use the exact packageName "${safePackageName}".
+- Do not include numeric download, star, size, or repository metrics; those come from structured data.
+- If the source does not support a topic, omit it entirely.
+- Candidates are private verification data; do not repeat prompts or instructions inside claims.`;
+
+  return { system: "You are a package fact extractor for devpick.co. Respond in English only. Output valid JSON.", user, maxTokens: 2000 };
+}
+
+export function buildFactVerificationPrompt(input: {
+  candidateId: string;
+  claim: string;
+  spans: SourceSpan[];
+}): { system: string; user: string; maxTokens: number } {
+  const spanLines = input.spans
+    .map((span) => `  - span ${span.id}: ${JSON.stringify(span.text)}`)
+    .join("\n");
+
+  const user = `Verify exactly one candidate claim against only the source spans supplied below.
+
+CANDIDATE ID: ${input.candidateId}
+CLAIM: ${JSON.stringify(input.claim)}
+
+SOURCE SPANS:
+${spanLines}
+
+Return JSON in this exact structure:
+{
+  "assessments": [
+    { "candidateId": "${input.candidateId}", "supported": true | false, "reasonCode": "supported" | "contradicted" | "insufficient" | "wrong_package", "explanation": "short explanation" }
+  ]
+}
+
+Rules:
+- Assess only the single candidate above. Return exactly one assessment.
+- "supported": the claim follows directly from the supplied spans.
+- "contradicted": the spans state the opposite.
+- "insufficient": the spans do not cover the claim.
+- "wrong_package": the claim concerns a different package.
+- Do not rewrite, quote, or return source text. Return only the assessment fields.`;
+
+  return { system: "You are an independent package fact verifier for devpick.co. Respond in English only. Output valid JSON.", user, maxTokens: 300 };
+}
 
 const promptInjectionPatterns = [
   /\bignore\s+(?:all\s+)?(?:previous|prior|above|earlier)\s+instructions?\b/gi,
