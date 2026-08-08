@@ -58,7 +58,7 @@ const expectedArtifacts = new Map([
   ],
 ]);
 
-function sha256(content: Buffer): string {
+function sha256(content: string): string {
   return createHash("sha256").update(content).digest("hex");
 }
 
@@ -79,7 +79,7 @@ for (const [filename, expectedHash] of expectedArtifacts) {
   });
 
   assert.equal(tracked.status, 0, `${filename} must be tracked by git`);
-  assert.equal(sha256(content), expectedHash, `${filename} must remain byte-identical`);
+  assert.equal(sha256(text), expectedHash, `${filename} must remain byte-identical`);
   assert.doesNotMatch(text, /"(?:apiKey|authorization|cookie|password|secret|token)"\s*:/iu);
   assert.doesNotMatch(text, /\bBearer\s+[A-Za-z0-9._~-]{16,}/iu);
   assert.ok(index.includes(filename), `${filename} must be linked from the research index`);

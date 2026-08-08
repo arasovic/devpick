@@ -41,6 +41,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "ai-canary-artifacts",
+    file: "scripts/tests/ai-canary-artifacts.test.ts",
+    tags: ["ai", "safety"],
+    ci: true,
+  },
+  {
     name: "package-grounding",
     file: "scripts/tests/package-grounding.test.ts",
     tags: ["ai", "data", "security"],
