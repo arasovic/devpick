@@ -33,7 +33,7 @@ const sourceSummarySchema = z.object({
   packageName: z.string().min(1),
   packageVersion: z.string().min(1),
   kind: z.enum(["npm_readme", "github_readme"]),
-  url: z.string().url(),
+  url: z.url(),
   hash: z.string().regex(/^[a-f0-9]{64}$/),
 });
 
