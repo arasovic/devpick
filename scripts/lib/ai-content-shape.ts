@@ -116,7 +116,7 @@ function rejectHtmlLikeContent(violations: string[], field: string, value: strin
   }
 }
 
-export function validateComparisonContent(
+export function validateComparisonContentShape(
   content: ComparisonContent,
   pkgA: PackageData,
   pkgB: PackageData
@@ -164,12 +164,22 @@ export function validateComparisonContent(
     }
   }
 
+  return { valid: violations.length === 0, violations };
+}
+
+export function validateComparisonContent(
+  content: ComparisonContent,
+  pkgA: PackageData,
+  pkgB: PackageData
+): ContentValidationResult {
+  const shape = validateComparisonContentShape(content, pkgA, pkgB);
+  const verdict = asString(content.verdict);
   if (verdict) {
     const metricValidation = validateMetricClaims(verdict, pkgA, pkgB);
-    violations.push(...metricValidation.violations);
+    shape.violations.push(...metricValidation.violations);
+    shape.valid = shape.violations.length === 0;
   }
-
-  return { valid: violations.length === 0, violations };
+  return shape;
 }
 
 export function validatePackageSummaryContent(

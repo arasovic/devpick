@@ -89,6 +89,17 @@ assert.match(
 );
 const refreshStepBody = nightlyWorkflow.slice(factRefreshStep, generationStep);
 assert.doesNotMatch(refreshStepBody, /promotion|pull_request/);
+assert.match(
+  refreshStepBody,
+  /github\.event_name == 'workflow_dispatch' && inputs\.run_facts_first == true/
+);
+const auditStep = nightlyWorkflow.indexOf("- name: Audit and fix metric violations");
+const generationStepBody = nightlyWorkflow.slice(generationStep, auditStep);
+assert.match(
+  generationStepBody,
+  /github\.event_name == 'workflow_dispatch' && inputs\.run_facts_first == true/
+);
+assert.doesNotMatch(generationStepBody, /github\.event_name != 'pull_request'/);
 assert.doesNotMatch(nightlyWorkflow, /(?:ANTHROPIC|GEMINI|OPENAI|DEEPSEEK)_API_KEY/);
 assert.match(nightlyWorkflow, /OPENROUTER_API_KEY: \$\{\{ secrets\.OPENROUTER_API_KEY \}\}/);
 

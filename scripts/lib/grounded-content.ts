@@ -78,15 +78,20 @@ export interface GenerateGroundedContentInput<TInput, TOutput> {
   outputSchema: z.ZodType<TOutput>;
   requiredAuditPaths: (content: TOutput) => string[];
   validateShape: (content: TInput) => ContentValidationResult;
+  validateMetrics?: (content: TOutput) => ContentValidationResult;
   write: ContentWriterAdapter;
   audit: ContentAuditAdapter;
   persist?: (content: TOutput, model: string) => Promise<void> | void;
 }
 
 function failureCodeForCallError(error: unknown): ContentFailureCode {
-  return error instanceof RoleCallError && error.code === "schema_invalid"
-    ? "content_schema_invalid"
-    : "content_transport_error";
+  if (error instanceof RoleCallError && error.code === "schema_invalid") {
+    return "content_schema_invalid";
+  }
+  if (error instanceof RoleCallError && error.code === "budget_exceeded") {
+    return "content_budget_exceeded";
+  }
+  return "content_transport_error";
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -161,14 +166,29 @@ function validateFactReferences(
 
 function validateAuditCoverage(
   response: ContentAuditResponse,
-  requiredPaths: string[]
+  requiredPaths: string[],
+  factsByPackage: Map<string, VerifiedPackageFact[]>
 ): { valid: boolean; violations: string[] } {
   const seen = new Map<string, number>();
   for (const assessment of response.assessments) {
     seen.set(assessment.path, (seen.get(assessment.path) ?? 0) + 1);
   }
 
+  const knownFactIds = new Set<string>();
+  for (const packageFacts of factsByPackage.values()) {
+    for (const fact of packageFacts) knownFactIds.add(fact.id);
+  }
+
   const violations: string[] = [];
+  for (const assessment of response.assessments) {
+    for (const factId of assessment.factIds) {
+      if (!knownFactIds.has(factId)) {
+        violations.push(
+          `Auditor referenced unknown fact identifier ${factId} at path ${assessment.path}`
+        );
+      }
+    }
+  }
   for (const path of requiredPaths) {
     const count = seen.get(path) ?? 0;
     if (count === 0) violations.push(`Auditor did not assess required path ${path}`);
@@ -207,6 +227,7 @@ export async function generateGroundedContent<TInput, TOutput>({
   outputSchema,
   requiredAuditPaths,
   validateShape,
+  validateMetrics,
   write,
   audit,
   persist,
@@ -239,8 +260,15 @@ export async function generateGroundedContent<TInput, TOutput>({
   const payload = buildWriterPayload(kind, factsByPackage, metrics);
   let activePrompt = prompt;
   let lastModel = "";
-  let schemaCorrections = 0;
-  let shapeCorrections = 0;
+
+  // The contract allows at most one targeted writer correction per item.
+  // Any failure after the first correction fails closed with its own code.
+  const localFailure = (code: ContentFailureCode, violations: string[]): WriteOutcome<TOutput> => {
+    if (usage.corrections >= 1) return { ok: false, code };
+    usage.corrections += 1;
+    activePrompt = withCorrection(prompt, violations);
+    return { ok: false, code: null };
+  };
 
   const writeOnce = async (): Promise<WriteOutcome<TOutput>> => {
     let call: StructuredRoleCall<TInput>;
@@ -255,31 +283,24 @@ export async function generateGroundedContent<TInput, TOutput>({
 
     const inputResult = inputSchema.safeParse(call.data);
     if (!inputResult.success) {
-      const violations = formatSchemaViolations(inputResult.error);
-      if (schemaCorrections >= 1) return { ok: false, code: "content_schema_invalid" };
-      schemaCorrections += 1;
-      usage.corrections += 1;
-      activePrompt = withCorrection(prompt, violations);
-      return { ok: false, code: null };
+      return localFailure("content_schema_invalid", formatSchemaViolations(inputResult.error));
     }
 
     const shapeResult = validateShape(inputResult.data);
     if (!shapeResult.valid) {
-      if (shapeCorrections >= 1) return { ok: false, code: "content_shape_invalid" };
-      shapeCorrections += 1;
-      usage.corrections += 1;
-      activePrompt = withCorrection(prompt, shapeResult.violations);
-      return { ok: false, code: null };
+      return localFailure("content_shape_invalid", shapeResult.violations);
     }
 
     const outputResult = outputSchema.safeParse(call.data);
     if (!outputResult.success) {
-      const violations = formatSchemaViolations(outputResult.error);
-      if (schemaCorrections >= 1) return { ok: false, code: "content_schema_invalid" };
-      schemaCorrections += 1;
-      usage.corrections += 1;
-      activePrompt = withCorrection(prompt, violations);
-      return { ok: false, code: null };
+      return localFailure("content_schema_invalid", formatSchemaViolations(outputResult.error));
+    }
+
+    if (validateMetrics) {
+      const metricResult = validateMetrics(outputResult.data);
+      if (!metricResult.valid) {
+        return localFailure("metric_validation_failed", metricResult.violations);
+      }
     }
 
     const referenceResult = validateFactReferences(outputResult.data, factsByPackage, kind);
@@ -300,7 +321,6 @@ export async function generateGroundedContent<TInput, TOutput>({
   let contentResult = contentOutcome.data;
 
   const requiredPaths = requiredAuditPaths(contentResult);
-  let auditCorrections = 0;
 
   while (true) {
     let auditCall: StructuredRoleCall<ContentAuditResponse>;
@@ -319,24 +339,22 @@ export async function generateGroundedContent<TInput, TOutput>({
 
     const parsedAudit = contentAuditResponseSchema.safeParse(auditCall.data);
     if (!parsedAudit.success) {
-      if (auditCorrections >= 1) return { ok: false, code: "content_schema_invalid", usage };
-      auditCorrections += 1;
+      if (usage.corrections >= 1) return { ok: false, code: "content_schema_invalid", usage };
       usage.corrections += 1;
       activePrompt = withCorrection(prompt, ["audit response schema invalid"]);
     } else {
-      const coverage = validateAuditCoverage(parsedAudit.data, requiredPaths);
+      const coverage = validateAuditCoverage(parsedAudit.data, requiredPaths, factsByPackage);
       const unsupported = auditViolations(parsedAudit.data);
       const violations = [...coverage.violations, ...unsupported];
       if (violations.length === 0) {
         await persist?.(contentResult, lastModel);
         return { ok: true, content: contentResult, model: lastModel, usage };
       }
-      if (auditCorrections >= 1) {
+      if (usage.corrections >= 1) {
         const code =
           coverage.violations.length > 0 ? "content_audit_incomplete" : "content_unsupported";
         return { ok: false, code, usage };
       }
-      auditCorrections += 1;
       usage.corrections += 1;
       activePrompt = withCorrection(prompt, violations);
     }

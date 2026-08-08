@@ -19,11 +19,13 @@ import {
   buildFactsCategoryOverviewPrompt,
   buildFactsComparisonPrompt,
   buildFactsPackageSummaryPrompt,
+  validateMetricClaims,
   type PackageData,
 } from "./lib/prompts";
 import {
   validateCategoryOverviewContent,
   validateComparisonContent,
+  validateComparisonContentShape,
   validatePackageSummaryContent,
   type CategoryOverviewContent,
   type ComparisonContent,
@@ -73,8 +75,10 @@ import {
 import {
   callStructuredRole,
   preflightRoleModel,
+  RoleCallError,
   type RoleModelPolicy,
   type RoleTransportClient,
+  type StructuredRoleCall,
 } from "./lib/ai-model-policy";
 import { createOpenRouterClient, buildStrictResponseFormat } from "./lib/ai-canary-openrouter";
 import {
@@ -275,6 +279,7 @@ export interface ComparisonGenerationTask {
   outputSchema: typeof factsFirstComparisonContentSchema;
   requiredAuditPaths: (content: FactsFirstComparisonContent) => string[];
   validateShape: (content: ComparisonContent) => ContentValidationResult;
+  validateMetrics: (content: FactsFirstComparisonContent) => ContentValidationResult;
   fingerprint: string;
 }
 
@@ -324,7 +329,9 @@ export function buildComparisonGenerationTask(input: {
       ]),
     ],
     validateShape: (content) =>
-      validateComparisonContent(content, input.packageA.data, input.packageB.data),
+      validateComparisonContentShape(content, input.packageA.data, input.packageB.data),
+    validateMetrics: (content) =>
+      validateMetricClaims(content.verdict, input.packageA.data, input.packageB.data),
     fingerprint: buildFactsBasedComparisonFingerprint(
       [memberA.factFingerprint, memberB.factFingerprint],
       input.context
@@ -893,7 +900,16 @@ interface ContentRoleAdapters {
   audit: ContentAuditAdapter;
 }
 
-function createContentAdapters(input: {
+const CONTENT_RESPONSE_SCHEMAS: Record<
+  "comparison" | "package" | "category",
+  z.ZodType<unknown>
+> = {
+  package: factsFirstPackageSummarySchema,
+  comparison: factsFirstComparisonContentSchema,
+  category: factsFirstCategoryOverviewSchema,
+};
+
+export function createContentAdapters(input: {
   writerPolicy: RoleModelPolicy;
   auditorPolicy: RoleModelPolicy;
   client: RoleTransportClient;
@@ -930,6 +946,10 @@ function createContentAdapters(input: {
       const writerPreflight = input.writerPreflight;
       const reserveBudget = input.onSpend;
       const client = input.client;
+      // The response is parsed with the kind's strict facts-first output
+      // schema (which includes the private factReferences payload) so the
+      // parsed data retains factReferences for the downstream output gate.
+      const responseSchema = CONTENT_RESPONSE_SCHEMAS[kind];
       const adapter: ContentWriterAdapter = {
         async write<T>(writeInput: {
           prompt: PromptConfig;
@@ -942,12 +962,12 @@ function createContentAdapters(input: {
             jsonSchema: format.json_schema.schema,
             systemPrompt: writeInput.prompt.system,
             userPrompt: writeInput.prompt.buildUserPrompt(writeInput.payload),
-            schema: writeInput.schema,
+            schema: responseSchema,
             preflight: writerPreflight,
             reserveBudget,
             client,
           });
-          return call;
+          return call as unknown as StructuredRoleCall<T>;
         },
       };
       return adapter;
@@ -1517,9 +1537,7 @@ async function main() {
     onSpend: (cost) => {
       reserved += cost;
       if (reserved > budgetLimit) {
-        throw new Error(
-          `AI generation budget exceeded ($${reserved.toFixed(4)} / $${budgetLimit.toFixed(2)})`
-        );
+        throw new RoleCallError("budget_exceeded", reserved, null, null);
       }
     },
   });

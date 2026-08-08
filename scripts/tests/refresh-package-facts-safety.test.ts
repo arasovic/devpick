@@ -43,12 +43,8 @@ const verifierPolicy: RoleModelPolicy = {
   promptVersion: "v1",
 };
 
-assert.deepEqual(parseRefreshOptions([]), {
-  dryRun: false,
-  yes: false,
-  maxCost: null,
-  names: [],
-});
+assert.throws(() => parseRefreshOptions([]), /--dry-run or --yes/);
+assert.throws(() => parseRefreshOptions(["--max-cost=0.05"]), /--dry-run or --yes/);
 assert.deepEqual(parseRefreshOptions(["--dry-run"]), {
   dryRun: true,
   yes: false,

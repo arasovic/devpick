@@ -5,6 +5,7 @@ import {
   callStructuredRole,
   MAX_ROLE_INPUT_TOKENS,
   preflightRoleModel,
+  RoleCallError,
   type RoleModelPolicy,
   type RoleTransportClient,
 } from "./lib/ai-model-policy";
@@ -86,6 +87,9 @@ export function parseRefreshOptions(args: string[]): RefreshOptions {
   }
   if (dryRun && yes) {
     throw new Error("--dry-run cannot be combined with --yes");
+  }
+  if (!dryRun && !yes) {
+    throw new Error("--dry-run or --yes with --max-cost is required; refusing an unapproved run");
   }
 
   return { dryRun, yes, maxCost, names };
@@ -556,9 +560,7 @@ async function main(): Promise<void> {
     onSpend: (cost) => {
       reserved += cost;
       if (reserved > budgetLimit) {
-        throw new Error(
-          `Fact refresh budget exceeded ($${reserved.toFixed(4)} / $${budgetLimit.toFixed(2)})`
-        );
+        throw new RoleCallError("budget_exceeded", reserved, null, null);
       }
     },
   });

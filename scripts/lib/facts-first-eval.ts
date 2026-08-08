@@ -237,6 +237,7 @@ export function parseEvalOptions(args: string[]): EvalOptions {
 export interface EvalRolePolicy {
   role: "fact_extractor" | "fact_verifier" | "content_writer" | "content_auditor";
   model: string;
+  reasoningEffort: "minimal" | "low" | "medium" | "high" | null;
   maxInputPricePerMillion: number;
   maxOutputPricePerMillion: number;
   maxOutputTokens: number;
@@ -260,12 +261,23 @@ const EVAL_ROLE_INPUT_TOKENS: Record<EvalRolePolicy["role"], number> = {
   content_auditor: 2_000,
 };
 
+// Per-model reasoning effort used for evaluation attempts. A null entry sends
+// no reasoning_effort parameter; endpoints that do not support the requested
+// effort fail the catalog preflight closed.
+const EVAL_MODEL_REASONING_EFFORT: Record<string, "minimal" | "low" | "medium" | "high" | null> = {
+  "google/gemini-2.5-flash-lite": null,
+  "openai/gpt-5.6-luna": "medium",
+  "google/gemini-3.1-flash-lite": "low",
+};
+
 export function buildEvalRolePolicies(model: string): EvalRolePolicy[] {
   const pricing = getEvalModelPricing(model);
+  const reasoningEffort = EVAL_MODEL_REASONING_EFFORT[model] ?? null;
   return (["fact_extractor", "fact_verifier", "content_writer", "content_auditor"] as const).map(
     (role) => ({
       role,
       model,
+      reasoningEffort,
       maxInputPricePerMillion: pricing.input,
       maxOutputPricePerMillion: pricing.output,
       maxOutputTokens: EVAL_ROLE_MAX_OUTPUT_TOKENS[role],
@@ -276,7 +288,8 @@ export function buildEvalRolePolicies(model: string): EvalRolePolicy[] {
 
 const EVAL_PRICING: Record<string, { input: number; output: number }> = {
   "google/gemini-2.5-flash-lite": { input: 0.1, output: 0.4 },
-  "openai/gpt-5.6-luna": { input: 0.1, output: 0.6 },
+  // Current OpenRouter list price for openai/gpt-5.6-luna.
+  "openai/gpt-5.6-luna": { input: 0.5, output: 3.0 },
   "google/gemini-3.1-flash-lite": { input: 0.25, output: 1.5 },
 };
 

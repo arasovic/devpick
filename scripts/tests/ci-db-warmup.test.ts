@@ -21,9 +21,13 @@ function findAll(source: string, pattern: RegExp): number[] {
 for (const { file, indirectDbAccess } of entrypoints) {
   const source = readFileSync(file, "utf8");
   const mainStart = source.indexOf("async function main()");
-  const mainEnd = source.lastIndexOf("\nmain().catch");
+  // Tolerates both a bare `main().catch(...)` tail and an entrypoint-guarded
+  // `if (isEntrypoint) { main().catch(...) }` tail.
+  const mainEnd = source.lastIndexOf("main().catch");
   const mainBody = source.slice(mainStart, mainEnd);
-  const warmupCall = mainBody.indexOf("await warmupDb()");
+  // Tolerates both `await warmupDb()` and the lazy-import form
+  // `await dbModule.warmupDb()`.
+  const warmupCall = mainBody.indexOf("warmupDb()");
   const dbAccesses = [...findAll(mainBody, /\bdb\s*\./g), ...findAll(mainBody, /\bsql\s*`/g)];
   if (indirectDbAccess) dbAccesses.push(mainBody.indexOf(indirectDbAccess));
   const firstDbAccess = Math.min(...dbAccesses.filter((index) => index >= 0));

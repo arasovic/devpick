@@ -172,12 +172,15 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           AI_FACT_BUDGET_LIMIT: "0.50"
 
-      - name: Generate AI content
-        if: ${{ github.event_name != 'pull_request' || steps.promotion.outputs.promote == 'true' }}
-        # Facts-first generation fails closed until migration 0012 and role
-        # policies are approved in the rollout configuration.
+      - name: Generate AI content (rollout-gated)
+        # Disabled by default for the same reason as the fact refresh step:
+        # facts-first generation fails closed until migration 0012 and role
+        # policies are approved in the rollout configuration, so scheduled
+        # runs must not invoke it yet. Only an explicit workflow_dispatch
+        # with the run_facts_first input can enable generation.
         # Full one-off regeneration must use a separate list-price dry-run estimate.
         # The recurring nightly delta budget remains capped at $1.50.
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_facts_first == true }}
         run: pnpm tsx scripts/generate-ai-content.ts --yes
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}

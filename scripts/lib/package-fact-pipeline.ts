@@ -93,9 +93,13 @@ export interface ExtractVerifiedPackageFactsInput {
 }
 
 function failureCodeForCallError(error: unknown): FactFailureCode {
-  return error instanceof RoleCallError && error.code === "schema_invalid"
-    ? "fact_schema_invalid"
-    : "fact_transport_error";
+  if (error instanceof RoleCallError && error.code === "schema_invalid") {
+    return "fact_schema_invalid";
+  }
+  if (error instanceof RoleCallError && error.code === "budget_exceeded") {
+    return "fact_budget_exceeded";
+  }
+  return "fact_transport_error";
 }
 
 function candidateIdForIndex(index: number): string {

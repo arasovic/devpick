@@ -701,3 +701,91 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
     true
   );
 }
+
+{
+  // Metric gate: a metric violation receives one targeted writer correction,
+  // and a second failure emits metric_validation_failed.
+  const writer = writerAdapter([
+    { ...packageOutput, summary: "Bad summary." },
+    { ...packageOutput, summary: "Bad summary." },
+  ]);
+  const audit = auditAdapter([packageAuditResponse()]);
+  const input = packageInput();
+  const result = await generateGroundedContent({
+    ...input,
+    validateMetrics: (content) =>
+      content.summary.startsWith("Bad")
+        ? { valid: false, violations: ["WRONG: Text claims the loser leads"] }
+        : { valid: true, violations: [] },
+    write: writer,
+    audit,
+  });
+  assert.equal(result.ok, false);
+  if (result.ok) throw new Error("unreachable");
+  assert.equal(result.code, "metric_validation_failed");
+  assert.equal(result.usage.corrections, 1);
+  assert.equal(writer.calls.length, 2);
+  assert.equal(audit.calls.length, 0);
+}
+
+{
+  // Metric gate: a corrected metric violation passes after one correction.
+  let calls = 0;
+  const writer = writerAdapter([{ ...packageOutput, summary: "Bad summary." }, packageOutput]);
+  const audit = auditAdapter([packageAuditResponse()]);
+  const input = packageInput();
+  const result = await generateGroundedContent({
+    ...input,
+    validateMetrics: (content) =>
+      content.summary.startsWith("Bad")
+        ? { valid: false, violations: ["WRONG: Text claims the loser leads"] }
+        : { valid: true, violations: [] },
+    write: writer,
+    audit,
+    persist: () => {
+      calls++;
+    },
+  });
+  assert.equal(result.ok, true);
+  if (!result.ok) throw new Error("unreachable");
+  assert.equal(result.usage.corrections, 1);
+  assert.equal(calls, 1);
+}
+
+{
+  // Single-correction contract: a schema failure followed by a shape failure
+  // must not consume two corrections; the second failure fails closed.
+  const writer = writerAdapter([
+    { ...packageOutput, whenToUse: 42 },
+    { ...packageOutput, summary: "short" },
+  ]);
+  const audit = auditAdapter([]);
+  const input = packageInput();
+  const result = await generateGroundedContent({
+    ...input,
+    validateShape: (content) =>
+      typeof content.summary === "string" && content.summary.length < 10
+        ? { valid: false, violations: ["summary too short"] }
+        : { valid: true, violations: [] },
+    write: writer,
+    audit,
+  });
+  assert.equal(result.ok, false);
+  if (result.ok) throw new Error("unreachable");
+  assert.equal(result.code, "content_shape_invalid");
+  assert.equal(result.usage.corrections, 1);
+  assert.equal(writer.calls.length, 2);
+  assert.equal(audit.calls.length, 0);
+}
+
+{
+  // A typed budget failure from the writer maps to content_budget_exceeded.
+  const writer = writerAdapter([new RoleCallError("budget_exceeded", 0.5, null, null)]);
+  const audit = auditAdapter([]);
+  const input = packageInput();
+  const result = await generateGroundedContent({ ...input, write: writer, audit });
+  assert.equal(result.ok, false);
+  if (result.ok) throw new Error("unreachable");
+  assert.equal(result.code, "content_budget_exceeded");
+  assert.equal(result.usage.cost, 0.5);
+}

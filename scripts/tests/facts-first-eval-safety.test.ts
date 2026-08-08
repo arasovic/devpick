@@ -149,7 +149,7 @@ assert.equal(screenPlan.stage, "screen");
 assert.equal(screenPlan.extractionFixtures.length, 1);
 assert.equal(screenPlan.writingFixtures.length, 1);
 assert.equal(screenPlan.worstCaseCost > 0, true);
-assert.ok(screenPlan.worstCaseCost < 0.05);
+assert.ok(screenPlan.worstCaseCost < 0.1);
 
 const finalistPlan = planEvalRun(
   parseEvalOptions([
@@ -184,6 +184,8 @@ assert.deepEqual(
   buildEvalRolePolicies("openai/gpt-5.6-luna").map((policy) => policy.role),
   ["fact_extractor", "fact_verifier", "content_writer", "content_auditor"]
 );
+assert.equal(buildEvalRolePolicies("openai/gpt-5.6-luna")[0]!.reasoningEffort, "medium");
+assert.equal(buildEvalRolePolicies("google/gemini-2.5-flash-lite")[0]!.reasoningEffort, null);
 
 assert.doesNotThrow(() => assertNoCredentials("plain prose without secrets"));
 assert.throws(() => assertNoCredentials("apiKey=sk-or-v1-123456789012345678901234"), /credential/);

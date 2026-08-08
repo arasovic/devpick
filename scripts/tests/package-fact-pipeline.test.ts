@@ -438,3 +438,54 @@ for (const badSpanIds of [["span-9999-deadbeefdead"], [spans[1]!.id, spans[1]!.i
 }
 
 verifiedPackageFactSchema;
+
+{
+  // A verifier response with supported:true and a non-"supported" reason code
+  // is contradictory and must fail the fact set without persisting.
+  const candidate = { packageName: "tool", claim: "Claim.", spanIds: [spans[1]!.id] };
+  const extract = extractionAdapter([{ candidates: [candidate] }]);
+  const verify = verificationAdapter([
+    {
+      assessments: [
+        {
+          candidateId: "candidate-001",
+          supported: true,
+          reasonCode: "wrong_package",
+          explanation: "Claim belongs elsewhere.",
+        },
+      ],
+    },
+  ]);
+  let persisted = 0;
+  const result = await extractVerifiedPackageFacts({
+    packageName: "tool",
+    packageVersion: "1.0.0",
+    source,
+    extract,
+    verify,
+    persist: () => {
+      persisted++;
+    },
+  });
+  assert.equal(result.ok, false);
+  if (result.ok) throw new Error("unreachable");
+  assert.equal(result.code, "fact_schema_invalid");
+  assert.equal(persisted, 0);
+}
+
+{
+  // A budget reservation failure must map to fact_budget_exceeded.
+  const extract = extractionAdapter([new RoleCallError("budget_exceeded", 0.02, null, null)]);
+  const verify = verificationAdapter([]);
+  const result = await extractVerifiedPackageFacts({
+    packageName: "tool",
+    packageVersion: "1.0.0",
+    source,
+    extract,
+    verify,
+  });
+  assert.equal(result.ok, false);
+  if (result.ok) throw new Error("unreachable");
+  assert.equal(result.code, "fact_budget_exceeded");
+  assert.equal(result.usage.cost, 0.02);
+}

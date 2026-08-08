@@ -13,10 +13,12 @@ import {
   buildFactFingerprintFromRow,
   buildPackageGenerationTask,
   buildPackagePersistValues,
+  createContentAdapters,
   type TaskPolicies,
   type TaskFactRow,
   type TaskGroundingRow,
 } from "../generate-ai-content";
+import { packageSummaryInputSchema } from "../lib/ai-response-schemas";
 
 const policies: TaskPolicies = {
   extractorModel: "google/gemini-2.5-flash-lite",
@@ -311,3 +313,76 @@ assert.match(generatorSource, /generateGroundedContent/);
 assert.match(generatorSource, /packageFacts/);
 assert.doesNotMatch(generatorSource, /groundedFacts: data\.groundingClaims/);
 assert.doesNotMatch(generatorSource, /generateWithGroundingValidation/);
+
+{
+  // Regression: the production writer adapter must parse the response with the
+  // strict facts-first output schema so the private factReferences payload
+  // survives zod parsing. Parsing with the loose input schema would strip it
+  // and make every downstream output gate fail.
+  const writerPolicy = {
+    role: "content_writer" as const,
+    model: "google/gemini-2.5-flash-lite",
+    reasoningEffort: null,
+    maxInputPricePerMillion: 0.1,
+    maxOutputPricePerMillion: 0.4,
+    maxOutputTokens: 1024,
+    promptVersion: "v1",
+  };
+  const auditorPolicy = { ...writerPolicy, role: "content_auditor" as const, maxOutputTokens: 512 };
+  const fullOutput = {
+    summary: "Summary text.",
+    whenToUse: "- Use it when X.",
+    whenNotToUse: "- Avoid it when Y.",
+    factReferences: [
+      { path: "summary", factIds: ["fact-0123456789abcdef"] },
+      { path: "whenToUse", factIds: ["fact-0123456789abcdef"] },
+      { path: "whenNotToUse", factIds: ["fact-0123456789abcdef"] },
+    ],
+  };
+  let requestSeen: unknown = null;
+  const client = {
+    chat: {
+      completions: {
+        create: async (request: unknown) => {
+          requestSeen = request;
+          return {
+            model: "google/gemini-2.5-flash-lite",
+            choices: [
+              {
+                message: { content: JSON.stringify(fullOutput) },
+                finish_reason: "stop",
+              },
+            ],
+            usage: { prompt_tokens: 100, completion_tokens: 50, cost: 0.0001 },
+          };
+        },
+      },
+    },
+  };
+  const adapters = createContentAdapters({
+    writerPolicy,
+    auditorPolicy,
+    client: client as unknown as Parameters<typeof createContentAdapters>[0]["client"],
+    writerPreflight: { eligible: true, catalogModelId: "google/gemini-2.5-flash-lite" },
+    auditorPreflight: { eligible: true, catalogModelId: "google/gemini-2.5-flash-lite" },
+    onSpend: () => {},
+  });
+  const writer = adapters.writeFor("package");
+  const call = await writer.write({
+    prompt: {
+      system: "system",
+      buildUserPrompt: () => "user",
+      buildCorrectionPrompt: () => "correction",
+    },
+    payload: { kind: "package", packageNames: ["pkg"], facts: {}, metrics: {} },
+    schema: packageSummaryInputSchema,
+  });
+  assert.ok(requestSeen, "writer must issue a model request");
+  const request = requestSeen as {
+    response_format: { json_schema: { schema: { additionalProperties?: boolean } } };
+  };
+  assert.equal(request.response_format.json_schema.schema.additionalProperties, false);
+  const data = call.data as { factReferences?: unknown[] };
+  assert.ok(Array.isArray(data.factReferences), "factReferences must survive the writer parse");
+  assert.equal(data.factReferences.length, 3);
+}

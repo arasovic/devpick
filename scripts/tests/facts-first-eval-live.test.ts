@@ -20,6 +20,7 @@ import { createOpenRouterClient, buildStrictResponseFormat } from "../lib/ai-can
 import {
   buildContentAuditPrompt,
   buildFactExtractionPrompt,
+  buildFactVerificationPrompt,
   buildFactsCategoryOverviewPrompt,
   buildFactsComparisonPrompt,
   buildFactsPackageSummaryPrompt,
@@ -27,18 +28,19 @@ import {
 import {
   contentAuditResponseSchema,
   factExtractionResponseSchema,
+  factVerificationResponseSchema,
   factsFirstCategoryOverviewSchema,
   factsFirstComparisonContentSchema,
   factsFirstPackageSummarySchema,
 } from "../lib/ai-response-schemas";
-import { buildSourceSpans } from "../lib/source-spans";
+import { buildSourceSpans, resolveSourceSpans } from "../lib/source-spans";
 import type { PromptConfig } from "../lib/grounded-content";
 
 function rolePolicy(policy: EvalRolePolicy): RoleModelPolicy {
   return {
     role: policy.role,
     model: policy.model,
-    reasoningEffort: null,
+    reasoningEffort: policy.reasoningEffort,
     maxInputPricePerMillion: policy.maxInputPricePerMillion,
     maxOutputPricePerMillion: policy.maxOutputPricePerMillion,
     maxOutputTokens: policy.maxOutputTokens,
@@ -62,12 +64,32 @@ interface AttemptRecord {
   violations: string[];
 }
 
+interface BudgetReservation {
+  reserved: number;
+  spent: number;
+  maxCost: number;
+}
+
+function reserveBudget(budget: BudgetReservation): (worstCaseCost: number) => void {
+  return (worstCaseCost) => {
+    budget.reserved += worstCaseCost;
+    if (budget.reserved > budget.maxCost) {
+      throw new Error(
+        `Evaluation budget exceeded ($${budget.reserved.toFixed(4)} / $${budget.maxCost.toFixed(4)})`
+      );
+    }
+  };
+}
+
 async function runExtractionAttempt(input: {
   fixture: Extract<EvalFixture, { kind: "extraction" }>;
-  policy: RoleModelPolicy;
+  extractorPolicy: RoleModelPolicy;
+  verifierPolicy: RoleModelPolicy;
   client: RoleTransportClient;
-  preflight: { eligible: true; catalogModelId: string };
-}): Promise<AttemptRecord> {
+  extractorPreflight: { eligible: true; catalogModelId: string };
+  verifierPreflight: { eligible: true; catalogModelId: string };
+  reserve: (worstCaseCost: number) => void;
+}): Promise<AttemptRecord[]> {
   const format = buildStrictResponseFormat(
     "fact_extraction_response",
     factExtractionResponseSchema
@@ -80,20 +102,20 @@ async function runExtractionAttempt(input: {
   });
   const started = Date.now();
   const call = await callStructuredRole({
-    policy: input.policy,
+    policy: input.extractorPolicy,
     schemaName: format.json_schema.name,
     jsonSchema: format.json_schema.schema,
     systemPrompt: prompt.system,
     userPrompt: prompt.user,
     schema: factExtractionResponseSchema,
-    preflight: input.preflight,
-    reserveBudget: () => {},
+    preflight: input.extractorPreflight,
+    reserveBudget: input.reserve,
     client: input.client,
   });
   const grade = gradeFixtureAttempt(input.fixture, call.data);
-  return {
+  const extractorRecord: AttemptRecord = {
     role: "fact_extractor",
-    model: input.policy.model,
+    model: input.extractorPolicy.model,
     fixtureId: input.fixture.id,
     trial: 1,
     schemaName: format.json_schema.name,
@@ -106,6 +128,72 @@ async function runExtractionAttempt(input: {
     gates: grade.gates as unknown as Record<string, boolean>,
     violations: grade.violations,
   };
+
+  const parsed = factExtractionResponseSchema.safeParse(call.data);
+  if (!parsed.success) return [extractorRecord];
+
+  const verifierFormat = buildStrictResponseFormat(
+    "fact_verification_response",
+    factVerificationResponseSchema
+  );
+  const verifierRecords: AttemptRecord[] = [];
+  for (const [index, candidate] of parsed.data.candidates.entries()) {
+    const candidateId = `candidate-${(index + 1).toString().padStart(3, "0")}`;
+    const resolved = resolveSourceSpans(spans, candidate.spanIds);
+    if (!resolved.valid) continue;
+    const verifierPrompt = buildFactVerificationPrompt({
+      candidateId,
+      claim: candidate.claim,
+      spans: resolved.spans,
+    });
+    const verifierStarted = Date.now();
+    const verifierCall = await callStructuredRole({
+      policy: input.verifierPolicy,
+      schemaName: verifierFormat.json_schema.name,
+      jsonSchema: verifierFormat.json_schema.schema,
+      systemPrompt: verifierPrompt.system,
+      userPrompt: verifierPrompt.user,
+      schema: factVerificationResponseSchema,
+      preflight: input.verifierPreflight,
+      reserveBudget: input.reserve,
+      client: input.client,
+    });
+    const parsedVerification = factVerificationResponseSchema.safeParse(verifierCall.data);
+    const schemaOk = parsedVerification.success;
+    const assessments = schemaOk ? parsedVerification.data.assessments : [];
+    const coverageOk = assessments.length === 1 && assessments[0]?.candidateId === candidateId;
+    const assessment = coverageOk ? assessments[0]! : null;
+    const supportedOk =
+      assessment !== null && assessment.supported && assessment.reasonCode === "supported";
+    const violations: string[] = [];
+    if (!schemaOk) violations.push("Verifier response schema is invalid");
+    if (!coverageOk)
+      violations.push(`Verifier did not return exactly one assessment for ${candidateId}`);
+    if (!supportedOk) {
+      violations.push(
+        assessment
+          ? `Candidate ${candidateId} unsupported (${assessment.reasonCode}): ${assessment.explanation}`
+          : `Candidate ${candidateId} has no usable assessment`
+      );
+    }
+    verifierRecords.push({
+      role: "fact_verifier",
+      model: input.verifierPolicy.model,
+      fixtureId: input.fixture.id,
+      trial: 1,
+      schemaName: verifierFormat.json_schema.name,
+      responseModel: verifierCall.responseModel,
+      finishReason: verifierCall.finishReason,
+      promptTokens: verifierCall.usage.promptTokens,
+      completionTokens: verifierCall.usage.completionTokens,
+      cost: verifierCall.usage.cost,
+      latencyMs: Date.now() - verifierStarted,
+      gates: { schema: schemaOk, coverage: coverageOk, supported: supportedOk },
+      violations,
+    });
+  }
+
+  return [extractorRecord, ...verifierRecords];
 }
 
 async function runWritingAttempt(input: {
@@ -115,6 +203,7 @@ async function runWritingAttempt(input: {
   client: RoleTransportClient;
   preflight: { eligible: true; catalogModelId: string };
   auditorPreflight: { eligible: true; catalogModelId: string };
+  reserve: (worstCaseCost: number) => void;
 }): Promise<AttemptRecord[]> {
   const writerFormats: Record<string, ReturnType<typeof buildStrictResponseFormat>> = {
     package: buildStrictResponseFormat(
@@ -165,12 +254,15 @@ async function runWritingAttempt(input: {
       typeof callStructuredRole<unknown>
     >[0]["schema"],
     preflight: input.preflight,
-    reserveBudget: () => {},
+    reserveBudget: input.reserve,
     client: input.client,
   });
   const writerLatency = Date.now() - started;
+  const grade = gradeFixtureAttempt(input.fixture, { content: writerCall.data });
 
-  const content = writerCall.data as { factReferences: Array<{ path: string; factIds: string[] }> };
+  const content = writerCall.data as {
+    factReferences: Array<{ path: string; factIds: string[] }>;
+  };
   const requiredPaths =
     input.fixture.kind === "package"
       ? ["summary", "whenToUse", "whenNotToUse"]
@@ -201,11 +293,30 @@ async function runWritingAttempt(input: {
     userPrompt: auditPrompt.user,
     schema: contentAuditResponseSchema,
     preflight: input.auditorPreflight,
-    reserveBudget: () => {},
+    reserveBudget: input.reserve,
     client: input.client,
   });
   const auditLatency = Date.now() - auditStarted;
-  const grade = gradeFixtureAttempt(input.fixture, { content: writerCall.data });
+
+  const parsedAudit = contentAuditResponseSchema.safeParse(auditCall.data);
+  const knownFactIds = new Set(input.fixture.facts.map((fact) => fact.id));
+  const assessments = parsedAudit.success ? parsedAudit.data.assessments : [];
+  const assessedPaths = new Set(assessments.map((assessment) => assessment.path));
+  const coverageOk =
+    requiredPaths.every((path) => assessedPaths.has(path)) &&
+    assessments.every((assessment) => requiredPaths.includes(assessment.path));
+  const supportedOk = assessments.every(
+    (assessment) => assessment.supported && assessment.violationClass === "supported"
+  );
+  const factIdsOk = assessments.every((assessment) =>
+    assessment.factIds.every((factId) => knownFactIds.has(factId))
+  );
+  const auditViolations: string[] = [];
+  if (!parsedAudit.success) auditViolations.push("Audit response schema is invalid");
+  if (!coverageOk)
+    auditViolations.push("Auditor did not cover every required public path exactly once");
+  if (!supportedOk) auditViolations.push("Auditor returned unsupported assessments");
+  if (!factIdsOk) auditViolations.push("Auditor referenced unknown fact identifiers");
 
   return [
     {
@@ -235,8 +346,13 @@ async function runWritingAttempt(input: {
       completionTokens: auditCall.usage.completionTokens,
       cost: auditCall.usage.cost,
       latencyMs: auditLatency,
-      gates: {},
-      violations: [],
+      gates: {
+        schema: parsedAudit.success,
+        coverage: coverageOk,
+        supported: supportedOk,
+        factIds: factIdsOk,
+      },
+      violations: auditViolations,
     },
   ];
 }
@@ -280,31 +396,40 @@ async function main(): Promise<void> {
   const client = createOpenRouterClient(
     process.env.OPENROUTER_API_KEY ?? ""
   ) as unknown as RoleTransportClient;
-  let spent = 0;
+  const budget: BudgetReservation = { reserved: 0, spent: 0, maxCost: options.maxCost };
+  const reserve = reserveBudget(budget);
 
   for (const model of plan.models) {
     const policies = buildEvalRolePolicies(model);
     const extractor = rolePolicy(policies.find((policy) => policy.role === "fact_extractor")!);
+    const verifier = rolePolicy(policies.find((policy) => policy.role === "fact_verifier")!);
     const writer = rolePolicy(policies.find((policy) => policy.role === "content_writer")!);
     const auditor = rolePolicy(policies.find((policy) => policy.role === "content_auditor")!);
-    const [extractorPreflight, writerPreflight, auditorPreflight] = await Promise.all([
-      preflightRoleModel(extractor),
-      preflightRoleModel(writer),
-      preflightRoleModel(auditor),
-    ]);
+    const [extractorPreflight, verifierPreflight, writerPreflight, auditorPreflight] =
+      await Promise.all([
+        preflightRoleModel(extractor),
+        preflightRoleModel(verifier),
+        preflightRoleModel(writer),
+        preflightRoleModel(auditor),
+      ]);
     preflights.set(model, extractorPreflight);
 
     for (const fixtureId of plan.extractionFixtures) {
       const fixture = byId.get(fixtureId) as Extract<EvalFixture, { kind: "extraction" }>;
       for (let trial = 1; trial <= plan.trials; trial++) {
-        const record = await runExtractionAttempt({
+        const attemptRecords = await runExtractionAttempt({
           fixture,
-          policy: extractor,
+          extractorPolicy: extractor,
+          verifierPolicy: verifier,
           client,
-          preflight: extractorPreflight,
+          extractorPreflight,
+          verifierPreflight,
+          reserve,
         });
-        spent += record.cost;
-        records.push(record);
+        for (const record of attemptRecords) {
+          budget.spent += record.cost;
+          records.push(record);
+        }
       }
     }
 
@@ -321,9 +446,10 @@ async function main(): Promise<void> {
           client,
           preflight: writerPreflight,
           auditorPreflight,
+          reserve,
         });
         for (const record of attemptRecords) {
-          spent += record.cost;
+          budget.spent += record.cost;
           records.push(record);
         }
       }
@@ -339,7 +465,7 @@ async function main(): Promise<void> {
     models: plan.models,
     trials: plan.trials,
     maxCost: options.maxCost,
-    spent,
+    spent: budget.spent,
     passed: passing.length,
     total: records.length,
   };

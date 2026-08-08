@@ -19,6 +19,12 @@ export const factVerificationResponseSchema = z
             explanation: z.string().max(300),
           })
           .strict()
+          .refine(
+            (assessment) => assessment.supported === (assessment.reasonCode === "supported"),
+            {
+              message: 'reasonCode must be "supported" exactly when supported is true',
+            }
+          )
       )
       .min(1)
       .max(20),

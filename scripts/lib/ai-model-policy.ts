@@ -146,7 +146,8 @@ export type RoleCallErrorCode =
   | "missing_usage_cost"
   | "response_model_substituted"
   | "schema_invalid"
-  | "transport_error";
+  | "transport_error"
+  | "budget_exceeded";
 
 export class RoleCallError extends Error {
   constructor(
