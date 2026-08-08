@@ -31,11 +31,36 @@ const validContent = { summary: "Pkg exposes createPkg().", groundingClaims: [cl
 const supported: GroundingVerification = { supported: true, claims: [claim], violations: [] };
 
 const generatorSource = readFileSync("scripts/generate-ai-content.ts", "utf8");
+const backfillSource = readFileSync("scripts/backfill-package-grounding.ts", "utf8");
+const packageJson = readFileSync("package.json", "utf8");
+const nightlyWorkflow = readFileSync(".github/workflows/nightly-update.yml", "utf8");
 assert.match(generatorSource, /db\.select\(\)\.from\(packageGrounding\)/);
 assert.match(generatorSource, /groundingByPackageId/);
 assert.match(generatorSource, /groundedFacts: data\.groundingClaims/);
 assert.match(generatorSource, /groundingFingerprint: fingerprint/);
 assert.match(generatorSource, /generateWithGroundingValidation/);
+
+assert.match(packageJson, /"backfill:grounding": "tsx scripts\/backfill-package-grounding\.ts"/);
+assert.match(backfillSource, /--dry-run/);
+assert.match(backfillSource, /--yes/);
+assert.match(backfillSource, /--names=/);
+assert.match(backfillSource, /warmupDb\(\)/);
+assert.match(backfillSource, /prepareGroundingSnapshot/);
+assert.match(backfillSource, /\.onConflictDoUpdate\(/);
+assert.match(backfillSource, /npm.*github.*unchanged.*missing.*errors/is);
+assert.match(backfillSource, /GITHUB_STEP_SUMMARY/);
+assert.doesNotMatch(backfillSource, /\.delete\(/);
+assert.doesNotMatch(backfillSource, /console\.(?:log|info|warn|error)\([^\n]*sourceText/);
+
+const npmStep = nightlyWorkflow.indexOf("- name: Collect npm data");
+const githubStep = nightlyWorkflow.indexOf("- name: Collect GitHub data");
+const generationStep = nightlyWorkflow.indexOf("- name: Generate AI content");
+assert.ok(npmStep >= 0 && npmStep < githubStep && githubStep < generationStep);
+const npmStepBody = nightlyWorkflow.slice(npmStep, githubStep);
+const githubStepBody = nightlyWorkflow.slice(githubStep, generationStep);
+assert.doesNotMatch(npmStepBody, /GITHUB_TOKEN:/);
+assert.match(githubStepBody, /GITHUB_TOKEN: \$\{\{ secrets\.GH_PAT_TOKEN \}\}/);
+assert.match(nightlyWorkflow, /AI_BUDGET_LIMIT: "1\.50"/);
 
 function generation<T>(data: T, promptTokens = 1, completionTokens = 2) {
   return { data, model: "test-model", usage: { promptTokens, completionTokens } };

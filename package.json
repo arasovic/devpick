@@ -23,6 +23,7 @@
     "collect:bundle:local:dry-run": "tsx scripts/collect-bundle-local.ts --dry-run",
     "collect:bundle:local:force": "tsx scripts/collect-bundle-local.ts --force",
     "collect:all": "pnpm collect:npm && pnpm collect:github && pnpm collect:bundle",
+    "backfill:grounding": "tsx scripts/backfill-package-grounding.ts",
     "generate:ai": "tsx scripts/generate-ai-content.ts",
     "generate:ai:dry-run": "tsx scripts/generate-ai-content.ts --dry-run",
     "generate:redirects": "tsx scripts/generate-redirects.ts",
