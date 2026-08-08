@@ -26,6 +26,7 @@ const MODEL_PRICING: Record<string, { input: number; output: number }> = {
   "openai/gpt-5-mini": { input: 0.25 / 1_000_000, output: 2 / 1_000_000 },
   "openai/gpt-5.4-mini": { input: 0.75 / 1_000_000, output: 4.5 / 1_000_000 },
   "openai/gpt-5.6-luna": { input: 0.1 / 1_000_000, output: 0.6 / 1_000_000 },
+  "anthropic/claude-haiku-4.5": { input: 1 / 1_000_000, output: 5 / 1_000_000 },
   "x-ai/grok-4.3": { input: 1.25 / 1_000_000, output: 2.5 / 1_000_000 },
 };
 

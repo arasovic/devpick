@@ -14,6 +14,7 @@ import {
 } from "../../src/lib/schema";
 import { encodePackageName, fetchWithRetry, parseGithubUrl } from "../lib/api";
 import { validateComparisonContent } from "../lib/ai-content-shape";
+import { buildStrictResponseFormat } from "../lib/ai-canary-openrouter";
 import { comparisonContentSchema, groundingVerificationSchema } from "../lib/ai-response-schemas";
 import { buildComparisonContext, getPackageOverride } from "../lib/ai-overrides";
 import {
@@ -295,15 +296,30 @@ async function callJson(
 ): Promise<{ data: unknown; cost: number; usage: ModelUsage }> {
   const requestConfig = buildCanaryRequestConfig(generatorModel, role);
   const responseLabel = describeCanaryRequest(generatorModel, role);
+  const verifierPricing = getModelPricing(CANARY_VERIFIER_CONFIG.model);
   const response = await client.chat.completions.create({
     ...requestConfig,
     messages: [
       { role: "system", content: prompt.system },
       { role: "user", content: prompt.user },
     ],
-    response_format: { type: "json_object" },
+    response_format:
+      role === "verifier"
+        ? buildStrictResponseFormat("grounding_verification", groundingVerificationSchema)
+        : { type: "json_object" },
     max_tokens: prompt.maxTokens,
-  });
+    ...(role === "verifier"
+      ? {
+          provider: {
+            require_parameters: true,
+            max_price: {
+              prompt: verifierPricing.input * 1_000_000,
+              completion: verifierPricing.output * 1_000_000,
+            },
+          },
+        }
+      : {}),
+  } as unknown as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming);
   const usage = {
     promptTokens:
       response.usage?.prompt_tokens ?? Math.ceil((prompt.system.length + prompt.user.length) / 4),
@@ -487,7 +503,7 @@ async function main(): Promise<void> {
   const options = parseCanaryOptions(process.argv.slice(2));
   if (!options.yes) {
     out(
-      `Dry guard Phase 2: ${CANARY_SAMPLES.length} comparison, ${CANARY_MODELS.length} models, verifier ${CANARY_VERIFIER_CONFIG.model} (${CANARY_VERIFIER_CONFIG.reasoningEffort}), maximum cost $${options.maxCost.toFixed(4)}. No model calls or artifacts.`
+      `Dry guard Phase 2: ${CANARY_SAMPLES.length} comparison, ${CANARY_MODELS.length} models, verifier ${CANARY_VERIFIER_CONFIG.model}, maximum cost $${options.maxCost.toFixed(4)}. No model calls or artifacts.`
     );
     return;
   }

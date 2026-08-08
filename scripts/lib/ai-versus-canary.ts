@@ -1,7 +1,11 @@
 import { z } from "zod";
 export { evaluateGenerationCheckpoint, validateRslintIdentity } from "./ai-canary-evaluation";
 
-export const CANARY_MODELS = ["google/gemini-3.1-flash-lite", "x-ai/grok-4.3"] as const;
+export const CANARY_MODELS = [
+  "google/gemini-3.1-flash-lite",
+  "x-ai/grok-4.3",
+  "openai/gpt-5.6-luna",
+] as const;
 export const CANARY_PHASE = "phase_2" as const;
 
 type CanaryModel = (typeof CANARY_MODELS)[number];
@@ -11,11 +15,12 @@ export const CANARY_GENERATOR_CONFIGS: Record<CanaryModel, { reasoningEffort?: R
   {
     "google/gemini-3.1-flash-lite": { reasoningEffort: "medium" },
     "x-ai/grok-4.3": { reasoningEffort: "medium" },
+    "openai/gpt-5.6-luna": { reasoningEffort: "medium" },
   };
 
 export const CANARY_VERIFIER_CONFIG = {
-  model: "openai/gpt-5.4-mini",
-  reasoningEffort: "medium",
+  model: "anthropic/claude-haiku-4.5",
+  reasoningEffort: null,
 } as const;
 
 export const CANARY_SAMPLES = [
@@ -168,7 +173,7 @@ export function renderCanaryMarkdown(input: AiVersusCanaryReport): string {
     `- Decision: \`${report.decision}\``,
     `- Results: ${passed}/${report.results.length} passed`,
     `- Conservative estimated cost: $${report.spent.toFixed(4)} / $${report.maxCost.toFixed(4)}`,
-    `- Verifier: ${report.verifierModel} (${report.verifierReasoningEffort})`,
+    `- Verifier: ${report.verifierModel}${report.verifierReasoningEffort ? ` (${report.verifierReasoningEffort})` : ""}`,
     "",
     "## Results",
     "",
