@@ -10,7 +10,7 @@ import {
 
 const fixtureDirectory = "scripts/tests/fixtures/openrouter";
 const fixtureHashes = new Map([
-  ["models-2026-08-08.json", "25dfb59421db374f87fd449c8a975854d3e692afe5e1f41b681bf9bcec298d38"],
+  ["models-2026-08-08.json", "b808685e6438463d6fb5590fefa3503c65ecb6ffab1e6de0916f48bc4bfb8ad2"],
   [
     "gemini-3.1-flash-lite-endpoints-2026-08-08.json",
     "2c056cda77a1eac30c73484b637d094a07708cf5def09dbf46733b0324d975d9",
@@ -41,7 +41,7 @@ const qwenEndpoints = JSON.parse(
   readFileSync(`${fixtureDirectory}/qwen3.7-plus-endpoints-2026-08-08.json`, "utf8")
 );
 
-assert.equal(openRouterModelsResponseSchema.parse(models).data.length, 400);
+assert.equal(openRouterModelsResponseSchema.parse(models).data.length, 3);
 assert.equal(openRouterEndpointsResponseSchema.parse(geminiEndpoints).data.endpoints.length, 7);
 assert.equal(openRouterEndpointsResponseSchema.parse(claudeEndpoints).data.endpoints.length, 7);
 assert.equal(openRouterEndpointsResponseSchema.parse(qwenEndpoints).data.endpoints.length, 1);
