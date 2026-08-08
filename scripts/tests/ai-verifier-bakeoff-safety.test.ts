@@ -70,11 +70,34 @@ const staleIdentity = evaluateVerifierResponse(
 assert.equal(staleIdentity.passed, true);
 assert.equal(staleIdentity.identityValid, false);
 
-assert.deepEqual(parseVerifierOptions([]), { approved: false, maxCost: null });
+assert.deepEqual(parseVerifierOptions([]), {
+  approved: false,
+  maxCost: null,
+  models: null,
+  cases: null,
+});
 assert.deepEqual(parseVerifierOptions(["--yes", "--max-cost=0.05"]), {
   approved: true,
   maxCost: 0.05,
+  models: null,
+  cases: null,
 });
+assert.deepEqual(
+  parseVerifierOptions([
+    "--yes",
+    "--max-cost=0.01",
+    "--models=google/gemini-3.1-flash-lite,anthropic/claude-haiku-4.5",
+    "--cases=rslint-go-supported",
+  ]),
+  {
+    approved: true,
+    maxCost: 0.01,
+    models: ["google/gemini-3.1-flash-lite", "anthropic/claude-haiku-4.5"],
+    cases: ["rslint-go-supported"],
+  }
+);
+assert.throws(() => parseVerifierOptions(["--models="]), /models/i);
+assert.throws(() => parseVerifierOptions(["--cases="]), /cases/i);
 assert.throws(() => parseVerifierOptions(["--yes"]), /max-cost/i);
 assert.throws(() => parseVerifierOptions(["--max-cost=0.05"]), /--yes/i);
 assert.throws(() => parseVerifierOptions(["--yes", "--max-cost=0.51"]), /maximum/i);

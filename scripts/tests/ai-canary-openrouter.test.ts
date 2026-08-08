@@ -21,6 +21,10 @@ assert.equal(responseFormat.type, "json_schema");
 assert.equal(responseFormat.json_schema.name, "grounding_verification");
 assert.equal(responseFormat.json_schema.strict, true);
 assert.equal(responseFormat.json_schema.schema.additionalProperties, false);
+assert.doesNotMatch(
+  JSON.stringify(responseFormat.json_schema.schema),
+  /\$schema|maxItems|minLength|maxLength/
+);
 
 const preflight = {
   model: "google/gemini-3.1-flash-lite",
@@ -62,8 +66,8 @@ assert.equal(request.response_format.type, "json_schema");
 assert.equal(request.response_format.json_schema.strict, true);
 assert.equal(request.provider.require_parameters, true);
 assert.deepEqual(request.provider.max_price, {
-  prompt: 0.00000025,
-  completion: 0.0000015,
+  prompt: 0.25,
+  completion: 1.5,
 });
 
 const requestWithoutEffort = buildOpenRouterRequest({

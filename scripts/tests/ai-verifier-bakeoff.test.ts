@@ -43,6 +43,16 @@ const evaluationSchema = z
   })
   .strict();
 
+const attemptErrorSchema = z
+  .object({
+    message: z.string().max(2_000),
+    status: z.number().int().nullable(),
+    errorType: z.string().max(255).nullable(),
+    providerCode: z.string().max(255).nullable(),
+    providerMessage: z.string().max(2_000).nullable(),
+  })
+  .strict();
+
 const attemptSchema = z
   .object({
     schemaVersion: z.literal(1),
@@ -68,7 +78,7 @@ const attemptSchema = z
       })
       .strict(),
     evaluation: evaluationSchema.nullable(),
-    error: z.string().nullable(),
+    error: z.union([z.string(), attemptErrorSchema]).nullable(),
   })
   .strict();
 
@@ -76,6 +86,37 @@ type Attempt = z.infer<typeof attemptSchema>;
 
 function out(message: string): void {
   process.stdout.write(`${message}\n`);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function boundedString(value: unknown, maximum = 2_000): string | null {
+  if (typeof value === "string") return value.slice(0, maximum);
+  if (value === null || value === undefined) return null;
+  return JSON.stringify(value).slice(0, maximum);
+}
+
+function describeError(cause: unknown): z.infer<typeof attemptErrorSchema> {
+  if (!(cause instanceof OpenAI.APIError)) {
+    return {
+      message: cause instanceof Error ? cause.message.slice(0, 2_000) : "Unknown verifier error",
+      status: null,
+      errorType: null,
+      providerCode: null,
+      providerMessage: null,
+    };
+  }
+  const body = isRecord(cause.error) ? cause.error : {};
+  const metadata = isRecord(body.metadata) ? body.metadata : {};
+  return {
+    message: cause.message.slice(0, 2_000),
+    status: cause.status ?? null,
+    errorType: boundedString(metadata.error_type, 255),
+    providerCode: boundedString(metadata.provider_code, 255),
+    providerMessage: boundedString(metadata.raw),
+  };
 }
 
 async function readJson(path: string): Promise<unknown> {
@@ -132,8 +173,22 @@ async function main(): Promise<void> {
   const corpus = verifierCorpusSchema.parse(
     await readJson("scripts/tests/fixtures/ai-verifier-corpus.json")
   );
-  const frozenPrices = VERIFIER_CANDIDATES.map((candidate) => candidateSettings[candidate.model]);
-  const frozenEstimate = estimateVerifierRunCost(corpus.cases, frozenPrices);
+  const selectedCandidates = VERIFIER_CANDIDATES.filter(
+    (candidate) => !options.models || options.models.includes(candidate.model)
+  );
+  const selectedCases = corpus.cases.filter(
+    (testCase) => !options.cases || options.cases.includes(testCase.id)
+  );
+  const unknownModels = options.models?.filter(
+    (model) => !VERIFIER_CANDIDATES.some((candidate) => candidate.model === model)
+  );
+  const unknownCases = options.cases?.filter(
+    (caseId) => !corpus.cases.some((testCase) => testCase.id === caseId)
+  );
+  if (unknownModels?.length) throw new Error(`Unknown verifier model: ${unknownModels.join(", ")}`);
+  if (unknownCases?.length) throw new Error(`Unknown verifier case: ${unknownCases.join(", ")}`);
+  const frozenPrices = selectedCandidates.map((candidate) => candidateSettings[candidate.model]);
+  const frozenEstimate = estimateVerifierRunCost(selectedCases, frozenPrices);
 
   if (!options.approved) {
     out(
@@ -150,11 +205,11 @@ async function main(): Promise<void> {
   const models = await fetchJson(modelsUrl);
   const preflights: Array<{ testCase: VerifierCase; preflight: CatalogPreflightResult }> = [];
 
-  for (const candidate of VERIFIER_CANDIDATES) {
+  for (const candidate of selectedCandidates) {
     const endpoints = await fetchJson(
       `https://openrouter.ai/api/v1/models/${candidate.model}/endpoints`
     );
-    for (const testCase of corpus.cases) {
+    for (const testCase of selectedCases) {
       const prompt = buildVerifierPrompt(testCase);
       preflights.push({
         testCase,
@@ -191,7 +246,7 @@ async function main(): Promise<void> {
     let rawResponse: string | null = null;
     let usage = { promptTokens: 0, completionTokens: 0 };
     let evaluation: VerifierEvaluation | null = null;
-    let error: string | null = null;
+    let error: z.infer<typeof attemptErrorSchema> | null = null;
     try {
       const request = buildOpenRouterRequest({
         preflight,
@@ -210,7 +265,7 @@ async function main(): Promise<void> {
       };
       evaluation = evaluateVerifierResponse(testCase, rawResponse ?? "");
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : "Unknown verifier error";
+      error = describeError(cause);
     }
     const finishedAt = new Date();
     const attempt = attemptSchema.parse({

@@ -69,6 +69,8 @@ export type VerifierCase = z.infer<typeof verifierCaseSchema>;
 export interface VerifierOptions {
   approved: boolean;
   maxCost: number | null;
+  models: string[] | null;
+  cases: string[] | null;
 }
 
 export interface VerifierPrice {
@@ -79,6 +81,8 @@ export interface VerifierPrice {
 export function parseVerifierOptions(args: string[]): VerifierOptions {
   let approved = false;
   let maxCost: number | null = null;
+  let models: string[] | null = null;
+  let cases: string[] | null = null;
   for (const arg of args) {
     if (arg === "--yes") {
       approved = true;
@@ -92,11 +96,29 @@ export function parseVerifierOptions(args: string[]): VerifierOptions {
       if (maxCost > 0.5) throw new Error("--max-cost exceeds the $0.50 safety maximum");
       continue;
     }
+    if (arg.startsWith("--models=")) {
+      models = arg
+        .slice("--models=".length)
+        .split(",")
+        .map((value) => value.trim())
+        .filter(Boolean);
+      if (models.length === 0) throw new Error("--models requires at least one model");
+      continue;
+    }
+    if (arg.startsWith("--cases=")) {
+      cases = arg
+        .slice("--cases=".length)
+        .split(",")
+        .map((value) => value.trim())
+        .filter(Boolean);
+      if (cases.length === 0) throw new Error("--cases requires at least one case");
+      continue;
+    }
     throw new Error(`Unknown option: ${arg}`);
   }
   if (approved && maxCost === null) throw new Error("--yes requires --max-cost");
   if (!approved && maxCost !== null) throw new Error("--max-cost requires --yes");
-  return { approved, maxCost };
+  return { approved, maxCost, models, cases };
 }
 
 export function buildVerifierPrompt(testCaseInput: VerifierCase) {
