@@ -137,6 +137,25 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "facts-first-eval",
+    file: "scripts/tests/facts-first-eval.test.ts",
+    tags: ["ai", "safety"],
+    ci: true,
+  },
+  {
+    name: "facts-first-eval-safety",
+    file: "scripts/tests/facts-first-eval-safety.test.ts",
+    tags: ["ai", "safety"],
+    ci: true,
+  },
+  {
+    name: "facts-first-eval-live",
+    file: "scripts/tests/facts-first-eval-live.test.ts",
+    tags: ["ai", "live"],
+    ci: false,
+    manual: true,
+  },
+  {
     name: "grounded-generation-contracts",
     file: "scripts/tests/grounded-generation-contracts.test.ts",
     tags: ["ai", "data", "security"],

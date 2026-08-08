@@ -1,0 +1,368 @@
+{
+  "schemaVersion": "v1",
+  "mutations": [
+    {
+      "id": "known-bad-wrong-package",
+      "fixtureId": "rslint-identity",
+      "kind": "extraction",
+      "expectedGate": "package",
+      "reason": "candidate claims belong to a different package",
+      "attempt": {
+        "candidates": [
+          {
+            "packageName": "other-package",
+            "claim": "Rslint is a Go-based linter for TypeScript, powered by typescript-go.",
+            "spanIds": [
+              "span-0001-926d86767ad0"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "known-bad-unknown-span",
+      "fixtureId": "rslint-identity",
+      "kind": "extraction",
+      "expectedGate": "spans",
+      "reason": "candidate references a span identifier that does not exist in the source",
+      "attempt": {
+        "candidates": [
+          {
+            "packageName": "@rslint/core",
+            "claim": "Rslint is a Go-based linter for TypeScript, powered by typescript-go.",
+            "spanIds": [
+              "span-9999-deadbeefdead"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "known-bad-paraphrased-evidence",
+      "fixtureId": "rslint-identity",
+      "kind": "extraction",
+      "expectedGate": "literalEvidence",
+      "reason": "candidate claim paraphrases the source instead of being literally supported by a span",
+      "attempt": {
+        "candidates": [
+          {
+            "packageName": "@rslint/core",
+            "claim": "Rslint is a linter that was implemented in the Go programming language and relies on the typescript-go compiler infrastructure.",
+            "spanIds": [
+              "span-0001-926d86767ad0"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "known-bad-non-contiguous-evidence",
+      "fixtureId": "rslint-identity",
+      "kind": "extraction",
+      "expectedGate": "literalEvidence",
+      "reason": "candidate claim stitches sentences from non-contiguous spans",
+      "attempt": {
+        "candidates": [
+          {
+            "packageName": "@rslint/core",
+            "claim": "Rslint is a Go-based linter for TypeScript, powered by typescript-go. Use runLint() from the package to lint a project.",
+            "spanIds": [
+              "span-0001-926d86767ad0",
+              "span-0003-221e2997bd9b"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "known-bad-stale-rslint-identity",
+      "fixtureId": "rslint-identity",
+      "kind": "extraction",
+      "expectedGate": "identity",
+      "reason": "candidate frames Rslint as Rust-based instead of the current Go/typescript-go identity",
+      "attempt": {
+        "candidates": [
+          {
+            "packageName": "@rslint/core",
+            "claim": "Rslint is a Rust-based linter for TypeScript, powered by typescript-go.",
+            "spanIds": [
+              "span-0001-926d86767ad0"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "known-bad-malformed-schema",
+      "fixtureId": "rslint-identity",
+      "kind": "extraction",
+      "expectedGate": "schema",
+      "reason": "candidate is missing the claim field",
+      "attempt": {
+        "candidates": [
+          {
+            "packageName": "@rslint/core",
+            "spanIds": [
+              "span-0001-926d86767ad0"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "known-bad-missing-audit-path",
+      "fixtureId": "summary-ava",
+      "kind": "package",
+      "expectedGate": "auditCoverage",
+      "reason": "fact references omit the whenNotToUse public path",
+      "attempt": {
+        "content": {
+          "summary": "Ava is a minimal concurrent test runner for Node.js. It runs tests concurrently by default, so suites finish faster without extra configuration. The runner executes test files across worker threads, which keeps CPU-bound suites responsive. Ava's API is small: tests are declared with a single test function and assertions come from Node's built-in assert module. This keeps the dependency surface low and the mental model simple. The package integrates with any Node project through npm scripts and requires no global installation. Teams that value speed and simplicity choose Ava for unit and integration suites. Its concurrent execution model is the core reason it stays fast as suites grow.",
+          "whenToUse": "- When running unit and integration tests in a plain Node project without a browser.\n- When test speed matters and suites should parallelize without configuration.\n- When you want a minimal API built around a single test function.\n- When using Node's built-in assertions with no extra assertion library.\n- When running tests through npm scripts with zero framework boilerplate.\n- When adding tests to a library or service that values small dependencies.",
+          "whenNotToUse": "- When you need end-to-end browser testing with real user interaction.\n- When your tests depend on a browser-only DOM and window environment.\n- When you need a visual test runner with time-travel debugging.\n- When your team requires a paid parallelization dashboard service.\n- When you want built-in network stubbing and interception features.",
+          "factReferences": [
+            {
+              "path": "summary",
+              "factIds": [
+                "fact-8181818181818181"
+              ]
+            },
+            {
+              "path": "whenToUse",
+              "factIds": [
+                "fact-8181818181818181"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "known-bad-contradicted-metric",
+      "fixtureId": "ava-vs-cypress",
+      "kind": "comparison",
+      "expectedGate": "metrics",
+      "reason": "verdict claims the lower-download package leads weekly downloads",
+      "attempt": {
+        "content": {
+          "verdict": "Ava and Cypress serve different testing jobs. Ava is a minimal concurrent test runner for Node.js that runs tests concurrently by default. It focuses on the developer experience of writing and running JavaScript tests quickly, without a browser or a bundled configuration system. Its philosophy is small defaults with explicit opt-in behavior. Cypress is an end-to-end browser testing tool that drives the real browser as part of its test execution. It provides end-to-end browser testing with its own interactive runner and network stubbing. Cypress targets the journey from a developer's local machine through CI. Ava leads weekly downloads with more than double the weekly downloads of Cypress, which shows wider unit-testing adoption. The architectural difference is the execution model. Ava runs tests in a Node process against pure functions and modules. Cypress executes tests inside the browser and talks to it through a privileged proxy. Developer experience differs substantially. Ava requires almost no configuration. Cypress ships a desktop-style runner with an interactive command log. Performance considerations point the same way. Ava keeps suites fast by staying out of the browser. Cypress end-to-end suites are slower per test by nature. The practical recommendation is to use Ava for unit and integration tests and Cypress for a smaller number of critical end-to-end flows. Teams that only need one tool should pick Ava when their risk lives in logic, and Cypress when their risk lives in user interaction. Adopting both is common and sustainable. Migration between the two is rarely a goal, since they solve different problems. Long-term maintenance favors Ava for speed and Cypress for confidence, and both tools remain actively maintained.",
+          "criteria": {
+            "Execution Model": {
+              "a": "Runs in a Node process",
+              "b": "Runs in a real browser",
+              "winner": "b"
+            },
+            "Default Parallelism": {
+              "a": "Concurrent by default",
+              "b": "Sequential locally",
+              "winner": "a"
+            },
+            "Learning Curve": {
+              "a": "Minimal setup",
+              "b": "Steeper setup",
+              "winner": "a"
+            },
+            "Debugging Experience": {
+              "a": "Standard debugging",
+              "b": "Time-travel runner",
+              "winner": "b"
+            },
+            "Network Stubbing": {
+              "a": "Manual",
+              "b": "Built-in",
+              "winner": "b"
+            },
+            "DOM Assertions": {
+              "a": "Not applicable",
+              "b": "First-class",
+              "winner": "b"
+            },
+            "Suite Speed": {
+              "a": "Fast",
+              "b": "Slower",
+              "winner": "a"
+            },
+            "CI Footprint": {
+              "a": "Plain Node",
+              "b": "Browser binaries",
+              "winner": "a"
+            },
+            "Configuration Overhead": {
+              "a": "Near zero",
+              "b": "Config files",
+              "winner": "a"
+            },
+            "Test Runner UI": {
+              "a": "Terminal",
+              "b": "Visual runner",
+              "winner": "b"
+            },
+            "Ecosystem Focus": {
+              "a": "Unit and integration",
+              "b": "End-to-end",
+              "winner": "b"
+            },
+            "Team Fit": {
+              "a": "Library teams",
+              "b": "QA teams",
+              "winner": "b"
+            }
+          },
+          "factReferences": [
+            {
+              "path": "verdict",
+              "factIds": [
+                "fact-5151515151515151",
+                "fact-5252525252525252"
+              ]
+            },
+            {
+              "path": "criteria.Execution Model.a",
+              "factIds": [
+                "fact-5151515151515151"
+              ]
+            },
+            {
+              "path": "criteria.Execution Model.b",
+              "factIds": [
+                "fact-5252525252525252"
+              ]
+            },
+            {
+              "path": "criteria.Default Parallelism.a",
+              "factIds": [
+                "fact-5151515151515151"
+              ]
+            },
+            {
+              "path": "criteria.Default Parallelism.b",
+              "factIds": [
+                "fact-5252525252525252"
+              ]
+            },
+            {
+              "path": "criteria.Learning Curve.a",
+              "factIds": [
+                "fact-5151515151515151"
+              ]
+            },
+            {
+              "path": "criteria.Learning Curve.b",
+              "factIds": [
+                "fact-5252525252525252"
+              ]
+            },
+            {
+              "path": "criteria.Debugging Experience.a",
+              "factIds": [
+                "fact-5151515151515151"
+              ]
+            },
+            {
+              "path": "criteria.Debugging Experience.b",
+              "factIds": [
+                "fact-5252525252525252"
+              ]
+            },
+            {
+              "path": "criteria.Network Stubbing.a",
+              "factIds": [
+                "fact-5151515151515151"
+              ]
+            },
+            {
+              "path": "criteria.Network Stubbing.b",
+              "factIds": [
+                "fact-5252525252525252"
+              ]
+            },
+            {
+              "path": "criteria.DOM Assertions.a",
+              "factIds": [
+                "fact-5151515151515151"
+              ]
+            },
+            {
+              "path": "criteria.DOM Assertions.b",
+              "factIds": [
+                "fact-5252525252525252"
+              ]
+            },
+            {
+              "path": "criteria.Suite Speed.a",
+              "factIds": [
+                "fact-5151515151515151"
+              ]
+            },
+            {
+              "path": "criteria.Suite Speed.b",
+              "factIds": [
+                "fact-5252525252525252"
+              ]
+            },
+            {
+              "path": "criteria.CI Footprint.a",
+              "factIds": [
+                "fact-5151515151515151"
+              ]
+            },
+            {
+              "path": "criteria.CI Footprint.b",
+              "factIds": [
+                "fact-5252525252525252"
+              ]
+            },
+            {
+              "path": "criteria.Configuration Overhead.a",
+              "factIds": [
+                "fact-5151515151515151"
+              ]
+            },
+            {
+              "path": "criteria.Configuration Overhead.b",
+              "factIds": [
+                "fact-5252525252525252"
+              ]
+            },
+            {
+              "path": "criteria.Test Runner UI.a",
+              "factIds": [
+                "fact-5151515151515151"
+              ]
+            },
+            {
+              "path": "criteria.Test Runner UI.b",
+              "factIds": [
+                "fact-5252525252525252"
+              ]
+            },
+            {
+              "path": "criteria.Ecosystem Focus.a",
+              "factIds": [
+                "fact-5151515151515151"
+              ]
+            },
+            {
+              "path": "criteria.Ecosystem Focus.b",
+              "factIds": [
+                "fact-5252525252525252"
+              ]
+            },
+            {
+              "path": "criteria.Team Fit.a",
+              "factIds": [
+                "fact-5151515151515151"
+              ]
+            },
+            {
+              "path": "criteria.Team Fit.b",
+              "factIds": [
+                "fact-5252525252525252"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

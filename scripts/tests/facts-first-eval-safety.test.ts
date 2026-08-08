@@ -1,0 +1,241 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  EVAL_ALLOWED_MODELS,
+  EVAL_MAX_COST,
+  EVAL_SCREEN_CANDIDATES,
+  assertNoCredentials,
+  buildEvalRolePolicies,
+  getEvalModelPricing,
+  loadEvalCorpus,
+  parseEvalOptions,
+  planEvalRun,
+  writeEvalArtifacts,
+} from "../lib/facts-first-eval";
+
+assert.deepEqual(EVAL_SCREEN_CANDIDATES, [
+  "google/gemini-2.5-flash-lite",
+  "openai/gpt-5.6-luna",
+  "google/gemini-3.1-flash-lite",
+]);
+assert.deepEqual(EVAL_ALLOWED_MODELS, new Set(EVAL_SCREEN_CANDIDATES));
+assert.equal(EVAL_MAX_COST, 0.5);
+for (const excluded of [
+  "deepseek/deepseek-v4-flash",
+  "x-ai/grok-4.3",
+  "anthropic/claude-haiku-4.5",
+  "openrouter/auto",
+  "google/gemini-3.1-flash-lite:latest",
+]) {
+  assert.equal(EVAL_ALLOWED_MODELS.has(excluded), false, `${excluded} must not be allowed`);
+}
+
+assert.deepEqual(getEvalModelPricing("google/gemini-2.5-flash-lite"), {
+  input: 0.1,
+  output: 0.4,
+});
+assert.throws(() => getEvalModelPricing("deepseek/deepseek-v4-flash"), /Missing evaluation pricing/);
+
+const defaultOptions = parseEvalOptions(["--stage=screen", "--max-cost=0.05"]);
+assert.equal(defaultOptions.yes, false);
+assert.deepEqual(defaultOptions.models, [...EVAL_SCREEN_CANDIDATES]);
+assert.equal(defaultOptions.trials, 1);
+
+assert.deepEqual(
+  parseEvalOptions([
+    "--stage=screen",
+    "--models=google/gemini-2.5-flash-lite,openai/gpt-5.6-luna,google/gemini-3.1-flash-lite",
+    "--max-cost=0.05",
+    "--yes",
+  ]).yes,
+  true
+);
+assert.deepEqual(
+  parseEvalOptions([
+    "--stage=finalist",
+    "--models=google/gemini-2.5-flash-lite,openai/gpt-5.6-luna",
+    "--max-cost=0.10",
+    "--yes",
+  ]).stage,
+  "finalist"
+);
+assert.deepEqual(
+  parseEvalOptions([
+    "--stage=stability",
+    "--models=openai/gpt-5.6-luna",
+    "--trials=2",
+    "--max-cost=0.10",
+    "--yes",
+  ]).trials,
+  2
+);
+assert.deepEqual(
+  parseEvalOptions([
+    "--stage=stability",
+    "--models=openai/gpt-5.6-luna",
+    "--trials=3",
+    "--max-cost=0.10",
+    "--yes",
+  ]).trials,
+  3
+);
+
+assert.throws(() => parseEvalOptions(["--yes"]), /max-cost/);
+assert.throws(() => parseEvalOptions(["--max-cost=0"]), /greater than zero/);
+assert.throws(() => parseEvalOptions(["--max-cost=not-a-number"]), /finite/);
+assert.throws(() => parseEvalOptions(["--max-cost=0.51"]), /0\.50/);
+assert.throws(
+  () =>
+    parseEvalOptions([
+      "--models=deepseek/deepseek-v4-flash",
+      "--max-cost=0.05",
+    ]),
+  /not in the approved evaluation shortlist/
+);
+assert.throws(
+  () => parseEvalOptions(["--stage=finalist", "--max-cost=0.10", "--yes"]),
+  /exactly two models/
+);
+assert.throws(
+  () => parseEvalOptions(["--stage=finalist", "--models=openai/gpt-5.6-luna", "--max-cost=0.10", "--yes"]),
+  /exactly two models/
+);
+assert.throws(
+  () => parseEvalOptions(["--stage=stability", "--models=openai/gpt-5.6-luna", "--max-cost=0.10", "--yes"]),
+  /--trials/
+);
+assert.throws(
+  () =>
+    parseEvalOptions([
+      "--stage=stability",
+      "--models=openai/gpt-5.6-luna",
+      "--trials=4",
+      "--max-cost=0.10",
+      "--yes",
+    ]),
+  /2 or 3/
+);
+assert.throws(
+  () =>
+    parseEvalOptions([
+      "--stage=screen",
+      "--models=openai/gpt-5.6-luna",
+      "--trials=2",
+      "--max-cost=0.10",
+      "--yes",
+    ]),
+  /only allowed for the stability stage/
+);
+assert.throws(() => parseEvalOptions(["--bogus"]), /Unknown argument/);
+
+const fixtures = loadEvalCorpus();
+const screenPlan = planEvalRun(
+  parseEvalOptions(["--stage=screen", "--max-cost=0.05"]),
+  fixtures
+);
+assert.equal(screenPlan.stage, "screen");
+assert.equal(screenPlan.extractionFixtures.length, 1);
+assert.equal(screenPlan.writingFixtures.length, 1);
+assert.equal(screenPlan.worstCaseCost > 0, true);
+assert.ok(screenPlan.worstCaseCost < 0.05);
+
+const finalistPlan = planEvalRun(
+  parseEvalOptions([
+    "--stage=finalist",
+    "--models=google/gemini-2.5-flash-lite,openai/gpt-5.6-luna",
+    "--max-cost=0.10",
+    "--yes",
+  ]),
+  fixtures
+);
+assert.deepEqual(finalistPlan.models, ["google/gemini-2.5-flash-lite", "openai/gpt-5.6-luna"]);
+assert.ok(finalistPlan.extractionFixtures.length + finalistPlan.writingFixtures.length >= 5);
+
+const stabilityPlan = planEvalRun(
+  parseEvalOptions([
+    "--stage=stability",
+    "--models=openai/gpt-5.6-luna",
+    "--trials=2",
+    "--max-cost=0.10",
+    "--yes",
+  ]),
+  fixtures
+);
+assert.equal(stabilityPlan.trials, 2);
+assert.ok(stabilityPlan.extractionFixtures.length + stabilityPlan.writingFixtures.length >= 2);
+for (const id of [...stabilityPlan.extractionFixtures, ...stabilityPlan.writingFixtures]) {
+  const fixture = fixtures.find((candidate) => candidate.id === id);
+  assert.equal(fixture?.bank, "regression", `stability scope must be regression fixtures: ${id}`);
+}
+
+assert.deepEqual(buildEvalRolePolicies("openai/gpt-5.6-luna").map((policy) => policy.role), [
+  "fact_extractor",
+  "fact_verifier",
+  "content_writer",
+  "content_auditor",
+]);
+
+assert.doesNotThrow(() => assertNoCredentials("plain prose without secrets"));
+assert.throws(() => assertNoCredentials("apiKey=sk-or-v1-123456789012345678901234"), /credential/);
+assert.throws(() => assertNoCredentials("token: github_pat_ABCDEFGHIJKLMNOP"), /credential/);
+
+{
+  const baseDirectory = mkdtempSync(join(tmpdir(), "facts-first-eval-artifacts-"));
+  try {
+    const directory = writeEvalArtifacts({
+      runId: "test-run",
+      baseDirectory,
+      files: [
+        { name: "manifest.json", content: JSON.stringify({ runId: "test-run" }) },
+        { name: "summary.md", content: "# Summary\n\nNo model names or prices." },
+      ],
+    });
+    assert.equal(existsSync(join(directory, "manifest.json")), true);
+    assert.throws(
+      () =>
+        writeEvalArtifacts({
+          runId: "test-run",
+          baseDirectory,
+          files: [{ name: "manifest.json", content: "{}" }],
+        }),
+      /already exists/
+    );
+    assert.throws(
+      () =>
+        writeEvalArtifacts({
+          runId: "other-run",
+          baseDirectory,
+          files: [{ name: "leak.json", content: "password=super-secret" }],
+        }),
+      /credential/
+    );
+  } finally {
+    rmSync(baseDirectory, { recursive: true, force: true });
+  }
+}
+
+{
+  const loaderUrl = new URL("../../node_modules/tsx/dist/loader.mjs", import.meta.url);
+  const spawned = spawnSync(
+    process.execPath,
+    [
+      "--import",
+      fileURLToPath(loaderUrl),
+      "scripts/tests/facts-first-eval-live.test.ts",
+      "--stage=screen",
+      "--max-cost=0.05",
+    ],
+    { cwd: process.cwd(), encoding: "utf8", env: process.env }
+  );
+  assert.equal(spawned.status, 0, `${spawned.stdout}\n${spawned.stderr}`);
+  assert.match(spawned.stdout, /Dry guard/);
+  assert.match(spawned.stdout, /stage: screen/);
+  assert.match(spawned.stdout, /google\/gemini-2\.5-flash-lite/);
+  assert.equal(existsSync("artifacts/facts-first-eval"), false, "dry guard must not write artifacts");
+}
+
+process.stdout.write("Facts-first eval safety tests passed\n");

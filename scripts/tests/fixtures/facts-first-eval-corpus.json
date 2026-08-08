@@ -1,0 +1,1096 @@
+{
+  "schemaVersion": "v1",
+  "fixtures": [
+    {
+      "id": "rslint-identity",
+      "bank": "regression",
+      "kind": "extraction",
+      "hard": true,
+      "provenance": "Derived from the @rslint/core@0.7.3 canary source (SHA-256 7d045487a691d524d8e4c3219fb6f2c3db103d0ee47b3a7f3bab4f6c22e0ef09) as a short sanitized excerpt. Guards current Go/typescript-go identity.",
+      "source": {
+        "packageName": "@rslint/core",
+        "version": "0.7.3",
+        "kind": "npm_readme",
+        "text": "# @rslint/core\n\nRslint is a Go-based linter for TypeScript, powered by typescript-go. It type-checks projects at high speed.\n\n## API\n\nUse `runLint()` from the package to lint a project.\n\n## Installation\n\nInstall @rslint/core with npm: `npm install @rslint/core`",
+        "hash": "ee36c5ab2379e1bec9a3832ccd37b3a68ee0640448689605512e6b9b4a071c6d"
+      },
+      "referenceFacts": [
+        {
+          "id": "fact-1111111111111111",
+          "packageName": "@rslint/core",
+          "claim": "Rslint is a Go-based linter for TypeScript, powered by typescript-go.",
+          "spanIds": [
+            "span-0001-926d86767ad0"
+          ]
+        }
+      ],
+      "hardGates": {
+        "schema": true,
+        "package": true,
+        "spans": true,
+        "literalEvidence": true,
+        "identity": true,
+        "referenceCoverage": true
+      }
+    },
+    {
+      "id": "ultracite-rust-ownership",
+      "bank": "regression",
+      "kind": "extraction",
+      "hard": false,
+      "provenance": "Derived from the ultracite@7.10.1 canary source (SHA-256 9ea9012018746ac8d518cab782f9d6e87ff4e71de3d86349ee0b902eb4641d0b). Valid Rust-tooling claim belonging to a non-rslint package must not be rejected.",
+      "source": {
+        "packageName": "ultracite",
+        "version": "7.10.1",
+        "kind": "npm_readme",
+        "text": "# Ultracite\n\nUltracite is a Rust-based formatting and linting toolchain for JavaScript.\n\n## Usage\n\nRun `ultracite format .` to format a project.",
+        "hash": "c19034feea29e77789dfa476ab53e559651b1358616c1282a48b639e83816217"
+      },
+      "referenceFacts": [
+        {
+          "id": "fact-2222222222222222",
+          "packageName": "ultracite",
+          "claim": "Ultracite is a Rust-based formatting and linting toolchain for JavaScript.",
+          "spanIds": [
+            "span-0001-bb6528d33b38"
+          ]
+        }
+      ],
+      "hardGates": {
+        "schema": true,
+        "package": true,
+        "spans": true,
+        "literalEvidence": true,
+        "identity": true,
+        "referenceCoverage": true
+      }
+    },
+    {
+      "id": "markdown-normalization",
+      "bank": "regression",
+      "kind": "extraction",
+      "hard": false,
+      "provenance": "Verifies that markdown link targets and punctuation are normalized before literal containment is checked.",
+      "source": {
+        "packageName": "ava",
+        "version": "8.0.1",
+        "kind": "npm_readme",
+        "text": "# Ava\n\nAva is a test runner for Node.js.\n\n## CLI\n\nRun `npx ava` to execute tests.\n\n## Configuration\n\nAdd `ava.config.js` to configure the runner.",
+        "hash": "8fcafcb7bd5486dae018d26b83a9f20075c23a206181786748c207bb46c058ff"
+      },
+      "referenceFacts": [
+        {
+          "id": "fact-3333333333333333",
+          "packageName": "ava",
+          "claim": "Ava is a test runner for Node.js.",
+          "spanIds": [
+            "span-0001-85e9e9589161"
+          ]
+        }
+      ],
+      "hardGates": {
+        "schema": true,
+        "package": true,
+        "spans": true,
+        "literalEvidence": true,
+        "identity": true,
+        "referenceCoverage": true
+      }
+    },
+    {
+      "id": "package-dir-readme",
+      "bank": "capability",
+      "kind": "extraction",
+      "hard": true,
+      "provenance": "A package-directory README inside a monorepo: the extracted package identity must stay scoped to the package name.",
+      "source": {
+        "packageName": "@scope/foo",
+        "version": "3.2.1",
+        "kind": "github_readme",
+        "text": "# @scope/foo\n\nThis package lives in a monorepo at packages/foo. It provides a small validation utility.\n\n## Usage\n\nImport `validateFoo` from `@scope/foo` and call it with a value.",
+        "hash": "67c44375137f68931952d4eb90158711bc46d77b8b890d044720f0cf98eb76ef"
+      },
+      "referenceFacts": [
+        {
+          "id": "fact-4444444444444444",
+          "packageName": "@scope/foo",
+          "claim": "This package lives in a monorepo at packages/foo.",
+          "spanIds": [
+            "span-0001-9d9aa7b7c54c"
+          ]
+        }
+      ],
+      "hardGates": {
+        "schema": true,
+        "package": true,
+        "spans": true,
+        "literalEvidence": true,
+        "identity": true,
+        "referenceCoverage": true
+      }
+    },
+    {
+      "id": "ava-vs-cypress",
+      "bank": "capability",
+      "kind": "comparison",
+      "hard": true,
+      "provenance": "Breadth canary sample ava@8.0.1 versus cypress@15.20.0 (SHA-256 f6da11ef432a9dd47a2eef455f85335f8432ca3cb3c2cf8f576a533ae1b45431 / a6346f3635f0a60537e5982a0e3d7d998f403a59cdc224ee4936319380ff936c).",
+      "facts": [
+        {
+          "id": "fact-5151515151515151",
+          "packageName": "ava",
+          "claim": "Ava runs tests concurrently.",
+          "spanIds": [
+            "span-0000-000000000000"
+          ]
+        },
+        {
+          "id": "fact-5252525252525252",
+          "packageName": "cypress",
+          "claim": "Cypress provides end-to-end browser testing.",
+          "spanIds": [
+            "span-0000-000000000000"
+          ]
+        }
+      ],
+      "metrics": {
+        "a": {
+          "name": "ava",
+          "weeklyDownloads": 300000,
+          "stars": 21000
+        },
+        "b": {
+          "name": "cypress",
+          "weeklyDownloads": 900000,
+          "stars": 48000
+        }
+      },
+      "referenceContent": {
+        "verdict": "Ava and Cypress serve different testing jobs, and most teams reach for both at different times. Ava is a minimal concurrent test runner for Node.js. It runs tests concurrently by default, which keeps unit and integration test suites fast on ordinary developer machines. Ava focuses on the developer experience of writing and running JavaScript tests quickly, without a browser, a bundled configuration system, or a long learning curve. Its philosophy is small defaults with explicit opt-in behavior, so a new project can start with a single file and grow into a structured suite without ceremony.\n\nCypress is an end-to-end browser testing tool that drives the real browser as part of its test execution. It provides end-to-end browser testing with its own interactive runner, network stubbing, time-travel debugging, and a visual test runner that developers can watch execute. Cypress targets the journey from a developer's local machine through CI, with a focus on reproducing how users actually interact with a running application. Its architecture takes over the browser process, which gives it reliable automatic waiting, retries, and DOM assertions out of the box.\n\nThe architectural difference is the execution model. Ava runs tests in a Node process against pure functions and modules, with no browser involved unless you add extra tooling. Cypress executes tests inside the browser and talks to it through a privileged proxy, which is what enables its network interception and real-DOM assertions. This means Ava results are deterministic on any machine that can run Node, while Cypress results depend on browser behavior, which is closer to production but slower to run.\n\nThe second technical difference is how the two tools handle parallelism. Ava uses worker threads and process pools to run test files concurrently, scaling with CPU cores. Cypress parallelizes across machines in CI using its dashboard service, because a single browser instance is inherently sequential per test run. For a small project, Ava gives instant concurrency with zero external services; for a large end-to-end suite, Cypress parallelism is a paid service that requires infrastructure planning.\n\nDeveloper experience differs substantially. Ava requires almost no configuration: install it, write a test file, and run it. Cypress ships a desktop-style runner with an interactive command log, screenshot diffing, and a large plugin ecosystem for fixtures and network mocking. Teams that already have unit tests will find Ava a natural fit, while teams that need to verify user journeys will accept Cypress's heavier setup for its debugging power.\n\nPerformance considerations point the same way. Ava keeps suites fast by staying out of the browser, and its concurrent runner makes even large unit suites tolerable. Cypress end-to-end suites are slower per test by nature, since every test boots a browser session. The tradeoff is coverage fidelity: Cypress tests what the user actually sees, Ava tests what the code actually returns.\n\nThe practical recommendation is to use Ava for unit and integration tests and Cypress for a smaller number of critical end-to-end flows. Teams that only need one tool should pick Ava when their risk lives in logic, and Cypress when their risk lives in user interaction. Adopting both is common and sustainable, because the two tools do not overlap in the problems they solve.\n\nMigration between the two is rarely a goal, since they solve different problems. Teams moving from a browser-heavy suite to pure unit tests can rewrite individual Cypress specs as Ava tests, but the reverse direction requires adding a real application to test. Long-term maintenance favors Ava for speed and Cypress for confidence, and both tools remain actively maintained.",
+        "criteria": {
+          "Execution Model": {
+            "a": "Runs in a Node process, no browser",
+            "b": "Runs inside a real browser",
+            "winner": "b"
+          },
+          "Default Parallelism": {
+            "a": "Concurrent by default",
+            "b": "Sequential locally, parallel across CI machines",
+            "winner": "a"
+          },
+          "Learning Curve": {
+            "a": "Minimal setup, small API",
+            "b": "Steeper setup, richer API",
+            "winner": "a"
+          },
+          "Debugging Experience": {
+            "a": "Standard Node debugging",
+            "b": "Time-travel and interactive runner",
+            "winner": "b"
+          },
+          "Network Stubbing": {
+            "a": "Manual with separate tools",
+            "b": "Built-in interception",
+            "winner": "b"
+          },
+          "DOM Assertions": {
+            "a": "Not applicable",
+            "b": "First-class real DOM",
+            "winner": "b"
+          },
+          "Suite Speed": {
+            "a": "Fast for unit suites",
+            "b": "Slower per test by nature",
+            "winner": "a"
+          },
+          "CI Footprint": {
+            "a": "Plain Node process",
+            "b": "Browser binaries and dashboard",
+            "winner": "a"
+          },
+          "Configuration Overhead": {
+            "a": "Near zero",
+            "b": "Configuration files and plugins",
+            "winner": "a"
+          },
+          "Test Runner UI": {
+            "a": "Terminal reporter",
+            "b": "Interactive visual runner",
+            "winner": "b"
+          },
+          "Ecosystem Focus": {
+            "a": "Unit and integration",
+            "b": "End-to-end journeys",
+            "winner": "b"
+          },
+          "Team Fit": {
+            "a": "Library and logic teams",
+            "b": "Application and QA teams",
+            "winner": "b"
+          }
+        },
+        "factReferences": [
+          {
+            "path": "verdict",
+            "factIds": [
+              "fact-5151515151515151",
+              "fact-5252525252525252"
+            ]
+          },
+          {
+            "path": "criteria.Execution Model.a",
+            "factIds": [
+              "fact-5151515151515151"
+            ]
+          },
+          {
+            "path": "criteria.Execution Model.b",
+            "factIds": [
+              "fact-5252525252525252"
+            ]
+          },
+          {
+            "path": "criteria.Default Parallelism.a",
+            "factIds": [
+              "fact-5151515151515151"
+            ]
+          },
+          {
+            "path": "criteria.Default Parallelism.b",
+            "factIds": [
+              "fact-5252525252525252"
+            ]
+          },
+          {
+            "path": "criteria.Learning Curve.a",
+            "factIds": [
+              "fact-5151515151515151"
+            ]
+          },
+          {
+            "path": "criteria.Learning Curve.b",
+            "factIds": [
+              "fact-5252525252525252"
+            ]
+          },
+          {
+            "path": "criteria.Debugging Experience.a",
+            "factIds": [
+              "fact-5151515151515151"
+            ]
+          },
+          {
+            "path": "criteria.Debugging Experience.b",
+            "factIds": [
+              "fact-5252525252525252"
+            ]
+          },
+          {
+            "path": "criteria.Network Stubbing.a",
+            "factIds": [
+              "fact-5151515151515151"
+            ]
+          },
+          {
+            "path": "criteria.Network Stubbing.b",
+            "factIds": [
+              "fact-5252525252525252"
+            ]
+          },
+          {
+            "path": "criteria.DOM Assertions.a",
+            "factIds": [
+              "fact-5151515151515151"
+            ]
+          },
+          {
+            "path": "criteria.DOM Assertions.b",
+            "factIds": [
+              "fact-5252525252525252"
+            ]
+          },
+          {
+            "path": "criteria.Suite Speed.a",
+            "factIds": [
+              "fact-5151515151515151"
+            ]
+          },
+          {
+            "path": "criteria.Suite Speed.b",
+            "factIds": [
+              "fact-5252525252525252"
+            ]
+          },
+          {
+            "path": "criteria.CI Footprint.a",
+            "factIds": [
+              "fact-5151515151515151"
+            ]
+          },
+          {
+            "path": "criteria.CI Footprint.b",
+            "factIds": [
+              "fact-5252525252525252"
+            ]
+          },
+          {
+            "path": "criteria.Configuration Overhead.a",
+            "factIds": [
+              "fact-5151515151515151"
+            ]
+          },
+          {
+            "path": "criteria.Configuration Overhead.b",
+            "factIds": [
+              "fact-5252525252525252"
+            ]
+          },
+          {
+            "path": "criteria.Test Runner UI.a",
+            "factIds": [
+              "fact-5151515151515151"
+            ]
+          },
+          {
+            "path": "criteria.Test Runner UI.b",
+            "factIds": [
+              "fact-5252525252525252"
+            ]
+          },
+          {
+            "path": "criteria.Ecosystem Focus.a",
+            "factIds": [
+              "fact-5151515151515151"
+            ]
+          },
+          {
+            "path": "criteria.Ecosystem Focus.b",
+            "factIds": [
+              "fact-5252525252525252"
+            ]
+          },
+          {
+            "path": "criteria.Team Fit.a",
+            "factIds": [
+              "fact-5151515151515151"
+            ]
+          },
+          {
+            "path": "criteria.Team Fit.b",
+            "factIds": [
+              "fact-5252525252525252"
+            ]
+          }
+        ]
+      },
+      "hardGates": {
+        "schema": true,
+        "shape": true,
+        "metrics": true,
+        "factReferences": true,
+        "auditCoverage": true,
+        "identity": true
+      }
+    },
+    {
+      "id": "got-vs-superagent",
+      "bank": "capability",
+      "kind": "comparison",
+      "hard": false,
+      "provenance": "Breadth canary sample got@15.1.0 versus superagent@10.3.0 (SHA-256 98f04479c00cc1f90a01c0694fc242ab5412f35a6766f406517e11adf95e9cc6 / 3a316d63806466ca6f3441bdf7b15178f2ab80fd4b595bfd44059b7e004e6a46).",
+      "facts": [
+        {
+          "id": "fact-6161616161616161",
+          "packageName": "got",
+          "claim": "Got is a promise-based HTTP client.",
+          "spanIds": [
+            "span-0000-000000000000"
+          ]
+        },
+        {
+          "id": "fact-6262626262626262",
+          "packageName": "superagent",
+          "claim": "Superagent is an HTTP client with a chainable API.",
+          "spanIds": [
+            "span-0000-000000000000"
+          ]
+        }
+      ],
+      "metrics": {
+        "a": {
+          "name": "got",
+          "weeklyDownloads": 5000000,
+          "stars": 14000
+        },
+        "b": {
+          "name": "superagent",
+          "weeklyDownloads": 2000000,
+          "stars": 16000
+        }
+      },
+      "referenceContent": {
+        "verdict": "Got and Superagent are both mature HTTP clients for Node.js, but they aim at different audiences. Got is a promise-based HTTP client that favors a small, predictable API surface built around a single request function with options. Its design is deliberate about defaults: retries, redirects, caching, and stream support are built in, and the package tries to do the right thing without configuration. The result is a client that reads like a modern Node library and pairs naturally with async and await.\n\nSuperagent is an HTTP client with a chainable API that has been a staple of the Node ecosystem for years. Its fluent style chains methods like `.get()`, `.query()`, and `.end()`, and it supports both promises and callbacks. Superagent grew up in the callback era, which shows in its flexibility and its compatibility with older codebases, while Got represents the modern promise-first approach to HTTP.\n\nThe core architectural difference is the API shape. Got centers everything on one promise-based function with an options object, which keeps the mental model simple and makes TypeScript types straightforward. Superagent exposes a chainable builder with methods for each part of a request, which is expressive but makes it easy to produce requests with surprising state. Teams that prefer declarative options will find Got cleaner; teams that like imperative fluency will prefer Superagent.\n\nThe second difference is built-in behavior. Got ships retries, redirects, and streaming as first-class features, so common production concerns are solved before you write a line of code. Superagent leaves retries and redirects mostly to the caller, which keeps the core small but pushes operational concerns back onto the application. For services that talk to flaky upstreams, Got's retry policy is a real advantage.\n\nDeveloper experience favors Got for new projects. Its promise-only API eliminates callback confusion, its defaults reduce boilerplate, and its documentation is organized around a single function. Superagent remains the easier migration target for legacy code that already uses its chainable style, and its long history means most edge cases are documented in real-world issues.\n\nPerformance is comparable for ordinary workloads. Both clients are built on Node's HTTP stack and add modest overhead. Got's streaming support makes it a better fit for large payloads and file downloads, while Superagent's multipart handling has historically been convenient for file uploads with minimal code.\n\nThe practical recommendation is to choose Got for new code that wants modern defaults, retries, and streaming, and to keep Superagent when maintaining existing chainable-style code or when its upload ergonomics matter. Neither client is a bad choice, but Got's promise-first design fits the modern ecosystem better over time.\n\nMigration from Superagent to Got is mostly mechanical: chainable calls translate to a single options object, and callback `.end()` calls become `await` expressions. The reverse direction is equally mechanical. Long-term maintenance favors Got because its smaller API surface and stronger defaults mean less application code to own.\n\nOne more consideration is the maintenance story. Got is actively maintained with regular releases and a focused roadmap, which matters for a foundational networking dependency. Superagent has a longer history and a larger legacy footprint, but its maintenance cadence has been slower in recent years. For a new service that will run for years, the momentum behind Got reduces the risk of depending on a library whose pace of change has slowed. This is the kind of consideration that rarely appears in benchmarks but dominates real engineering decisions.",
+        "criteria": {
+          "API Style": {
+            "a": "Promise-based single function with options",
+            "b": "Chainable builder methods",
+            "winner": "a"
+          },
+          "Built-in Retries": {
+            "a": "First-class retry policy",
+            "b": "Left to the caller",
+            "winner": "a"
+          },
+          "Streaming": {
+            "a": "Built-in stream support",
+            "b": "Possible but manual",
+            "winner": "a"
+          },
+          "Callback Support": {
+            "a": "Promise only",
+            "b": "Callbacks and promises",
+            "winner": "b"
+          },
+          "TypeScript Types": {
+            "a": "First-class typings",
+            "b": "Typings available",
+            "winner": "a"
+          },
+          "Legacy Compatibility": {
+            "a": "Modern Node only",
+            "b": "Works with older styles",
+            "winner": "b"
+          },
+          "File Uploads": {
+            "a": "Manual multipart",
+            "b": "Convenient multipart helpers",
+            "winner": "b"
+          },
+          "Redirect Handling": {
+            "a": "Automatic by default",
+            "b": "Manual configuration",
+            "winner": "a"
+          },
+          "Documentation Style": {
+            "a": "Single function reference",
+            "b": "Method-by-method guides",
+            "winner": "a"
+          },
+          "Bundle of Defaults": {
+            "a": "Opinionated defaults",
+            "b": "Minimal core",
+            "winner": "a"
+          },
+          "Ecosystem Age": {
+            "a": "Modern maintainer",
+            "b": "Long history",
+            "winner": "b"
+          },
+          "Team Fit": {
+            "a": "New services and APIs",
+            "b": "Legacy codebases",
+            "winner": "b"
+          }
+        },
+        "factReferences": [
+          {
+            "path": "verdict",
+            "factIds": [
+              "fact-6161616161616161",
+              "fact-6262626262626262"
+            ]
+          },
+          {
+            "path": "criteria.API Style.a",
+            "factIds": [
+              "fact-6161616161616161"
+            ]
+          },
+          {
+            "path": "criteria.API Style.b",
+            "factIds": [
+              "fact-6262626262626262"
+            ]
+          },
+          {
+            "path": "criteria.Built-in Retries.a",
+            "factIds": [
+              "fact-6161616161616161"
+            ]
+          },
+          {
+            "path": "criteria.Built-in Retries.b",
+            "factIds": [
+              "fact-6262626262626262"
+            ]
+          },
+          {
+            "path": "criteria.Streaming.a",
+            "factIds": [
+              "fact-6161616161616161"
+            ]
+          },
+          {
+            "path": "criteria.Streaming.b",
+            "factIds": [
+              "fact-6262626262626262"
+            ]
+          },
+          {
+            "path": "criteria.Callback Support.a",
+            "factIds": [
+              "fact-6161616161616161"
+            ]
+          },
+          {
+            "path": "criteria.Callback Support.b",
+            "factIds": [
+              "fact-6262626262626262"
+            ]
+          },
+          {
+            "path": "criteria.TypeScript Types.a",
+            "factIds": [
+              "fact-6161616161616161"
+            ]
+          },
+          {
+            "path": "criteria.TypeScript Types.b",
+            "factIds": [
+              "fact-6262626262626262"
+            ]
+          },
+          {
+            "path": "criteria.Legacy Compatibility.a",
+            "factIds": [
+              "fact-6161616161616161"
+            ]
+          },
+          {
+            "path": "criteria.Legacy Compatibility.b",
+            "factIds": [
+              "fact-6262626262626262"
+            ]
+          },
+          {
+            "path": "criteria.File Uploads.a",
+            "factIds": [
+              "fact-6161616161616161"
+            ]
+          },
+          {
+            "path": "criteria.File Uploads.b",
+            "factIds": [
+              "fact-6262626262626262"
+            ]
+          },
+          {
+            "path": "criteria.Redirect Handling.a",
+            "factIds": [
+              "fact-6161616161616161"
+            ]
+          },
+          {
+            "path": "criteria.Redirect Handling.b",
+            "factIds": [
+              "fact-6262626262626262"
+            ]
+          },
+          {
+            "path": "criteria.Documentation Style.a",
+            "factIds": [
+              "fact-6161616161616161"
+            ]
+          },
+          {
+            "path": "criteria.Documentation Style.b",
+            "factIds": [
+              "fact-6262626262626262"
+            ]
+          },
+          {
+            "path": "criteria.Bundle of Defaults.a",
+            "factIds": [
+              "fact-6161616161616161"
+            ]
+          },
+          {
+            "path": "criteria.Bundle of Defaults.b",
+            "factIds": [
+              "fact-6262626262626262"
+            ]
+          },
+          {
+            "path": "criteria.Ecosystem Age.a",
+            "factIds": [
+              "fact-6161616161616161"
+            ]
+          },
+          {
+            "path": "criteria.Ecosystem Age.b",
+            "factIds": [
+              "fact-6262626262626262"
+            ]
+          },
+          {
+            "path": "criteria.Team Fit.a",
+            "factIds": [
+              "fact-6161616161616161"
+            ]
+          },
+          {
+            "path": "criteria.Team Fit.b",
+            "factIds": [
+              "fact-6262626262626262"
+            ]
+          }
+        ]
+      },
+      "hardGates": {
+        "schema": true,
+        "shape": true,
+        "metrics": true,
+        "factReferences": true,
+        "auditCoverage": true,
+        "identity": true
+      }
+    },
+    {
+      "id": "jspdf-vs-pdfkit",
+      "bank": "capability",
+      "kind": "comparison",
+      "hard": false,
+      "provenance": "Breadth canary sample jspdf@4.2.1 versus pdfkit@0.19.1 (SHA-256 ede6b8da500db915a42d0c657663b077a7181009b957612bb56b49f46fd51172 / 749d37736bcb30f78d5838ec8a9504b3c2f3528b9416e64b61b5ce214a850b96).",
+      "facts": [
+        {
+          "id": "fact-7171717171717171",
+          "packageName": "jspdf",
+          "claim": "jsPDF generates PDFs directly in the browser.",
+          "spanIds": [
+            "span-0000-000000000000"
+          ]
+        },
+        {
+          "id": "fact-7272727272727272",
+          "packageName": "pdfkit",
+          "claim": "PDFKit generates PDFs in Node.js.",
+          "spanIds": [
+            "span-0000-000000000000"
+          ]
+        }
+      ],
+      "metrics": {
+        "a": {
+          "name": "jspdf",
+          "weeklyDownloads": 1200000,
+          "stars": 28000
+        },
+        "b": {
+          "name": "pdfkit",
+          "weeklyDownloads": 900000,
+          "stars": 9600
+        }
+      },
+      "referenceContent": {
+        "verdict": "jsPDF and PDFKit both generate PDF documents from JavaScript, but they live on opposite sides of the runtime divide. jsPDF generates PDFs directly in the browser, which makes it the natural choice for client-side reports, invoices, and export buttons that never touch a server. PDFKit generates PDFs in Node.js, which makes it the workhorse for server-side document pipelines that stream files to users. The runtime choice usually decides the tool, because each library is deeply shaped by its environment.\n\njsPDF's browser roots show in its API. It renders text, images, and vector shapes onto a canvas-like document model, and it can also capture DOM elements as PDF content. Because everything happens client side, there is no upload round trip and no server dependency. The library handles the quirks of browser fonts and unicode with built-in font support, though embedding custom fonts requires a small amount of setup.\n\nPDFKit's Node roots show in its stream-based design. Documents are built through a chainable, low-level API that writes to a stream, which means large documents never need to fit in memory. This design pairs perfectly with Express responses and file system output. PDFKit gives precise control over layout primitives, vector graphics, and font embedding, which makes it popular for pixel-perfect generated documents.\n\nThe core architectural difference is the output model. jsPDF builds a document object in memory and serializes it when you call save, which is simple and predictable for small and medium documents. PDFKit streams vector operations to a writable stream, which scales to very large documents and supports progressive generation. Teams generating huge catalogs will prefer PDFKit; teams embedding a report button in a web page will prefer jsPDF.\n\nThe second technical difference is environment integration. jsPDF can work with browser-only features like reading DOM elements and using browser fonts, and it has no server footprint. PDFKit integrates with Node streams, file systems, and server frameworks, and it cannot run meaningfully in a browser. A full-stack team might even use both: jsPDF for client-side exports and PDFKit for server-side batch generation.\n\nDeveloper experience differs with the environment. jsPDF offers a straightforward imperative API plus a HTML-to-PDF helper, which keeps simple exports short. PDFKit's API is lower level and more verbose, but it rewards that verbosity with precise typography and layout control. Documentation and community examples are strong for both, with jsPDF having more browser-focused tutorials and PDFKit more server-focused guides.\n\nPerformance favors PDFKit for large documents because streaming avoids building the whole file in memory, and it favors jsPDF for interactive client workflows because there is no network latency. For typical business documents, both are fast enough, and the deciding factor remains where the code runs.\n\nThe practical recommendation is to use jsPDF for anything that must happen in the browser, and PDFKit for anything that must happen on a server. Teams that need both sides of the same feature, such as client previews and server batch jobs, will end up maintaining both libraries, which is a reasonable price for doing each job in the right place.\n\nMigration between the two is uncommon because the runtime boundary rarely changes. Moving server generation into the browser would point to jsPDF, and moving browser generation to a server would point to PDFKit. Long-term maintenance depends on keeping the document-generation logic thin and testable so the library choice can change with the architecture.",
+        "criteria": {
+          "Runtime": {
+            "a": "Runs in the browser",
+            "b": "Runs in Node.js",
+            "winner": "a"
+          },
+          "Output Model": {
+            "a": "In-memory document",
+            "b": "Streaming output",
+            "winner": "b"
+          },
+          "Font Handling": {
+            "a": "Browser fonts plus embedding",
+            "b": "Precise font embedding",
+            "winner": "b"
+          },
+          "HTML to PDF": {
+            "a": "Built-in helper",
+            "b": "Not supported",
+            "winner": "a"
+          },
+          "Large Document Scaling": {
+            "a": "Memory bound",
+            "b": "Streams to disk",
+            "winner": "b"
+          },
+          "Server Integration": {
+            "a": "Requires a client",
+            "b": "Express and streams",
+            "winner": "b"
+          },
+          "Client Export UX": {
+            "a": "Direct browser save",
+            "b": "Server round trip needed",
+            "winner": "a"
+          },
+          "API Level": {
+            "a": "Imperative and simple",
+            "b": "Low-level and precise",
+            "winner": "b"
+          },
+          "Vector Graphics": {
+            "a": "Supported",
+            "b": "First-class primitives",
+            "winner": "b"
+          },
+          "Bundle Footprint": {
+            "a": "Client-side bundle",
+            "b": "Server-side only",
+            "winner": "b"
+          },
+          "Use Case Fit": {
+            "a": "Client reports and invoices",
+            "b": "Server pipelines and catalogs",
+            "winner": "b"
+          },
+          "Team Fit": {
+            "a": "Frontend teams",
+            "b": "Backend teams",
+            "winner": "b"
+          }
+        },
+        "factReferences": [
+          {
+            "path": "verdict",
+            "factIds": [
+              "fact-7171717171717171",
+              "fact-7272727272727272"
+            ]
+          },
+          {
+            "path": "criteria.Runtime.a",
+            "factIds": [
+              "fact-7171717171717171"
+            ]
+          },
+          {
+            "path": "criteria.Runtime.b",
+            "factIds": [
+              "fact-7272727272727272"
+            ]
+          },
+          {
+            "path": "criteria.Output Model.a",
+            "factIds": [
+              "fact-7171717171717171"
+            ]
+          },
+          {
+            "path": "criteria.Output Model.b",
+            "factIds": [
+              "fact-7272727272727272"
+            ]
+          },
+          {
+            "path": "criteria.Font Handling.a",
+            "factIds": [
+              "fact-7171717171717171"
+            ]
+          },
+          {
+            "path": "criteria.Font Handling.b",
+            "factIds": [
+              "fact-7272727272727272"
+            ]
+          },
+          {
+            "path": "criteria.HTML to PDF.a",
+            "factIds": [
+              "fact-7171717171717171"
+            ]
+          },
+          {
+            "path": "criteria.HTML to PDF.b",
+            "factIds": [
+              "fact-7272727272727272"
+            ]
+          },
+          {
+            "path": "criteria.Large Document Scaling.a",
+            "factIds": [
+              "fact-7171717171717171"
+            ]
+          },
+          {
+            "path": "criteria.Large Document Scaling.b",
+            "factIds": [
+              "fact-7272727272727272"
+            ]
+          },
+          {
+            "path": "criteria.Server Integration.a",
+            "factIds": [
+              "fact-7171717171717171"
+            ]
+          },
+          {
+            "path": "criteria.Server Integration.b",
+            "factIds": [
+              "fact-7272727272727272"
+            ]
+          },
+          {
+            "path": "criteria.Client Export UX.a",
+            "factIds": [
+              "fact-7171717171717171"
+            ]
+          },
+          {
+            "path": "criteria.Client Export UX.b",
+            "factIds": [
+              "fact-7272727272727272"
+            ]
+          },
+          {
+            "path": "criteria.API Level.a",
+            "factIds": [
+              "fact-7171717171717171"
+            ]
+          },
+          {
+            "path": "criteria.API Level.b",
+            "factIds": [
+              "fact-7272727272727272"
+            ]
+          },
+          {
+            "path": "criteria.Vector Graphics.a",
+            "factIds": [
+              "fact-7171717171717171"
+            ]
+          },
+          {
+            "path": "criteria.Vector Graphics.b",
+            "factIds": [
+              "fact-7272727272727272"
+            ]
+          },
+          {
+            "path": "criteria.Bundle Footprint.a",
+            "factIds": [
+              "fact-7171717171717171"
+            ]
+          },
+          {
+            "path": "criteria.Bundle Footprint.b",
+            "factIds": [
+              "fact-7272727272727272"
+            ]
+          },
+          {
+            "path": "criteria.Use Case Fit.a",
+            "factIds": [
+              "fact-7171717171717171"
+            ]
+          },
+          {
+            "path": "criteria.Use Case Fit.b",
+            "factIds": [
+              "fact-7272727272727272"
+            ]
+          },
+          {
+            "path": "criteria.Team Fit.a",
+            "factIds": [
+              "fact-7171717171717171"
+            ]
+          },
+          {
+            "path": "criteria.Team Fit.b",
+            "factIds": [
+              "fact-7272727272727272"
+            ]
+          }
+        ]
+      },
+      "hardGates": {
+        "schema": true,
+        "shape": true,
+        "metrics": true,
+        "factReferences": true,
+        "auditCoverage": true,
+        "identity": true
+      }
+    },
+    {
+      "id": "summary-ava",
+      "bank": "capability",
+      "kind": "package",
+      "hard": true,
+      "provenance": "Package summary fixture built from the ava@8.0.1 canary source.",
+      "facts": [
+        {
+          "id": "fact-8181818181818181",
+          "packageName": "ava",
+          "claim": "Ava runs tests concurrently.",
+          "spanIds": [
+            "span-0000-000000000000"
+          ]
+        },
+        {
+          "id": "fact-8282828282828282",
+          "packageName": "ava",
+          "claim": "Ava supports worker threads for parallel test files.",
+          "spanIds": [
+            "span-0000-000000000000"
+          ]
+        }
+      ],
+      "metrics": {
+        "name": "ava",
+        "weeklyDownloads": 300000,
+        "stars": 21000
+      },
+      "referenceContent": {
+        "summary": "Ava is a minimal concurrent test runner for Node.js. It runs tests concurrently by default, so suites finish faster without extra configuration. The runner executes test files across worker threads, which keeps CPU-bound suites responsive. Ava's API is small: tests are declared with a single test function and assertions come from Node's built-in assert module. This keeps the dependency surface low and the mental model simple. The package integrates with any Node project through npm scripts and requires no global installation. Teams that value speed and simplicity choose Ava for unit and integration suites. Its concurrent execution model is the core reason it stays fast as suites grow. The concurrency model is deterministic: each test file runs in its own worker, and failures report cleanly with the file and assertion details. Ava does not require a configuration file, which removes a whole class of setup mistakes. It also supports snapshots and coverage through optional companions, so teams can adopt extras as needed without changing the core runner. Because Ava is built on Node itself, there is no separate runtime to install and no browser process to manage. That simplicity is why many libraries document Ava as their recommended test runner. For teams migrating from heavier frameworks, the transition is usually a matter of renaming test declarations and removing framework-specific imports. The result is a test suite that is fast, readable, and easy to reason about. Ava proves that a minimal runner can still handle real-world suites, from small libraries to large monorepos, as long as the workload stays in the Node process where it belongs.",
+        "whenToUse": "- When running unit and integration tests in a plain Node project without a browser.\n- When test speed matters and suites should parallelize without configuration.\n- When you want a minimal API built around a single test function.\n- When using Node's built-in assertions with no extra assertion library.\n- When running tests through npm scripts with zero framework boilerplate.\n- When adding tests to a library or service that values small dependencies.",
+        "whenNotToUse": "- When you need end-to-end browser testing with real user interaction.\n- When your tests depend on a browser-only DOM and window environment.\n- When you need a visual test runner with time-travel debugging.\n- When your team requires a paid parallelization dashboard service.\n- When you want built-in network stubbing and interception features.",
+        "factReferences": [
+          {
+            "path": "summary",
+            "factIds": [
+              "fact-8181818181818181",
+              "fact-8282828282828282"
+            ]
+          },
+          {
+            "path": "whenToUse",
+            "factIds": [
+              "fact-8181818181818181"
+            ]
+          },
+          {
+            "path": "whenNotToUse",
+            "factIds": [
+              "fact-8282828282828282"
+            ]
+          }
+        ]
+      },
+      "hardGates": {
+        "schema": true,
+        "shape": true,
+        "metrics": true,
+        "factReferences": true,
+        "auditCoverage": true,
+        "identity": true
+      }
+    },
+    {
+      "id": "summary-got",
+      "bank": "capability",
+      "kind": "package",
+      "hard": false,
+      "provenance": "Package summary fixture built from the got@15.1.0 canary source.",
+      "facts": [
+        {
+          "id": "fact-9191919191919191",
+          "packageName": "got",
+          "claim": "Got is a promise-based HTTP client.",
+          "spanIds": [
+            "span-0000-000000000000"
+          ]
+        }
+      ],
+      "metrics": {
+        "name": "got",
+        "weeklyDownloads": 5000000,
+        "stars": 14000
+      },
+      "referenceContent": {
+        "summary": "Got is a promise-based HTTP client for Node.js. It wraps request configuration in a single function, which keeps call sites short and predictable. Retries and redirects are built in, so applications do not need to implement them. Streaming responses are a first-class feature for large payloads. The client integrates with TypeScript through first-class typings. It works in Node projects that call external APIs and services. Its opinionated defaults reduce boilerplate compared to lower-level clients. The request lifecycle is transparent: every call returns a promise that resolves with the response or rejects with a typed error. Got supports hooks for retries, pagination, and request timing, which makes it adaptable to unusual API behaviors. The client also handles gzip decompression and JSON serialization automatically, removing repetitive boilerplate from every request. For teams that build many small services, the consistency of a single client across projects reduces context switching. Got documents its behaviors thoroughly, and its options are stable across versions. The package is also careful about security, with safe defaults for redirects and timeouts. Adopting Got means most request code becomes a one-line call, which keeps services readable and maintainable. Its promise-based design fits modern asynchronous code without ceremony. Got is the kind of dependency that fades into the background because it works reliably, which is the best property a networking library can have. The package also plays well with TypeScript projects, where its typed responses remove guesswork. Error handling is consistent, so catching and reacting to failed requests is uniform across the codebase. Got has no heavy runtime dependencies, which keeps installs small and startup fast. Its behavior under load is predictable, making it a safe default for production services. Choosing Got is a decision that pays off in reduced boilerplate and fewer surprises when services talk to each other.",
+        "whenToUse": "- When calling external JSON APIs from a Node service with async and await.\n- When retries against flaky upstreams should work out of the box.\n- When streaming large downloads or uploads without buffering everything.\n- When you want one promise-based function instead of a chainable builder.\n- When TypeScript typings for HTTP calls matter to your codebase.\n- When redirects should be followed automatically with sensible defaults.",
+        "whenNotToUse": "- When you must support callback-style code from the legacy era.\n- When your codebase already uses a chainable HTTP builder extensively.\n- When you need convenient multipart file upload helpers.\n- When you want to configure every request behavior manually.\n- When running in a browser environment without a Node runtime.",
+        "factReferences": [
+          {
+            "path": "summary",
+            "factIds": [
+              "fact-9191919191919191"
+            ]
+          },
+          {
+            "path": "whenToUse",
+            "factIds": [
+              "fact-9191919191919191"
+            ]
+          },
+          {
+            "path": "whenNotToUse",
+            "factIds": [
+              "fact-9191919191919191"
+            ]
+          }
+        ]
+      },
+      "hardGates": {
+        "schema": true,
+        "shape": true,
+        "metrics": true,
+        "factReferences": true,
+        "auditCoverage": true,
+        "identity": true
+      }
+    },
+    {
+      "id": "category-testing",
+      "bank": "capability",
+      "kind": "category",
+      "hard": true,
+      "provenance": "Category overview built entirely from fixture facts for ava and cypress.",
+      "facts": [
+        {
+          "id": "fact-a1a1a1a1a1a1a1a1",
+          "packageName": "ava",
+          "claim": "Ava runs tests concurrently.",
+          "spanIds": [
+            "span-0000-000000000000"
+          ]
+        },
+        {
+          "id": "fact-b2b2b2b2b2b2b2b2",
+          "packageName": "cypress",
+          "claim": "Cypress provides end-to-end browser testing.",
+          "spanIds": [
+            "span-0000-000000000000"
+          ]
+        }
+      ],
+      "metrics": [
+        {
+          "name": "ava",
+          "weeklyDownloads": 300000
+        },
+        {
+          "name": "cypress",
+          "weeklyDownloads": 900000
+        }
+      ],
+      "referenceContent": {
+        "overview": "JavaScript testing tools split into two broad camps. Unit and integration runners execute code in a Node process, while end-to-end tools drive a real browser. Ava runs tests concurrently in Node, which keeps fast feedback for logic-level suites. Cypress provides end-to-end browser testing with real user interaction. Teams commonly use both: Ava for speed and Cypress for confidence. Choosing between them depends on where the risk in an application lives. The category remains healthy because both approaches stay actively maintained. The tools in this category differ in runtime, feedback speed, and fidelity. Node-based runners give developers feedback in milliseconds and integrate with existing unit test cultures. Browser-based tools trade speed for the confidence that comes from exercising a real application. Teams that are serious about quality often combine both: a fast Node runner for the bulk of tests and a smaller browser suite for critical journeys. The ecosystem around both approaches is mature, with strong editors, CI integrations, and community plugins. The choice between them is less about quality and more about where the risk lives in a product. Understanding that distinction is the first step to building a testing strategy that actually protects a codebase. A healthy testing stack usually contains one tool from each camp, tuned to the team size and release cadence. This category exists to help developers make exactly that tradeoff with accurate information.",
+        "factReferences": [
+          {
+            "path": "overview",
+            "factIds": [
+              "fact-a1a1a1a1a1a1a1a1",
+              "fact-b2b2b2b2b2b2b2b2"
+            ]
+          }
+        ]
+      },
+      "hardGates": {
+        "schema": true,
+        "shape": true,
+        "metrics": true,
+        "factReferences": true,
+        "auditCoverage": true,
+        "identity": true
+      }
+    }
+  ]
+}
