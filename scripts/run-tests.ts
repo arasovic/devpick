@@ -65,6 +65,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "ai-verifier-bakeoff-safety",
+    file: "scripts/tests/ai-verifier-bakeoff-safety.test.ts",
+    tags: ["ai", "safety"],
+    ci: true,
+  },
+  {
     name: "package-grounding",
     file: "scripts/tests/package-grounding.test.ts",
     tags: ["ai", "data", "security"],
@@ -182,6 +188,13 @@ const tests: TestDefinition[] = [
   {
     name: "ai-versus-canary",
     file: "scripts/tests/ai-versus-canary.test.ts",
+    tags: ["ai", "live"],
+    ci: false,
+    manual: true,
+  },
+  {
+    name: "ai-verifier-bakeoff",
+    file: "scripts/tests/ai-verifier-bakeoff.test.ts",
     tags: ["ai", "live"],
     ci: false,
     manual: true,
