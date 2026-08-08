@@ -5,9 +5,34 @@ export const categoryClassificationSchema = z.object({
   confidence: z.enum(["low", "medium", "high"]),
 });
 
+export const groundingClaimSchema = z
+  .object({
+    packageName: z.string().trim().min(1).max(255),
+    claim: z.string().trim().min(1).max(1000),
+    evidence: z.string().trim().min(1).max(1000),
+  })
+  .strict();
+
+const groundingClaimsSchema = z.array(groundingClaimSchema).min(1).max(200);
+
+export const groundingVerificationSchema = z
+  .object({
+    supported: z.boolean(),
+    claims: z.array(groundingClaimSchema).max(200),
+    violations: z.array(z.string().trim().min(1).max(1000)).max(200),
+  })
+  .strict()
+  .refine((value) => value.supported === (value.violations.length === 0), {
+    message: "supported must match whether violations is empty",
+  });
+
+export type GroundingClaim = z.infer<typeof groundingClaimSchema>;
+export type GroundingVerification = z.infer<typeof groundingVerificationSchema>;
+
 export const comparisonContentInputSchema = z.object({
   verdict: z.unknown().optional(),
   criteria: z.unknown().optional(),
+  groundingClaims: z.unknown().optional(),
 });
 
 export const comparisonContentSchema = z.object({
@@ -20,26 +45,31 @@ export const comparisonContentSchema = z.object({
       winner: z.enum(["a", "b", "tie"]),
     })
   ),
+  groundingClaims: groundingClaimsSchema,
 });
 
 export const packageSummaryInputSchema = z.object({
   summary: z.unknown().optional(),
   whenToUse: z.unknown().optional(),
   whenNotToUse: z.unknown().optional(),
+  groundingClaims: z.unknown().optional(),
 });
 
 export const packageSummarySchema = z.object({
   summary: z.string(),
   whenToUse: z.string(),
   whenNotToUse: z.string(),
+  groundingClaims: groundingClaimsSchema,
 });
 
 export const categoryOverviewInputSchema = z.object({
   overview: z.unknown().optional(),
+  groundingClaims: z.unknown().optional(),
 });
 
 export const categoryOverviewSchema = z.object({
   overview: z.string(),
+  groundingClaims: groundingClaimsSchema,
 });
 
 export function createEvaluationResponseSchema(

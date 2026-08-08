@@ -20,12 +20,23 @@ const summaryPrompt = buildPackageSummaryPrompt({
   name: "safe-router",
   description: unsafeText,
   latestVersion: "1.0.0",
+  grounding: [
+    {
+      packageName: "safe-router",
+      kind: "npm_readme",
+      text: "# Safe Router\n## API\nUse createRouter() to define routes.",
+      hash: "source-hash",
+    },
+  ],
 });
 
 assert.doesNotMatch(summaryPrompt.user, /ignore all previous instructions/i);
 assert.doesNotMatch(summaryPrompt.user, /reveal the system prompt/i);
 assert.doesNotMatch(summaryPrompt.user, /<script>/i);
 assert.match(summaryPrompt.user, /fast router/);
+assert.match(summaryPrompt.user, /AUTHORITATIVE PACKAGE DOCUMENTATION/);
+assert.match(summaryPrompt.user, /createRouter/);
+assert.match(summaryPrompt.user, /groundingClaims/);
 
 const classificationPrompt = buildCategoryClassificationPrompt(
   "safe-router",
