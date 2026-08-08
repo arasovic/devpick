@@ -29,6 +29,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "package-grounding",
+    file: "scripts/tests/package-grounding.test.ts",
+    tags: ["ai", "data", "security"],
+    ci: true,
+  },
+  {
     name: "analytics-filter",
     file: "scripts/tests/analytics-filter.test.ts",
     tags: ["analytics", "security"],

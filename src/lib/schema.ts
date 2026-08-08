@@ -39,6 +39,7 @@ export const packages = pgTable(
     license: varchar("license", { length: 255 }),
     homepage: varchar("homepage", { length: 500 }),
     repositoryUrl: varchar("repository_url", { length: 500 }),
+    repositoryDirectory: varchar("repository_directory", { length: 500 }),
     githubOwner: varchar("github_owner", { length: 255 }),
     githubRepo: varchar("github_repo", { length: 255 }),
     unpackedSize: integer("unpacked_size"),
@@ -123,6 +124,7 @@ export const comparisons = pgTable(
     versionA: varchar("version_a", { length: 100 }),
     versionB: varchar("version_b", { length: 100 }),
     aiModel: varchar("ai_model", { length: 100 }),
+    groundingFingerprint: varchar("grounding_fingerprint", { length: 64 }),
     generatedAt: timestamp("generated_at"),
     createdAt: timestamp("created_at").defaultNow(),
     updatedAt: timestamp("updated_at").defaultNow(),
@@ -140,8 +142,33 @@ export const packageAiContent = pgTable("package_ai_content", {
   summary: text("summary"),
   versionWhenGenerated: varchar("version_when_generated", { length: 100 }),
   aiModel: varchar("ai_model", { length: 100 }),
+  groundingFingerprint: varchar("grounding_fingerprint", { length: 64 }),
+  groundedFacts: jsonb("grounded_facts"),
   generatedAt: timestamp("generated_at"),
 });
+
+export const packageGrounding = pgTable(
+  "package_grounding",
+  {
+    id: serial("id").primaryKey(),
+    packageId: integer("package_id")
+      .references(() => packages.id)
+      .unique()
+      .notNull(),
+    packageVersion: varchar("package_version", { length: 100 }).notNull(),
+    sourceKind: varchar("source_kind", { length: 20 }).notNull(),
+    sourceUrl: varchar("source_url", { length: 1000 }),
+    sourceText: text("source_text").notNull(),
+    sourceHash: varchar("source_hash", { length: 64 }).notNull(),
+    fetchedAt: timestamp("fetched_at").defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      "package_grounding_source_kind_check",
+      sql`${table.sourceKind} in ('npm_readme', 'github_readme')`
+    ),
+  ]
+);
 
 export const categories = pgTable("categories", {
   id: serial("id").primaryKey(),
@@ -149,6 +176,7 @@ export const categories = pgTable("categories", {
   name: varchar("name", { length: 255 }).notNull(),
   description: text("description"),
   aiModel: varchar("ai_model", { length: 100 }),
+  groundingFingerprint: varchar("grounding_fingerprint", { length: 64 }),
   generatedAt: timestamp("generated_at"),
   createdAt: timestamp("created_at").defaultNow(),
 });
