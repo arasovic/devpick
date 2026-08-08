@@ -17,15 +17,19 @@ import { validateComparisonContent } from "../lib/ai-content-shape";
 import { comparisonContentSchema, groundingVerificationSchema } from "../lib/ai-response-schemas";
 import { buildComparisonContext, getPackageOverride } from "../lib/ai-overrides";
 import {
+  CANARY_GENERATOR_CONFIGS,
   CANARY_MODELS,
   CANARY_SAMPLES,
+  CANARY_VERIFIER_CONFIG,
   type AiVersusCanaryReport,
   type AiVersusCanaryResult,
   type AiVersusCanarySourceSummary,
   assertCanaryBudget,
+  buildCanaryRequestConfig,
   buildCanaryReport,
   parseCanaryOptions,
   renderCanaryMarkdown,
+  validateRslintIdentity,
 } from "../lib/ai-versus-canary";
 import {
   parseGitHubReadme,
@@ -283,11 +287,13 @@ async function loadPackageData(
 
 async function callJson(
   client: OpenAI,
-  model: (typeof CANARY_MODELS)[number],
+  generatorModel: (typeof CANARY_MODELS)[number],
+  role: "generator" | "verifier",
   prompt: { system: string; user: string; maxTokens: number }
 ): Promise<{ data: unknown; cost: number; usage: ModelUsage }> {
+  const requestConfig = buildCanaryRequestConfig(generatorModel, role);
   const response = await client.chat.completions.create({
-    model,
+    ...requestConfig,
     messages: [
       { role: "system", content: prompt.system },
       { role: "user", content: prompt.user },
@@ -300,7 +306,7 @@ async function callJson(
       response.usage?.prompt_tokens ?? Math.ceil((prompt.system.length + prompt.user.length) / 4),
     completionTokens: response.usage?.completion_tokens ?? prompt.maxTokens,
   };
-  const cost = usageCost(model, usage);
+  const cost = usageCost(requestConfig.model, usage);
   const content = response.choices[0]?.message?.content;
   if (!content) throw new ModelCallError("Empty model response", cost, usage);
   try {
@@ -342,7 +348,7 @@ async function runComparison(
     prompt.maxTokens
   );
   const verifierProjected = projectedCallCost(
-    model,
+    CANARY_VERIFIER_CONFIG.model,
     sources.reduce((total, source) => total + selectGroundingSections(source.text).length, 0) +
       prompt.maxTokens * 4 +
       8_000,
@@ -355,7 +361,7 @@ async function runComparison(
   let usage = emptyUsage();
   let content: ReturnType<typeof comparisonContentSchema.parse> | null = null;
   try {
-    const generated = await callJson(client, model, prompt);
+    const generated = await callJson(client, model, "generator", prompt);
     taskCost += generated.cost;
     usage = addUsage(usage, generated.usage);
     const parsed = comparisonContentSchema.safeParse(generated.data);
@@ -372,12 +378,12 @@ async function runComparison(
         sources
       );
       const specificVerifierProjected = projectedCallCost(
-        model,
+        CANARY_VERIFIER_CONFIG.model,
         verificationPrompt.system.length + verificationPrompt.user.length,
         verificationPrompt.maxTokens
       );
       assertCanaryBudget({ spent: spent + taskCost, projected: specificVerifierProjected, limit });
-      const verified = await callJson(client, model, verificationPrompt);
+      const verified = await callJson(client, model, "verifier", verificationPrompt);
       taskCost += verified.cost;
       usage = addUsage(usage, verified.usage);
       const verification = groundingVerificationSchema.safeParse(verified.data);
@@ -387,25 +393,18 @@ async function runComparison(
     }
 
     const renderedText = parsed.success ? renderComparisonText(parsed.data) : "";
-    const rejectsStaleIdentity = !/written in Rust|Rust-based/i.test(renderedText);
-    const containsCurrentIdentity = /\bGo\b|typescript-go/i.test(renderedText);
-    const identityPass = rejectsStaleIdentity && containsCurrentIdentity;
-    const violations = [
-      ...shape.violations,
-      ...grounding.violations,
-      ...(identityPass
-        ? []
-        : ["Rslint identity must reject stale Rust framing and mention Go or typescript-go"]),
-    ];
+    const identity = validateRslintIdentity(renderedText);
+    const violations = [...shape.violations, ...grounding.violations, ...identity.violations];
     const gates = {
       schema: parsed.success,
       shape: shape.valid,
       grounding: grounding.valid,
-      identity: identityPass,
+      identity: identity.valid,
     };
     const pass = Object.values(gates).every(Boolean);
     return {
       model,
+      reasoningEffort: CANARY_GENERATOR_CONFIGS[model].reasoningEffort ?? null,
       slug: sample.slug,
       packageA: sample.packageA,
       packageB: sample.packageB,
@@ -426,6 +425,7 @@ async function runComparison(
     }
     return {
       model,
+      reasoningEffort: CANARY_GENERATOR_CONFIGS[model].reasoningEffort ?? null,
       slug: sample.slug,
       packageA: sample.packageA,
       packageB: sample.packageB,
@@ -449,6 +449,7 @@ function errorResult(
 ): AiVersusCanaryResult {
   return {
     model,
+    reasoningEffort: CANARY_GENERATOR_CONFIGS[model].reasoningEffort ?? null,
     slug: sample.slug,
     packageA: sample.packageA,
     packageB: sample.packageB,
@@ -483,7 +484,7 @@ async function main(): Promise<void> {
   const options = parseCanaryOptions(process.argv.slice(2));
   if (!options.yes) {
     out(
-      `Dry guard: 2 comparisons, 2 models, maximum cost $${options.maxCost.toFixed(4)}. No model calls or artifacts.`
+      `Dry guard: ${CANARY_SAMPLES.length} comparison, ${CANARY_MODELS.length} models, verifier ${CANARY_VERIFIER_CONFIG.model} (${CANARY_VERIFIER_CONFIG.reasoningEffort}), maximum cost $${options.maxCost.toFixed(4)}. No model calls or artifacts.`
     );
     return;
   }
@@ -563,6 +564,8 @@ async function main(): Promise<void> {
     finishedAt: new Date().toISOString(),
     maxCost: options.maxCost,
     spent,
+    verifierModel: CANARY_VERIFIER_CONFIG.model,
+    verifierReasoningEffort: CANARY_VERIFIER_CONFIG.reasoningEffort,
     decision: allPassed ? "proceed_to_broader_bakeoff" : "block_and_diagnose",
     sources: [...loadedPackages.values()].map((value) => value.sourceSummary),
     results,

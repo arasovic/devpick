@@ -19,8 +19,8 @@ import {
 
 const valueSchema = z.object({ value: z.number().int() });
 assert.deepEqual(getModelPricing("openai/gpt-5.6-luna"), {
-  input: 1 / 1_000_000,
-  output: 6 / 1_000_000,
+  input: 0.1 / 1_000_000,
+  output: 0.6 / 1_000_000,
 });
 assert.throws(() => getModelPricing("unknown/model"), /Missing pricing/);
 assert.throws(() => estimateCost(1000, 1000, "unknown/model"), /Missing pricing/);
@@ -82,9 +82,12 @@ assert.throws(
   /schema invalid/
 );
 const usageAfterLuna = getUsageStats();
-assert.equal(
-  usageAfterLuna.totalCost - usageBeforeLuna.totalCost,
-  100 * (1 / 1_000_000) + 50 * (6 / 1_000_000)
+assert.ok(
+  Math.abs(
+    usageAfterLuna.totalCost -
+      usageBeforeLuna.totalCost -
+      (100 * (0.1 / 1_000_000) + 50 * (0.6 / 1_000_000))
+  ) < 1e-12
 );
 assert.throws(
   () =>

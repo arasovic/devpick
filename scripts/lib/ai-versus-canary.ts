@@ -1,13 +1,29 @@
 import { z } from "zod";
 
-export const CANARY_MODELS = ["google/gemini-2.5-flash-lite", "openai/gpt-5.6-luna"] as const;
+export const CANARY_MODELS = [
+  "google/gemini-2.5-flash-lite",
+  "google/gemini-3.1-flash-lite",
+  "openai/gpt-5.6-luna",
+  "x-ai/grok-4.3",
+] as const;
+
+type CanaryModel = (typeof CANARY_MODELS)[number];
+type ReasoningEffort = "low" | "medium" | "high";
+
+export const CANARY_GENERATOR_CONFIGS: Record<CanaryModel, { reasoningEffort?: ReasoningEffort }> =
+  {
+    "google/gemini-2.5-flash-lite": {},
+    "google/gemini-3.1-flash-lite": { reasoningEffort: "medium" },
+    "openai/gpt-5.6-luna": { reasoningEffort: "medium" },
+    "x-ai/grok-4.3": { reasoningEffort: "medium" },
+  };
+
+export const CANARY_VERIFIER_CONFIG = {
+  model: "openai/gpt-5.4-mini",
+  reasoningEffort: "medium",
+} as const;
 
 export const CANARY_SAMPLES = [
-  {
-    slug: "biomejs-biome-vs-rslint-core",
-    packageA: "@biomejs/biome",
-    packageB: "@rslint/core",
-  },
   {
     slug: "rslint-core-vs-ultracite",
     packageA: "@rslint/core",
@@ -39,6 +55,7 @@ const sourceSummarySchema = z.object({
 
 const canaryResultSchema = z.object({
   model: z.enum(CANARY_MODELS),
+  reasoningEffort: z.enum(["low", "medium", "high"]).nullable(),
   slug: z.enum(CANARY_SAMPLES.map((sample) => sample.slug)),
   packageA: z.string().min(1),
   packageB: z.string().min(1),
@@ -59,6 +76,8 @@ export const aiVersusCanaryReportSchema = z.object({
   finishedAt: z.iso.datetime(),
   maxCost: z.number().positive().max(MAX_CANARY_COST),
   spent: z.number().nonnegative().max(MAX_CANARY_COST),
+  verifierModel: z.literal(CANARY_VERIFIER_CONFIG.model),
+  verifierReasoningEffort: z.literal(CANARY_VERIFIER_CONFIG.reasoningEffort),
   costBasis: z
     .literal("conservative_pricing_table_estimate")
     .default("conservative_pricing_table_estimate"),
@@ -70,6 +89,42 @@ export const aiVersusCanaryReportSchema = z.object({
 export type AiVersusCanaryReport = z.infer<typeof aiVersusCanaryReportSchema>;
 export type AiVersusCanaryResult = z.infer<typeof canaryResultSchema>;
 export type AiVersusCanarySourceSummary = z.infer<typeof sourceSummarySchema>;
+
+export function buildCanaryRequestConfig(
+  generatorModel: CanaryModel,
+  role: "generator" | "verifier"
+): { model: string; reasoning_effort?: ReasoningEffort } {
+  const config =
+    role === "generator"
+      ? { model: generatorModel, ...CANARY_GENERATOR_CONFIGS[generatorModel] }
+      : CANARY_VERIFIER_CONFIG;
+  return {
+    model: config.model,
+    ...(config.reasoningEffort ? { reasoning_effort: config.reasoningEffort } : {}),
+  };
+}
+
+export function validateRslintIdentity(text: string): { valid: boolean; violations: string[] } {
+  const stalePatterns = [
+    /@?rslint(?:\/core)?[^.!?\n]{0,160}\b(?:written|built|implemented|powered)\b[^.!?\n]{0,80}\bRust\b/iu,
+    /\bRust[- ]based\b[^.!?\n]{0,100}@?rslint(?:\/core)?/iu,
+    /@?rslint(?:\/core)?['’]s[^.!?\n]{0,100}\bRust\b/iu,
+  ];
+  const hasStaleFraming = stalePatterns.some((pattern) => pattern.test(text));
+  const hasCurrentIdentity = text
+    .split(/\n\s*\n/u)
+    .some(
+      (paragraph) =>
+        /@?rslint(?:\/core)?/iu.test(paragraph) && /\bGo\b|Go-based|typescript-go/iu.test(paragraph)
+    );
+  const valid = !hasStaleFraming && hasCurrentIdentity;
+  return {
+    valid,
+    violations: valid
+      ? []
+      : ["Rslint identity must reject stale Rust framing and mention Go or typescript-go"],
+  };
+}
 
 export function parseCanaryOptions(args: string[]): { yes: boolean; maxCost: number } {
   const rawMaxCost = args.find((arg) => arg.startsWith("--max-cost="))?.split("=")[1];
@@ -131,6 +186,7 @@ export function renderCanaryMarkdown(input: AiVersusCanaryReport): string {
     `- Decision: \`${report.decision}\``,
     `- Results: ${passed}/${report.results.length} passed`,
     `- Conservative estimated cost: $${report.spent.toFixed(4)} / $${report.maxCost.toFixed(4)}`,
+    `- Verifier: ${report.verifierModel} (${report.verifierReasoningEffort})`,
     "",
     "## Results",
     "",
@@ -140,7 +196,7 @@ export function renderCanaryMarkdown(input: AiVersusCanaryReport): string {
 
   for (const result of report.results) {
     lines.push(
-      `| ${tableCell(result.slug)} | ${tableCell(result.model)} | ${result.status} | ${result.gates.schema ? "pass" : "fail"} | ${result.gates.shape ? "pass" : "fail"} | ${result.gates.grounding ? "pass" : "fail"} | ${result.gates.identity ? "pass" : "fail"} | $${result.cost.toFixed(4)} |`
+      `| ${tableCell(result.slug)} | ${tableCell(`${result.model}${result.reasoningEffort ? ` (${result.reasoningEffort})` : ""}`)} | ${result.status} | ${result.gates.schema ? "pass" : "fail"} | ${result.gates.shape ? "pass" : "fail"} | ${result.gates.grounding ? "pass" : "fail"} | ${result.gates.identity ? "pass" : "fail"} | $${result.cost.toFixed(4)} |`
     );
   }
 

@@ -55,6 +55,15 @@ interface ValidationState {
   groundingCorrections: number;
 }
 
+function normalizeEvidenceQuote(value: string): string {
+  return normalizeEvidenceText(value).replace(/[*_`]/gu, "");
+}
+
+function evidenceQuoteVariants(value: string): string[] {
+  const normalized = normalizeEvidenceQuote(value);
+  return [...new Set([normalized, normalized.replace(/[.!?]+$/u, "")])].filter(Boolean);
+}
+
 export type GroundedGenerationResult<T> =
   | (ValidationState & { ok: true; data: T; model: string })
   | (ValidationState & {
@@ -120,7 +129,7 @@ export function validateGroundingEvidence(
 
   for (const source of sources) {
     const texts = sourceTextByPackage.get(source.packageName) ?? [];
-    texts.push(normalizeEvidenceText(source.text));
+    texts.push(normalizeEvidenceQuote(source.text));
     sourceTextByPackage.set(source.packageName, texts);
   }
 
@@ -146,8 +155,12 @@ export function validateGroundingEvidence(
       continue;
     }
 
-    const normalizedEvidence = normalizeEvidenceText(claim.evidence);
-    if (!sourceTexts.some((sourceText) => sourceText.includes(normalizedEvidence))) {
+    const evidenceVariants = evidenceQuoteVariants(claim.evidence);
+    if (
+      !sourceTexts.some((sourceText) =>
+        evidenceVariants.some((evidence) => sourceText.includes(evidence))
+      )
+    ) {
       violations.push(`Grounding evidence not found for ${claim.packageName}: ${claim.evidence}`);
     }
   }

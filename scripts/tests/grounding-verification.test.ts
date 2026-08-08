@@ -37,6 +37,32 @@ assert.deepEqual(
   { valid: true, violations: [] }
 );
 
+const markdownSource: GroundingSource[] = [
+  {
+    packageName: "tool",
+    kind: "npm_readme",
+    text: "- ⚡ **Typed linting first**: Enables typed linting by default for advanced analysis",
+    hash: "markdown-source-hash",
+  },
+];
+const markdownClaim = {
+  packageName: "tool",
+  claim: "Typed linting is enabled by default.",
+  evidence: "Typed linting first: Enables typed linting by default for advanced analysis",
+};
+assert.deepEqual(
+  validateGroundingEvidence(
+    {
+      supported: true,
+      claims: [{ ...markdownClaim, evidence: `${markdownClaim.evidence}.` }],
+      violations: [],
+    },
+    markdownSource,
+    [markdownClaim]
+  ),
+  { valid: true, violations: [] }
+);
+
 const rustClaim = {
   packageName: "@rslint/core",
   claim: "RSLint is written in Rust.",
