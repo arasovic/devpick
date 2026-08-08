@@ -6,6 +6,7 @@ export const MAX_PROMPT_GROUNDING_CHARS = 24_000;
 const CONTROL_CHARACTERS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/gu;
 const BIDI_CHARACTERS = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
 const MARKDOWN_IMAGE = /!\[[^\]]*\]\([^\n)]*(?:\([^\n)]*\)[^\n)]*)*\)/gu;
+const MARKDOWN_LINK = /\[([^\]\n]+)\]\([^\n)]*(?:\([^\n)]*\)[^\n)]*)*\)/gu;
 const LINK_REFERENCE = /^\s*\[[^\]]+\]:\s*\S+.*$/gmu;
 const HTML_COMMENT = /<!--[\s\S]*?-->/gu;
 const HTML_TAG = /<[^>]*>/gu;
@@ -85,6 +86,7 @@ export function sanitizeGroundingText(raw: string): string {
       .replace(HTML_COMMENT, "")
       .replace(HTML_TAG, "")
       .replace(MARKDOWN_IMAGE, "")
+      .replace(MARKDOWN_LINK, "$1")
       .replace(LINK_REFERENCE, "")
   )
     .split("\n")

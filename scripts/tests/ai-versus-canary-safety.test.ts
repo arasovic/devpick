@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import {
   CANARY_GENERATOR_CONFIGS,
   CANARY_MODELS,
+  CANARY_PHASE,
   CANARY_SAMPLES,
   CANARY_VERIFIER_CONFIG,
   MAX_CANARY_COST,
@@ -12,22 +13,17 @@ import {
   assertCanaryBudget,
   buildCanaryRequestConfig,
   buildCanaryReport,
+  describeCanaryRequest,
   parseCanaryOptions,
   renderCanaryMarkdown,
   validateRslintIdentity,
 } from "../lib/ai-versus-canary";
 import { getModelPricing } from "../lib/openai";
 
-assert.deepEqual(CANARY_MODELS, [
-  "google/gemini-2.5-flash-lite",
-  "google/gemini-3.1-flash-lite",
-  "openai/gpt-5.6-luna",
-  "x-ai/grok-4.3",
-]);
+assert.deepEqual(CANARY_MODELS, ["google/gemini-3.1-flash-lite", "x-ai/grok-4.3"]);
+assert.equal(CANARY_PHASE, "phase_2");
 assert.deepEqual(CANARY_GENERATOR_CONFIGS, {
-  "google/gemini-2.5-flash-lite": {},
   "google/gemini-3.1-flash-lite": { reasoningEffort: "medium" },
-  "openai/gpt-5.6-luna": { reasoningEffort: "medium" },
   "x-ai/grok-4.3": { reasoningEffort: "medium" },
 });
 assert.deepEqual(CANARY_VERIFIER_CONFIG, {
@@ -36,13 +32,14 @@ assert.deepEqual(CANARY_VERIFIER_CONFIG, {
 });
 assert.deepEqual(CANARY_SAMPLES, [
   {
-    slug: "rslint-core-vs-ultracite",
-    packageA: "@rslint/core",
-    packageB: "ultracite",
+    slug: "biomejs-biome-vs-rslint-core",
+    packageA: "@biomejs/biome",
+    packageB: "@rslint/core",
   },
 ]);
-assert.deepEqual(buildCanaryRequestConfig("google/gemini-2.5-flash-lite", "generator"), {
-  model: "google/gemini-2.5-flash-lite",
+assert.deepEqual(buildCanaryRequestConfig("google/gemini-3.1-flash-lite", "generator"), {
+  model: "google/gemini-3.1-flash-lite",
+  reasoning_effort: "medium",
 });
 assert.deepEqual(buildCanaryRequestConfig("x-ai/grok-4.3", "generator"), {
   model: "x-ai/grok-4.3",
@@ -52,6 +49,14 @@ assert.deepEqual(buildCanaryRequestConfig("x-ai/grok-4.3", "verifier"), {
   model: "openai/gpt-5.4-mini",
   reasoning_effort: "medium",
 });
+assert.equal(
+  describeCanaryRequest("google/gemini-3.1-flash-lite", "verifier"),
+  "verifier response from openai/gpt-5.4-mini"
+);
+assert.equal(
+  describeCanaryRequest("x-ai/grok-4.3", "generator"),
+  "generator response from x-ai/grok-4.3"
+);
 assert.deepEqual(getModelPricing("x-ai/grok-4.3"), {
   input: 1.25 / 1_000_000,
   output: 2.5 / 1_000_000,
@@ -97,6 +102,7 @@ const report = buildCanaryReport({
   runId: "2026-08-08T12-00-00-000Z",
   startedAt: "2026-08-08T12:00:00.000Z",
   finishedAt: "2026-08-08T12:01:00.000Z",
+  phase: "phase_2",
   maxCost: 0.5,
   spent: 0.02,
   verifierModel: "openai/gpt-5.4-mini",
@@ -135,7 +141,7 @@ const report = buildCanaryReport({
   ),
 });
 
-assert.equal(aiVersusCanaryReportSchema.parse(report).results.length, 4);
+assert.equal(aiVersusCanaryReportSchema.parse(report).results.length, 2);
 assert.equal(report.costBasis, "conservative_pricing_table_estimate");
 const markdown = renderCanaryMarkdown(report);
 for (const sample of CANARY_SAMPLES) assert.match(markdown, new RegExp(sample.slug));
@@ -143,6 +149,7 @@ for (const model of CANARY_MODELS) assert.ok(markdown.includes(model));
 assert.ok(markdown.includes("$0.0200"));
 assert.ok(markdown.includes("Conservative estimated cost"));
 assert.ok(markdown.includes("openai/gpt-5.4-mini (medium)"));
+assert.ok(markdown.includes("phase_2"));
 assert.ok(markdown.includes("Verdict words: 6; criteria: 0"));
 assert.ok(!markdown.includes("sourceText"));
 assert.ok(!markdown.includes("apiKey"));
@@ -156,7 +163,8 @@ const dryRun = spawnSync("pnpm", ["canary:ai-versus", "--", "--max-cost=0.50"], 
 });
 assert.equal(dryRun.status, 0, `${dryRun.stdout}\n${dryRun.stderr}`);
 assert.match(dryRun.stdout, /Dry guard/);
-assert.match(dryRun.stdout, /1 comparison, 4 models/);
+assert.match(dryRun.stdout, /Phase 2/);
+assert.match(dryRun.stdout, /1 comparison, 2 models/);
 assert.match(dryRun.stdout, /openai\/gpt-5\.4-mini \(medium\)/);
 assert.match(dryRun.stdout, /\$0\.5000/);
 const artifactsAfter = existsSync(artifactDirectory) ? readdirSync(artifactDirectory).sort() : [];

@@ -19,6 +19,7 @@ import { buildComparisonContext, getPackageOverride } from "../lib/ai-overrides"
 import {
   CANARY_GENERATOR_CONFIGS,
   CANARY_MODELS,
+  CANARY_PHASE,
   CANARY_SAMPLES,
   CANARY_VERIFIER_CONFIG,
   type AiVersusCanaryReport,
@@ -27,6 +28,7 @@ import {
   assertCanaryBudget,
   buildCanaryRequestConfig,
   buildCanaryReport,
+  describeCanaryRequest,
   parseCanaryOptions,
   renderCanaryMarkdown,
   validateRslintIdentity,
@@ -292,6 +294,7 @@ async function callJson(
   prompt: { system: string; user: string; maxTokens: number }
 ): Promise<{ data: unknown; cost: number; usage: ModelUsage }> {
   const requestConfig = buildCanaryRequestConfig(generatorModel, role);
+  const responseLabel = describeCanaryRequest(generatorModel, role);
   const response = await client.chat.completions.create({
     ...requestConfig,
     messages: [
@@ -308,11 +311,11 @@ async function callJson(
   };
   const cost = usageCost(requestConfig.model, usage);
   const content = response.choices[0]?.message?.content;
-  if (!content) throw new ModelCallError("Empty model response", cost, usage);
+  if (!content) throw new ModelCallError(`Empty ${responseLabel}`, cost, usage);
   try {
     return { data: parseValidatedJson(content, z.unknown()), cost, usage };
   } catch (error) {
-    throw new ModelCallError(`Invalid model JSON: ${(error as Error).message}`, cost, usage);
+    throw new ModelCallError(`Invalid ${responseLabel}: ${(error as Error).message}`, cost, usage);
   }
 }
 
@@ -484,7 +487,7 @@ async function main(): Promise<void> {
   const options = parseCanaryOptions(process.argv.slice(2));
   if (!options.yes) {
     out(
-      `Dry guard: ${CANARY_SAMPLES.length} comparison, ${CANARY_MODELS.length} models, verifier ${CANARY_VERIFIER_CONFIG.model} (${CANARY_VERIFIER_CONFIG.reasoningEffort}), maximum cost $${options.maxCost.toFixed(4)}. No model calls or artifacts.`
+      `Dry guard Phase 2: ${CANARY_SAMPLES.length} comparison, ${CANARY_MODELS.length} models, verifier ${CANARY_VERIFIER_CONFIG.model} (${CANARY_VERIFIER_CONFIG.reasoningEffort}), maximum cost $${options.maxCost.toFixed(4)}. No model calls or artifacts.`
     );
     return;
   }
@@ -559,6 +562,7 @@ async function main(): Promise<void> {
   const complete = results.length === CANARY_MODELS.length * CANARY_SAMPLES.length;
   const allPassed = complete && results.every((result) => result.pass);
   const report = buildCanaryReport({
+    phase: CANARY_PHASE,
     runId,
     startedAt: startedAt.toISOString(),
     finishedAt: new Date().toISOString(),

@@ -77,6 +77,13 @@ assert.match(sanitized, /tool\.config\.ts/);
 assert.match(sanitized, /```ts/);
 assert.doesNotMatch(sanitized, /\n{3,}/);
 
+assert.equal(
+  sanitizeGroundingText(
+    "**Biome** [不需要 Node.js](https://biomejs.dev/guides/manual-installation/) 即可運行。"
+  ),
+  "**Biome** 不需要 Node.js 即可運行。"
+);
+
 const reduced = selectGroundingSections(sanitized, 120);
 assert.ok(reduced.length <= 120);
 assert.match(reduced, /API|defineConfig/);

@@ -1,20 +1,14 @@
 import { z } from "zod";
 
-export const CANARY_MODELS = [
-  "google/gemini-2.5-flash-lite",
-  "google/gemini-3.1-flash-lite",
-  "openai/gpt-5.6-luna",
-  "x-ai/grok-4.3",
-] as const;
+export const CANARY_MODELS = ["google/gemini-3.1-flash-lite", "x-ai/grok-4.3"] as const;
+export const CANARY_PHASE = "phase_2" as const;
 
 type CanaryModel = (typeof CANARY_MODELS)[number];
 type ReasoningEffort = "low" | "medium" | "high";
 
 export const CANARY_GENERATOR_CONFIGS: Record<CanaryModel, { reasoningEffort?: ReasoningEffort }> =
   {
-    "google/gemini-2.5-flash-lite": {},
     "google/gemini-3.1-flash-lite": { reasoningEffort: "medium" },
-    "openai/gpt-5.6-luna": { reasoningEffort: "medium" },
     "x-ai/grok-4.3": { reasoningEffort: "medium" },
   };
 
@@ -25,9 +19,9 @@ export const CANARY_VERIFIER_CONFIG = {
 
 export const CANARY_SAMPLES = [
   {
-    slug: "rslint-core-vs-ultracite",
-    packageA: "@rslint/core",
-    packageB: "ultracite",
+    slug: "biomejs-biome-vs-rslint-core",
+    packageA: "@biomejs/biome",
+    packageB: "@rslint/core",
   },
 ] as const;
 
@@ -71,6 +65,7 @@ const canaryResultSchema = z.object({
 });
 
 export const aiVersusCanaryReportSchema = z.object({
+  phase: z.literal(CANARY_PHASE),
   runId: z.string().min(1),
   startedAt: z.iso.datetime(),
   finishedAt: z.iso.datetime(),
@@ -102,6 +97,13 @@ export function buildCanaryRequestConfig(
     model: config.model,
     ...(config.reasoningEffort ? { reasoning_effort: config.reasoningEffort } : {}),
   };
+}
+
+export function describeCanaryRequest(
+  generatorModel: CanaryModel,
+  role: "generator" | "verifier"
+): string {
+  return `${role} response from ${buildCanaryRequestConfig(generatorModel, role).model}`;
 }
 
 export function validateRslintIdentity(text: string): { valid: boolean; violations: string[] } {
@@ -182,6 +184,7 @@ export function renderCanaryMarkdown(input: AiVersusCanaryReport): string {
   const lines = [
     "# AI Versus Canary Result",
     "",
+    `- Phase: \`${report.phase}\``,
     `- Run: \`${report.runId}\``,
     `- Decision: \`${report.decision}\``,
     `- Results: ${passed}/${report.results.length} passed`,
