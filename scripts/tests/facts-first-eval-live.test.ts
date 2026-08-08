@@ -10,9 +10,20 @@ import {
   type EvalFixture,
   type EvalRolePolicy,
 } from "../lib/facts-first-eval";
-import { callStructuredRole, preflightRoleModel, type RoleModelPolicy, type RoleTransportClient } from "../lib/ai-model-policy";
+import {
+  callStructuredRole,
+  preflightRoleModel,
+  type RoleModelPolicy,
+  type RoleTransportClient,
+} from "../lib/ai-model-policy";
 import { createOpenRouterClient, buildStrictResponseFormat } from "../lib/ai-canary-openrouter";
-import { buildContentAuditPrompt, buildFactExtractionPrompt, buildFactsCategoryOverviewPrompt, buildFactsComparisonPrompt, buildFactsPackageSummaryPrompt } from "../lib/prompts";
+import {
+  buildContentAuditPrompt,
+  buildFactExtractionPrompt,
+  buildFactsCategoryOverviewPrompt,
+  buildFactsComparisonPrompt,
+  buildFactsPackageSummaryPrompt,
+} from "../lib/prompts";
 import {
   contentAuditResponseSchema,
   factExtractionResponseSchema,
@@ -57,7 +68,10 @@ async function runExtractionAttempt(input: {
   client: RoleTransportClient;
   preflight: { eligible: true; catalogModelId: string };
 }): Promise<AttemptRecord> {
-  const format = buildStrictResponseFormat("fact_extraction_response", factExtractionResponseSchema);
+  const format = buildStrictResponseFormat(
+    "fact_extraction_response",
+    factExtractionResponseSchema
+  );
   const spans = buildSourceSpans(input.fixture.source);
   const prompt = buildFactExtractionPrompt({
     packageName: input.fixture.source.packageName,
@@ -103,9 +117,18 @@ async function runWritingAttempt(input: {
   auditorPreflight: { eligible: true; catalogModelId: string };
 }): Promise<AttemptRecord[]> {
   const writerFormats: Record<string, ReturnType<typeof buildStrictResponseFormat>> = {
-    package: buildStrictResponseFormat("facts_package_summary_response", factsFirstPackageSummarySchema),
-    comparison: buildStrictResponseFormat("facts_comparison_response", factsFirstComparisonContentSchema),
-    category: buildStrictResponseFormat("facts_category_overview_response", factsFirstCategoryOverviewSchema),
+    package: buildStrictResponseFormat(
+      "facts_package_summary_response",
+      factsFirstPackageSummarySchema
+    ),
+    comparison: buildStrictResponseFormat(
+      "facts_comparison_response",
+      factsFirstComparisonContentSchema
+    ),
+    category: buildStrictResponseFormat(
+      "facts_category_overview_response",
+      factsFirstCategoryOverviewSchema
+    ),
   };
   const promptBuilders: Record<string, () => PromptConfig> = {
     package: buildFactsPackageSummaryPrompt,
@@ -135,10 +158,12 @@ async function runWritingAttempt(input: {
     systemPrompt: prompt.system,
     userPrompt: prompt.buildUserPrompt(payload),
     schema: (input.fixture.kind === "package"
-        ? factsFirstPackageSummarySchema
-        : input.fixture.kind === "comparison"
-          ? factsFirstComparisonContentSchema
-          : factsFirstCategoryOverviewSchema) as unknown as Parameters<typeof callStructuredRole<unknown>>[0]["schema"],
+      ? factsFirstPackageSummarySchema
+      : input.fixture.kind === "comparison"
+        ? factsFirstComparisonContentSchema
+        : factsFirstCategoryOverviewSchema) as unknown as Parameters<
+      typeof callStructuredRole<unknown>
+    >[0]["schema"],
     preflight: input.preflight,
     reserveBudget: () => {},
     client: input.client,
@@ -157,7 +182,10 @@ async function runWritingAttempt(input: {
               (content as unknown as { criteria: Record<string, unknown> }).criteria ?? {}
             ).flatMap((name) => [`criteria.${name}.a`, `criteria.${name}.b`]),
           ];
-  const auditFormat = buildStrictResponseFormat("content_audit_response", contentAuditResponseSchema);
+  const auditFormat = buildStrictResponseFormat(
+    "content_audit_response",
+    contentAuditResponseSchema
+  );
   const auditPrompt = buildContentAuditPrompt({
     content: writerCall.data,
     factsByPackage,
@@ -231,7 +259,9 @@ async function main(): Promise<void> {
 
   if (!options.yes) {
     console.log(scopeLines.join("\n"));
-    console.log("Dry guard: run again with --yes and an approved max-cost to execute paid evaluation.");
+    console.log(
+      "Dry guard: run again with --yes and an approved max-cost to execute paid evaluation."
+    );
     process.exit(0);
   }
 
@@ -247,7 +277,9 @@ async function main(): Promise<void> {
   const startedAt = new Date().toISOString();
   const records: AttemptRecord[] = [];
   const preflights = new Map<string, { eligible: true; catalogModelId: string }>();
-  const client = createOpenRouterClient(process.env.OPENROUTER_API_KEY ?? "") as unknown as RoleTransportClient;
+  const client = createOpenRouterClient(
+    process.env.OPENROUTER_API_KEY ?? ""
+  ) as unknown as RoleTransportClient;
   let spent = 0;
 
   for (const model of plan.models) {
@@ -277,7 +309,10 @@ async function main(): Promise<void> {
     }
 
     for (const fixtureId of plan.writingFixtures) {
-      const fixture = byId.get(fixtureId) as Extract<EvalFixture, { kind: "package" | "comparison" | "category" }>;
+      const fixture = byId.get(fixtureId) as Extract<
+        EvalFixture,
+        { kind: "package" | "comparison" | "category" }
+      >;
       for (let trial = 1; trial <= plan.trials; trial++) {
         const attemptRecords = await runWritingAttempt({
           fixture,
@@ -325,7 +360,10 @@ async function main(): Promise<void> {
     "",
     "Samples are labeled Candidate A, Candidate B, and so on. Model names and prices are intentionally omitted.",
     "",
-    ...records.map((record, index) => `### Candidate ${String.fromCharCode(65 + (index % 26))} — ${record.fixtureId} (${record.role})`),
+    ...records.map(
+      (record, index) =>
+        `### Candidate ${String.fromCharCode(65 + (index % 26))} — ${record.fixtureId} (${record.role})`
+    ),
     "",
   ].join("\n");
 
@@ -344,7 +382,9 @@ async function main(): Promise<void> {
     ],
   });
   console.log(`Evaluation complete. Artifacts written to ${directory}`);
-  console.log(`Passed ${summary.passed}/${summary.total} attempts; spent $${summary.spent.toFixed(4)}`);
+  console.log(
+    `Passed ${summary.passed}/${summary.total} attempts; spent $${summary.spent.toFixed(4)}`
+  );
 }
 
 const isEntrypoint = fileURLToPath(import.meta.url) === process.argv[1];

@@ -277,10 +277,7 @@ for (const badSpanIds of [["span-9999-deadbeefdead"], [spans[1]!.id, spans[1]!.i
     { candidates: [{ packageName: "tool", claim: "Original claim.", spanIds: [spans[1]!.id] }] },
     { candidates: [correctedCandidate] },
   ]);
-  const verify = verificationAdapter([
-    unsupported,
-    supportedAssessment("candidate-001"),
-  ]);
+  const verify = verificationAdapter([unsupported, supportedAssessment("candidate-001")]);
   let persisted = 0;
   const result = await extractVerifiedPackageFacts({
     packageName: "tool",
@@ -357,9 +354,7 @@ for (const badSpanIds of [["span-9999-deadbeefdead"], [spans[1]!.id, spans[1]!.i
 }
 
 {
-  const extract = extractionAdapter([
-    new RoleCallError("transport_error", 0, null, null),
-  ]);
+  const extract = extractionAdapter([new RoleCallError("transport_error", 0, null, null)]);
   const verify = verificationAdapter([]);
   const result = await extractVerifiedPackageFacts({
     packageName: "tool",
@@ -376,9 +371,7 @@ for (const badSpanIds of [["span-9999-deadbeefdead"], [spans[1]!.id, spans[1]!.i
 {
   const candidate = { packageName: "tool", claim: "Claim.", spanIds: [spans[1]!.id] };
   const extract = extractionAdapter([{ candidates: [candidate] }]);
-  const verify = verificationAdapter([
-    new RoleCallError("transport_error", 0, null, null),
-  ]);
+  const verify = verificationAdapter([new RoleCallError("transport_error", 0, null, null)]);
   const result = await extractVerifiedPackageFacts({
     packageName: "tool",
     packageVersion: "1.0.0",

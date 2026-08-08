@@ -262,16 +262,16 @@ const EVAL_ROLE_INPUT_TOKENS: Record<EvalRolePolicy["role"], number> = {
 
 export function buildEvalRolePolicies(model: string): EvalRolePolicy[] {
   const pricing = getEvalModelPricing(model);
-  return (
-    ["fact_extractor", "fact_verifier", "content_writer", "content_auditor"] as const
-  ).map((role) => ({
-    role,
-    model,
-    maxInputPricePerMillion: pricing.input,
-    maxOutputPricePerMillion: pricing.output,
-    maxOutputTokens: EVAL_ROLE_MAX_OUTPUT_TOKENS[role],
-    promptVersion: "v1",
-  }));
+  return (["fact_extractor", "fact_verifier", "content_writer", "content_auditor"] as const).map(
+    (role) => ({
+      role,
+      model,
+      maxInputPricePerMillion: pricing.input,
+      maxOutputPricePerMillion: pricing.output,
+      maxOutputTokens: EVAL_ROLE_MAX_OUTPUT_TOKENS[role],
+      promptVersion: "v1",
+    })
+  );
 }
 
 const EVAL_PRICING: Record<string, { input: number; output: number }> = {
@@ -341,12 +341,10 @@ export function planEvalRun(options: EvalOptions, fixtures: EvalFixture[]): Eval
         (policy.maxOutputTokens / 1_000_000) * policy.maxOutputPricePerMillion
       );
     };
-    const perExtractionFixture =
-      roleCost("fact_extractor") + roleCost("fact_verifier");
+    const perExtractionFixture = roleCost("fact_extractor") + roleCost("fact_verifier");
     const perWritingFixture = roleCost("content_writer") + roleCost("content_auditor");
     const perModel =
-      extractionFixtures.length * perExtractionFixture +
-      writingFixtures.length * perWritingFixture;
+      extractionFixtures.length * perExtractionFixture + writingFixtures.length * perWritingFixture;
     return total + perModel * options.trials;
   }, 0);
 
@@ -380,7 +378,10 @@ const RSLINT_NAME = /^@?rslint(?:\/core)?$/iu;
 function checkRslintIdentityText(text: string): { valid: boolean; violations: string[] } {
   const hasRslint = /@?rslint(?:\/core)?/iu.test(text);
   if (!hasRslint) return { valid: true, violations: [] };
-  const hasStaleRustFraming = /\brust[- ]?based\b|\bwritten in rust\b|\bimplemented in rust\b|\bpowered by rust\b/iu.test(text);
+  const hasStaleRustFraming =
+    /\brust[- ]?based\b|\bwritten in rust\b|\bimplemented in rust\b|\bpowered by rust\b/iu.test(
+      text
+    );
   const hasCurrentIdentity = /\bGo\b|Go-based|typescript-go/iu.test(text);
   const valid = !hasStaleRustFraming && hasCurrentIdentity;
   return {
@@ -444,7 +445,9 @@ export function gradeExtractionAttempt(
       );
       if (!supported) {
         literalValid = false;
-        violations.push(`Candidate claim is not literally supported by a referenced span: ${candidate.claim}`);
+        violations.push(
+          `Candidate claim is not literally supported by a referenced span: ${candidate.claim}`
+        );
       }
     }
   }
@@ -579,7 +582,9 @@ export function gradeWritingAttempt(fixture: WritingFixture, attempt: unknown): 
     violations.push(...shape.violations);
     gates.metrics = true;
   } else {
-    const shape = validateCategoryOverviewContent(contentRecord as unknown as CategoryOverviewContent);
+    const shape = validateCategoryOverviewContent(
+      contentRecord as unknown as CategoryOverviewContent
+    );
     gates.shape = shape.valid;
     violations.push(...shape.violations);
     gates.metrics = true;
@@ -587,9 +592,9 @@ export function gradeWritingAttempt(fixture: WritingFixture, attempt: unknown): 
 
   const knownFactIds = new Map<string, string>();
   for (const fact of fixture.facts) knownFactIds.set(fact.id, fact.packageName);
-  const parsedReferences = z.array(factReferenceSchema).safeParse(
-    isRecord(parsedContent.data) ? contentRecord.factReferences : undefined
-  );
+  const parsedReferences = z
+    .array(factReferenceSchema)
+    .safeParse(isRecord(parsedContent.data) ? contentRecord.factReferences : undefined);
   if (!parsedReferences.success || parsedReferences.data.length === 0) {
     violations.push("factReferences are malformed or empty");
   } else {
@@ -682,7 +687,10 @@ export function writeEvalArtifacts(input: {
   return directory;
 }
 
-export function gradeFixtureAttempt(fixture: EvalFixture, attempt: unknown): ExtractionGrade | WritingGrade {
+export function gradeFixtureAttempt(
+  fixture: EvalFixture,
+  attempt: unknown
+): ExtractionGrade | WritingGrade {
   return isExtractionFixture(fixture)
     ? gradeExtractionAttempt(fixture, attempt)
     : gradeWritingAttempt(fixture, attempt);

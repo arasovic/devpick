@@ -15,11 +15,11 @@ import {
 
 assert.equal(
   sha256File(CORPUS_PATH),
-  "2b5ea0ed7ab3c54df21d9cb1676ccb7acab97657323f472f76a11de655a0504c"
+  "ee0d564e00d3cc0285be239ab48928cc56a121d3da702cc3a31b2a5e18587089"
 );
 assert.equal(
   sha256File(KNOWN_BAD_PATH),
-  "c6bb56df3ef357e87bc8abbb44e6a1d4344192f59d440c3511aae10679972be5"
+  "2b327e8791ab20c4ce7dcd5139a789abf2e2b1cd8b3c1177834591095cac10f2"
 );
 
 const corpusText = readFileSync(CORPUS_PATH, "utf8");
@@ -49,10 +49,20 @@ for (const fixture of fixtures) {
         spanIds: fact.spanIds,
       })),
     });
-    assert.equal(grade.pass, true, `reference extraction ${fixture.id} must pass: ${grade.violations.join("; ")}`);
+    assert.equal(
+      grade.pass,
+      true,
+      `reference extraction ${fixture.id} must pass: ${grade.violations.join("; ")}`
+    );
   } else {
-    const grade = gradeWritingAttempt(fixture as WritingFixture, { content: fixture.referenceContent });
-    assert.equal(grade.pass, true, `reference writing ${fixture.id} must pass: ${grade.violations.join("; ")}`);
+    const grade = gradeWritingAttempt(fixture as WritingFixture, {
+      content: fixture.referenceContent,
+    });
+    assert.equal(
+      grade.pass,
+      true,
+      `reference writing ${fixture.id} must pass: ${grade.violations.join("; ")}`
+    );
   }
 }
 

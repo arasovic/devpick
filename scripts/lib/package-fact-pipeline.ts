@@ -43,18 +43,14 @@ export interface FactVerificationInput {
 }
 
 export interface FactExtractionAdapter {
-  extract(
-    input: FactExtractionInput
-  ): Promise<{
+  extract(input: FactExtractionInput): Promise<{
     response: FactExtractionResponse;
     call: StructuredRoleCall<FactExtractionResponse>;
   }>;
 }
 
 export interface FactVerificationAdapter {
-  verify(
-    input: FactVerificationInput
-  ): Promise<{
+  verify(input: FactVerificationInput): Promise<{
     response: FactVerificationResponse;
     call: StructuredRoleCall<FactVerificationResponse>;
   }>;
@@ -191,10 +187,7 @@ export async function extractVerifiedPackageFacts(
         return { ok: false, code: "fact_schema_invalid", usage };
       }
       const assessments = parsedVerification.data.assessments;
-      if (
-        assessments.length !== 1 ||
-        assessments[0]?.candidateId !== candidate.candidateId
-      ) {
+      if (assessments.length !== 1 || assessments[0]?.candidateId !== candidate.candidateId) {
         return { ok: false, code: "fact_verification_incomplete", usage };
       }
       const assessment = assessments[0]!;

@@ -74,11 +74,13 @@ assert.match(auditPrompt.user, /verdict/);
 assert.doesNotMatch(auditPrompt.user, /README/i);
 
 const comparisonSchema = factsFirstComparisonContentSchema;
-assert.ok(comparisonSchema.safeParse({
-  verdict: "Verdict text.",
-  criteria: { API: { a: "x", b: "y", winner: "a" } },
-  factReferences: [{ path: "verdict", factIds: [factA1.id] }],
-}).success);
+assert.ok(
+  comparisonSchema.safeParse({
+    verdict: "Verdict text.",
+    criteria: { API: { a: "x", b: "y", winner: "a" } },
+    factReferences: [{ path: "verdict", factIds: [factA1.id] }],
+  }).success
+);
 assert.throws(() =>
   factsFirstPackageSummarySchema.parse({
     summary: "s",
@@ -153,17 +155,33 @@ const packageSchema = z.object({
   summary: z.string(),
   whenToUse: z.string(),
   whenNotToUse: z.string(),
-  factReferences: z.array(
-    z.object({ path: z.string(), factIds: z.array(z.string()) })
-  ),
+  factReferences: z.array(z.object({ path: z.string(), factIds: z.array(z.string()) })),
 });
 
 function packageAuditResponse() {
   return {
     assessments: [
-      { path: "summary", supported: true, factIds: [factA1.id], violationClass: "supported", explanation: "ok" },
-      { path: "whenToUse", supported: true, factIds: [factA2.id], violationClass: "supported", explanation: "ok" },
-      { path: "whenNotToUse", supported: true, factIds: [factA1.id], violationClass: "supported", explanation: "ok" },
+      {
+        path: "summary",
+        supported: true,
+        factIds: [factA1.id],
+        violationClass: "supported",
+        explanation: "ok",
+      },
+      {
+        path: "whenToUse",
+        supported: true,
+        factIds: [factA2.id],
+        violationClass: "supported",
+        explanation: "ok",
+      },
+      {
+        path: "whenNotToUse",
+        supported: true,
+        factIds: [factA1.id],
+        violationClass: "supported",
+        explanation: "ok",
+      },
     ],
   };
 }
@@ -215,7 +233,12 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
   assert.equal(auditInput.factsByPackage.get("pkg-a")?.length, 2);
   assert.deepEqual(auditInput.metrics, metrics);
   assert.deepEqual(auditInput.requiredPaths, ["summary", "whenToUse", "whenNotToUse"]);
-  assert.deepEqual(Object.keys(auditInput), ["content", "factsByPackage", "metrics", "requiredPaths"]);
+  assert.deepEqual(Object.keys(auditInput), [
+    "content",
+    "factsByPackage",
+    "metrics",
+    "requiredPaths",
+  ]);
   const payloadSeen = writer.calls[0]!.payload as { facts: Record<string, VerifiedPackageFact[]> };
   assert.deepEqual(payloadSeen.facts["pkg-a"], [factA1, factA2]);
 }
@@ -278,7 +301,10 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
 }
 
 {
-  const writer = writerAdapter([{ ...packageOutput, summary: "short" }, { ...packageOutput, summary: "short" }]);
+  const writer = writerAdapter([
+    { ...packageOutput, summary: "short" },
+    { ...packageOutput, summary: "short" },
+  ]);
   const audit = auditAdapter([]);
   const input = packageInput();
   const result = await generateGroundedContent({
@@ -323,7 +349,13 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
     {
       assessments: [
         ...packageAuditResponse().assessments,
-        { path: "summary", supported: true, factIds: [factA1.id], violationClass: "supported", explanation: "dup" },
+        {
+          path: "summary",
+          supported: true,
+          factIds: [factA1.id],
+          violationClass: "supported",
+          explanation: "dup",
+        },
       ],
     },
   ]);
@@ -338,7 +370,9 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
   const writer = writerAdapter([packageOutput]);
   const audit = auditAdapter([
     {
-      assessments: packageAuditResponse().assessments.filter((assessment) => assessment.path !== "summary"),
+      assessments: packageAuditResponse().assessments.filter(
+        (assessment) => assessment.path !== "summary"
+      ),
     },
   ]);
   const input = packageInput();
@@ -354,7 +388,13 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
     {
       assessments: [
         ...packageAuditResponse().assessments,
-        { path: "extra-path", supported: true, factIds: [], violationClass: "supported", explanation: "extra" },
+        {
+          path: "extra-path",
+          supported: true,
+          factIds: [],
+          violationClass: "supported",
+          explanation: "extra",
+        },
       ],
     },
   ]);
@@ -370,9 +410,27 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
   const audit = auditAdapter([
     {
       assessments: [
-        { path: "summary", supported: true, factIds: [factA1.id], violationClass: "supported", explanation: "ok" },
-        { path: "whenToUse", supported: true, factIds: [factA2.id], violationClass: "supported", explanation: "ok" },
-        { path: "whenNotToUse", supported: false, factIds: [factA1.id], violationClass: "unsupported_technical_claim", explanation: "Not supported" },
+        {
+          path: "summary",
+          supported: true,
+          factIds: [factA1.id],
+          violationClass: "supported",
+          explanation: "ok",
+        },
+        {
+          path: "whenToUse",
+          supported: true,
+          factIds: [factA2.id],
+          violationClass: "supported",
+          explanation: "ok",
+        },
+        {
+          path: "whenNotToUse",
+          supported: false,
+          factIds: [factA1.id],
+          violationClass: "unsupported_technical_claim",
+          explanation: "Not supported",
+        },
       ],
     },
   ]);
@@ -390,9 +448,27 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
   const audit = auditAdapter([
     {
       assessments: [
-        { path: "summary", supported: false, factIds: [factA1.id], violationClass: "contradicted_metric", explanation: "Metric mismatch" },
-        { path: "whenToUse", supported: true, factIds: [factA2.id], violationClass: "supported", explanation: "ok" },
-        { path: "whenNotToUse", supported: true, factIds: [factA1.id], violationClass: "supported", explanation: "ok" },
+        {
+          path: "summary",
+          supported: false,
+          factIds: [factA1.id],
+          violationClass: "contradicted_metric",
+          explanation: "Metric mismatch",
+        },
+        {
+          path: "whenToUse",
+          supported: true,
+          factIds: [factA2.id],
+          violationClass: "supported",
+          explanation: "ok",
+        },
+        {
+          path: "whenNotToUse",
+          supported: true,
+          factIds: [factA1.id],
+          violationClass: "supported",
+          explanation: "ok",
+        },
       ],
     },
     packageAuditResponse(),
@@ -419,9 +495,27 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
   const writer = writerAdapter([packageOutput, packageOutput, packageOutput]);
   const unsupportedAudit = {
     assessments: [
-      { path: "summary", supported: false, factIds: [factA1.id], violationClass: "wrong_package", explanation: "Wrong package" },
-      { path: "whenToUse", supported: true, factIds: [factA2.id], violationClass: "supported", explanation: "ok" },
-      { path: "whenNotToUse", supported: true, factIds: [factA1.id], violationClass: "supported", explanation: "ok" },
+      {
+        path: "summary",
+        supported: false,
+        factIds: [factA1.id],
+        violationClass: "wrong_package",
+        explanation: "Wrong package",
+      },
+      {
+        path: "whenToUse",
+        supported: true,
+        factIds: [factA2.id],
+        violationClass: "supported",
+        explanation: "ok",
+      },
+      {
+        path: "whenNotToUse",
+        supported: true,
+        factIds: [factA1.id],
+        violationClass: "supported",
+        explanation: "ok",
+      },
     ],
   };
   const audit = auditAdapter([unsupportedAudit, unsupportedAudit]);
@@ -442,9 +536,7 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
 }
 
 {
-  const writer = writerAdapter([
-    new RoleCallError("transport_error", 0, null, null),
-  ]);
+  const writer = writerAdapter([new RoleCallError("transport_error", 0, null, null)]);
   const audit = auditAdapter([]);
   const input = packageInput();
   const result = await generateGroundedContent({ ...input, write: writer, audit });
@@ -455,7 +547,10 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
 
 {
   const writer = writerAdapter([
-    new RoleCallError("schema_invalid", 0.001, "test-model", { promptTokens: 10, completionTokens: 5 }),
+    new RoleCallError("schema_invalid", 0.001, "test-model", {
+      promptTokens: 10,
+      completionTokens: 5,
+    }),
   ]);
   const audit = auditAdapter([]);
   const input = packageInput();
@@ -517,7 +612,10 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
   };
   const requiredPaths = (content: typeof comparisonOutput) => [
     "verdict",
-    ...Object.keys(content.criteria).flatMap((name) => [`criteria.${name}.a`, `criteria.${name}.b`]),
+    ...Object.keys(content.criteria).flatMap((name) => [
+      `criteria.${name}.a`,
+      `criteria.${name}.b`,
+    ]),
   ];
   const writer = writerAdapter([comparisonOutput]);
   const audit = auditAdapter([
@@ -539,7 +637,10 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
     inputSchema: z.object({ verdict: z.string(), criteria: z.record(z.string(), z.unknown()) }),
     outputSchema: z.object({
       verdict: z.string(),
-      criteria: z.record(z.string(), z.object({ a: z.string(), b: z.string(), winner: z.string() })),
+      criteria: z.record(
+        z.string(),
+        z.object({ a: z.string(), b: z.string(), winner: z.string() })
+      ),
       factReferences: z.array(z.object({ path: z.string(), factIds: z.array(z.string()) })),
     }),
     requiredAuditPaths: requiredPaths,
@@ -555,15 +656,19 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
 {
   const categoryOutput = {
     overview: "Category overview text.",
-    factReferences: [
-      { path: "overview", factIds: [factA1.id, factB1.id] },
-    ],
+    factReferences: [{ path: "overview", factIds: [factA1.id, factB1.id] }],
   };
   const writer = writerAdapter([categoryOutput]);
   const audit = auditAdapter([
     {
       assessments: [
-        { path: "overview", supported: true, factIds: [factA1.id, factB1.id], violationClass: "supported", explanation: "ok" },
+        {
+          path: "overview",
+          supported: true,
+          factIds: [factA1.id, factB1.id],
+          violationClass: "supported",
+          explanation: "ok",
+        },
       ],
     },
   ]);
@@ -588,8 +693,11 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
 
 {
   const categoryOverviewSchema = factsFirstCategoryOverviewSchema;
-  assert.equal(categoryOverviewSchema.safeParse({
-    overview: "x",
-    factReferences: [{ path: "overview", factIds: [factA1.id] }],
-  }).success, true);
+  assert.equal(
+    categoryOverviewSchema.safeParse({
+      overview: "x",
+      factReferences: [{ path: "overview", factIds: [factA1.id] }],
+    }).success,
+    true
+  );
 }

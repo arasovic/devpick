@@ -19,9 +19,7 @@
           "id": "fact-1111111111111111",
           "packageName": "@rslint/core",
           "claim": "Rslint is a Go-based linter for TypeScript, powered by typescript-go.",
-          "spanIds": [
-            "span-0001-926d86767ad0"
-          ]
+          "spanIds": ["span-0001-926d86767ad0"]
         }
       ],
       "hardGates": {
@@ -51,9 +49,7 @@
           "id": "fact-2222222222222222",
           "packageName": "ultracite",
           "claim": "Ultracite is a Rust-based formatting and linting toolchain for JavaScript.",
-          "spanIds": [
-            "span-0001-bb6528d33b38"
-          ]
+          "spanIds": ["span-0001-bb6528d33b38"]
         }
       ],
       "hardGates": {
@@ -83,9 +79,7 @@
           "id": "fact-3333333333333333",
           "packageName": "ava",
           "claim": "Ava is a test runner for Node.js.",
-          "spanIds": [
-            "span-0001-85e9e9589161"
-          ]
+          "spanIds": ["span-0001-85e9e9589161"]
         }
       ],
       "hardGates": {
@@ -115,9 +109,7 @@
           "id": "fact-4444444444444444",
           "packageName": "@scope/foo",
           "claim": "This package lives in a monorepo at packages/foo.",
-          "spanIds": [
-            "span-0001-9d9aa7b7c54c"
-          ]
+          "spanIds": ["span-0001-9d9aa7b7c54c"]
         }
       ],
       "hardGates": {
@@ -140,17 +132,13 @@
           "id": "fact-5151515151515151",
           "packageName": "ava",
           "claim": "Ava runs tests concurrently.",
-          "spanIds": [
-            "span-0000-000000000000"
-          ]
+          "spanIds": ["span-0000-000000000000"]
         },
         {
           "id": "fact-5252525252525252",
           "packageName": "cypress",
           "claim": "Cypress provides end-to-end browser testing.",
-          "spanIds": [
-            "span-0000-000000000000"
-          ]
+          "spanIds": ["span-0000-000000000000"]
         }
       ],
       "metrics": {
@@ -232,154 +220,103 @@
         "factReferences": [
           {
             "path": "verdict",
-            "factIds": [
-              "fact-5151515151515151",
-              "fact-5252525252525252"
-            ]
+            "factIds": ["fact-5151515151515151", "fact-5252525252525252"]
           },
           {
             "path": "criteria.Execution Model.a",
-            "factIds": [
-              "fact-5151515151515151"
-            ]
+            "factIds": ["fact-5151515151515151"]
           },
           {
             "path": "criteria.Execution Model.b",
-            "factIds": [
-              "fact-5252525252525252"
-            ]
+            "factIds": ["fact-5252525252525252"]
           },
           {
             "path": "criteria.Default Parallelism.a",
-            "factIds": [
-              "fact-5151515151515151"
-            ]
+            "factIds": ["fact-5151515151515151"]
           },
           {
             "path": "criteria.Default Parallelism.b",
-            "factIds": [
-              "fact-5252525252525252"
-            ]
+            "factIds": ["fact-5252525252525252"]
           },
           {
             "path": "criteria.Learning Curve.a",
-            "factIds": [
-              "fact-5151515151515151"
-            ]
+            "factIds": ["fact-5151515151515151"]
           },
           {
             "path": "criteria.Learning Curve.b",
-            "factIds": [
-              "fact-5252525252525252"
-            ]
+            "factIds": ["fact-5252525252525252"]
           },
           {
             "path": "criteria.Debugging Experience.a",
-            "factIds": [
-              "fact-5151515151515151"
-            ]
+            "factIds": ["fact-5151515151515151"]
           },
           {
             "path": "criteria.Debugging Experience.b",
-            "factIds": [
-              "fact-5252525252525252"
-            ]
+            "factIds": ["fact-5252525252525252"]
           },
           {
             "path": "criteria.Network Stubbing.a",
-            "factIds": [
-              "fact-5151515151515151"
-            ]
+            "factIds": ["fact-5151515151515151"]
           },
           {
             "path": "criteria.Network Stubbing.b",
-            "factIds": [
-              "fact-5252525252525252"
-            ]
+            "factIds": ["fact-5252525252525252"]
           },
           {
             "path": "criteria.DOM Assertions.a",
-            "factIds": [
-              "fact-5151515151515151"
-            ]
+            "factIds": ["fact-5151515151515151"]
           },
           {
             "path": "criteria.DOM Assertions.b",
-            "factIds": [
-              "fact-5252525252525252"
-            ]
+            "factIds": ["fact-5252525252525252"]
           },
           {
             "path": "criteria.Suite Speed.a",
-            "factIds": [
-              "fact-5151515151515151"
-            ]
+            "factIds": ["fact-5151515151515151"]
           },
           {
             "path": "criteria.Suite Speed.b",
-            "factIds": [
-              "fact-5252525252525252"
-            ]
+            "factIds": ["fact-5252525252525252"]
           },
           {
             "path": "criteria.CI Footprint.a",
-            "factIds": [
-              "fact-5151515151515151"
-            ]
+            "factIds": ["fact-5151515151515151"]
           },
           {
             "path": "criteria.CI Footprint.b",
-            "factIds": [
-              "fact-5252525252525252"
-            ]
+            "factIds": ["fact-5252525252525252"]
           },
           {
             "path": "criteria.Configuration Overhead.a",
-            "factIds": [
-              "fact-5151515151515151"
-            ]
+            "factIds": ["fact-5151515151515151"]
           },
           {
             "path": "criteria.Configuration Overhead.b",
-            "factIds": [
-              "fact-5252525252525252"
-            ]
+            "factIds": ["fact-5252525252525252"]
           },
           {
             "path": "criteria.Test Runner UI.a",
-            "factIds": [
-              "fact-5151515151515151"
-            ]
+            "factIds": ["fact-5151515151515151"]
           },
           {
             "path": "criteria.Test Runner UI.b",
-            "factIds": [
-              "fact-5252525252525252"
-            ]
+            "factIds": ["fact-5252525252525252"]
           },
           {
             "path": "criteria.Ecosystem Focus.a",
-            "factIds": [
-              "fact-5151515151515151"
-            ]
+            "factIds": ["fact-5151515151515151"]
           },
           {
             "path": "criteria.Ecosystem Focus.b",
-            "factIds": [
-              "fact-5252525252525252"
-            ]
+            "factIds": ["fact-5252525252525252"]
           },
           {
             "path": "criteria.Team Fit.a",
-            "factIds": [
-              "fact-5151515151515151"
-            ]
+            "factIds": ["fact-5151515151515151"]
           },
           {
             "path": "criteria.Team Fit.b",
-            "factIds": [
-              "fact-5252525252525252"
-            ]
+            "factIds": ["fact-5252525252525252"]
           }
         ]
       },
@@ -403,17 +340,13 @@
           "id": "fact-6161616161616161",
           "packageName": "got",
           "claim": "Got is a promise-based HTTP client.",
-          "spanIds": [
-            "span-0000-000000000000"
-          ]
+          "spanIds": ["span-0000-000000000000"]
         },
         {
           "id": "fact-6262626262626262",
           "packageName": "superagent",
           "claim": "Superagent is an HTTP client with a chainable API.",
-          "spanIds": [
-            "span-0000-000000000000"
-          ]
+          "spanIds": ["span-0000-000000000000"]
         }
       ],
       "metrics": {
@@ -495,154 +428,103 @@
         "factReferences": [
           {
             "path": "verdict",
-            "factIds": [
-              "fact-6161616161616161",
-              "fact-6262626262626262"
-            ]
+            "factIds": ["fact-6161616161616161", "fact-6262626262626262"]
           },
           {
             "path": "criteria.API Style.a",
-            "factIds": [
-              "fact-6161616161616161"
-            ]
+            "factIds": ["fact-6161616161616161"]
           },
           {
             "path": "criteria.API Style.b",
-            "factIds": [
-              "fact-6262626262626262"
-            ]
+            "factIds": ["fact-6262626262626262"]
           },
           {
             "path": "criteria.Built-in Retries.a",
-            "factIds": [
-              "fact-6161616161616161"
-            ]
+            "factIds": ["fact-6161616161616161"]
           },
           {
             "path": "criteria.Built-in Retries.b",
-            "factIds": [
-              "fact-6262626262626262"
-            ]
+            "factIds": ["fact-6262626262626262"]
           },
           {
             "path": "criteria.Streaming.a",
-            "factIds": [
-              "fact-6161616161616161"
-            ]
+            "factIds": ["fact-6161616161616161"]
           },
           {
             "path": "criteria.Streaming.b",
-            "factIds": [
-              "fact-6262626262626262"
-            ]
+            "factIds": ["fact-6262626262626262"]
           },
           {
             "path": "criteria.Callback Support.a",
-            "factIds": [
-              "fact-6161616161616161"
-            ]
+            "factIds": ["fact-6161616161616161"]
           },
           {
             "path": "criteria.Callback Support.b",
-            "factIds": [
-              "fact-6262626262626262"
-            ]
+            "factIds": ["fact-6262626262626262"]
           },
           {
             "path": "criteria.TypeScript Types.a",
-            "factIds": [
-              "fact-6161616161616161"
-            ]
+            "factIds": ["fact-6161616161616161"]
           },
           {
             "path": "criteria.TypeScript Types.b",
-            "factIds": [
-              "fact-6262626262626262"
-            ]
+            "factIds": ["fact-6262626262626262"]
           },
           {
             "path": "criteria.Legacy Compatibility.a",
-            "factIds": [
-              "fact-6161616161616161"
-            ]
+            "factIds": ["fact-6161616161616161"]
           },
           {
             "path": "criteria.Legacy Compatibility.b",
-            "factIds": [
-              "fact-6262626262626262"
-            ]
+            "factIds": ["fact-6262626262626262"]
           },
           {
             "path": "criteria.File Uploads.a",
-            "factIds": [
-              "fact-6161616161616161"
-            ]
+            "factIds": ["fact-6161616161616161"]
           },
           {
             "path": "criteria.File Uploads.b",
-            "factIds": [
-              "fact-6262626262626262"
-            ]
+            "factIds": ["fact-6262626262626262"]
           },
           {
             "path": "criteria.Redirect Handling.a",
-            "factIds": [
-              "fact-6161616161616161"
-            ]
+            "factIds": ["fact-6161616161616161"]
           },
           {
             "path": "criteria.Redirect Handling.b",
-            "factIds": [
-              "fact-6262626262626262"
-            ]
+            "factIds": ["fact-6262626262626262"]
           },
           {
             "path": "criteria.Documentation Style.a",
-            "factIds": [
-              "fact-6161616161616161"
-            ]
+            "factIds": ["fact-6161616161616161"]
           },
           {
             "path": "criteria.Documentation Style.b",
-            "factIds": [
-              "fact-6262626262626262"
-            ]
+            "factIds": ["fact-6262626262626262"]
           },
           {
             "path": "criteria.Bundle of Defaults.a",
-            "factIds": [
-              "fact-6161616161616161"
-            ]
+            "factIds": ["fact-6161616161616161"]
           },
           {
             "path": "criteria.Bundle of Defaults.b",
-            "factIds": [
-              "fact-6262626262626262"
-            ]
+            "factIds": ["fact-6262626262626262"]
           },
           {
             "path": "criteria.Ecosystem Age.a",
-            "factIds": [
-              "fact-6161616161616161"
-            ]
+            "factIds": ["fact-6161616161616161"]
           },
           {
             "path": "criteria.Ecosystem Age.b",
-            "factIds": [
-              "fact-6262626262626262"
-            ]
+            "factIds": ["fact-6262626262626262"]
           },
           {
             "path": "criteria.Team Fit.a",
-            "factIds": [
-              "fact-6161616161616161"
-            ]
+            "factIds": ["fact-6161616161616161"]
           },
           {
             "path": "criteria.Team Fit.b",
-            "factIds": [
-              "fact-6262626262626262"
-            ]
+            "factIds": ["fact-6262626262626262"]
           }
         ]
       },
@@ -666,17 +548,13 @@
           "id": "fact-7171717171717171",
           "packageName": "jspdf",
           "claim": "jsPDF generates PDFs directly in the browser.",
-          "spanIds": [
-            "span-0000-000000000000"
-          ]
+          "spanIds": ["span-0000-000000000000"]
         },
         {
           "id": "fact-7272727272727272",
           "packageName": "pdfkit",
           "claim": "PDFKit generates PDFs in Node.js.",
-          "spanIds": [
-            "span-0000-000000000000"
-          ]
+          "spanIds": ["span-0000-000000000000"]
         }
       ],
       "metrics": {
@@ -758,154 +636,103 @@
         "factReferences": [
           {
             "path": "verdict",
-            "factIds": [
-              "fact-7171717171717171",
-              "fact-7272727272727272"
-            ]
+            "factIds": ["fact-7171717171717171", "fact-7272727272727272"]
           },
           {
             "path": "criteria.Runtime.a",
-            "factIds": [
-              "fact-7171717171717171"
-            ]
+            "factIds": ["fact-7171717171717171"]
           },
           {
             "path": "criteria.Runtime.b",
-            "factIds": [
-              "fact-7272727272727272"
-            ]
+            "factIds": ["fact-7272727272727272"]
           },
           {
             "path": "criteria.Output Model.a",
-            "factIds": [
-              "fact-7171717171717171"
-            ]
+            "factIds": ["fact-7171717171717171"]
           },
           {
             "path": "criteria.Output Model.b",
-            "factIds": [
-              "fact-7272727272727272"
-            ]
+            "factIds": ["fact-7272727272727272"]
           },
           {
             "path": "criteria.Font Handling.a",
-            "factIds": [
-              "fact-7171717171717171"
-            ]
+            "factIds": ["fact-7171717171717171"]
           },
           {
             "path": "criteria.Font Handling.b",
-            "factIds": [
-              "fact-7272727272727272"
-            ]
+            "factIds": ["fact-7272727272727272"]
           },
           {
             "path": "criteria.HTML to PDF.a",
-            "factIds": [
-              "fact-7171717171717171"
-            ]
+            "factIds": ["fact-7171717171717171"]
           },
           {
             "path": "criteria.HTML to PDF.b",
-            "factIds": [
-              "fact-7272727272727272"
-            ]
+            "factIds": ["fact-7272727272727272"]
           },
           {
             "path": "criteria.Large Document Scaling.a",
-            "factIds": [
-              "fact-7171717171717171"
-            ]
+            "factIds": ["fact-7171717171717171"]
           },
           {
             "path": "criteria.Large Document Scaling.b",
-            "factIds": [
-              "fact-7272727272727272"
-            ]
+            "factIds": ["fact-7272727272727272"]
           },
           {
             "path": "criteria.Server Integration.a",
-            "factIds": [
-              "fact-7171717171717171"
-            ]
+            "factIds": ["fact-7171717171717171"]
           },
           {
             "path": "criteria.Server Integration.b",
-            "factIds": [
-              "fact-7272727272727272"
-            ]
+            "factIds": ["fact-7272727272727272"]
           },
           {
             "path": "criteria.Client Export UX.a",
-            "factIds": [
-              "fact-7171717171717171"
-            ]
+            "factIds": ["fact-7171717171717171"]
           },
           {
             "path": "criteria.Client Export UX.b",
-            "factIds": [
-              "fact-7272727272727272"
-            ]
+            "factIds": ["fact-7272727272727272"]
           },
           {
             "path": "criteria.API Level.a",
-            "factIds": [
-              "fact-7171717171717171"
-            ]
+            "factIds": ["fact-7171717171717171"]
           },
           {
             "path": "criteria.API Level.b",
-            "factIds": [
-              "fact-7272727272727272"
-            ]
+            "factIds": ["fact-7272727272727272"]
           },
           {
             "path": "criteria.Vector Graphics.a",
-            "factIds": [
-              "fact-7171717171717171"
-            ]
+            "factIds": ["fact-7171717171717171"]
           },
           {
             "path": "criteria.Vector Graphics.b",
-            "factIds": [
-              "fact-7272727272727272"
-            ]
+            "factIds": ["fact-7272727272727272"]
           },
           {
             "path": "criteria.Bundle Footprint.a",
-            "factIds": [
-              "fact-7171717171717171"
-            ]
+            "factIds": ["fact-7171717171717171"]
           },
           {
             "path": "criteria.Bundle Footprint.b",
-            "factIds": [
-              "fact-7272727272727272"
-            ]
+            "factIds": ["fact-7272727272727272"]
           },
           {
             "path": "criteria.Use Case Fit.a",
-            "factIds": [
-              "fact-7171717171717171"
-            ]
+            "factIds": ["fact-7171717171717171"]
           },
           {
             "path": "criteria.Use Case Fit.b",
-            "factIds": [
-              "fact-7272727272727272"
-            ]
+            "factIds": ["fact-7272727272727272"]
           },
           {
             "path": "criteria.Team Fit.a",
-            "factIds": [
-              "fact-7171717171717171"
-            ]
+            "factIds": ["fact-7171717171717171"]
           },
           {
             "path": "criteria.Team Fit.b",
-            "factIds": [
-              "fact-7272727272727272"
-            ]
+            "factIds": ["fact-7272727272727272"]
           }
         ]
       },
@@ -929,17 +756,13 @@
           "id": "fact-8181818181818181",
           "packageName": "ava",
           "claim": "Ava runs tests concurrently.",
-          "spanIds": [
-            "span-0000-000000000000"
-          ]
+          "spanIds": ["span-0000-000000000000"]
         },
         {
           "id": "fact-8282828282828282",
           "packageName": "ava",
           "claim": "Ava supports worker threads for parallel test files.",
-          "spanIds": [
-            "span-0000-000000000000"
-          ]
+          "spanIds": ["span-0000-000000000000"]
         }
       ],
       "metrics": {
@@ -954,22 +777,15 @@
         "factReferences": [
           {
             "path": "summary",
-            "factIds": [
-              "fact-8181818181818181",
-              "fact-8282828282828282"
-            ]
+            "factIds": ["fact-8181818181818181", "fact-8282828282828282"]
           },
           {
             "path": "whenToUse",
-            "factIds": [
-              "fact-8181818181818181"
-            ]
+            "factIds": ["fact-8181818181818181"]
           },
           {
             "path": "whenNotToUse",
-            "factIds": [
-              "fact-8282828282828282"
-            ]
+            "factIds": ["fact-8282828282828282"]
           }
         ]
       },
@@ -993,9 +809,7 @@
           "id": "fact-9191919191919191",
           "packageName": "got",
           "claim": "Got is a promise-based HTTP client.",
-          "spanIds": [
-            "span-0000-000000000000"
-          ]
+          "spanIds": ["span-0000-000000000000"]
         }
       ],
       "metrics": {
@@ -1010,21 +824,15 @@
         "factReferences": [
           {
             "path": "summary",
-            "factIds": [
-              "fact-9191919191919191"
-            ]
+            "factIds": ["fact-9191919191919191"]
           },
           {
             "path": "whenToUse",
-            "factIds": [
-              "fact-9191919191919191"
-            ]
+            "factIds": ["fact-9191919191919191"]
           },
           {
             "path": "whenNotToUse",
-            "factIds": [
-              "fact-9191919191919191"
-            ]
+            "factIds": ["fact-9191919191919191"]
           }
         ]
       },
@@ -1048,17 +856,13 @@
           "id": "fact-a1a1a1a1a1a1a1a1",
           "packageName": "ava",
           "claim": "Ava runs tests concurrently.",
-          "spanIds": [
-            "span-0000-000000000000"
-          ]
+          "spanIds": ["span-0000-000000000000"]
         },
         {
           "id": "fact-b2b2b2b2b2b2b2b2",
           "packageName": "cypress",
           "claim": "Cypress provides end-to-end browser testing.",
-          "spanIds": [
-            "span-0000-000000000000"
-          ]
+          "spanIds": ["span-0000-000000000000"]
         }
       ],
       "metrics": [
@@ -1076,10 +880,7 @@
         "factReferences": [
           {
             "path": "overview",
-            "factIds": [
-              "fact-a1a1a1a1a1a1a1a1",
-              "fact-b2b2b2b2b2b2b2b2"
-            ]
+            "factIds": ["fact-a1a1a1a1a1a1a1a1", "fact-b2b2b2b2b2b2b2b2"]
           }
         ]
       },

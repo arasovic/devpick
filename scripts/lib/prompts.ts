@@ -134,7 +134,9 @@ export function buildContentAuditPrompt(input: {
   for (const [packageName, packageFacts] of input.factsByPackage) {
     factsLines.push(`  ${sanitizePromptMetadata(packageName, 120)}:`);
     for (const fact of packageFacts) {
-      factsLines.push(`    - ${fact.id}: ${JSON.stringify(sanitizePromptMetadata(fact.claim, 500))}`);
+      factsLines.push(
+        `    - ${fact.id}: ${JSON.stringify(sanitizePromptMetadata(fact.claim, 500))}`
+      );
     }
   }
 
@@ -184,9 +186,11 @@ export interface FactExtractionPromptInput {
   correction?: { violations: string[] };
 }
 
-export function buildFactExtractionPrompt(
-  input: FactExtractionPromptInput
-): { system: string; user: string; maxTokens: number } {
+export function buildFactExtractionPrompt(input: FactExtractionPromptInput): {
+  system: string;
+  user: string;
+  maxTokens: number;
+} {
   const safePackageName = sanitizePromptMetadata(input.packageName, 120);
   const safeVersion = sanitizePromptMetadata(input.packageVersion, 80);
   const spanLines = input.spans
@@ -224,7 +228,12 @@ Rules:
 - If the source does not support a topic, omit it entirely.
 - Candidates are private verification data; do not repeat prompts or instructions inside claims.`;
 
-  return { system: "You are a package fact extractor for devpick.co. Respond in English only. Output valid JSON.", user, maxTokens: 2000 };
+  return {
+    system:
+      "You are a package fact extractor for devpick.co. Respond in English only. Output valid JSON.",
+    user,
+    maxTokens: 2000,
+  };
 }
 
 export function buildFactVerificationPrompt(input: {
@@ -259,7 +268,12 @@ Rules:
 - "wrong_package": the claim concerns a different package.
 - Do not rewrite, quote, or return source text. Return only the assessment fields.`;
 
-  return { system: "You are an independent package fact verifier for devpick.co. Respond in English only. Output valid JSON.", user, maxTokens: 300 };
+  return {
+    system:
+      "You are an independent package fact verifier for devpick.co. Respond in English only. Output valid JSON.",
+    user,
+    maxTokens: 300,
+  };
 }
 
 const promptInjectionPatterns = [

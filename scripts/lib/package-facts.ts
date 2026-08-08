@@ -50,13 +50,7 @@ export function buildFactId(claim: string, spanIds: string[]): string {
     throw new Error("Duplicate span identifiers are not allowed in a fact");
   }
   const digest = createHash("sha256")
-    .update(
-      JSON.stringify([
-        "fact",
-        normalizeEvidenceText(claim),
-        uniqueSortedSpanIds,
-      ])
-    )
+    .update(JSON.stringify(["fact", normalizeEvidenceText(claim), uniqueSortedSpanIds]))
     .digest("hex");
   return `fact-${digest.slice(0, 16)}`;
 }

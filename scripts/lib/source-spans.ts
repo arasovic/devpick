@@ -100,9 +100,7 @@ export function buildSourceSpans(source: GroundingSource): SourceSpan[] {
 export function resolveSourceSpans(
   spans: SourceSpan[],
   spanIds: string[]
-):
-  | { valid: true; spans: SourceSpan[] }
-  | { valid: false; missingIds: string[] } {
+): { valid: true; spans: SourceSpan[] } | { valid: false; missingIds: string[] } {
   const byId = new Map(spans.map((span) => [span.id, span]));
   const missingIds: string[] = [];
   const resolved: SourceSpan[] = [];
@@ -118,7 +116,5 @@ export function resolveSourceSpans(
     resolved.push(span);
   }
 
-  return missingIds.length > 0
-    ? { valid: false, missingIds }
-    : { valid: true, spans: resolved };
+  return missingIds.length > 0 ? { valid: false, missingIds } : { valid: true, spans: resolved };
 }

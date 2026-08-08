@@ -37,10 +37,7 @@ const request = buildRoleRequest({
 assert.equal(request.model, "google/gemini-2.5-flash-lite");
 assert.equal(request.response_format.type, "json_schema");
 assert.equal(request.response_format.json_schema.strict, true);
-assert.equal(
-  request.response_format.json_schema.schema.additionalProperties,
-  false
-);
+assert.equal(request.response_format.json_schema.schema.additionalProperties, false);
 assert.equal(request.provider.require_parameters, true);
 assert.deepEqual(request.provider.max_price, {
   prompt: 0.1,
@@ -189,9 +186,7 @@ const callInput = {
       client,
     }),
     (error: unknown) =>
-      error instanceof RoleCallError &&
-      error.code === "schema_invalid" &&
-      error.cost === 0.00012
+      error instanceof RoleCallError && error.code === "schema_invalid" && error.cost === 0.00012
   );
   assert.ok(reserved > 0);
   assert.equal(calls(), 1);

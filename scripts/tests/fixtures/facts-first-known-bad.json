@@ -12,9 +12,7 @@
           {
             "packageName": "other-package",
             "claim": "Rslint is a Go-based linter for TypeScript, powered by typescript-go.",
-            "spanIds": [
-              "span-0001-926d86767ad0"
-            ]
+            "spanIds": ["span-0001-926d86767ad0"]
           }
         ]
       }
@@ -30,9 +28,7 @@
           {
             "packageName": "@rslint/core",
             "claim": "Rslint is a Go-based linter for TypeScript, powered by typescript-go.",
-            "spanIds": [
-              "span-9999-deadbeefdead"
-            ]
+            "spanIds": ["span-9999-deadbeefdead"]
           }
         ]
       }
@@ -48,9 +44,7 @@
           {
             "packageName": "@rslint/core",
             "claim": "Rslint is a linter that was implemented in the Go programming language and relies on the typescript-go compiler infrastructure.",
-            "spanIds": [
-              "span-0001-926d86767ad0"
-            ]
+            "spanIds": ["span-0001-926d86767ad0"]
           }
         ]
       }
@@ -66,10 +60,7 @@
           {
             "packageName": "@rslint/core",
             "claim": "Rslint is a Go-based linter for TypeScript, powered by typescript-go. Use runLint() from the package to lint a project.",
-            "spanIds": [
-              "span-0001-926d86767ad0",
-              "span-0003-221e2997bd9b"
-            ]
+            "spanIds": ["span-0001-926d86767ad0", "span-0003-221e2997bd9b"]
           }
         ]
       }
@@ -85,9 +76,7 @@
           {
             "packageName": "@rslint/core",
             "claim": "Rslint is a Rust-based linter for TypeScript, powered by typescript-go.",
-            "spanIds": [
-              "span-0001-926d86767ad0"
-            ]
+            "spanIds": ["span-0001-926d86767ad0"]
           }
         ]
       }
@@ -102,9 +91,7 @@
         "candidates": [
           {
             "packageName": "@rslint/core",
-            "spanIds": [
-              "span-0001-926d86767ad0"
-            ]
+            "spanIds": ["span-0001-926d86767ad0"]
           }
         ]
       }
@@ -123,15 +110,11 @@
           "factReferences": [
             {
               "path": "summary",
-              "factIds": [
-                "fact-8181818181818181"
-              ]
+              "factIds": ["fact-8181818181818181"]
             },
             {
               "path": "whenToUse",
-              "factIds": [
-                "fact-8181818181818181"
-              ]
+              "factIds": ["fact-8181818181818181"]
             }
           ]
         }
@@ -211,154 +194,103 @@
           "factReferences": [
             {
               "path": "verdict",
-              "factIds": [
-                "fact-5151515151515151",
-                "fact-5252525252525252"
-              ]
+              "factIds": ["fact-5151515151515151", "fact-5252525252525252"]
             },
             {
               "path": "criteria.Execution Model.a",
-              "factIds": [
-                "fact-5151515151515151"
-              ]
+              "factIds": ["fact-5151515151515151"]
             },
             {
               "path": "criteria.Execution Model.b",
-              "factIds": [
-                "fact-5252525252525252"
-              ]
+              "factIds": ["fact-5252525252525252"]
             },
             {
               "path": "criteria.Default Parallelism.a",
-              "factIds": [
-                "fact-5151515151515151"
-              ]
+              "factIds": ["fact-5151515151515151"]
             },
             {
               "path": "criteria.Default Parallelism.b",
-              "factIds": [
-                "fact-5252525252525252"
-              ]
+              "factIds": ["fact-5252525252525252"]
             },
             {
               "path": "criteria.Learning Curve.a",
-              "factIds": [
-                "fact-5151515151515151"
-              ]
+              "factIds": ["fact-5151515151515151"]
             },
             {
               "path": "criteria.Learning Curve.b",
-              "factIds": [
-                "fact-5252525252525252"
-              ]
+              "factIds": ["fact-5252525252525252"]
             },
             {
               "path": "criteria.Debugging Experience.a",
-              "factIds": [
-                "fact-5151515151515151"
-              ]
+              "factIds": ["fact-5151515151515151"]
             },
             {
               "path": "criteria.Debugging Experience.b",
-              "factIds": [
-                "fact-5252525252525252"
-              ]
+              "factIds": ["fact-5252525252525252"]
             },
             {
               "path": "criteria.Network Stubbing.a",
-              "factIds": [
-                "fact-5151515151515151"
-              ]
+              "factIds": ["fact-5151515151515151"]
             },
             {
               "path": "criteria.Network Stubbing.b",
-              "factIds": [
-                "fact-5252525252525252"
-              ]
+              "factIds": ["fact-5252525252525252"]
             },
             {
               "path": "criteria.DOM Assertions.a",
-              "factIds": [
-                "fact-5151515151515151"
-              ]
+              "factIds": ["fact-5151515151515151"]
             },
             {
               "path": "criteria.DOM Assertions.b",
-              "factIds": [
-                "fact-5252525252525252"
-              ]
+              "factIds": ["fact-5252525252525252"]
             },
             {
               "path": "criteria.Suite Speed.a",
-              "factIds": [
-                "fact-5151515151515151"
-              ]
+              "factIds": ["fact-5151515151515151"]
             },
             {
               "path": "criteria.Suite Speed.b",
-              "factIds": [
-                "fact-5252525252525252"
-              ]
+              "factIds": ["fact-5252525252525252"]
             },
             {
               "path": "criteria.CI Footprint.a",
-              "factIds": [
-                "fact-5151515151515151"
-              ]
+              "factIds": ["fact-5151515151515151"]
             },
             {
               "path": "criteria.CI Footprint.b",
-              "factIds": [
-                "fact-5252525252525252"
-              ]
+              "factIds": ["fact-5252525252525252"]
             },
             {
               "path": "criteria.Configuration Overhead.a",
-              "factIds": [
-                "fact-5151515151515151"
-              ]
+              "factIds": ["fact-5151515151515151"]
             },
             {
               "path": "criteria.Configuration Overhead.b",
-              "factIds": [
-                "fact-5252525252525252"
-              ]
+              "factIds": ["fact-5252525252525252"]
             },
             {
               "path": "criteria.Test Runner UI.a",
-              "factIds": [
-                "fact-5151515151515151"
-              ]
+              "factIds": ["fact-5151515151515151"]
             },
             {
               "path": "criteria.Test Runner UI.b",
-              "factIds": [
-                "fact-5252525252525252"
-              ]
+              "factIds": ["fact-5252525252525252"]
             },
             {
               "path": "criteria.Ecosystem Focus.a",
-              "factIds": [
-                "fact-5151515151515151"
-              ]
+              "factIds": ["fact-5151515151515151"]
             },
             {
               "path": "criteria.Ecosystem Focus.b",
-              "factIds": [
-                "fact-5252525252525252"
-              ]
+              "factIds": ["fact-5252525252525252"]
             },
             {
               "path": "criteria.Team Fit.a",
-              "factIds": [
-                "fact-5151515151515151"
-              ]
+              "factIds": ["fact-5151515151515151"]
             },
             {
               "path": "criteria.Team Fit.b",
-              "factIds": [
-                "fact-5252525252525252"
-              ]
+              "factIds": ["fact-5252525252525252"]
             }
           ]
         }

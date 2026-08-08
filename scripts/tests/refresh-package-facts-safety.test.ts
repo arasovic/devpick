@@ -3,8 +3,16 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import type { RoleModelPolicy } from "../lib/ai-model-policy";
 import { buildSourceSpans } from "../lib/source-spans";
-import { FACT_EXTRACTION_PROMPT_VERSION, FACT_SCHEMA_VERSION, FACT_VERIFICATION_PROMPT_VERSION } from "../lib/package-facts";
-import type { FactExtractionResponse, FactVerificationResponse, VerifiedPackageFactSet } from "../lib/package-fact-pipeline";
+import {
+  FACT_EXTRACTION_PROMPT_VERSION,
+  FACT_SCHEMA_VERSION,
+  FACT_VERIFICATION_PROMPT_VERSION,
+} from "../lib/package-facts";
+import type {
+  FactExtractionResponse,
+  FactVerificationResponse,
+  VerifiedPackageFactSet,
+} from "../lib/package-fact-pipeline";
 import {
   buildExpectedFactFields,
   classifyFactPackage,
@@ -57,14 +65,8 @@ assert.throws(() => parseRefreshOptions(["--yes"]), /max-cost/);
 assert.throws(() => parseRefreshOptions(["--yes", "--max-cost=0"]), /greater than zero/);
 assert.throws(() => parseRefreshOptions(["--yes", "--max-cost=-1"]), /greater than zero/);
 assert.throws(() => parseRefreshOptions(["--yes", "--max-cost=not-a-number"]), /finite/);
-assert.throws(
-  () => parseRefreshOptions(["--yes", "--max-cost=Infinity"]),
-  /finite/
-);
-assert.throws(
-  () => parseRefreshOptions(["--dry-run", "--yes", "--max-cost=0.05"]),
-  /dry-run/
-);
+assert.throws(() => parseRefreshOptions(["--yes", "--max-cost=Infinity"]), /finite/);
+assert.throws(() => parseRefreshOptions(["--dry-run", "--yes", "--max-cost=0.05"]), /dry-run/);
 assert.throws(() => parseRefreshOptions(["--names=ava,ava"]), /duplicate/);
 assert.throws(() => parseRefreshOptions(["--names=ava,,cypress"]), /empty/);
 assert.throws(() => parseRefreshOptions(["--bogus"]), /unknown/i);
@@ -156,7 +158,12 @@ assert.equal(
     pkg: scope.packages[0]!,
     grounding: scope.grounding[0]!,
     facts: undefined,
-    expected: buildExpectedFactFields({ grounding: scope.grounding[0]!, latestVersion: "8.0.1", editorialHash: "", policies }),
+    expected: buildExpectedFactFields({
+      grounding: scope.grounding[0]!,
+      latestVersion: "8.0.1",
+      editorialHash: "",
+      policies,
+    }),
   }),
   "missing"
 );
@@ -165,25 +172,48 @@ assert.equal(
     pkg: scope.packages[2]!,
     grounding: scope.grounding[2]!,
     facts: scope.facts[0]!,
-    expected: buildExpectedFactFields({ grounding: scope.grounding[2]!, latestVersion: "15.1.0", editorialHash: "", policies }),
+    expected: buildExpectedFactFields({
+      grounding: scope.grounding[2]!,
+      latestVersion: "15.1.0",
+      editorialHash: "",
+      policies,
+    }),
   }),
   "stale"
 );
 assert.equal(
-  classifyFactPackage({ pkg: scope.packages[3]!, grounding: scope.grounding[3]!, facts: undefined, expected: null }),
+  classifyFactPackage({
+    pkg: scope.packages[3]!,
+    grounding: scope.grounding[3]!,
+    facts: undefined,
+    expected: null,
+  }),
   "stale_grounding"
 );
 assert.equal(
-  classifyFactPackage({ pkg: scope.packages[3]!, grounding: undefined, facts: undefined, expected: null }),
+  classifyFactPackage({
+    pkg: scope.packages[3]!,
+    grounding: undefined,
+    facts: undefined,
+    expected: null,
+  }),
   "missing_grounding"
 );
 
 {
-  const worstCase = estimateFactRefreshWorstCase({ packagesToRefresh: 2, extractor: extractorPolicy, verifier: verifierPolicy });
+  const worstCase = estimateFactRefreshWorstCase({
+    packagesToRefresh: 2,
+    extractor: extractorPolicy,
+    verifier: verifierPolicy,
+  });
   assert.ok(worstCase.extraction > 0);
   assert.ok(worstCase.verification > 0);
   assert.equal(worstCase.total, worstCase.extraction + worstCase.verification);
-  const one = estimateFactRefreshWorstCase({ packagesToRefresh: 1, extractor: extractorPolicy, verifier: verifierPolicy });
+  const one = estimateFactRefreshWorstCase({
+    packagesToRefresh: 1,
+    extractor: extractorPolicy,
+    verifier: verifierPolicy,
+  });
   assert.equal(worstCase.total, 2 * one.total);
 }
 
@@ -200,7 +230,8 @@ async function fixtureExtract(input: {
   packageVersion: string;
 }): Promise<FactExtractionResponse> {
   const grounding = scope.grounding.find(
-    (row) => row.packageId === scope.packages.find((p) => p.packageName === input.packageName)?.packageId
+    (row) =>
+      row.packageId === scope.packages.find((p) => p.packageName === input.packageName)?.packageId
   );
   const spans = buildSourceSpans({
     packageName: input.packageName,
@@ -359,18 +390,13 @@ async function fixtureExtract(input: {
   assert.deepEqual(summary.unknownNames, ["unknown-pkg"]);
   assert.equal(summary.refreshed, 2);
   assert.equal(summary.unchanged, 0);
-  assert.deepEqual(
-    persisted.map((entry) => entry.packageId).sort(),
-    [1, 2]
-  );
+  assert.deepEqual(persisted.map((entry) => entry.packageId).sort(), [1, 2]);
   assert.ok(summary.spent > 0);
 }
 
 {
   const badResponse: FactExtractionResponse = {
-    candidates: [
-      { packageName: "ava", claim: "Claim.", spanIds: ["span-9999-deadbeefdead"] },
-    ],
+    candidates: [{ packageName: "ava", claim: "Claim.", spanIds: ["span-9999-deadbeefdead"] }],
   };
   const input: FactRefreshEngineInput = {
     scope,

@@ -64,7 +64,9 @@ assert.doesNotMatch(backfillSource, /console\.(?:log|info|warn|error)\([^\n]*sou
 
 const npmStep = nightlyWorkflow.indexOf("- name: Collect npm data");
 const githubStep = nightlyWorkflow.indexOf("- name: Collect GitHub data");
-const factRefreshStep = nightlyWorkflow.indexOf("- name: Refresh verified package facts (rollout-gated)");
+const factRefreshStep = nightlyWorkflow.indexOf(
+  "- name: Refresh verified package facts (rollout-gated)"
+);
 const generationStep = nightlyWorkflow.indexOf("- name: Generate AI content");
 assert.ok(
   npmStep >= 0 &&

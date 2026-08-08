@@ -3,7 +3,9 @@ import { createHash } from "node:crypto";
 export const CATEGORY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 function hashParts(label: string, parts: unknown[]): string {
-  return createHash("sha256").update(JSON.stringify([label, ...parts])).digest("hex");
+  return createHash("sha256")
+    .update(JSON.stringify([label, ...parts]))
+    .digest("hex");
 }
 
 export function buildFactsBasedPackageFingerprint(

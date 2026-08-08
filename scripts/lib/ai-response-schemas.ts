@@ -31,7 +31,10 @@ export type FactVerificationResponse = z.infer<typeof factVerificationResponseSc
 export const factReferenceSchema = z
   .object({
     path: z.string().min(1).max(200),
-    factIds: z.array(z.string().regex(/^fact-[a-f0-9]{16}$/u)).min(1).max(20),
+    factIds: z
+      .array(z.string().regex(/^fact-[a-f0-9]{16}$/u))
+      .min(1)
+      .max(20),
   })
   .strict();
 

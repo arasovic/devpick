@@ -32,10 +32,10 @@ assert.deepEqual(resolveSourceSpans(first, ["span-9999-deadbeefdead"]), {
   valid: false,
   missingIds: ["span-9999-deadbeefdead"],
 });
-assert.deepEqual(
-  resolveSourceSpans(first, [first[0]!.id, first[0]!.id]),
-  { valid: false, missingIds: [first[0]!.id] }
-);
+assert.deepEqual(resolveSourceSpans(first, [first[0]!.id, first[0]!.id]), {
+  valid: false,
+  missingIds: [first[0]!.id],
+});
 assert.deepEqual(resolveSourceSpans(first, []), { valid: true, spans: [] });
 
 const fenced: GroundingSource = {

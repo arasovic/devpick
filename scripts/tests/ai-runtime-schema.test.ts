@@ -22,10 +22,7 @@ assert.deepEqual(resolveRolePolicy("fact_extractor", "dry-run"), {
   ok: false,
   code: "role_policy_unconfigured",
 });
-assert.throws(
-  () => resolveRolePolicy("fact_extractor", "execution"),
-  /Role policy unconfigured/
-);
+assert.throws(() => resolveRolePolicy("fact_extractor", "execution"), /Role policy unconfigured/);
 
 const valueSchema = z.object({ value: z.number().int() });
 assert.deepEqual(getModelPricing("openai/gpt-5.6-luna"), {

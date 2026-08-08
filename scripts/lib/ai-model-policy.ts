@@ -34,8 +34,7 @@ export async function preflightRoleModel(
   }
   const models = openRouterModelsResponseSchema.parse(await modelsResponse.json());
   const endpoints = openRouterEndpointsResponseSchema.parse(await endpointsResponse.json());
-  const reasoningEffort =
-    policy.reasoningEffort === "minimal" ? null : policy.reasoningEffort;
+  const reasoningEffort = policy.reasoningEffort === "minimal" ? null : policy.reasoningEffort;
   assertCatalogPreflight({
     models,
     endpoints,
@@ -215,10 +214,12 @@ export async function callStructuredRole<T>(
     throw new RoleCallError("transport_error", 0, null, null);
   }
 
-  const responseModel = typeof response.model === "string" && response.model.length > 0
-    ? response.model
-    : "";
-  if (!responseModel || baseModelName(responseModel) !== baseModelName(input.preflight.catalogModelId)) {
+  const responseModel =
+    typeof response.model === "string" && response.model.length > 0 ? response.model : "";
+  if (
+    !responseModel ||
+    baseModelName(responseModel) !== baseModelName(input.preflight.catalogModelId)
+  ) {
     throw new RoleCallError("response_model_substituted", 0, responseModel || null);
   }
 

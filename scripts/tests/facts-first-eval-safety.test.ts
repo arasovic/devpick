@@ -38,7 +38,10 @@ assert.deepEqual(getEvalModelPricing("google/gemini-2.5-flash-lite"), {
   input: 0.1,
   output: 0.4,
 });
-assert.throws(() => getEvalModelPricing("deepseek/deepseek-v4-flash"), /Missing evaluation pricing/);
+assert.throws(
+  () => getEvalModelPricing("deepseek/deepseek-v4-flash"),
+  /Missing evaluation pricing/
+);
 
 const defaultOptions = parseEvalOptions(["--stage=screen", "--max-cost=0.05"]);
 assert.equal(defaultOptions.yes, false);
@@ -89,11 +92,7 @@ assert.throws(() => parseEvalOptions(["--max-cost=0"]), /greater than zero/);
 assert.throws(() => parseEvalOptions(["--max-cost=not-a-number"]), /finite/);
 assert.throws(() => parseEvalOptions(["--max-cost=0.51"]), /0\.50/);
 assert.throws(
-  () =>
-    parseEvalOptions([
-      "--models=deepseek/deepseek-v4-flash",
-      "--max-cost=0.05",
-    ]),
+  () => parseEvalOptions(["--models=deepseek/deepseek-v4-flash", "--max-cost=0.05"]),
   /not in the approved evaluation shortlist/
 );
 assert.throws(
@@ -101,11 +100,23 @@ assert.throws(
   /exactly two models/
 );
 assert.throws(
-  () => parseEvalOptions(["--stage=finalist", "--models=openai/gpt-5.6-luna", "--max-cost=0.10", "--yes"]),
+  () =>
+    parseEvalOptions([
+      "--stage=finalist",
+      "--models=openai/gpt-5.6-luna",
+      "--max-cost=0.10",
+      "--yes",
+    ]),
   /exactly two models/
 );
 assert.throws(
-  () => parseEvalOptions(["--stage=stability", "--models=openai/gpt-5.6-luna", "--max-cost=0.10", "--yes"]),
+  () =>
+    parseEvalOptions([
+      "--stage=stability",
+      "--models=openai/gpt-5.6-luna",
+      "--max-cost=0.10",
+      "--yes",
+    ]),
   /--trials/
 );
 assert.throws(
@@ -133,10 +144,7 @@ assert.throws(
 assert.throws(() => parseEvalOptions(["--bogus"]), /Unknown argument/);
 
 const fixtures = loadEvalCorpus();
-const screenPlan = planEvalRun(
-  parseEvalOptions(["--stage=screen", "--max-cost=0.05"]),
-  fixtures
-);
+const screenPlan = planEvalRun(parseEvalOptions(["--stage=screen", "--max-cost=0.05"]), fixtures);
 assert.equal(screenPlan.stage, "screen");
 assert.equal(screenPlan.extractionFixtures.length, 1);
 assert.equal(screenPlan.writingFixtures.length, 1);
@@ -172,12 +180,10 @@ for (const id of [...stabilityPlan.extractionFixtures, ...stabilityPlan.writingF
   assert.equal(fixture?.bank, "regression", `stability scope must be regression fixtures: ${id}`);
 }
 
-assert.deepEqual(buildEvalRolePolicies("openai/gpt-5.6-luna").map((policy) => policy.role), [
-  "fact_extractor",
-  "fact_verifier",
-  "content_writer",
-  "content_auditor",
-]);
+assert.deepEqual(
+  buildEvalRolePolicies("openai/gpt-5.6-luna").map((policy) => policy.role),
+  ["fact_extractor", "fact_verifier", "content_writer", "content_auditor"]
+);
 
 assert.doesNotThrow(() => assertNoCredentials("plain prose without secrets"));
 assert.throws(() => assertNoCredentials("apiKey=sk-or-v1-123456789012345678901234"), /credential/);
@@ -235,7 +241,11 @@ assert.throws(() => assertNoCredentials("token: github_pat_ABCDEFGHIJKLMNOP"), /
   assert.match(spawned.stdout, /Dry guard/);
   assert.match(spawned.stdout, /stage: screen/);
   assert.match(spawned.stdout, /google\/gemini-2\.5-flash-lite/);
-  assert.equal(existsSync("artifacts/facts-first-eval"), false, "dry guard must not write artifacts");
+  assert.equal(
+    existsSync("artifacts/facts-first-eval"),
+    false,
+    "dry guard must not write artifacts"
+  );
 }
 
 process.stdout.write("Facts-first eval safety tests passed\n");

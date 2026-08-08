@@ -115,7 +115,10 @@ assert.equal(
   false
 );
 
-const factsPackageFingerprint = buildFactsBasedPackageFingerprint("fact-fingerprint-a", "editorial");
+const factsPackageFingerprint = buildFactsBasedPackageFingerprint(
+  "fact-fingerprint-a",
+  "editorial"
+);
 assert.equal(
   factsPackageFingerprint,
   buildFactsBasedPackageFingerprint("fact-fingerprint-a", "editorial")
@@ -203,7 +206,10 @@ assert.equal(
     hasContent: true,
     sameModel: true,
     versionsMatch: true,
-    storedFingerprint: buildFactsBasedComparisonFingerprint([factsFingerprintA, factsFingerprintB], "ctx"),
+    storedFingerprint: buildFactsBasedComparisonFingerprint(
+      [factsFingerprintA, factsFingerprintB],
+      "ctx"
+    ),
     factFingerprints: [factsFingerprintA, factsFingerprintB],
     context: "ctx",
     force: false,
@@ -215,7 +221,10 @@ assert.equal(
     hasContent: true,
     sameModel: true,
     versionsMatch: true,
-    storedFingerprint: buildFactsBasedComparisonFingerprint([factsFingerprintA, factsFingerprintB], "ctx"),
+    storedFingerprint: buildFactsBasedComparisonFingerprint(
+      [factsFingerprintA, factsFingerprintB],
+      "ctx"
+    ),
     factFingerprints: [factsFingerprintB, factsFingerprintA],
     context: "ctx",
     force: false,

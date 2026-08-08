@@ -109,7 +109,8 @@ function withCorrection(original: PromptConfig, violations: string[]): PromptCon
   return {
     system: original.system,
     buildUserPrompt: (input) => original.buildCorrectionPrompt(input, [...new Set(violations)]),
-    buildCorrectionPrompt: (input) => original.buildCorrectionPrompt(input, [...new Set(violations)]),
+    buildCorrectionPrompt: (input) =>
+      original.buildCorrectionPrompt(input, [...new Set(violations)]),
   };
 }
 
@@ -187,9 +188,7 @@ function auditViolations(response: ContentAuditResponse): string[] {
   const violations: string[] = [];
   for (const assessment of response.assessments) {
     if (!assessment.supported || assessment.violationClass !== "supported") {
-      violations.push(
-        `${assessment.path} ${assessment.violationClass}: ${assessment.explanation}`
-      );
+      violations.push(`${assessment.path} ${assessment.violationClass}: ${assessment.explanation}`);
     }
   }
   return violations;
@@ -333,9 +332,8 @@ export async function generateGroundedContent<TInput, TOutput>({
         return { ok: true, content: contentResult, model: lastModel, usage };
       }
       if (auditCorrections >= 1) {
-        const code = coverage.violations.length > 0
-          ? "content_audit_incomplete"
-          : "content_unsupported";
+        const code =
+          coverage.violations.length > 0 ? "content_audit_incomplete" : "content_unsupported";
         return { ok: false, code, usage };
       }
       auditCorrections += 1;

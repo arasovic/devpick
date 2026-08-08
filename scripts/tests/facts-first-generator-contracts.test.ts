@@ -96,9 +96,7 @@ function buildPackageInput(overrides?: Partial<Parameters<typeof buildPackageGen
 }
 
 {
-  const task = buildPackageGenerationTask(
-    buildPackageInput({ grounding: undefined })
-  );
+  const task = buildPackageGenerationTask(buildPackageInput({ grounding: undefined }));
   assert.deepEqual(task, { ok: false, code: "missing_grounding" });
 }
 
@@ -186,7 +184,9 @@ function buildPackageInput(overrides?: Partial<Parameters<typeof buildPackageGen
         packageVersion: "2.0.0",
         sourceHash: "hash-b",
         groundingFingerprint: buildPackageFingerprint("hash-b", hashGroundingText("")),
-        facts: [{ ...fact, id: "fact-2345678901abcdef", packageName: "other", claim: "Other is a tool." }],
+        facts: [
+          { ...fact, id: "fact-2345678901abcdef", packageName: "other", claim: "Other is a tool." },
+        ],
       },
       data: { ...packageData, name: "other", latestVersion: "2.0.0" },
     },
@@ -241,7 +241,9 @@ function buildPackageInput(overrides?: Partial<Parameters<typeof buildPackageGen
         packageVersion: "2.0.0",
         sourceHash: "hash-b",
         groundingFingerprint: buildPackageFingerprint("hash-b", hashGroundingText("")),
-        facts: [{ ...fact, id: "fact-2345678901abcdef", packageName: "pkg-b", claim: "B is a tool." }],
+        facts: [
+          { ...fact, id: "fact-2345678901abcdef", packageName: "pkg-b", claim: "B is a tool." },
+        ],
       },
       data: { ...packageData, name: "pkg-b", latestVersion: "2.0.0" },
     },
@@ -266,7 +268,14 @@ function buildPackageInput(overrides?: Partial<Parameters<typeof buildPackageGen
     categorySlug: "tooling",
     categoryName: "Tooling",
     members: [
-      { packageId: 1, name: "pkg-a", latestVersion: "1.0.0", grounding, factRow: undefined, data: packageData },
+      {
+        packageId: 1,
+        name: "pkg-a",
+        latestVersion: "1.0.0",
+        grounding,
+        factRow: undefined,
+        data: packageData,
+      },
     ],
     context: "",
     policies,

@@ -173,15 +173,13 @@ export function estimateFactRefreshWorstCase(input: {
   verifier: RoleModelPolicy;
 }): { extraction: number; verification: number; total: number } {
   const extractionPerPackage =
-    2 * (
-      (MAX_ROLE_INPUT_TOKENS / 1_000_000) * input.extractor.maxInputPricePerMillion +
-      (input.extractor.maxOutputTokens / 1_000_000) * input.extractor.maxOutputPricePerMillion
-    );
+    2 *
+    ((MAX_ROLE_INPUT_TOKENS / 1_000_000) * input.extractor.maxInputPricePerMillion +
+      (input.extractor.maxOutputTokens / 1_000_000) * input.extractor.maxOutputPricePerMillion);
   const verificationPerPackage =
-    20 * (
-      (MAX_ROLE_INPUT_TOKENS / 1_000_000) * input.verifier.maxInputPricePerMillion +
-      (input.verifier.maxOutputTokens / 1_000_000) * input.verifier.maxOutputPricePerMillion
-    );
+    20 *
+    ((MAX_ROLE_INPUT_TOKENS / 1_000_000) * input.verifier.maxInputPricePerMillion +
+      (input.verifier.maxOutputTokens / 1_000_000) * input.verifier.maxOutputPricePerMillion);
   const extraction = input.packagesToRefresh * extractionPerPackage;
   const verification = input.packagesToRefresh * verificationPerPackage;
   return { extraction, verification, total: extraction + verification };
@@ -225,9 +223,7 @@ const STATUS_SUMMARY_KEY: Record<
   stale_grounding: "staleGrounding",
 };
 
-export async function runFactRefresh(
-  input: FactRefreshEngineInput
-): Promise<FactRefreshSummary> {
+export async function runFactRefresh(input: FactRefreshEngineInput): Promise<FactRefreshSummary> {
   const scope = input.scope;
   const summary: FactRefreshSummary = {
     status: "ok",
@@ -287,9 +283,7 @@ export async function runFactRefresh(
     summary[STATUS_SUMMARY_KEY[status]] += 1;
   }
 
-  const toRefresh = classified.filter(
-    (row) => row.status === "missing" || row.status === "stale"
-  );
+  const toRefresh = classified.filter((row) => row.status === "missing" || row.status === "stale");
 
   if (!input.policies) {
     summary.status = "role_policy_unconfigured";
@@ -455,10 +449,7 @@ async function main(): Promise<void> {
   try {
     dbModule = await import("./lib/db");
     await dbModule.warmupDb();
-    await dbModule.db
-      .select({ packageId: packageFacts.packageId })
-      .from(packageFacts)
-      .limit(1);
+    await dbModule.db.select({ packageId: packageFacts.packageId }).from(packageFacts).limit(1);
   } catch (error) {
     const message = (error as Error).message;
     console.error(
@@ -554,7 +545,9 @@ async function main(): Promise<void> {
     extractor: await preflightRoleModel(policies.extractor),
     verifier: await preflightRoleModel(policies.verifier),
   };
-  const client = createOpenRouterClient(process.env.OPENROUTER_API_KEY ?? "") as unknown as RoleTransportClient;
+  const client = createOpenRouterClient(
+    process.env.OPENROUTER_API_KEY ?? ""
+  ) as unknown as RoleTransportClient;
   let reserved = 0;
   const adapters = createRoleAdapters({
     policies,

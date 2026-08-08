@@ -379,7 +379,10 @@ export function buildCategoryGenerationTask(input: {
     });
     if (!resolved.ok) return { ok: false, code: resolved.code, member: member.name };
     factsByPackage.set(member.name, resolved.facts);
-    factFingerprints.push({ packageId: member.packageId, factFingerprint: resolved.factFingerprint });
+    factFingerprints.push({
+      packageId: member.packageId,
+      factFingerprint: resolved.factFingerprint,
+    });
     metrics.push(member.data);
   }
 
@@ -768,10 +771,11 @@ async function findStaleCategories(writerModel: string, taskPolicies: TaskPolici
     const members = membersByCategory.get(category.id) ?? [];
     const factFingerprints = members
       .map((member) => {
-        const fingerprint = currentFactFingerprint({ id: member.packageId, name: member.name, latestVersion: member.latestVersion }, taskPolicies);
-        return fingerprint
-          ? { packageId: member.packageId, factFingerprint: fingerprint }
-          : null;
+        const fingerprint = currentFactFingerprint(
+          { id: member.packageId, name: member.name, latestVersion: member.latestVersion },
+          taskPolicies
+        );
+        return fingerprint ? { packageId: member.packageId, factFingerprint: fingerprint } : null;
       })
       .filter((item) => item !== null) as Array<{ packageId: number; factFingerprint: string }>;
     return isCategoryContentStaleByFacts({
@@ -787,10 +791,7 @@ async function findStaleCategories(writerModel: string, taskPolicies: TaskPolici
   });
   const modelStale = stale.filter((category) => {
     const members = membersByCategory.get(category.id) ?? [];
-    return (
-      !!category.description &&
-      !sameModel(category.aiModel, writerModel)
-    );
+    return !!category.description && !sameModel(category.aiModel, writerModel);
   }).length;
   console.log(
     `  Stale categories: ${stale.length}/${allCats.length}${modelStale > 0 ? ` (${modelStale} model upgrade)` : ""} (${elapsed(t)})`
@@ -826,7 +827,8 @@ function estimateGroundedItemCost(input: {
     MAX_GROUNDING_VERIFICATION_CALLS *
       estimateCost(auditPromptChars, auditOutputTokens, input.model);
   const tokens =
-    MAX_GROUNDED_GENERATION_CALLS * (Math.ceil(generationPromptChars / 4) + generationOutputTokens) +
+    MAX_GROUNDED_GENERATION_CALLS *
+      (Math.ceil(generationPromptChars / 4) + generationOutputTokens) +
     MAX_GROUNDING_VERIFICATION_CALLS * (Math.ceil(auditPromptChars / 4) + auditOutputTokens);
   return { tokens, cost };
 }
@@ -903,11 +905,23 @@ function createContentAdapters(input: {
     "comparison" | "package" | "category",
     ReturnType<typeof buildStrictResponseFormat>
   > = {
-    package: buildStrictResponseFormat("facts_package_summary_response", factsFirstPackageSummarySchema),
-    comparison: buildStrictResponseFormat("facts_comparison_response", factsFirstComparisonContentSchema),
-    category: buildStrictResponseFormat("facts_category_overview_response", factsFirstCategoryOverviewSchema),
+    package: buildStrictResponseFormat(
+      "facts_package_summary_response",
+      factsFirstPackageSummarySchema
+    ),
+    comparison: buildStrictResponseFormat(
+      "facts_comparison_response",
+      factsFirstComparisonContentSchema
+    ),
+    category: buildStrictResponseFormat(
+      "facts_category_overview_response",
+      factsFirstCategoryOverviewSchema
+    ),
   };
-  const auditFormat = buildStrictResponseFormat("content_audit_response", contentAuditResponseSchema);
+  const auditFormat = buildStrictResponseFormat(
+    "content_audit_response",
+    contentAuditResponseSchema
+  );
 
   return {
     writeFor(kind) {
@@ -1062,9 +1076,7 @@ async function generateComparisons(
         generationRunStats.writerCorrections += generated.usage.corrections;
         if (!generated.ok) {
           generationRunStats.finalFailures++;
-          console.warn(
-            `  [${i + 1}/${totalThisRound}] SKIP ${row.slug} — ${generated.code}`
-          );
+          console.warn(`  [${i + 1}/${totalThisRound}] SKIP ${row.slug} — ${generated.code}`);
           failedThisRound.push(row);
           continue;
         }
@@ -1169,7 +1181,9 @@ async function generatePackageSummaries(
       generationRunStats.writerCorrections += generated.usage.corrections;
       if (!generated.ok) {
         generationRunStats.finalFailures++;
-        console.warn(`  [${i + 1}/${staleIds.length}] SKIP ${pkgRow.name} — ${generated.code} (${elapsed(t)})`);
+        console.warn(
+          `  [${i + 1}/${staleIds.length}] SKIP ${pkgRow.name} — ${generated.code} (${elapsed(t)})`
+        );
         errors++;
         continue;
       }
@@ -1219,9 +1233,7 @@ async function generateCategoryOverviews(
         .where(eq(packageCategories.categoryId, cat.id));
 
       const weeklyDownloadsByPackage = await getWeeklyDownloadMap(pkgRows.map((p) => p.id));
-      console.log(
-        `  [${i + 1}/${staleCats.length}] ${cat.slug} — ${pkgRows.length} pkgs`
-      );
+      console.log(`  [${i + 1}/${staleCats.length}] ${cat.slug} — ${pkgRows.length} pkgs`);
 
       const members: CategoryMemberTaskInput[] = [];
       for (const pkgRow of pkgRows) {
@@ -1262,7 +1274,9 @@ async function generateCategoryOverviews(
         persist: async (data, model) => {
           await db
             .update(categories)
-            .set(buildCategoryPersistValues({ content: data, model, fingerprint: task.fingerprint }))
+            .set(
+              buildCategoryPersistValues({ content: data, model, fingerprint: task.fingerprint })
+            )
             .where(eq(categories.id, cat.id));
         },
       });
@@ -1311,10 +1325,7 @@ async function main() {
   try {
     dbModule = await import("./lib/db");
     await dbModule.warmupDb();
-    await dbModule.db
-      .select({ packageId: packageFacts.packageId })
-      .from(packageFacts)
-      .limit(1);
+    await dbModule.db.select({ packageId: packageFacts.packageId }).from(packageFacts).limit(1);
   } catch (error) {
     const message = (error as Error).message;
     console.error(
@@ -1440,7 +1451,9 @@ async function main() {
         )
       : 0;
 
-  const estimates = [estimateTokens(estCompCount, estPkgCount, estCatCount, estCatSourceCount, writerModel)];
+  const estimates = [
+    estimateTokens(estCompCount, estPkgCount, estCatCount, estCatSourceCount, writerModel),
+  ];
   const est = estimates[0]!;
 
   console.log();
@@ -1490,7 +1503,9 @@ async function main() {
     preflightRoleModel(writerPolicyResolved.policy),
     preflightRoleModel(auditorPolicyResolved.policy),
   ]);
-  const client = createOpenRouterClient(process.env.OPENROUTER_API_KEY ?? "") as unknown as RoleTransportClient;
+  const client = createOpenRouterClient(
+    process.env.OPENROUTER_API_KEY ?? ""
+  ) as unknown as RoleTransportClient;
   const budgetLimit = parseFloat(process.env.AI_BUDGET_LIMIT ?? "1.50");
   let reserved = 0;
   const adapters = createContentAdapters({
@@ -1502,7 +1517,9 @@ async function main() {
     onSpend: (cost) => {
       reserved += cost;
       if (reserved > budgetLimit) {
-        throw new Error(`AI generation budget exceeded ($${reserved.toFixed(4)} / $${budgetLimit.toFixed(2)})`);
+        throw new Error(
+          `AI generation budget exceeded ($${reserved.toFixed(4)} / $${budgetLimit.toFixed(2)})`
+        );
       }
     },
   });
@@ -1512,19 +1529,19 @@ async function main() {
   let catStats = { success: 0, errors: 0 };
 
   if (filteredComps.length > 0 && (runAll || ONLY.has("comparisons"))) {
-      console.log(`\nStep 4: Generating comparisons (${filteredComps.length})...`);
-      compStats = await generateComparisons(filteredComps, adapters, taskPolicies);
-    }
+    console.log(`\nStep 4: Generating comparisons (${filteredComps.length})...`);
+    compStats = await generateComparisons(filteredComps, adapters, taskPolicies);
+  }
 
-    if (filteredPkgIds.length > 0 && (runAll || ONLY.has("packages"))) {
-      console.log(`\nStep 5: Generating package summaries (${filteredPkgIds.length})...`);
-      pkgStats = await generatePackageSummaries(filteredPkgIds, adapters, taskPolicies);
-    }
+  if (filteredPkgIds.length > 0 && (runAll || ONLY.has("packages"))) {
+    console.log(`\nStep 5: Generating package summaries (${filteredPkgIds.length})...`);
+    pkgStats = await generatePackageSummaries(filteredPkgIds, adapters, taskPolicies);
+  }
 
-    if (filteredCats.length > 0 && (runAll || ONLY.has("categories"))) {
-      console.log(`\nStep 6: Generating category overviews (${filteredCats.length})...`);
-      catStats = await generateCategoryOverviews(filteredCats, adapters, taskPolicies);
-    }
+  if (filteredCats.length > 0 && (runAll || ONLY.has("categories"))) {
+    console.log(`\nStep 6: Generating category overviews (${filteredCats.length})...`);
+    catStats = await generateCategoryOverviews(filteredCats, adapters, taskPolicies);
+  }
 
   console.log("\n=== Summary ===");
   console.log(`Comparisons:        ${compStats.success} OK, ${compStats.errors} errors`);
