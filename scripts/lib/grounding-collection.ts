@@ -114,7 +114,7 @@ export function prepareGroundingSnapshot({
   const githubCandidate = sanitizeCandidate(githubReadme);
   const selected = npmCandidate
     ? { ...npmCandidate, sourceKind: "npm_readme" as const }
-    : existing?.sourceKind === "npm_readme"
+    : existing?.sourceKind === "npm_readme" && existing.packageVersion === version
       ? null
       : githubCandidate
         ? { ...githubCandidate, sourceKind: "github_readme" as const }

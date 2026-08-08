@@ -8,6 +8,7 @@ import {
   groundingVerificationSchema,
 } from "../lib/ai-response-schemas";
 import {
+  assertRequestBudget,
   BudgetExceededError,
   estimateCost,
   getModelPricing,
@@ -23,6 +24,11 @@ assert.deepEqual(getModelPricing("openai/gpt-5.6-luna"), {
 });
 assert.throws(() => getModelPricing("unknown/model"), /Missing pricing/);
 assert.throws(() => estimateCost(1000, 1000, "unknown/model"), /Missing pricing/);
+assert.doesNotThrow(() => assertRequestBudget(1_000, 100, "google/gemini-2.5-flash-lite"));
+assert.throws(
+  () => assertRequestBudget(100_000_000, 10_000_000, "openai/gpt-5.6-luna"),
+  BudgetExceededError
+);
 assert.deepEqual(parseValidatedJson('{"value":1}', valueSchema), { value: 1 });
 assert.deepEqual(parseValidatedJson('{"value":1,}', valueSchema), { value: 1 });
 assert.throws(() => parseValidatedJson('{"value":"1"}', valueSchema), /schema invalid/);

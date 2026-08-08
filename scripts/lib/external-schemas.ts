@@ -207,7 +207,7 @@ const githubReadmeSchema = z
   .object({
     content: githubReadmeContentSchema,
     encoding: z.literal("base64"),
-    html_url: z.string().url().max(1000).nullable(),
+    html_url: z.url().max(1000).nullable(),
     size: z.number().int().min(0).max(MAX_RAW_README_CHARS),
   })
   .refine((value) => value.content.length <= MAX_RAW_README_CHARS, "README text is too large")

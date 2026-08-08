@@ -39,6 +39,14 @@ assert.match(generatorSource, /groundingByPackageId/);
 assert.match(generatorSource, /groundedFacts: data\.groundingClaims/);
 assert.match(generatorSource, /groundingFingerprint: fingerprint/);
 assert.match(generatorSource, /generateWithGroundingValidation/);
+assert.match(
+  generatorSource,
+  /const pairsCreated = DRY_RUN \? 0 : await ensureComparisonPairs\(\)/
+);
+assert.match(generatorSource, /const MAX_GROUNDED_GENERATION_CALLS = 3/);
+assert.match(generatorSource, /const MAX_GROUNDING_VERIFICATION_CALLS = 2/);
+assert.match(generatorSource, /estimateGroundedItemCost/);
+assert.match(generatorSource, /maxOutputTokens: 3_500/);
 
 assert.match(packageJson, /"backfill:grounding": "tsx scripts\/backfill-package-grounding\.ts"/);
 assert.match(backfillSource, /--dry-run/);

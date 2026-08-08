@@ -27,6 +27,11 @@ assert.match(source, /@vercel\/remote-rush/);
 assert.match(source, /written in Rust\|Rust-based/i);
 assert.match(source, /Go\|typescript-go/i);
 assert.match(source, /validateGroundingEvidence/);
+assert.match(source, /buildGroundingVerificationPrompt/);
+assert.match(source, /groundingVerificationSchema\.safeParse/);
+assert.match(source, /process\.exitCode = 1/);
+assert.match(source, /buildPackageFingerprint/);
+assert.match(source, /aiContent\.groundingFingerprint !== expectedFingerprint/);
 assert.match(source, /grounding/i);
 assert.match(source, /maxCostLimit > MAX_ALLOWED_COST/);
 assert.doesNotMatch(source, /\.insert\(/);
@@ -38,3 +43,4 @@ assert.match(
   openaiSource,
   /"openai\/gpt-5\.6-luna": \{ input: 1 \/ 1_000_000, output: 6 \/ 1_000_000 \}/
 );
+assert.match(openaiSource, /maxRetries: 0/);

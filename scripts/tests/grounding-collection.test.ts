@@ -29,6 +29,20 @@ const githubSnapshot = prepareGroundingSnapshot({
 });
 assert.equal(githubSnapshot?.sourceKind, "github_readme");
 
+const staleNpmFallback = prepareGroundingSnapshot({
+  packageId: 1,
+  packageName: "pkg",
+  version: "2.0.0",
+  npmReadme: null,
+  githubReadme: {
+    text: "# current package directory README\n## API\nUse createPkgV2().",
+    url: "https://github.com/acme/repo/tree/main/packages/pkg",
+  },
+  existing: npmSnapshot ?? null,
+});
+assert.equal(staleNpmFallback?.sourceKind, "github_readme");
+assert.equal(staleNpmFallback?.packageVersion, "2.0.0");
+
 assert.equal(
   prepareGroundingSnapshot({
     packageId: 1,

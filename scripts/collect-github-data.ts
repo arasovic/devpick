@@ -163,7 +163,10 @@ async function main() {
         });
 
       const existingGrounding = toExistingGrounding(groundingByPackageId.get(pkg.id));
-      if (existingGrounding?.sourceKind !== "npm_readme") {
+      const hasCurrentNpmGrounding =
+        existingGrounding?.sourceKind === "npm_readme" &&
+        existingGrounding.packageVersion === pkg.latestVersion;
+      if (!hasCurrentNpmGrounding) {
         try {
           const packageVersion = pkg.latestVersion ?? existingGrounding?.packageVersion;
           if (!packageVersion) throw new Error("missing_package_version");

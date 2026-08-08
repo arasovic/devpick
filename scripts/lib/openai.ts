@@ -51,7 +51,7 @@ function getClient(override?: ResolvedModel): OpenAI {
     client = new OpenAI({
       apiKey: override?.apiKey ?? process.env.OPENROUTER_API_KEY,
       baseURL,
-      maxRetries: 2,
+      maxRetries: 0,
       timeout: 60_000,
     });
     clientCache.set(cacheKey, client);
@@ -101,13 +101,26 @@ export function estimateCost(promptChars: number, maxOutputTokens: number, model
   return inputTokens * pricing.input + maxOutputTokens * pricing.output;
 }
 
+export function assertRequestBudget(
+  promptChars: number,
+  maxOutputTokens: number,
+  model: string
+): void {
+  const projectedCost = totalCost + estimateCost(promptChars, maxOutputTokens, model);
+  if (projectedCost > BUDGET_LIMIT) {
+    throw new BudgetExceededError(projectedCost, BUDGET_LIMIT);
+  }
+}
+
 export async function validateModel(override?: ResolvedModel): Promise<boolean> {
   try {
     const model = override?.model ?? AI_MODEL;
     const client = getClient(override);
+    const validationPrompt = 'Respond with json: {"ok":true}';
+    assertRequestBudget(validationPrompt.length, 20, model);
     const response = await client.chat.completions.create({
       model,
-      messages: [{ role: "user", content: 'Respond with json: {"ok":true}' }],
+      messages: [{ role: "user", content: validationPrompt }],
       response_format: { type: "json_object" },
       max_tokens: 20,
     });
@@ -187,6 +200,7 @@ async function callModel<T>(
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
+      assertRequestBudget(systemPrompt.length + userPrompt.length, maxTokens, model);
       const response = await client.chat.completions.create({
         model,
         messages: [

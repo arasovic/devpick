@@ -54,6 +54,7 @@ import {
   buildComparisonFingerprint,
   buildPackageFingerprint,
   hashGroundingText,
+  MAX_PROMPT_GROUNDING_CHARS,
   type GroundingSource,
 } from "./lib/package-grounding";
 import {
@@ -471,30 +472,83 @@ async function findStaleCategories() {
   console.log(
     `  Stale categories: ${stale.length}/${allCats.length}${modelStale > 0 ? ` (${modelStale} model upgrade)` : ""} (${elapsed(t)})`
   );
-  return { stale, total: allCats.length };
+  return {
+    stale,
+    total: allCats.length,
+    sourceCountByCategory: new Map(
+      [...membersByCategory].map(([categoryId, members]) => [categoryId, members.length])
+    ),
+  };
+}
+
+const MAX_GROUNDED_GENERATION_CALLS = 3;
+const MAX_GROUNDING_VERIFICATION_CALLS = 2;
+const MAX_GROUNDING_VERIFICATION_OUTPUT_TOKENS = 1_200;
+const CORRECTION_PROMPT_OVERHEAD_CHARS = 12_000;
+
+function estimateGroundedItemCost(input: {
+  itemCount: number;
+  basePromptChars: number;
+  maxOutputTokens: number;
+  sourceCount: number;
+  model?: string;
+}): { tokens: number; cost: number } {
+  const sourceChars = input.sourceCount * MAX_PROMPT_GROUNDING_CHARS;
+  const generationPromptChars =
+    input.itemCount * (input.basePromptChars + CORRECTION_PROMPT_OVERHEAD_CHARS) + sourceChars;
+  const verifierPromptChars = sourceChars + input.itemCount * (input.maxOutputTokens * 4 + 4_000);
+  const generationOutputTokens = input.itemCount * input.maxOutputTokens;
+  const verifierOutputTokens = input.itemCount * MAX_GROUNDING_VERIFICATION_OUTPUT_TOKENS;
+  const cost =
+    MAX_GROUNDED_GENERATION_CALLS *
+      estimateCost(generationPromptChars, generationOutputTokens, input.model) +
+    MAX_GROUNDING_VERIFICATION_CALLS *
+      estimateCost(verifierPromptChars, verifierOutputTokens, input.model);
+  const tokens =
+    MAX_GROUNDED_GENERATION_CALLS *
+      (Math.ceil(generationPromptChars / 4) + generationOutputTokens) +
+    MAX_GROUNDING_VERIFICATION_CALLS * (Math.ceil(verifierPromptChars / 4) + verifierOutputTokens);
+  return { tokens, cost };
 }
 
 function estimateTokens(
   compCount: number,
   pkgCount: number,
   catCount: number,
+  catSourceCount: number,
   model?: string
 ): { tokens: number; cost: number; minutes: number } {
-  const compInput = compCount * 750;
-  const compOutput = compCount * 2500;
-  const pkgInput = pkgCount * 550;
-  const pkgOutput = pkgCount * 1000;
-  const catInput = catCount * 400;
-  const catOutput = catCount * 400;
+  const estimates = [
+    estimateGroundedItemCost({
+      itemCount: compCount,
+      basePromptChars: 3_000,
+      maxOutputTokens: 3_500,
+      sourceCount: compCount * 2,
+      model,
+    }),
+    estimateGroundedItemCost({
+      itemCount: pkgCount,
+      basePromptChars: 2_200,
+      maxOutputTokens: 1_500,
+      sourceCount: pkgCount,
+      model,
+    }),
+    estimateGroundedItemCost({
+      itemCount: catCount,
+      basePromptChars: 1_600 + (catCount > 0 ? Math.ceil(catSourceCount / catCount) * 20_000 : 0),
+      maxOutputTokens: 600,
+      sourceCount: catSourceCount,
+      model,
+    }),
+  ];
 
-  const totalTokens = compInput + compOutput + pkgInput + pkgOutput + catInput + catOutput;
-  const cost =
-    estimateCost(compCount * 3000, compCount * 2500, model) +
-    estimateCost(pkgCount * 2200, pkgCount * 1000, model) +
-    estimateCost(catCount * 1600, catCount * 400, model);
+  const totalTokens = estimates.reduce((total, estimate) => total + estimate.tokens, 0);
+  const cost = estimates.reduce((total, estimate) => total + estimate.cost, 0);
 
   const callsPerMinute = 20;
-  const totalCalls = compCount + pkgCount + catCount;
+  const totalCalls =
+    (compCount + pkgCount + catCount) *
+    (MAX_GROUNDED_GENERATION_CALLS + MAX_GROUNDING_VERIFICATION_CALLS);
   const minutes = Math.ceil(totalCalls / callsPerMinute);
 
   return { tokens: totalTokens, cost, minutes };
@@ -1004,8 +1058,10 @@ async function main() {
   }
 
   console.log("Step 1: Ensuring comparison pairs...");
-  const pairsCreated = await ensureComparisonPairs();
-  console.log(`  Done — ${pairsCreated} unique pairs\n`);
+  const pairsCreated = DRY_RUN ? 0 : await ensureComparisonPairs();
+  process.stdout.write(
+    DRY_RUN ? "  Skipped in dry-run mode\n\n" : `  Done — ${pairsCreated} unique pairs\n\n`
+  );
 
   console.log("Step 2: Finding stale content...");
   const compResult = await findStaleComparisons();
@@ -1068,14 +1124,28 @@ async function main() {
   const estCompCount = runAll || ONLY.has("comparisons") ? filteredComps.length : 0;
   const estPkgCount = runAll || ONLY.has("packages") ? filteredPkgIds.length : 0;
   const estCatCount = runAll || ONLY.has("categories") ? filteredCats.length : 0;
+  const estCatSourceCount =
+    runAll || ONLY.has("categories")
+      ? filteredCats.reduce(
+          (total, category) => total + (catResult.sourceCountByCategory.get(category.id) ?? 0),
+          0
+        )
+      : 0;
 
-  const estModel = TIER_FILTER ? resolveModel(TIER_FILTER).model : undefined;
-  if (!TIER_FILTER && estCompCount > 0) {
-    console.log(
-      "  Note: Cost estimate uses default model pricing — actual cost may vary with tier mixing"
+  const estimateModels = TIER_FILTER
+    ? [resolveModel(TIER_FILTER).model]
+    : [...new Set([defaultModel.model, tier1Model.model])];
+  const estimates = estimateModels.map((model) =>
+    estimateTokens(estCompCount, estPkgCount, estCatCount, estCatSourceCount, model)
+  );
+  const est = estimates.reduce((highest, candidate) =>
+    candidate.cost > highest.cost ? candidate : highest
+  );
+  if (estimateModels.length > 1) {
+    process.stdout.write(
+      "  Note: Cost estimate uses the higher configured model list-price projection\n"
     );
   }
-  const est = estimateTokens(estCompCount, estPkgCount, estCatCount, estModel);
 
   console.log();
   if (ONLY.size > 0) console.log(`Filter: --only=${[...ONLY].join(",")}`);

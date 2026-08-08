@@ -164,13 +164,6 @@ async function main(): Promise<void> {
       console.warn(`${pkg.name}: missing package version`);
       continue;
     }
-    if (currentExisting?.sourceKind === "npm_readme") {
-      counts.npm++;
-      counts.unchanged++;
-      console.info(`${pkg.name}: unchanged npm_readme ${currentExisting.sourceHash}`);
-      continue;
-    }
-
     let npmReadme: GroundingReadmeCandidate | null = null;
     let githubReadme: GroundingReadmeCandidate | null = null;
     try {
@@ -178,7 +171,7 @@ async function main(): Promise<void> {
     } catch {
       counts.errors++;
     }
-    if (!npmReadme && !currentExisting) {
+    if (!npmReadme && currentExisting?.sourceKind !== "npm_readme") {
       try {
         githubReadme = await fetchGitHubReadme(
           pkg.githubOwner,

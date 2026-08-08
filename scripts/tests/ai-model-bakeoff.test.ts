@@ -23,6 +23,7 @@ import {
   categoryOverviewSchema,
   comparisonContentSchema,
   groundingClaimSchema,
+  groundingVerificationSchema,
   packageSummarySchema,
 } from "../lib/ai-response-schemas";
 import {
@@ -30,8 +31,16 @@ import {
   validateComparisonContent,
   validatePackageSummaryContent,
 } from "../lib/ai-content-shape";
-import { validateGroundingEvidence } from "../lib/grounding-verification";
-import type { GroundingSource } from "../lib/package-grounding";
+import { getPackageOverride } from "../lib/ai-overrides";
+import {
+  buildGroundingVerificationPrompt,
+  validateGroundingEvidence,
+} from "../lib/grounding-verification";
+import {
+  buildPackageFingerprint,
+  hashGroundingText,
+  type GroundingSource,
+} from "../lib/package-grounding";
 
 const DEFAULT_MAX_COST = 0.25;
 const MAX_ALLOWED_COST = 2.0;
@@ -140,11 +149,17 @@ function estimateInputTokens(system: string, user: string): number {
 }
 
 function estimateTaskMaxCost(model: string, task: PromptTask): number {
-  return costForTokens(
+  const generationCost = costForTokens(
     model,
     estimateInputTokens(task.system, task.user),
     Math.min(task.maxTokens, OUTPUT_CAP[task.kind])
   );
+  const verifierInputChars =
+    task.sources.reduce((total, source) => total + source.text.length, 0) +
+    task.maxTokens * 4 +
+    4_000;
+  const verifierCost = costForTokens(model, Math.ceil(verifierInputChars / 4), 1_200);
+  return generationCost + verifierCost;
 }
 
 function cleanJsonResponse(raw: string): string {
@@ -279,7 +294,16 @@ async function buildCategoryTask(slug: string): Promise<PromptTask> {
       ]);
       const aiContent = aiRows[0];
       const facts = groundingClaimSchema.array().min(1).safeParse(aiContent?.groundedFacts);
-      if (!aiContent || aiContent.versionWhenGenerated !== pkg.latestVersion || !facts.success) {
+      const expectedFingerprint = buildPackageFingerprint(
+        packageData.grounding[0]!.hash,
+        hashGroundingText(getPackageOverride(pkg.name)?.context ?? "")
+      );
+      if (
+        !aiContent ||
+        aiContent.versionWhenGenerated !== pkg.latestVersion ||
+        aiContent.groundingFingerprint !== expectedFingerprint ||
+        !facts.success
+      ) {
         throw new Error(`Missing current verified grounding facts for ${pkg.name}`);
       }
       return { packageData, facts: facts.data };
@@ -331,25 +355,46 @@ async function callModel<T>(
   const content = response.choices[0]?.message?.content;
   if (!content) throw new ModelCallError("Empty model response", cost);
 
-  return {
-    data: parseJson<T>(content),
-    cost,
-  };
+  try {
+    return { data: parseJson<T>(content), cost };
+  } catch (error) {
+    throw new ModelCallError(`Invalid JSON response: ${(error as Error).message}`, cost);
+  }
 }
 
 function isPass(details: string): boolean {
   return details.startsWith("PASS");
 }
 
-function groundingStatus(
+async function groundingStatus(
+  client: OpenAI,
+  model: string,
+  task: PromptTask,
   data: { groundingClaims: ComparisonResult["groundingClaims"] },
-  task: PromptTask
-) {
-  return validateGroundingEvidence(
-    { supported: true, claims: data.groundingClaims, violations: [] },
-    task.sources,
-    data.groundingClaims
-  );
+  accruedCost: number
+): Promise<{ validation: { valid: boolean; violations: string[] }; cost: number }> {
+  const prompt = buildGroundingVerificationPrompt(data, data.groundingClaims, task.sources);
+  const verificationTask: PromptTask = {
+    kind: "package",
+    label: `${task.label}:verification`,
+    ...prompt,
+    sources: task.sources,
+  };
+  try {
+    const verified = await callModel<unknown>(client, model, verificationTask);
+    const parsed = groundingVerificationSchema.safeParse(verified.data);
+    return {
+      validation: parsed.success
+        ? validateGroundingEvidence(parsed.data, task.sources, data.groundingClaims)
+        : { valid: false, violations: ["Grounding verification schema is invalid"] },
+      cost: accruedCost + verified.cost,
+    };
+  } catch (error) {
+    if (error instanceof ModelCallError) {
+      throw new ModelCallError(error.message, accruedCost + error.cost);
+    }
+    throw error;
+  }
 }
 
 function resultDetails(
@@ -371,16 +416,20 @@ async function runTask(client: OpenAI, model: string, task: PromptTask): Promise
       parsed.success && task.packageA && task.packageB
         ? validateComparisonContent(parsed.data, task.packageA, task.packageB)
         : { valid: false, violations: ["Comparison schema or package data is invalid"] };
-    const grounding = parsed.success
-      ? groundingStatus(parsed.data, task)
-      : { valid: false, violations: ["Comparison schema is invalid"] };
+    const groundingCheck = parsed.success
+      ? await groundingStatus(client, model, task, parsed.data, cost)
+      : {
+          validation: { valid: false, violations: ["Comparison schema is invalid"] },
+          cost,
+        };
+    const grounding = groundingCheck.validation;
     const details = resultDetails(parsed.success, shape, grounding);
     return {
       model,
       label: task.label,
       kind: task.kind,
       pass: isPass(details),
-      cost,
+      cost: groundingCheck.cost,
       details,
       timeMs: Date.now() - start,
     };
@@ -391,9 +440,13 @@ async function runTask(client: OpenAI, model: string, task: PromptTask): Promise
     const shape = parsed.success
       ? validatePackageSummaryContent(parsed.data)
       : { valid: false, violations: ["Package schema is invalid"] };
-    const grounding = parsed.success
-      ? groundingStatus(parsed.data, task)
-      : { valid: false, violations: ["Package schema is invalid"] };
+    const groundingCheck = parsed.success
+      ? await groundingStatus(client, model, task, parsed.data, cost)
+      : {
+          validation: { valid: false, violations: ["Package schema is invalid"] },
+          cost,
+        };
+    const grounding = groundingCheck.validation;
     let novelty = "n/a";
     if (task.label === "@rslint/core" && parsed.success) {
       const text = `${parsed.data.summary}\n${parsed.data.whenToUse}\n${parsed.data.whenNotToUse}`;
@@ -407,7 +460,7 @@ async function runTask(client: OpenAI, model: string, task: PromptTask): Promise
       label: task.label,
       kind: task.kind,
       pass: isPass(details),
-      cost,
+      cost: groundingCheck.cost,
       details,
       timeMs: Date.now() - start,
     };
@@ -418,16 +471,20 @@ async function runTask(client: OpenAI, model: string, task: PromptTask): Promise
   const shape = parsed.success
     ? validateCategoryOverviewContent(parsed.data)
     : { valid: false, violations: ["Category schema is invalid"] };
-  const grounding = parsed.success
-    ? groundingStatus(parsed.data, task)
-    : { valid: false, violations: ["Category schema is invalid"] };
+  const groundingCheck = parsed.success
+    ? await groundingStatus(client, model, task, parsed.data, cost)
+    : {
+        validation: { valid: false, violations: ["Category schema is invalid"] },
+        cost,
+      };
+  const grounding = groundingCheck.validation;
   const details = resultDetails(parsed.success, shape, grounding);
   return {
     model,
     label: task.label,
     kind: task.kind,
     pass: isPass(details),
-    cost,
+    cost: groundingCheck.cost,
     details,
     timeMs: Date.now() - start,
   };
@@ -526,6 +583,10 @@ async function main() {
   }
 
   printSummary(results, spent);
+  const expectedResults = modelList.length * tasks.length;
+  if (results.length !== expectedResults || results.some((result) => !result.pass)) {
+    process.exitCode = 1;
+  }
 }
 
 main().catch((error) => fail((error as Error).message));
