@@ -24,6 +24,7 @@
     "collect:bundle:local:force": "tsx scripts/collect-bundle-local.ts --force",
     "collect:all": "pnpm collect:npm && pnpm collect:github && pnpm collect:bundle",
     "backfill:grounding": "tsx scripts/backfill-package-grounding.ts",
+    "refresh:facts": "tsx scripts/refresh-package-facts.ts",
     "generate:ai": "tsx scripts/generate-ai-content.ts",
     "generate:ai:dry-run": "tsx scripts/generate-ai-content.ts --dry-run",
     "canary:ai-versus": "tsx scripts/tests/ai-versus-canary.test.ts",
