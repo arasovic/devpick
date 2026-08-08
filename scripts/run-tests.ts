@@ -53,6 +53,18 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "openrouter-catalog",
+    file: "scripts/tests/openrouter-catalog.test.ts",
+    tags: ["ai", "safety"],
+    ci: true,
+  },
+  {
+    name: "ai-canary-openrouter",
+    file: "scripts/tests/ai-canary-openrouter.test.ts",
+    tags: ["ai", "safety"],
+    ci: true,
+  },
+  {
     name: "package-grounding",
     file: "scripts/tests/package-grounding.test.ts",
     tags: ["ai", "data", "security"],
