@@ -191,9 +191,11 @@ assert.match(corrected.user, /CONTENT SHAPE CORRECTION REQUIRED/);
 assert.match(corrected.user, /Regenerate the ENTIRE JSON response/);
 
 const generatorSource = readFileSync("scripts/generate-ai-content.ts", "utf8");
+const groundingVerificationSource = readFileSync("scripts/lib/grounding-verification.ts", "utf8");
 
-assert.match(generatorSource, /generateWithContentValidation/);
+assert.match(generatorSource, /generateWithGroundingValidation/);
+assert.doesNotMatch(generatorSource, /generateWithContentValidation/);
 assert.match(generatorSource, /validateComparisonContent/);
 assert.match(generatorSource, /validatePackageSummaryContent/);
 assert.match(generatorSource, /validateCategoryOverviewContent/);
-assert.match(generatorSource, /buildShapeCorrectionPrompt/);
+assert.match(groundingVerificationSource, /buildShapeCorrectionPrompt/);
