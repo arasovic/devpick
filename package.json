@@ -26,6 +26,7 @@
     "backfill:grounding": "tsx scripts/backfill-package-grounding.ts",
     "generate:ai": "tsx scripts/generate-ai-content.ts",
     "generate:ai:dry-run": "tsx scripts/generate-ai-content.ts --dry-run",
+    "canary:ai-versus": "tsx scripts/tests/ai-versus-canary.test.ts",
     "generate:redirects": "tsx scripts/generate-redirects.ts",
     "generate:redirects:dry-run": "tsx scripts/generate-redirects.ts --dry-run",
     "generate:og": "tsx scripts/generate-og.ts",

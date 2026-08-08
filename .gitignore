@@ -31,3 +31,6 @@ public/og-preview/
 .wrangler/
 
 .pnpm-store/
+
+artifacts/ai-versus-canary/*.json
+artifacts/ai-versus-canary/*.md

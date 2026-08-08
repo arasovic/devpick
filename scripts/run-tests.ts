@@ -150,6 +150,13 @@ const tests: TestDefinition[] = [
     manual: true,
   },
   {
+    name: "ai-versus-canary",
+    file: "scripts/tests/ai-versus-canary.test.ts",
+    tags: ["ai", "live"],
+    ci: false,
+    manual: true,
+  },
+  {
     name: "build-info-removal",
     file: "scripts/tests/build-info-removal.test.ts",
     tags: ["security"],

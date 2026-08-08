@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, readdirSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   CANARY_MODELS,
   CANARY_SAMPLES,
@@ -86,7 +89,22 @@ const markdown = renderCanaryMarkdown(report);
 for (const sample of CANARY_SAMPLES) assert.match(markdown, new RegExp(sample.slug));
 for (const model of CANARY_MODELS) assert.ok(markdown.includes(model));
 assert.ok(markdown.includes("$0.0200"));
+assert.ok(markdown.includes("Verdict words: 6; criteria: 0"));
 assert.ok(!markdown.includes("sourceText"));
 assert.ok(!markdown.includes("apiKey"));
+
+const artifactDirectory = resolve("artifacts/ai-versus-canary");
+const artifactsBefore = existsSync(artifactDirectory) ? readdirSync(artifactDirectory).sort() : [];
+const dryRun = spawnSync("pnpm", ["canary:ai-versus", "--", "--max-cost=0.50"], {
+  cwd: process.cwd(),
+  encoding: "utf8",
+  env: process.env,
+});
+assert.equal(dryRun.status, 0, `${dryRun.stdout}\n${dryRun.stderr}`);
+assert.match(dryRun.stdout, /Dry guard/);
+assert.match(dryRun.stdout, /2 comparisons, 2 models/);
+assert.match(dryRun.stdout, /\$0\.5000/);
+const artifactsAfter = existsSync(artifactDirectory) ? readdirSync(artifactDirectory).sort() : [];
+assert.deepEqual(artifactsAfter, artifactsBefore);
 
 process.stdout.write("AI versus canary safety tests passed\n");

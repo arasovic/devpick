@@ -142,6 +142,17 @@ export function renderCanaryMarkdown(input: AiVersusCanaryReport): string {
   lines.push("", "## Findings", "");
   for (const result of report.results) {
     lines.push(`### ${result.slug} · ${result.model}`, "");
+    const verdict = typeof result.content?.verdict === "string" ? result.content.verdict : null;
+    const criteria =
+      typeof result.content?.criteria === "object" && result.content.criteria !== null
+        ? Object.keys(result.content.criteria).length
+        : 0;
+    if (verdict) {
+      const verdictWords = verdict.split(/\s+/u).filter(Boolean).length;
+      lines.push(`- Verdict words: ${verdictWords}; criteria: ${criteria}`);
+    } else {
+      lines.push("- No valid generated comparison content.");
+    }
     if (result.violations.length === 0) {
       lines.push("- No gate violations.");
     } else {
