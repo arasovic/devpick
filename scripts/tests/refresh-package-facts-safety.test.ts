@@ -397,7 +397,7 @@ async function fixtureExtract(input: {
   const input: FactRefreshEngineInput = {
     scope,
     policies,
-    options: { dryRun: false, yes: true, maxCost: 1.0, names: [] },
+    options: { dryRun: false, yes: true, maxCost: 2.0, names: [] },
     extract: {
       async extract() {
         return {

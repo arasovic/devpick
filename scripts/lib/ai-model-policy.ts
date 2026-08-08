@@ -183,6 +183,7 @@ export interface CallStructuredRoleInput<T> extends BuildRoleRequestInput {
   schema: z.ZodType<T>;
   reserveBudget: (worstCaseCost: number) => void;
   client: RoleTransportClient;
+  maxInputTokens?: number;
 }
 
 export async function callStructuredRole<T>(
@@ -202,8 +203,9 @@ export async function callStructuredRole<T>(
     throw new RoleCallError("catalog_ineligible", 0);
   }
 
+  const worstCaseInputTokens = input.maxInputTokens ?? MAX_ROLE_INPUT_TOKENS;
   const worstCaseCost =
-    (MAX_ROLE_INPUT_TOKENS / 1_000_000) * policy.maxInputPricePerMillion +
+    (worstCaseInputTokens / 1_000_000) * policy.maxInputPricePerMillion +
     (policy.maxOutputTokens / 1_000_000) * policy.maxOutputPricePerMillion;
   input.reserveBudget(worstCaseCost);
 

@@ -251,19 +251,13 @@ const EVAL_ROLE_MAX_OUTPUT_TOKENS: Record<EvalRolePolicy["role"], number> = {
   content_auditor: 1_200,
 };
 
-// Worst-case input tokens per role: extraction reads the bounded source
-// (up to 24k chars, roughly 6k tokens); verifier reads only referenced spans;
-// writer reads facts and metrics; auditor reads generated content plus facts.
-const EVAL_ROLE_INPUT_TOKENS: Record<EvalRolePolicy["role"], number> = {
+export const EVAL_ROLE_INPUT_TOKENS: Record<EvalRolePolicy["role"], number> = {
   fact_extractor: 6_000,
   fact_verifier: 1_000,
   content_writer: 2_000,
   content_auditor: 2_000,
 };
 
-// Per-model reasoning effort used for evaluation attempts. A null entry sends
-// no reasoning_effort parameter; endpoints that do not support the requested
-// effort fail the catalog preflight closed.
 const EVAL_MODEL_REASONING_EFFORT: Record<string, "minimal" | "low" | "medium" | "high" | null> = {
   "google/gemini-2.5-flash-lite": null,
   "openai/gpt-5.6-luna": "medium",
@@ -288,8 +282,7 @@ export function buildEvalRolePolicies(model: string): EvalRolePolicy[] {
 
 const EVAL_PRICING: Record<string, { input: number; output: number }> = {
   "google/gemini-2.5-flash-lite": { input: 0.1, output: 0.4 },
-  // Current OpenRouter list price for openai/gpt-5.6-luna.
-  "openai/gpt-5.6-luna": { input: 0.5, output: 3.0 },
+  "openai/gpt-5.6-luna": { input: 0.1, output: 0.6 },
   "google/gemini-3.1-flash-lite": { input: 0.25, output: 1.5 },
 };
 
@@ -354,7 +347,7 @@ export function planEvalRun(options: EvalOptions, fixtures: EvalFixture[]): Eval
         (policy.maxOutputTokens / 1_000_000) * policy.maxOutputPricePerMillion
       );
     };
-    const perExtractionFixture = roleCost("fact_extractor") + roleCost("fact_verifier");
+    const perExtractionFixture = roleCost("fact_extractor") + 20 * roleCost("fact_verifier");
     const perWritingFixture = roleCost("content_writer") + roleCost("content_auditor");
     const perModel =
       extractionFixtures.length * perExtractionFixture + writingFixtures.length * perWritingFixture;

@@ -70,6 +70,13 @@ export interface PackageFactUsage {
   corrections: number;
 }
 
+export interface FactFailureDetail {
+  role: string;
+  model: string | null;
+  item: string;
+  violations: string[];
+}
+
 export type PackageFactPipelineResult =
   | {
       ok: true;
@@ -80,6 +87,10 @@ export type PackageFactPipelineResult =
       ok: false;
       code: FactFailureCode;
       usage: PackageFactUsage;
+      role: string;
+      model: string | null;
+      item: string;
+      violations: string[];
     };
 
 export interface ExtractVerifiedPackageFactsInput {
@@ -110,12 +121,28 @@ export async function extractVerifiedPackageFacts(
   input: ExtractVerifiedPackageFactsInput
 ): Promise<PackageFactPipelineResult> {
   const usage: PackageFactUsage = { calls: 0, tokens: 0, cost: 0, corrections: 0 };
+  let lastModel: string | null = null;
 
   const addCall = (call: StructuredRoleCall<unknown>): void => {
     usage.calls += 1;
     usage.tokens += call.usage.promptTokens + call.usage.completionTokens;
     usage.cost += call.usage.cost;
+    lastModel = call.model;
   };
+
+  const fail = (
+    code: FactFailureCode,
+    role: string,
+    violations: string[] = []
+  ): PackageFactPipelineResult => ({
+    ok: false,
+    code,
+    usage,
+    role,
+    model: lastModel,
+    item: input.packageName,
+    violations: violations.slice(0, 10),
+  });
 
   const addFailedCall = (error: unknown): void => {
     usage.calls += 1;
@@ -127,7 +154,7 @@ export async function extractVerifiedPackageFacts(
 
   const spans = buildSourceSpans(input.source);
   if (spans.length === 0) {
-    return { ok: false, code: "missing_grounding", usage };
+    return fail("missing_grounding", "local", ["Grounding source is empty"]);
   }
 
   let correction: { violations: string[] } | undefined;
@@ -145,22 +172,28 @@ export async function extractVerifiedPackageFacts(
       addCall(extracted.call);
     } catch (error) {
       addFailedCall(error);
-      return { ok: false, code: failureCodeForCallError(error), usage };
+      return fail(failureCodeForCallError(error), "fact_extractor");
     }
 
     const parsedExtraction = factExtractionResponseSchema.safeParse(extractionResponse);
     if (!parsedExtraction.success) {
-      return { ok: false, code: "fact_schema_invalid", usage };
+      return fail("fact_schema_invalid", "fact_extractor", [
+        "Extraction response schema is invalid",
+      ]);
     }
 
     const candidates: FactCandidateWithId[] = [];
     for (const [index, candidate] of parsedExtraction.data.candidates.entries()) {
       if (candidate.packageName !== input.packageName) {
-        return { ok: false, code: "fact_schema_invalid", usage };
+        return fail("fact_schema_invalid", "fact_extractor", [
+          "Candidate package does not match the grounding source",
+        ]);
       }
       const resolved = resolveSourceSpans(spans, candidate.spanIds);
       if (!resolved.valid) {
-        return { ok: false, code: "invalid_span_reference", usage };
+        return fail("invalid_span_reference", "fact_extractor", [
+          "Candidate references unknown span identifiers",
+        ]);
       }
       candidates.push({ ...candidate, candidateId: candidateIdForIndex(index) });
     }
@@ -169,7 +202,9 @@ export async function extractVerifiedPackageFacts(
     for (const candidate of candidates) {
       const resolved = resolveSourceSpans(spans, candidate.spanIds);
       if (!resolved.valid) {
-        return { ok: false, code: "invalid_span_reference", usage };
+        return fail("invalid_span_reference", "fact_extractor", [
+          "Candidate references unknown span identifiers",
+        ]);
       }
 
       let verificationResponse: FactVerificationResponse;
@@ -183,16 +218,20 @@ export async function extractVerifiedPackageFacts(
         addCall(verified.call);
       } catch (error) {
         addFailedCall(error);
-        return { ok: false, code: failureCodeForCallError(error), usage };
+        return fail(failureCodeForCallError(error), "fact_verifier");
       }
 
       const parsedVerification = factVerificationResponseSchema.safeParse(verificationResponse);
       if (!parsedVerification.success) {
-        return { ok: false, code: "fact_schema_invalid", usage };
+        return fail("fact_schema_invalid", "fact_verifier", [
+          "Verification response schema is invalid",
+        ]);
       }
       const assessments = parsedVerification.data.assessments;
       if (assessments.length !== 1 || assessments[0]?.candidateId !== candidate.candidateId) {
-        return { ok: false, code: "fact_verification_incomplete", usage };
+        return fail("fact_verification_incomplete", "fact_verifier", [
+          "Verifier did not return exactly one assessment for the candidate",
+        ]);
       }
       const assessment = assessments[0]!;
       if (!assessment.supported) {
@@ -226,8 +265,12 @@ export async function extractVerifiedPackageFacts(
       correction = { violations: unsupported };
       continue;
     }
-    return { ok: false, code: "fact_unsupported", usage };
+    return fail("fact_unsupported", "fact_verifier", [
+      "Candidates remained unsupported after one correction",
+    ]);
   }
 
-  return { ok: false, code: "fact_unsupported", usage };
+  return fail("fact_unsupported", "fact_verifier", [
+    "Candidates remained unsupported after one correction",
+  ]);
 }

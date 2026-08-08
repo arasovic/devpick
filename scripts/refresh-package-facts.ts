@@ -18,9 +18,7 @@ import { buildStrictResponseFormat } from "./lib/ai-canary-openrouter";
 import { loadOverrides, resolveRolePolicy } from "./lib/ai-overrides";
 import {
   buildExpectedPackageFactsFields,
-  FACT_EXTRACTION_PROMPT_VERSION,
   FACT_SCHEMA_VERSION,
-  FACT_VERIFICATION_PROMPT_VERSION,
   isPackageFactsCurrent,
   type PackageFactsFreshnessFields,
 } from "./lib/package-facts";
@@ -52,6 +50,7 @@ export function parseRefreshOptions(args: string[]): RefreshOptions {
   const names: string[] = [];
 
   for (const arg of args) {
+    if (arg === "--") continue;
     if (arg === "--dry-run") {
       dryRun = true;
     } else if (arg === "--yes") {
@@ -148,6 +147,8 @@ export function buildExpectedFactFields(input: {
     editorialHash: input.editorialHash,
     extractionModel: input.policies.extractor.model,
     verificationModel: input.policies.verifier.model,
+    extractionPromptVersion: input.policies.extractor.promptVersion,
+    verificationPromptVersion: input.policies.verifier.promptVersion,
   });
 }
 
@@ -181,7 +182,7 @@ export function estimateFactRefreshWorstCase(input: {
     ((MAX_ROLE_INPUT_TOKENS / 1_000_000) * input.extractor.maxInputPricePerMillion +
       (input.extractor.maxOutputTokens / 1_000_000) * input.extractor.maxOutputPricePerMillion);
   const verificationPerPackage =
-    20 *
+    40 *
     ((MAX_ROLE_INPUT_TOKENS / 1_000_000) * input.verifier.maxInputPricePerMillion +
       (input.verifier.maxOutputTokens / 1_000_000) * input.verifier.maxOutputPricePerMillion);
   const extraction = input.packagesToRefresh * extractionPerPackage;
@@ -585,9 +586,9 @@ async function main(): Promise<void> {
           spanAlgorithmVersion: SPAN_ALGORITHM_VERSION,
           factSchemaVersion: FACT_SCHEMA_VERSION,
           extractionModel: policies.extractor.model,
-          extractionPromptVersion: FACT_EXTRACTION_PROMPT_VERSION,
+          extractionPromptVersion: policies.extractor.promptVersion,
           verificationModel: policies.verifier.model,
-          verificationPromptVersion: FACT_VERIFICATION_PROMPT_VERSION,
+          verificationPromptVersion: policies.verifier.promptVersion,
           facts: set.facts,
           verifiedAt: new Date(),
         })
@@ -603,9 +604,9 @@ async function main(): Promise<void> {
             spanAlgorithmVersion: SPAN_ALGORITHM_VERSION,
             factSchemaVersion: FACT_SCHEMA_VERSION,
             extractionModel: policies.extractor.model,
-            extractionPromptVersion: FACT_EXTRACTION_PROMPT_VERSION,
+            extractionPromptVersion: policies.extractor.promptVersion,
             verificationModel: policies.verifier.model,
-            verificationPromptVersion: FACT_VERIFICATION_PROMPT_VERSION,
+            verificationPromptVersion: policies.verifier.promptVersion,
             facts: set.facts,
             verifiedAt: new Date(),
           },

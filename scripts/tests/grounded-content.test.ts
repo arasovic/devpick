@@ -703,8 +703,6 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
 }
 
 {
-  // Metric gate: a metric violation receives one targeted writer correction,
-  // and a second failure emits metric_validation_failed.
   const writer = writerAdapter([
     { ...packageOutput, summary: "Bad summary." },
     { ...packageOutput, summary: "Bad summary." },
@@ -729,7 +727,6 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
 }
 
 {
-  // Metric gate: a corrected metric violation passes after one correction.
   let calls = 0;
   const writer = writerAdapter([{ ...packageOutput, summary: "Bad summary." }, packageOutput]);
   const audit = auditAdapter([packageAuditResponse()]);
@@ -753,8 +750,6 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
 }
 
 {
-  // Single-correction contract: a schema failure followed by a shape failure
-  // must not consume two corrections; the second failure fails closed.
   const writer = writerAdapter([
     { ...packageOutput, whenToUse: 42 },
     { ...packageOutput, summary: "short" },
@@ -779,7 +774,6 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
 }
 
 {
-  // A typed budget failure from the writer maps to content_budget_exceeded.
   const writer = writerAdapter([new RoleCallError("budget_exceeded", 0.5, null, null)]);
   const audit = auditAdapter([]);
   const input = packageInput();
@@ -788,4 +782,63 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
   if (result.ok) throw new Error("unreachable");
   assert.equal(result.code, "content_budget_exceeded");
   assert.equal(result.usage.cost, 0.5);
+}
+
+{
+  const comparisonOutput: {
+    verdict: string;
+    criteria: Record<string, { a: string; b: string; winner: string }>;
+    factReferences: Array<{ path: string; factIds: string[] }>;
+  } = {
+    verdict: "Comparison verdict text.",
+    criteria: {
+      API: { a: "x", b: "y", winner: "a" },
+      DX: { a: "x", b: "y", winner: "b" },
+    },
+    factReferences: [
+      { path: "verdict", factIds: [factA1.id, factB1.id] },
+      { path: "criteria.API.a", factIds: [factB1.id] },
+      { path: "criteria.API.b", factIds: [factB1.id] },
+      { path: "criteria.DX.a", factIds: [factA2.id] },
+      { path: "criteria.DX.b", factIds: [factB1.id] },
+    ],
+  };
+  const requiredPaths = (content: typeof comparisonOutput) => [
+    "verdict",
+    ...Object.keys(content.criteria).flatMap((name) => [
+      `criteria.${name}.a`,
+      `criteria.${name}.b`,
+    ]),
+  ];
+  const writer = writerAdapter([comparisonOutput]);
+  const audit = auditAdapter([]);
+  const input = {
+    kind: "comparison" as const,
+    prompt: comparisonPrompt,
+    factsByPackage,
+    metrics,
+    itemId: "pkg-a-vs-pkg-b",
+    inputSchema: z.object({
+      verdict: z.string(),
+      criteria: z.record(z.string(), z.unknown()),
+    }),
+    outputSchema: z.object({
+      verdict: z.string(),
+      criteria: z.record(
+        z.string(),
+        z.object({ a: z.string(), b: z.string(), winner: z.string() })
+      ),
+      factReferences: z.array(z.object({ path: z.string(), factIds: z.array(z.string()) })),
+    }),
+    requiredAuditPaths: requiredPaths,
+    validateShape: () => ({ valid: true, violations: [] }),
+  };
+  const result = await generateGroundedContent({ ...input, write: writer, audit });
+  assert.equal(result.ok, false);
+  if (result.ok) throw new Error("unreachable");
+  assert.equal(result.code, "fact_reference_invalid");
+  assert.equal(result.role, "content_writer");
+  assert.equal(result.item, "pkg-a-vs-pkg-b");
+  assert.equal(audit.calls.length, 0);
+  assert.ok(result.violations.some((violation) => violation.includes("requires facts from pkg-a")));
 }

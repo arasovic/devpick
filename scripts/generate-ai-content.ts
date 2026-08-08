@@ -87,11 +87,13 @@ import {
   type ContentWriterAdapter,
   type PromptConfig,
 } from "./lib/grounded-content";
+import { runLegacyAiGeneration } from "./lib/legacy-ai-content";
 
 type DbModule = Awaited<typeof import("./lib/db")>;
 let db: DbModule["db"];
 
 const args = process.argv.slice(2);
+const LEGACY = args.includes("--legacy");
 const DRY_RUN = args.includes("--dry-run");
 const FORCE = args.includes("--force-regenerate");
 const YES = args.includes("--yes");
@@ -124,6 +126,8 @@ export interface TaskFactRow {
 export interface TaskPolicies {
   extractorModel: string;
   verifierModel: string;
+  extractorPromptVersion: string;
+  verifierPromptVersion: string;
 }
 
 export type GenerationSkipCode =
@@ -191,6 +195,8 @@ export function resolveMemberFacts(input: MemberFactsInput): ResolvedMemberFacts
     editorialHash,
     extractionModel: input.policies.extractorModel,
     verificationModel: input.policies.verifierModel,
+    extractionPromptVersion: input.policies.extractorPromptVersion,
+    verificationPromptVersion: input.policies.verifierPromptVersion,
   });
   if (!expected || !isPackageFactsCurrent({ stored: storedFactFields(input.factRow), expected })) {
     return { ok: false, code: "stale_facts" };
@@ -946,9 +952,6 @@ export function createContentAdapters(input: {
       const writerPreflight = input.writerPreflight;
       const reserveBudget = input.onSpend;
       const client = input.client;
-      // The response is parsed with the kind's strict facts-first output
-      // schema (which includes the private factReferences payload) so the
-      // parsed data retains factReferences for the downstream output gate.
       const responseSchema = CONTENT_RESPONSE_SCHEMAS[kind];
       const adapter: ContentWriterAdapter = {
         async write<T>(writeInput: {
@@ -1330,6 +1333,10 @@ async function generateCategoryOverviews(
 }
 
 async function main() {
+  if (LEGACY) {
+    await runLegacyAiGeneration();
+    return;
+  }
   const mainStart = Date.now();
   console.log("=== Facts-first AI Content Generation ===");
 
@@ -1372,6 +1379,8 @@ async function main() {
   const taskPolicies: TaskPolicies = {
     extractorModel: extractorDiscovery.ok ? extractorDiscovery.policy.model : "",
     verifierModel: verifierDiscovery.ok ? verifierDiscovery.policy.model : "",
+    extractorPromptVersion: extractorDiscovery.ok ? extractorDiscovery.policy.promptVersion : "",
+    verifierPromptVersion: verifierDiscovery.ok ? verifierDiscovery.policy.promptVersion : "",
   };
   const writerModel = writerPolicy?.model ?? "";
 

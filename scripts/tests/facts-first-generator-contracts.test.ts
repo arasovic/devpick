@@ -23,6 +23,8 @@ import { packageSummaryInputSchema } from "../lib/ai-response-schemas";
 const policies: TaskPolicies = {
   extractorModel: "google/gemini-2.5-flash-lite",
   verifierModel: "google/gemini-2.5-flash-lite",
+  extractorPromptVersion: "v1",
+  verifierPromptVersion: "v1",
 };
 
 const fact: VerifiedPackageFact = {
@@ -118,6 +120,15 @@ function buildPackageInput(overrides?: Partial<Parameters<typeof buildPackageGen
   const task = buildPackageGenerationTask(
     buildPackageInput({
       factRow: { ...factRow, verificationModel: "openai/gpt-5.6-luna" },
+    })
+  );
+  assert.deepEqual(task, { ok: false, code: "stale_facts" });
+}
+
+{
+  const task = buildPackageGenerationTask(
+    buildPackageInput({
+      policies: { ...policies, extractorPromptVersion: "v2" },
     })
   );
   assert.deepEqual(task, { ok: false, code: "stale_facts" });
@@ -315,10 +326,6 @@ assert.doesNotMatch(generatorSource, /groundedFacts: data\.groundingClaims/);
 assert.doesNotMatch(generatorSource, /generateWithGroundingValidation/);
 
 {
-  // Regression: the production writer adapter must parse the response with the
-  // strict facts-first output schema so the private factReferences payload
-  // survives zod parsing. Parsing with the loose input schema would strip it
-  // and make every downstream output gate fail.
   const writerPolicy = {
     role: "content_writer" as const,
     model: "google/gemini-2.5-flash-lite",

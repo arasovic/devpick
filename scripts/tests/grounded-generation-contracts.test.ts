@@ -31,6 +31,7 @@ const validContent = { summary: "Pkg exposes createPkg().", groundingClaims: [cl
 const supported: GroundingVerification = { supported: true, claims: [claim], violations: [] };
 
 const generatorSource = readFileSync("scripts/generate-ai-content.ts", "utf8");
+const legacyGeneratorSource = readFileSync("scripts/lib/legacy-ai-content.ts", "utf8");
 const backfillSource = readFileSync("scripts/backfill-package-grounding.ts", "utf8");
 const packageJson = readFileSync("package.json", "utf8");
 const nightlyWorkflow = readFileSync(".github/workflows/nightly-update.yml", "utf8");
@@ -41,6 +42,10 @@ assert.match(generatorSource, /groundingFingerprint: input\.fingerprint/);
 assert.match(generatorSource, /generateGroundedContent/);
 assert.doesNotMatch(generatorSource, /groundedFacts: data\.groundingClaims/);
 assert.doesNotMatch(generatorSource, /generateWithGroundingValidation/);
+assert.match(generatorSource, /runLegacyAiGeneration/);
+assert.match(generatorSource, /--legacy/);
+assert.match(legacyGeneratorSource, /generateWithGroundingValidation/);
+assert.match(legacyGeneratorSource, /groundedFacts: data\.groundingClaims/);
 assert.match(
   generatorSource,
   /const pairsCreated = DRY_RUN \? 0 : await ensureComparisonPairs\(\)/
@@ -97,9 +102,18 @@ const auditStep = nightlyWorkflow.indexOf("- name: Audit and fix metric violatio
 const generationStepBody = nightlyWorkflow.slice(generationStep, auditStep);
 assert.match(
   generationStepBody,
+  /github\.event_name != 'pull_request' \|\| steps\.promotion\.outputs\.promote == 'true'/
+);
+assert.match(generationStepBody, /--legacy/);
+const factsFirstStep = nightlyWorkflow.indexOf(
+  "- name: Generate AI content (facts-first, rollout-gated)"
+);
+const factsFirstStepBody = nightlyWorkflow.slice(factsFirstStep, auditStep);
+assert.match(
+  factsFirstStepBody,
   /github\.event_name == 'workflow_dispatch' && inputs\.run_facts_first == true/
 );
-assert.doesNotMatch(generationStepBody, /github\.event_name != 'pull_request'/);
+assert.doesNotMatch(factsFirstStepBody, /--legacy/);
 assert.doesNotMatch(nightlyWorkflow, /(?:ANTHROPIC|GEMINI|OPENAI|DEEPSEEK)_API_KEY/);
 assert.match(nightlyWorkflow, /OPENROUTER_API_KEY: \$\{\{ secrets\.OPENROUTER_API_KEY \}\}/);
 

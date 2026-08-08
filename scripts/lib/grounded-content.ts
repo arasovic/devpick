@@ -56,6 +56,13 @@ export interface GroundedContentUsage {
   corrections: number;
 }
 
+export interface ContentFailureDetail {
+  role: string;
+  model: string | null;
+  item: string;
+  violations: string[];
+}
+
 export type GroundedContentResult<T> =
   | {
       ok: true;
@@ -67,6 +74,10 @@ export type GroundedContentResult<T> =
       ok: false;
       code: ContentFailureCode;
       usage: GroundedContentUsage;
+      role: string;
+      model: string | null;
+      item: string;
+      violations: string[];
     };
 
 export interface GenerateGroundedContentInput<TInput, TOutput> {
@@ -74,6 +85,7 @@ export interface GenerateGroundedContentInput<TInput, TOutput> {
   prompt: PromptConfig;
   factsByPackage: Map<string, VerifiedPackageFact[]>;
   metrics: unknown;
+  itemId?: string;
   inputSchema: z.ZodType<TInput>;
   outputSchema: z.ZodType<TOutput>;
   requiredAuditPaths: (content: TOutput) => string[];
@@ -143,13 +155,18 @@ function validateFactReferences(
   for (const packageFacts of factsByPackage.values()) {
     for (const fact of packageFacts) factPackageByName.set(fact.id, fact.packageName);
   }
-  const allowedPackages =
-    kind === "package"
-      ? new Set([factsByPackage.keys().next().value as string])
-      : new Set(factsByPackage.keys());
+  const packageKeys = [...factsByPackage.keys()];
+  const allowedPackages = kind === "package" ? new Set([packageKeys[0]]) : new Set(packageKeys);
+  const requiredPackageForPath = (path: string): string | null => {
+    if (kind !== "comparison" || path === "verdict") return null;
+    const side = /^criteria\..+\.(a|b)$/u.exec(path)?.[1];
+    if (!side) return null;
+    return side === "a" ? packageKeys[0]! : packageKeys[1]!;
+  };
 
   const violations: string[] = [];
   for (const reference of parsed.data) {
+    const requiredPackage = requiredPackageForPath(reference.path);
     for (const factId of reference.factIds) {
       const packageName = factPackageByName.get(factId);
       if (!packageName) {
@@ -157,6 +174,10 @@ function validateFactReferences(
       } else if (!allowedPackages.has(packageName)) {
         violations.push(
           `Fact ${factId} belongs to ${packageName}, which is not a participant in this ${kind} content`
+        );
+      } else if (requiredPackage && packageName !== requiredPackage) {
+        violations.push(
+          `Fact ${factId} belongs to ${packageName}, but path ${reference.path} requires facts from ${requiredPackage}`
         );
       }
     }
@@ -216,7 +237,7 @@ function auditViolations(response: ContentAuditResponse): string[] {
 
 type WriteOutcome<TOutput> =
   | { ok: true; data: TOutput }
-  | { ok: false; code: ContentFailureCode | null };
+  | { ok: false; code: ContentFailureCode | null; violations?: string[] };
 
 export async function generateGroundedContent<TInput, TOutput>({
   kind,
@@ -228,11 +249,14 @@ export async function generateGroundedContent<TInput, TOutput>({
   requiredAuditPaths,
   validateShape,
   validateMetrics,
+  itemId,
   write,
   audit,
   persist,
 }: GenerateGroundedContentInput<TInput, TOutput>): Promise<GroundedContentResult<TOutput>> {
   const usage: GroundedContentUsage = { calls: 0, tokens: 0, cost: 0, corrections: 0 };
+  const item = itemId ?? "unknown";
+  let lastModel = "";
 
   const addCall = (call: StructuredRoleCall<unknown>): void => {
     usage.calls += 1;
@@ -248,21 +272,32 @@ export async function generateGroundedContent<TInput, TOutput>({
     }
   };
 
+  const fail = (
+    code: ContentFailureCode,
+    role: string,
+    violations: string[] = []
+  ): GroundedContentResult<TOutput> => ({
+    ok: false,
+    code,
+    usage,
+    role,
+    model: lastModel || null,
+    item,
+    violations: violations.slice(0, 10),
+  });
+
   if (factsByPackage.size === 0) {
-    return { ok: false, code: "missing_verified_facts", usage };
+    return fail("missing_verified_facts", "local", ["Verified facts are required"]);
   }
   for (const packageFacts of factsByPackage.values()) {
     if (verifiedPackageFactSchema.array().min(1).safeParse(packageFacts).success === false) {
-      return { ok: false, code: "missing_verified_facts", usage };
+      return fail("missing_verified_facts", "local", ["Verified facts are malformed"]);
     }
   }
 
   const payload = buildWriterPayload(kind, factsByPackage, metrics);
   let activePrompt = prompt;
-  let lastModel = "";
 
-  // The contract allows at most one targeted writer correction per item.
-  // Any failure after the first correction fails closed with its own code.
   const localFailure = (code: ContentFailureCode, violations: string[]): WriteOutcome<TOutput> => {
     if (usage.corrections >= 1) return { ok: false, code };
     usage.corrections += 1;
@@ -305,7 +340,7 @@ export async function generateGroundedContent<TInput, TOutput>({
 
     const referenceResult = validateFactReferences(outputResult.data, factsByPackage, kind);
     if (!referenceResult.valid) {
-      return { ok: false, code: "fact_reference_invalid" };
+      return { ok: false, code: "fact_reference_invalid", violations: referenceResult.violations };
     }
 
     return { ok: true, data: outputResult.data };
@@ -316,7 +351,12 @@ export async function generateGroundedContent<TInput, TOutput>({
     contentOutcome = await writeOnce();
   }
   if (!contentOutcome.ok) {
-    return { ok: false, code: contentOutcome.code!, usage };
+    const code = contentOutcome.code ?? "content_unsupported";
+    const violations =
+      "violations" in contentOutcome && Array.isArray(contentOutcome.violations)
+        ? (contentOutcome.violations as string[])
+        : [];
+    return fail(code, "content_writer", violations);
   }
   let contentResult = contentOutcome.data;
 
@@ -334,12 +374,12 @@ export async function generateGroundedContent<TInput, TOutput>({
       addCall(auditCall);
     } catch (error) {
       addFailedCall(error);
-      return { ok: false, code: failureCodeForCallError(error), usage };
+      return fail(failureCodeForCallError(error), "content_auditor");
     }
 
     const parsedAudit = contentAuditResponseSchema.safeParse(auditCall.data);
     if (!parsedAudit.success) {
-      if (usage.corrections >= 1) return { ok: false, code: "content_schema_invalid", usage };
+      if (usage.corrections >= 1) return fail("content_schema_invalid", "content_auditor");
       usage.corrections += 1;
       activePrompt = withCorrection(prompt, ["audit response schema invalid"]);
     } else {
@@ -353,7 +393,7 @@ export async function generateGroundedContent<TInput, TOutput>({
       if (usage.corrections >= 1) {
         const code =
           coverage.violations.length > 0 ? "content_audit_incomplete" : "content_unsupported";
-        return { ok: false, code, usage };
+        return fail(code, "content_auditor", violations);
       }
       usage.corrections += 1;
       activePrompt = withCorrection(prompt, violations);
@@ -361,7 +401,7 @@ export async function generateGroundedContent<TInput, TOutput>({
 
     const corrected = await writeOnce();
     if (!corrected.ok) {
-      return { ok: false, code: corrected.code ?? "content_unsupported", usage };
+      return fail(corrected.code ?? "content_unsupported", "content_writer");
     }
     contentResult = corrected.data;
   }

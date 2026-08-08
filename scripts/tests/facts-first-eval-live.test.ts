@@ -1,12 +1,15 @@
 import { fileURLToPath } from "node:url";
+import { existsSync, mkdirSync, writeFileSync, renameSync } from "node:fs";
+import { join } from "node:path";
 import {
+  EVAL_ROLE_INPUT_TOKENS,
+  assertNoCredentials,
   buildEvalRolePolicies,
   buildRunId,
   gradeFixtureAttempt,
   loadEvalCorpus,
   parseEvalOptions,
   planEvalRun,
-  writeEvalArtifacts,
   type EvalFixture,
   type EvalRolePolicy,
 } from "../lib/facts-first-eval";
@@ -49,6 +52,8 @@ function rolePolicy(policy: EvalRolePolicy): RoleModelPolicy {
 }
 
 interface AttemptRecord {
+  content: unknown;
+  publicProse: string;
   role: string;
   model: string;
   fixtureId: string;
@@ -88,6 +93,7 @@ async function runExtractionAttempt(input: {
   client: RoleTransportClient;
   extractorPreflight: { eligible: true; catalogModelId: string };
   verifierPreflight: { eligible: true; catalogModelId: string };
+  trial: number;
   reserve: (worstCaseCost: number) => void;
 }): Promise<AttemptRecord[]> {
   const format = buildStrictResponseFormat(
@@ -111,13 +117,16 @@ async function runExtractionAttempt(input: {
     preflight: input.extractorPreflight,
     reserveBudget: input.reserve,
     client: input.client,
+    maxInputTokens: EVAL_ROLE_INPUT_TOKENS.fact_extractor,
   });
   const grade = gradeFixtureAttempt(input.fixture, call.data);
   const extractorRecord: AttemptRecord = {
+    content: call.data,
+    publicProse: "",
     role: "fact_extractor",
     model: input.extractorPolicy.model,
     fixtureId: input.fixture.id,
-    trial: 1,
+    trial: input.trial,
     schemaName: format.json_schema.name,
     responseModel: call.responseModel,
     finishReason: call.finishReason,
@@ -157,6 +166,7 @@ async function runExtractionAttempt(input: {
       preflight: input.verifierPreflight,
       reserveBudget: input.reserve,
       client: input.client,
+      maxInputTokens: EVAL_ROLE_INPUT_TOKENS.fact_verifier,
     });
     const parsedVerification = factVerificationResponseSchema.safeParse(verifierCall.data);
     const schemaOk = parsedVerification.success;
@@ -177,10 +187,12 @@ async function runExtractionAttempt(input: {
       );
     }
     verifierRecords.push({
+      content: verifierCall.data,
+      publicProse: "",
       role: "fact_verifier",
       model: input.verifierPolicy.model,
       fixtureId: input.fixture.id,
-      trial: 1,
+      trial: input.trial,
       schemaName: verifierFormat.json_schema.name,
       responseModel: verifierCall.responseModel,
       finishReason: verifierCall.finishReason,
@@ -203,6 +215,7 @@ async function runWritingAttempt(input: {
   client: RoleTransportClient;
   preflight: { eligible: true; catalogModelId: string };
   auditorPreflight: { eligible: true; catalogModelId: string };
+  trial: number;
   reserve: (worstCaseCost: number) => void;
 }): Promise<AttemptRecord[]> {
   const writerFormats: Record<string, ReturnType<typeof buildStrictResponseFormat>> = {
@@ -256,6 +269,7 @@ async function runWritingAttempt(input: {
     preflight: input.preflight,
     reserveBudget: input.reserve,
     client: input.client,
+    maxInputTokens: EVAL_ROLE_INPUT_TOKENS.content_writer,
   });
   const writerLatency = Date.now() - started;
   const grade = gradeFixtureAttempt(input.fixture, { content: writerCall.data });
@@ -295,15 +309,19 @@ async function runWritingAttempt(input: {
     preflight: input.auditorPreflight,
     reserveBudget: input.reserve,
     client: input.client,
+    maxInputTokens: EVAL_ROLE_INPUT_TOKENS.content_auditor,
   });
   const auditLatency = Date.now() - auditStarted;
 
   const parsedAudit = contentAuditResponseSchema.safeParse(auditCall.data);
   const knownFactIds = new Set(input.fixture.facts.map((fact) => fact.id));
   const assessments = parsedAudit.success ? parsedAudit.data.assessments : [];
-  const assessedPaths = new Set(assessments.map((assessment) => assessment.path));
+  const pathCounts = new Map<string, number>();
+  for (const assessment of assessments) {
+    pathCounts.set(assessment.path, (pathCounts.get(assessment.path) ?? 0) + 1);
+  }
   const coverageOk =
-    requiredPaths.every((path) => assessedPaths.has(path)) &&
+    requiredPaths.every((path) => pathCounts.get(path) === 1) &&
     assessments.every((assessment) => requiredPaths.includes(assessment.path));
   const supportedOk = assessments.every(
     (assessment) => assessment.supported && assessment.violationClass === "supported"
@@ -318,12 +336,21 @@ async function runWritingAttempt(input: {
   if (!supportedOk) auditViolations.push("Auditor returned unsupported assessments");
   if (!factIdsOk) auditViolations.push("Auditor referenced unknown fact identifiers");
 
+  const prose = (() => {
+    const record = writerCall.data as Record<string, unknown>;
+    for (const key of ["verdict", "summary", "overview", "whenToUse", "whenNotToUse"]) {
+      if (typeof record[key] === "string") return record[key] as string;
+    }
+    return "";
+  })();
   return [
     {
+      content: writerCall.data,
+      publicProse: prose,
       role: "content_writer",
       model: input.policy.model,
       fixtureId: input.fixture.id,
-      trial: 1,
+      trial: input.trial,
       schemaName: format.json_schema.name,
       responseModel: writerCall.responseModel,
       finishReason: writerCall.finishReason,
@@ -335,10 +362,12 @@ async function runWritingAttempt(input: {
       violations: grade.violations,
     },
     {
+      content: auditCall.data,
+      publicProse: "",
       role: "content_auditor",
       model: input.auditorPolicy.model,
       fixtureId: input.fixture.id,
-      trial: 1,
+      trial: input.trial,
       schemaName: auditFormat.json_schema.name,
       responseModel: auditCall.responseModel,
       finishReason: auditCall.finishReason,
@@ -399,118 +428,178 @@ async function main(): Promise<void> {
   const budget: BudgetReservation = { reserved: 0, spent: 0, maxCost: options.maxCost };
   const reserve = reserveBudget(budget);
 
-  for (const model of plan.models) {
-    const policies = buildEvalRolePolicies(model);
-    const extractor = rolePolicy(policies.find((policy) => policy.role === "fact_extractor")!);
-    const verifier = rolePolicy(policies.find((policy) => policy.role === "fact_verifier")!);
-    const writer = rolePolicy(policies.find((policy) => policy.role === "content_writer")!);
-    const auditor = rolePolicy(policies.find((policy) => policy.role === "content_auditor")!);
-    const [extractorPreflight, verifierPreflight, writerPreflight, auditorPreflight] =
-      await Promise.all([
-        preflightRoleModel(extractor),
-        preflightRoleModel(verifier),
-        preflightRoleModel(writer),
-        preflightRoleModel(auditor),
-      ]);
-    preflights.set(model, extractorPreflight);
-
-    for (const fixtureId of plan.extractionFixtures) {
-      const fixture = byId.get(fixtureId) as Extract<EvalFixture, { kind: "extraction" }>;
-      for (let trial = 1; trial <= plan.trials; trial++) {
-        const attemptRecords = await runExtractionAttempt({
-          fixture,
-          extractorPolicy: extractor,
-          verifierPolicy: verifier,
-          client,
-          extractorPreflight,
-          verifierPreflight,
-          reserve,
-        });
-        for (const record of attemptRecords) {
-          budget.spent += record.cost;
-          records.push(record);
-        }
-      }
-    }
-
-    for (const fixtureId of plan.writingFixtures) {
-      const fixture = byId.get(fixtureId) as Extract<
-        EvalFixture,
-        { kind: "package" | "comparison" | "category" }
-      >;
-      for (let trial = 1; trial <= plan.trials; trial++) {
-        const attemptRecords = await runWritingAttempt({
-          fixture,
-          policy: writer,
-          auditorPolicy: auditor,
-          client,
-          preflight: writerPreflight,
-          auditorPreflight,
-          reserve,
-        });
-        for (const record of attemptRecords) {
-          budget.spent += record.cost;
-          records.push(record);
-        }
-      }
-    }
+  const runDirectory = join("artifacts", "facts-first-eval", runId);
+  if (existsSync(runDirectory)) {
+    throw new Error(`Evaluation run ${runId} already exists; refusing to overwrite`);
   }
+  mkdirSync(runDirectory, { recursive: true });
 
-  const passing = records.filter((record) => Object.values(record.gates).every(Boolean));
-  const summary = {
-    runId,
-    startedAt,
-    finishedAt: new Date().toISOString(),
-    stage: plan.stage,
-    models: plan.models,
-    trials: plan.trials,
-    maxCost: options.maxCost,
-    spent: budget.spent,
-    passed: passing.length,
-    total: records.length,
+  const writeRunFile = (name: string, content: string): void => {
+    assertNoCredentials(content);
+    const finalPath = join(runDirectory, name);
+    const tempPath = `${finalPath}.tmp`;
+    writeFileSync(tempPath, content);
+    renameSync(tempPath, finalPath);
   };
-  const summaryMarkdown = [
-    `# Facts-First Evaluation ${runId}`,
-    "",
-    `- Stage: ${summary.stage}`,
-    `- Models: ${summary.models.join(", ")}`,
-    `- Trials: ${summary.trials}`,
-    `- Passed attempts: ${summary.passed}/${summary.total}`,
-    `- Actual cost: $${summary.spent.toFixed(4)} / $${summary.maxCost.toFixed(4)}`,
-    "",
-    "Blind prose review is exported separately without model names or prices.",
-    "",
-  ].join("\n");
-  const blindReview = [
-    "# Blind Prose Review",
-    "",
-    "Samples are labeled Candidate A, Candidate B, and so on. Model names and prices are intentionally omitted.",
-    "",
-    ...records.map(
-      (record, index) =>
-        `### Candidate ${String.fromCharCode(65 + (index % 26))} — ${record.fixtureId} (${record.role})`
-    ),
-    "",
-  ].join("\n");
+  const writeCheckpoint = (record: AttemptRecord, index: number): void => {
+    writeRunFile(
+      `checkpoint-${(index + 1).toString().padStart(3, "0")}.json`,
+      JSON.stringify(record, null, 2)
+    );
+  };
+  const renderBlindReview = (): string => {
+    const lines = [
+      "# Blind Prose Review",
+      "",
+      "Samples are labeled Candidate A, Candidate B, and so on. Model names and prices are intentionally omitted.",
+      "",
+    ];
+    for (const [index, record] of records.entries()) {
+      const label = `### Candidate ${String.fromCharCode(65 + (index % 26))} — ${record.fixtureId} (${record.role})`;
+      lines.push(record.publicProse ? `${label}\n\n${record.publicProse}` : label);
+    }
+    lines.push("");
+    return lines.join("\n");
+  };
+  const writeFinal = (summary: {
+    status: string;
+    error?: string;
+    runId: string;
+    startedAt: string;
+    finishedAt: string;
+    stage: string;
+    models: string[];
+    trials: number;
+    maxCost: number;
+    spent: number;
+    passed: number;
+    total: number;
+  }): void => {
+    const markdown = [
+      `# Facts-First Evaluation ${summary.runId}`,
+      "",
+      `- Status: ${summary.status}`,
+      `- Stage: ${summary.stage}`,
+      `- Models: ${summary.models.join(", ")}`,
+      `- Trials: ${summary.trials}`,
+      `- Passed attempts: ${summary.passed}/${summary.total}`,
+      `- Actual cost: $${summary.spent.toFixed(4)} / $${summary.maxCost.toFixed(4)}`,
+      ...(summary.error ? [`- Error: ${summary.error}`] : []),
+      "",
+      "Blind prose review is exported separately without model names or prices.",
+      "",
+    ].join("\n");
+    writeRunFile("manifest.json", JSON.stringify(summary, null, 2));
+    writeRunFile("catalog.json", JSON.stringify([...preflights.entries()], null, 2));
+    writeRunFile("summary.json", JSON.stringify(records, null, 2));
+    writeRunFile("summary.md", markdown);
+    writeRunFile("blind-review.md", renderBlindReview());
+  };
 
-  const directory = writeEvalArtifacts({
-    runId,
-    files: [
-      { name: "manifest.json", content: JSON.stringify(summary, null, 2) },
-      { name: "catalog.json", content: JSON.stringify([...preflights.entries()], null, 2) },
-      { name: "summary.json", content: JSON.stringify(records, null, 2) },
-      { name: "summary.md", content: summaryMarkdown },
-      { name: "blind-review.md", content: blindReview },
-      ...records.map((record, index) => ({
-        name: `checkpoint-${(index + 1).toString().padStart(3, "0")}.json`,
-        content: JSON.stringify(record, null, 2),
-      })),
-    ],
-  });
-  console.log(`Evaluation complete. Artifacts written to ${directory}`);
-  console.log(
-    `Passed ${summary.passed}/${summary.total} attempts; spent $${summary.spent.toFixed(4)}`
-  );
+  try {
+    for (const model of plan.models) {
+      const policies = buildEvalRolePolicies(model);
+      const extractor = rolePolicy(policies.find((policy) => policy.role === "fact_extractor")!);
+      const verifier = rolePolicy(policies.find((policy) => policy.role === "fact_verifier")!);
+      const writer = rolePolicy(policies.find((policy) => policy.role === "content_writer")!);
+      const auditor = rolePolicy(policies.find((policy) => policy.role === "content_auditor")!);
+      const [extractorPreflight, verifierPreflight, writerPreflight, auditorPreflight] =
+        await Promise.all([
+          preflightRoleModel(extractor),
+          preflightRoleModel(verifier),
+          preflightRoleModel(writer),
+          preflightRoleModel(auditor),
+        ]);
+      preflights.set(model, extractorPreflight);
+
+      for (const fixtureId of plan.extractionFixtures) {
+        const fixture = byId.get(fixtureId) as Extract<EvalFixture, { kind: "extraction" }>;
+        for (let trial = 1; trial <= plan.trials; trial++) {
+          const attemptRecords = await runExtractionAttempt({
+            fixture,
+            extractorPolicy: extractor,
+            verifierPolicy: verifier,
+            client,
+            extractorPreflight,
+            verifierPreflight,
+            trial,
+            reserve,
+          });
+          for (const record of attemptRecords) {
+            budget.spent += record.cost;
+            records.push(record);
+            writeCheckpoint(record, records.length - 1);
+          }
+        }
+      }
+
+      for (const fixtureId of plan.writingFixtures) {
+        const fixture = byId.get(fixtureId) as Extract<
+          EvalFixture,
+          { kind: "package" | "comparison" | "category" }
+        >;
+        for (let trial = 1; trial <= plan.trials; trial++) {
+          const attemptRecords = await runWritingAttempt({
+            fixture,
+            policy: writer,
+            auditorPolicy: auditor,
+            client,
+            preflight: writerPreflight,
+            auditorPreflight,
+            trial,
+            reserve,
+          });
+          for (const record of attemptRecords) {
+            budget.spent += record.cost;
+            records.push(record);
+            writeCheckpoint(record, records.length - 1);
+          }
+        }
+      }
+    }
+
+    const passing = records.filter((record) => Object.values(record.gates).every(Boolean));
+    const summary = {
+      runId,
+      startedAt,
+      finishedAt: new Date().toISOString(),
+      stage: plan.stage,
+      models: plan.models,
+      trials: plan.trials,
+      maxCost: options.maxCost,
+      spent: budget.spent,
+      passed: passing.length,
+      total: records.length,
+      status: "completed",
+    };
+    writeFinal(summary);
+    console.log(`Evaluation complete. Artifacts written to ${runDirectory}`);
+    console.log(
+      `Passed ${summary.passed}/${summary.total} attempts; spent $${summary.spent.toFixed(4)}`
+    );
+  } catch (error) {
+    const passing = records.filter((record) => Object.values(record.gates).every(Boolean));
+    const summary = {
+      runId,
+      startedAt,
+      finishedAt: new Date().toISOString(),
+      stage: plan.stage,
+      models: plan.models,
+      trials: plan.trials,
+      maxCost: options.maxCost,
+      spent: budget.spent,
+      passed: passing.length,
+      total: records.length,
+      status: "failed",
+      error: error instanceof Error ? error.message : String(error),
+    };
+    writeFinal(summary);
+    console.error(
+      `Evaluation failed after ${records.length} recorded attempts; partial artifacts written to ${runDirectory}`
+    );
+    console.error(summary.error);
+    process.exit(1);
+  }
 }
 
 const isEntrypoint = fileURLToPath(import.meta.url) === process.argv[1];

@@ -440,8 +440,6 @@ for (const badSpanIds of [["span-9999-deadbeefdead"], [spans[1]!.id, spans[1]!.i
 verifiedPackageFactSchema;
 
 {
-  // A verifier response with supported:true and a non-"supported" reason code
-  // is contradictory and must fail the fact set without persisting.
   const candidate = { packageName: "tool", claim: "Claim.", spanIds: [spans[1]!.id] };
   const extract = extractionAdapter([{ candidates: [candidate] }]);
   const verify = verificationAdapter([
@@ -488,4 +486,24 @@ verifiedPackageFactSchema;
   if (result.ok) throw new Error("unreachable");
   assert.equal(result.code, "fact_budget_exceeded");
   assert.equal(result.usage.cost, 0.02);
+}
+
+{
+  const extract = extractionAdapter([
+    { candidates: [{ packageName: "other", claim: "Claim", spanIds: [spans[1]!.id] }] },
+  ]);
+  const verify = verificationAdapter([]);
+  const result = await extractVerifiedPackageFacts({
+    packageName: "tool",
+    packageVersion: "1.0.0",
+    source,
+    extract,
+    verify,
+  });
+  assert.equal(result.ok, false);
+  if (result.ok) throw new Error("unreachable");
+  assert.equal(result.role, "fact_extractor");
+  assert.equal(result.item, "tool");
+  assert.equal(result.model, "test-model");
+  assert.ok(Array.isArray(result.violations));
 }
