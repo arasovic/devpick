@@ -5,6 +5,176 @@ import {
   type GroundingSource,
 } from "./package-grounding";
 import type { SourceSpan } from "./source-spans";
+import type { VerifiedPackageFact } from "./package-facts";
+import type { PromptConfig } from "./grounded-content";
+
+export interface FactsFirstWriterPayload {
+  kind: "comparison" | "package" | "category";
+  packageNames: string[];
+  facts: Record<string, VerifiedPackageFact[]>;
+  metrics: unknown;
+}
+
+function buildFactsBlock(facts: Record<string, VerifiedPackageFact[]>): string {
+  const lines: string[] = [];
+  for (const [packageName, packageFacts] of Object.entries(facts)) {
+    lines.push(`  ${sanitizePromptMetadata(packageName, 120)}:`);
+    for (const fact of packageFacts) {
+      lines.push(
+        `    - ${fact.id}: ${JSON.stringify(sanitizePromptMetadata(fact.claim, 500))} (spans: ${fact.spanIds.join(", ")})`
+      );
+    }
+  }
+  return lines.join("\n");
+}
+
+function buildMetricsBlock(metrics: unknown): string {
+  const safeMetrics = JSON.stringify(metrics) ?? "{}";
+  return sanitizePromptMetadata(safeMetrics, 4_000);
+}
+
+function buildFactsOnlyPromptCore(
+  kind: "comparison" | "package" | "category",
+  system: string,
+  instructions: string,
+  outputShape: string
+): PromptConfig {
+  return {
+    system,
+    buildUserPrompt: (input) => {
+      const payload = input as FactsFirstWriterPayload;
+      return `Write ${kind} content for devpick.co using ONLY the verified facts and structured metrics below.
+
+═══ VERIFIED FACTS (authoritative) ═══
+${buildFactsBlock(payload.facts)}
+
+═══ STRUCTURED METRICS (ground truth — do not contradict) ═══
+${buildMetricsBlock(payload.metrics)}
+
+${instructions}
+
+Return JSON in this exact structure:
+${outputShape}
+
+Rules:
+- Every consequential technical claim must be supported by a listed verified fact. Do not invent facts.
+- Metric comparisons must be consistent with the structured metrics; never contradict them.
+- Do not reference source documentation, markdown bodies, or span text directly.
+- factReferences is private validation data: for each public content path, list the fact identifiers that support it. Do not mention factReferences in the public prose.`;
+    },
+    buildCorrectionPrompt: (input, violations) => {
+      const payload = input as FactsFirstWriterPayload;
+      return `Regenerate content for devpick.co using ONLY the verified facts and structured metrics below.
+
+═══ VERIFIED FACTS (authoritative) ═══
+${buildFactsBlock(payload.facts)}
+
+═══ STRUCTURED METRICS (ground truth — do not contradict) ═══
+${buildMetricsBlock(payload.metrics)}
+
+═══ CORRECTION REQUIRED ═══
+The previous response failed validation with these exact violations:
+${violations.map((violation) => `  - ${violation}`).join("\n")}
+
+Regenerate the ENTIRE JSON response and fix every violation. Keep factual claims consistent with the verified facts and metrics.`;
+    },
+  };
+}
+
+export function buildFactsComparisonPrompt(): PromptConfig {
+  return buildFactsOnlyPromptCore(
+    "comparison",
+    "You are a senior developer writing npm package comparisons for devpick.co. Respond in English only. Output valid JSON.",
+    `- Write 7-9 SHORT paragraphs (2-3 sentences each, minimum 600 words) for the verdict, comparing the two packages' purpose, architecture, API, developer experience, and practical recommendations.
+- Use 12-16 criteria comparing conceptual differences; assessments are short descriptive phrases; winner is exactly "a", "b", or "tie".
+- Always use actual package names, never "Package A" or "Package B".`,
+    `{
+  "verdict": "string",
+  "criteria": { "Criterion Name": { "a": "string", "b": "string", "winner": "a" | "b" | "tie" } },
+  "factReferences": [{ "path": "verdict or criteria.<name>.a/.b", "factIds": ["fact-..."] }]
+}`
+  );
+}
+
+export function buildFactsPackageSummaryPrompt(): PromptConfig {
+  return buildFactsOnlyPromptCore(
+    "package",
+    "You are a senior developer writing concise package guides for devpick.co. Respond in English only. Output valid JSON.",
+    `- Write 4-6 SHORT paragraphs (minimum 250 words) for the summary: what the package does, core philosophy, key APIs, integration points, limitations.
+- whenToUse and whenNotToUse are 5-8 bullet lines each, starting with "- ", referencing concrete features of the package.`,
+    `{
+  "summary": "string",
+  "whenToUse": "string",
+  "whenNotToUse": "string",
+  "factReferences": [{ "path": "summary | whenToUse | whenNotToUse", "factIds": ["fact-..."] }]
+}`
+  );
+}
+
+export function buildFactsCategoryOverviewPrompt(): PromptConfig {
+  return buildFactsOnlyPromptCore(
+    "category",
+    "You are a senior developer writing category overviews for devpick.co. Respond in English only. Output valid JSON.",
+    `- Write 3-4 SHORT paragraphs (minimum 150 words): the problem the category solves, main approaches, and key differentiators between the listed packages.
+- Mention only packages from the supplied list.`,
+    `{
+  "overview": "string",
+  "factReferences": [{ "path": "overview", "factIds": ["fact-..."] }]
+}`
+  );
+}
+
+export function buildContentAuditPrompt(input: {
+  content: unknown;
+  factsByPackage: Map<string, VerifiedPackageFact[]>;
+  metrics: unknown;
+  requiredPaths: string[];
+}): { system: string; user: string; maxTokens: number } {
+  const factsLines: string[] = [];
+  for (const [packageName, packageFacts] of input.factsByPackage) {
+    factsLines.push(`  ${sanitizePromptMetadata(packageName, 120)}:`);
+    for (const fact of packageFacts) {
+      factsLines.push(`    - ${fact.id}: ${JSON.stringify(sanitizePromptMetadata(fact.claim, 500))}`);
+    }
+  }
+
+  const user = `Audit the generated content below against ONLY the verified facts and structured metrics.
+
+═══ VERIFIED FACTS (authoritative) ═══
+${factsLines.join("\n")}
+
+═══ STRUCTURED METRICS (ground truth) ═══
+${buildMetricsBlock(input.metrics)}
+
+═══ GENERATED CONTENT ═══
+${JSON.stringify(input.content)}
+
+═══ REQUIRED PUBLIC PATHS TO ASSESS ═══
+${input.requiredPaths.map((path) => `  - ${path}`).join("\n")}
+
+Return JSON in this exact structure:
+{
+  "assessments": [
+    { "path": "exact required path", "supported": true | false, "factIds": ["fact-..."], "violationClass": "supported" | "unsupported_technical_claim" | "contradicted_metric" | "wrong_package" | "missing_fact_reference", "explanation": "short explanation" }
+  ]
+}
+
+Rules:
+- Assess EVERY required public path exactly once.
+- "supported": the path's content follows from the verified facts and metrics.
+- "unsupported_technical_claim": a technical claim has no supporting fact.
+- "contradicted_metric": content contradicts the structured metrics.
+- "wrong_package": a claim concerns a different package.
+- "missing_fact_reference": content is supported by a fact but no fact reference lists it.
+- Do not quote, rewrite, or return source text. Return only the assessment fields.`;
+
+  return {
+    system:
+      "You are an independent content auditor for devpick.co. Respond in English only. Output valid JSON.",
+    user,
+    maxTokens: 1_200,
+  };
+}
 
 export interface FactExtractionPromptInput {
   packageName: string;

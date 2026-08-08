@@ -28,6 +28,71 @@ export const factVerificationResponseSchema = z
 export type FactExtractionResponse = z.infer<typeof factExtractionResponseSchema>;
 export type FactVerificationResponse = z.infer<typeof factVerificationResponseSchema>;
 
+export const factReferenceSchema = z
+  .object({
+    path: z.string().min(1).max(200),
+    factIds: z.array(z.string().regex(/^fact-[a-f0-9]{16}$/u)).min(1).max(20),
+  })
+  .strict();
+
+export const contentAuditResponseSchema = z
+  .object({
+    assessments: z
+      .array(
+        z
+          .object({
+            path: z.string().min(1).max(200),
+            supported: z.boolean(),
+            factIds: z.array(z.string().regex(/^fact-[a-f0-9]{16}$/u)).max(20),
+            violationClass: z.enum([
+              "supported",
+              "unsupported_technical_claim",
+              "contradicted_metric",
+              "wrong_package",
+              "missing_fact_reference",
+            ]),
+            explanation: z.string().max(300),
+          })
+          .strict()
+      )
+      .min(1)
+      .max(200),
+  })
+  .strict();
+
+export type ContentAuditResponse = z.infer<typeof contentAuditResponseSchema>;
+
+export const factsFirstComparisonContentSchema = z
+  .object({
+    verdict: z.string(),
+    criteria: z.record(
+      z.string(),
+      z.object({
+        a: z.string(),
+        b: z.string(),
+        winner: z.enum(["a", "b", "tie"]),
+      })
+    ),
+    factReferences: z.array(factReferenceSchema).min(1).max(200),
+  })
+  .strict();
+
+export const factsFirstPackageSummarySchema = z
+  .object({
+    summary: z.string(),
+    whenToUse: z.string(),
+    whenNotToUse: z.string(),
+    factReferences: z.array(factReferenceSchema).min(1).max(200),
+  })
+  .strict();
+
+export const factsFirstCategoryOverviewSchema = z
+  .object({
+    overview: z.string(),
+    factReferences: z.array(factReferenceSchema).min(1).max(200),
+  })
+  .strict();
+
 export const categoryClassificationSchema = z.object({
   category: z.string().min(1),
   confidence: z.enum(["low", "medium", "high"]),

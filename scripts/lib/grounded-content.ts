@@ -1,0 +1,352 @@
+import { z } from "zod";
+import { RoleCallError, type StructuredRoleCall } from "./ai-model-policy";
+import {
+  contentAuditResponseSchema,
+  factReferenceSchema,
+  type ContentAuditResponse,
+} from "./ai-response-schemas";
+import { verifiedPackageFactSchema, type VerifiedPackageFact } from "./package-facts";
+
+export type { factReferenceSchema, contentAuditResponseSchema } from "./ai-response-schemas";
+export type { ContentAuditResponse } from "./ai-response-schemas";
+
+export type ContentFailureCode =
+  | "missing_verified_facts"
+  | "content_schema_invalid"
+  | "content_shape_invalid"
+  | "metric_validation_failed"
+  | "fact_reference_invalid"
+  | "content_audit_incomplete"
+  | "content_unsupported"
+  | "content_budget_exceeded"
+  | "content_transport_error";
+
+export interface PromptConfig {
+  system: string;
+  buildUserPrompt(input: unknown): string;
+  buildCorrectionPrompt(input: unknown, violations: string[]): string;
+}
+
+export interface ContentValidationResult {
+  valid: boolean;
+  violations: string[];
+}
+
+export interface ContentWriterAdapter {
+  write<T>(input: {
+    prompt: PromptConfig;
+    payload: unknown;
+    schema: z.ZodType<T>;
+  }): Promise<StructuredRoleCall<T>>;
+}
+
+export interface ContentAuditAdapter {
+  audit(input: {
+    content: unknown;
+    factsByPackage: Map<string, VerifiedPackageFact[]>;
+    metrics: unknown;
+    requiredPaths: string[];
+  }): Promise<StructuredRoleCall<ContentAuditResponse>>;
+}
+
+export interface GroundedContentUsage {
+  calls: number;
+  tokens: number;
+  cost: number;
+  corrections: number;
+}
+
+export type GroundedContentResult<T> =
+  | {
+      ok: true;
+      content: T;
+      model: string;
+      usage: GroundedContentUsage;
+    }
+  | {
+      ok: false;
+      code: ContentFailureCode;
+      usage: GroundedContentUsage;
+    };
+
+export interface GenerateGroundedContentInput<TInput, TOutput> {
+  kind: "comparison" | "package" | "category";
+  prompt: PromptConfig;
+  factsByPackage: Map<string, VerifiedPackageFact[]>;
+  metrics: unknown;
+  inputSchema: z.ZodType<TInput>;
+  outputSchema: z.ZodType<TOutput>;
+  requiredAuditPaths: (content: TOutput) => string[];
+  validateShape: (content: TInput) => ContentValidationResult;
+  write: ContentWriterAdapter;
+  audit: ContentAuditAdapter;
+  persist?: (content: TOutput, model: string) => Promise<void> | void;
+}
+
+function failureCodeForCallError(error: unknown): ContentFailureCode {
+  return error instanceof RoleCallError && error.code === "schema_invalid"
+    ? "content_schema_invalid"
+    : "content_transport_error";
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function buildWriterPayload(
+  kind: "comparison" | "package" | "category",
+  factsByPackage: Map<string, VerifiedPackageFact[]>,
+  metrics: unknown
+): unknown {
+  const facts: Record<string, VerifiedPackageFact[]> = {};
+  for (const [packageName, packageFacts] of factsByPackage) {
+    facts[packageName] = packageFacts;
+  }
+  return { kind, packageNames: [...factsByPackage.keys()], facts, metrics };
+}
+
+function withCorrection(original: PromptConfig, violations: string[]): PromptConfig {
+  return {
+    system: original.system,
+    buildUserPrompt: (input) => original.buildCorrectionPrompt(input, [...new Set(violations)]),
+    buildCorrectionPrompt: (input) => original.buildCorrectionPrompt(input, [...new Set(violations)]),
+  };
+}
+
+function formatSchemaViolations(error: z.ZodError): string[] {
+  return error.issues.map((issue) => {
+    const path = issue.path.length > 0 ? `${issue.path.join(".")}: ` : "";
+    return `${path}${issue.message}`;
+  });
+}
+
+function validateFactReferences(
+  data: unknown,
+  factsByPackage: Map<string, VerifiedPackageFact[]>,
+  kind: "comparison" | "package" | "category"
+): { valid: boolean; violations: string[] } {
+  if (!isRecord(data) || !("factReferences" in data)) {
+    return { valid: false, violations: ["factReferences are required"] };
+  }
+  const parsed = z.array(factReferenceSchema).safeParse(data.factReferences);
+  if (!parsed.success || parsed.data.length === 0) {
+    return { valid: false, violations: ["factReferences are malformed or empty"] };
+  }
+
+  const factPackageByName = new Map<string, string>();
+  for (const packageFacts of factsByPackage.values()) {
+    for (const fact of packageFacts) factPackageByName.set(fact.id, fact.packageName);
+  }
+  const allowedPackages =
+    kind === "package"
+      ? new Set([factsByPackage.keys().next().value as string])
+      : new Set(factsByPackage.keys());
+
+  const violations: string[] = [];
+  for (const reference of parsed.data) {
+    for (const factId of reference.factIds) {
+      const packageName = factPackageByName.get(factId);
+      if (!packageName) {
+        violations.push(`Unknown fact identifier ${factId} in path ${reference.path}`);
+      } else if (!allowedPackages.has(packageName)) {
+        violations.push(
+          `Fact ${factId} belongs to ${packageName}, which is not a participant in this ${kind} content`
+        );
+      }
+    }
+  }
+  return { valid: violations.length === 0, violations };
+}
+
+function validateAuditCoverage(
+  response: ContentAuditResponse,
+  requiredPaths: string[]
+): { valid: boolean; violations: string[] } {
+  const seen = new Map<string, number>();
+  for (const assessment of response.assessments) {
+    seen.set(assessment.path, (seen.get(assessment.path) ?? 0) + 1);
+  }
+
+  const violations: string[] = [];
+  for (const path of requiredPaths) {
+    const count = seen.get(path) ?? 0;
+    if (count === 0) violations.push(`Auditor did not assess required path ${path}`);
+    else if (count > 1) violations.push(`Auditor assessed path ${path} more than once`);
+  }
+  for (const [path, count] of seen) {
+    if (!requiredPaths.includes(path)) {
+      violations.push(`Auditor assessed unknown path ${path}`);
+    } else if (count > 1) {
+      violations.push(`Auditor assessed path ${path} more than once`);
+    }
+  }
+  return { valid: violations.length === 0, violations };
+}
+
+function auditViolations(response: ContentAuditResponse): string[] {
+  const violations: string[] = [];
+  for (const assessment of response.assessments) {
+    if (!assessment.supported || assessment.violationClass !== "supported") {
+      violations.push(
+        `${assessment.path} ${assessment.violationClass}: ${assessment.explanation}`
+      );
+    }
+  }
+  return violations;
+}
+
+type WriteOutcome<TOutput> =
+  | { ok: true; data: TOutput }
+  | { ok: false; code: ContentFailureCode | null };
+
+export async function generateGroundedContent<TInput, TOutput>({
+  kind,
+  prompt,
+  factsByPackage,
+  metrics,
+  inputSchema,
+  outputSchema,
+  requiredAuditPaths,
+  validateShape,
+  write,
+  audit,
+  persist,
+}: GenerateGroundedContentInput<TInput, TOutput>): Promise<GroundedContentResult<TOutput>> {
+  const usage: GroundedContentUsage = { calls: 0, tokens: 0, cost: 0, corrections: 0 };
+
+  const addCall = (call: StructuredRoleCall<unknown>): void => {
+    usage.calls += 1;
+    usage.tokens += call.usage.promptTokens + call.usage.completionTokens;
+    usage.cost += call.usage.cost;
+  };
+
+  const addFailedCall = (error: unknown): void => {
+    usage.calls += 1;
+    if (error instanceof RoleCallError) {
+      usage.tokens += (error.usage?.promptTokens ?? 0) + (error.usage?.completionTokens ?? 0);
+      usage.cost += error.cost;
+    }
+  };
+
+  if (factsByPackage.size === 0) {
+    return { ok: false, code: "missing_verified_facts", usage };
+  }
+  for (const packageFacts of factsByPackage.values()) {
+    if (verifiedPackageFactSchema.array().min(1).safeParse(packageFacts).success === false) {
+      return { ok: false, code: "missing_verified_facts", usage };
+    }
+  }
+
+  const payload = buildWriterPayload(kind, factsByPackage, metrics);
+  let activePrompt = prompt;
+  let lastModel = "";
+  let schemaCorrections = 0;
+  let shapeCorrections = 0;
+
+  const writeOnce = async (): Promise<WriteOutcome<TOutput>> => {
+    let call: StructuredRoleCall<TInput>;
+    try {
+      call = await write.write({ prompt: activePrompt, payload, schema: inputSchema });
+      addCall(call);
+    } catch (error) {
+      addFailedCall(error);
+      return { ok: false, code: failureCodeForCallError(error) };
+    }
+    lastModel = call.model;
+
+    const inputResult = inputSchema.safeParse(call.data);
+    if (!inputResult.success) {
+      const violations = formatSchemaViolations(inputResult.error);
+      if (schemaCorrections >= 1) return { ok: false, code: "content_schema_invalid" };
+      schemaCorrections += 1;
+      usage.corrections += 1;
+      activePrompt = withCorrection(prompt, violations);
+      return { ok: false, code: null };
+    }
+
+    const shapeResult = validateShape(inputResult.data);
+    if (!shapeResult.valid) {
+      if (shapeCorrections >= 1) return { ok: false, code: "content_shape_invalid" };
+      shapeCorrections += 1;
+      usage.corrections += 1;
+      activePrompt = withCorrection(prompt, shapeResult.violations);
+      return { ok: false, code: null };
+    }
+
+    const outputResult = outputSchema.safeParse(call.data);
+    if (!outputResult.success) {
+      const violations = formatSchemaViolations(outputResult.error);
+      if (schemaCorrections >= 1) return { ok: false, code: "content_schema_invalid" };
+      schemaCorrections += 1;
+      usage.corrections += 1;
+      activePrompt = withCorrection(prompt, violations);
+      return { ok: false, code: null };
+    }
+
+    const referenceResult = validateFactReferences(outputResult.data, factsByPackage, kind);
+    if (!referenceResult.valid) {
+      return { ok: false, code: "fact_reference_invalid" };
+    }
+
+    return { ok: true, data: outputResult.data };
+  };
+
+  let contentOutcome = await writeOnce();
+  while (!contentOutcome.ok && contentOutcome.code === null) {
+    contentOutcome = await writeOnce();
+  }
+  if (!contentOutcome.ok) {
+    return { ok: false, code: contentOutcome.code!, usage };
+  }
+  let contentResult = contentOutcome.data;
+
+  const requiredPaths = requiredAuditPaths(contentResult);
+  let auditCorrections = 0;
+
+  while (true) {
+    let auditCall: StructuredRoleCall<ContentAuditResponse>;
+    try {
+      auditCall = await audit.audit({
+        content: contentResult,
+        factsByPackage,
+        metrics,
+        requiredPaths,
+      });
+      addCall(auditCall);
+    } catch (error) {
+      addFailedCall(error);
+      return { ok: false, code: failureCodeForCallError(error), usage };
+    }
+
+    const parsedAudit = contentAuditResponseSchema.safeParse(auditCall.data);
+    if (!parsedAudit.success) {
+      if (auditCorrections >= 1) return { ok: false, code: "content_schema_invalid", usage };
+      auditCorrections += 1;
+      usage.corrections += 1;
+      activePrompt = withCorrection(prompt, ["audit response schema invalid"]);
+    } else {
+      const coverage = validateAuditCoverage(parsedAudit.data, requiredPaths);
+      const unsupported = auditViolations(parsedAudit.data);
+      const violations = [...coverage.violations, ...unsupported];
+      if (violations.length === 0) {
+        await persist?.(contentResult, lastModel);
+        return { ok: true, content: contentResult, model: lastModel, usage };
+      }
+      if (auditCorrections >= 1) {
+        const code = coverage.violations.length > 0
+          ? "content_audit_incomplete"
+          : "content_unsupported";
+        return { ok: false, code, usage };
+      }
+      auditCorrections += 1;
+      usage.corrections += 1;
+      activePrompt = withCorrection(prompt, violations);
+    }
+
+    const corrected = await writeOnce();
+    if (!corrected.ok) {
+      return { ok: false, code: corrected.code ?? "content_unsupported", usage };
+    }
+    contentResult = corrected.data;
+  }
+}
