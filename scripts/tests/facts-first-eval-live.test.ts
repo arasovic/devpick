@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { z } from "zod";
 import { existsSync, mkdirSync, writeFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -16,8 +17,10 @@ import {
 import {
   callStructuredRole,
   preflightRoleModel,
+  RoleCallError,
   type RoleModelPolicy,
   type RoleTransportClient,
+  type StructuredRoleCall,
 } from "../lib/ai-model-policy";
 import { createOpenRouterClient, buildStrictResponseFormat } from "../lib/ai-canary-openrouter";
 import {
@@ -69,6 +72,61 @@ interface AttemptRecord {
   violations: string[];
 }
 
+async function callRole<T>(input: {
+  role: string;
+  policy: RoleModelPolicy;
+  schemaName: string;
+  jsonSchema: Record<string, unknown>;
+  systemPrompt: string;
+  userPrompt: string;
+  schema: z.ZodType<T>;
+  preflight: { eligible: true; catalogModelId: string };
+  reserve: (worstCaseCost: number) => void;
+  client: RoleTransportClient;
+  maxInputTokens: number;
+  fixtureId: string;
+  trial: number;
+  recordAttempt: (record: AttemptRecord) => void;
+}): Promise<{ call: StructuredRoleCall<T>; latencyMs: number }> {
+  const started = Date.now();
+  try {
+    const call = await callStructuredRole({
+      policy: input.policy,
+      schemaName: input.schemaName,
+      jsonSchema: input.jsonSchema,
+      systemPrompt: input.systemPrompt,
+      userPrompt: input.userPrompt,
+      schema: input.schema,
+      preflight: input.preflight,
+      reserveBudget: input.reserve,
+      client: input.client,
+      maxInputTokens: input.maxInputTokens,
+    });
+    return { call, latencyMs: Date.now() - started };
+  } catch (error) {
+    if (error instanceof RoleCallError && (error.cost > 0 || error.code === "schema_invalid")) {
+      input.recordAttempt({
+        content: null,
+        publicProse: "",
+        role: input.role,
+        model: input.policy.model,
+        fixtureId: input.fixtureId,
+        trial: input.trial,
+        schemaName: input.schemaName,
+        responseModel: error.responseModel ?? "",
+        finishReason: null,
+        promptTokens: error.usage?.promptTokens ?? 0,
+        completionTokens: error.usage?.completionTokens ?? 0,
+        cost: error.cost,
+        latencyMs: Date.now() - started,
+        gates: { schema: false },
+        violations: [error.code],
+      });
+    }
+    throw error;
+  }
+}
+
 interface BudgetReservation {
   reserved: number;
   spent: number;
@@ -107,8 +165,8 @@ async function runExtractionAttempt(input: {
     packageVersion: input.fixture.source.version,
     spans,
   });
-  const started = Date.now();
-  const call = await callStructuredRole({
+  const { call, latencyMs } = await callRole({
+    role: "fact_extractor",
     policy: input.extractorPolicy,
     schemaName: format.json_schema.name,
     jsonSchema: format.json_schema.schema,
@@ -116,9 +174,12 @@ async function runExtractionAttempt(input: {
     userPrompt: prompt.user,
     schema: factExtractionResponseSchema,
     preflight: input.extractorPreflight,
-    reserveBudget: input.reserve,
+    reserve: input.reserve,
     client: input.client,
     maxInputTokens: EVAL_ROLE_INPUT_TOKENS.fact_extractor,
+    fixtureId: input.fixture.id,
+    trial: input.trial,
+    recordAttempt: input.recordAttempt,
   });
   const grade = gradeFixtureAttempt(input.fixture, call.data);
   const extractorRecord: AttemptRecord = {
@@ -134,7 +195,7 @@ async function runExtractionAttempt(input: {
     promptTokens: call.usage.promptTokens,
     completionTokens: call.usage.completionTokens,
     cost: call.usage.cost,
-    latencyMs: Date.now() - started,
+    latencyMs,
     gates: grade.gates as unknown as Record<string, boolean>,
     violations: grade.violations,
   };
@@ -157,8 +218,8 @@ async function runExtractionAttempt(input: {
       claim: candidate.claim,
       spans: resolved.spans,
     });
-    const verifierStarted = Date.now();
-    const verifierCall = await callStructuredRole({
+    const { call: verifierCall, latencyMs: verifierLatency } = await callRole({
+      role: "fact_verifier",
       policy: input.verifierPolicy,
       schemaName: verifierFormat.json_schema.name,
       jsonSchema: verifierFormat.json_schema.schema,
@@ -166,9 +227,12 @@ async function runExtractionAttempt(input: {
       userPrompt: verifierPrompt.user,
       schema: factVerificationResponseSchema,
       preflight: input.verifierPreflight,
-      reserveBudget: input.reserve,
+      reserve: input.reserve,
       client: input.client,
       maxInputTokens: EVAL_ROLE_INPUT_TOKENS.fact_verifier,
+      fixtureId: input.fixture.id,
+      trial: input.trial,
+      recordAttempt: input.recordAttempt,
     });
     const parsedVerification = factVerificationResponseSchema.safeParse(verifierCall.data);
     const schemaOk = parsedVerification.success;
@@ -201,7 +265,7 @@ async function runExtractionAttempt(input: {
       promptTokens: verifierCall.usage.promptTokens,
       completionTokens: verifierCall.usage.completionTokens,
       cost: verifierCall.usage.cost,
-      latencyMs: Date.now() - verifierStarted,
+      latencyMs: verifierLatency,
       gates: { schema: schemaOk, coverage: coverageOk, supported: supportedOk },
       violations,
     });
@@ -253,8 +317,8 @@ async function runWritingAttempt(input: {
     facts: Object.fromEntries(factsByPackage),
     metrics,
   };
-  const started = Date.now();
-  const writerCall = await callStructuredRole({
+  const { call: writerCall, latencyMs: writerLatency } = await callRole({
+    role: "content_writer",
     policy: input.policy,
     schemaName: format.json_schema.name,
     jsonSchema: format.json_schema.schema,
@@ -268,12 +332,38 @@ async function runWritingAttempt(input: {
       typeof callStructuredRole<unknown>
     >[0]["schema"],
     preflight: input.preflight,
-    reserveBudget: input.reserve,
+    reserve: input.reserve,
     client: input.client,
     maxInputTokens: EVAL_ROLE_INPUT_TOKENS.content_writer,
+    fixtureId: input.fixture.id,
+    trial: input.trial,
+    recordAttempt: input.recordAttempt,
   });
-  const writerLatency = Date.now() - started;
   const grade = gradeFixtureAttempt(input.fixture, { content: writerCall.data });
+  const prose = (() => {
+    const record = writerCall.data as Record<string, unknown>;
+    for (const key of ["verdict", "summary", "overview", "whenToUse", "whenNotToUse"]) {
+      if (typeof record[key] === "string") return record[key] as string;
+    }
+    return "";
+  })();
+  input.recordAttempt({
+    content: writerCall.data,
+    publicProse: prose,
+    role: "content_writer",
+    model: input.policy.model,
+    fixtureId: input.fixture.id,
+    trial: input.trial,
+    schemaName: format.json_schema.name,
+    responseModel: writerCall.responseModel,
+    finishReason: writerCall.finishReason,
+    promptTokens: writerCall.usage.promptTokens,
+    completionTokens: writerCall.usage.completionTokens,
+    cost: writerCall.usage.cost,
+    latencyMs: writerLatency,
+    gates: grade.gates as unknown as Record<string, boolean>,
+    violations: grade.violations,
+  });
 
   const content = writerCall.data as {
     factReferences: Array<{ path: string; factIds: string[] }>;
@@ -299,8 +389,8 @@ async function runWritingAttempt(input: {
     metrics,
     requiredPaths,
   });
-  const auditStarted = Date.now();
-  const auditCall = await callStructuredRole({
+  const { call: auditCall, latencyMs: auditLatency } = await callRole({
+    role: "content_auditor",
     policy: input.auditorPolicy,
     schemaName: auditFormat.json_schema.name,
     jsonSchema: auditFormat.json_schema.schema,
@@ -308,11 +398,13 @@ async function runWritingAttempt(input: {
     userPrompt: auditPrompt.user,
     schema: contentAuditResponseSchema,
     preflight: input.auditorPreflight,
-    reserveBudget: input.reserve,
+    reserve: input.reserve,
     client: input.client,
     maxInputTokens: EVAL_ROLE_INPUT_TOKENS.content_auditor,
+    fixtureId: input.fixture.id,
+    trial: input.trial,
+    recordAttempt: input.recordAttempt,
   });
-  const auditLatency = Date.now() - auditStarted;
 
   const parsedAudit = contentAuditResponseSchema.safeParse(auditCall.data);
   const knownFactIds = new Set(input.fixture.facts.map((fact) => fact.id));
@@ -337,30 +429,6 @@ async function runWritingAttempt(input: {
   if (!supportedOk) auditViolations.push("Auditor returned unsupported assessments");
   if (!factIdsOk) auditViolations.push("Auditor referenced unknown fact identifiers");
 
-  const prose = (() => {
-    const record = writerCall.data as Record<string, unknown>;
-    for (const key of ["verdict", "summary", "overview", "whenToUse", "whenNotToUse"]) {
-      if (typeof record[key] === "string") return record[key] as string;
-    }
-    return "";
-  })();
-  input.recordAttempt({
-    content: writerCall.data,
-    publicProse: prose,
-    role: "content_writer",
-    model: input.policy.model,
-    fixtureId: input.fixture.id,
-    trial: input.trial,
-    schemaName: format.json_schema.name,
-    responseModel: writerCall.responseModel,
-    finishReason: writerCall.finishReason,
-    promptTokens: writerCall.usage.promptTokens,
-    completionTokens: writerCall.usage.completionTokens,
-    cost: writerCall.usage.cost,
-    latencyMs: writerLatency,
-    gates: grade.gates as unknown as Record<string, boolean>,
-    violations: grade.violations,
-  });
   input.recordAttempt({
     content: auditCall.data,
     publicProse: "",

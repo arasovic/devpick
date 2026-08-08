@@ -12,6 +12,7 @@ const entrypoints = [
   { file: "scripts/generate-redirects.ts" },
   { file: "scripts/generate-og.ts", indirectDbAccess: "await fetchOgData()" },
   { file: "scripts/generate-sitemap-dates.ts" },
+  { file: "scripts/report-ai-content-counts.ts" },
 ];
 
 function findAll(source: string, pattern: RegExp): number[] {

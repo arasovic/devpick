@@ -206,19 +206,30 @@ export async function callStructuredRole<T>(
   }
 
   const worstCaseInputTokens = input.maxInputTokens ?? MAX_ROLE_INPUT_TOKENS;
+  const request = buildRoleRequest(input);
+  const serializedRequest = JSON.stringify(request);
+  const requestBytes = Buffer.byteLength(serializedRequest, "utf8");
+  const estimatedInputTokens = requestBytes;
+  if (estimatedInputTokens > worstCaseInputTokens) {
+    throw new RoleCallError("input_limit_exceeded", 0, null, null, policy.model);
+  }
+
   const worstCaseCost =
     (worstCaseInputTokens / 1_000_000) * policy.maxInputPricePerMillion +
     (policy.maxOutputTokens / 1_000_000) * policy.maxOutputPricePerMillion;
-  input.reserveBudget(worstCaseCost);
-
-  const request = buildRoleRequest(input);
-  const promptChars = request.messages.reduce(
-    (total, message) => total + message.content.length,
-    0
-  );
-  const estimatedInputTokens = Math.ceil(promptChars / 3);
-  if (estimatedInputTokens > worstCaseInputTokens) {
-    throw new RoleCallError("input_limit_exceeded", 0, null, null, policy.model);
+  try {
+    input.reserveBudget(worstCaseCost);
+  } catch (error) {
+    if (error instanceof RoleCallError && !error.requestedModel) {
+      throw new RoleCallError(
+        error.code,
+        error.cost,
+        error.responseModel,
+        error.usage,
+        policy.model
+      );
+    }
+    throw error;
   }
 
   let response: RoleTransportResponse;

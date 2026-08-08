@@ -67,7 +67,8 @@ assert.match(backfillSource, /GITHUB_STEP_SUMMARY/);
 assert.doesNotMatch(backfillSource, /\.delete\(/);
 assert.doesNotMatch(backfillSource, /console\.(?:log|info|warn|error)\([^\n]*sourceText/);
 
-const rolloutWorkflow = readFileSync(".github/workflows/facts-first-rollout.yml", "utf8");
+const refreshWorkflow = readFileSync(".github/workflows/facts-first-refresh.yml", "utf8");
+const generateWorkflow = readFileSync(".github/workflows/facts-first-generate.yml", "utf8");
 const npmStep = nightlyWorkflow.indexOf("- name: Collect npm data");
 const githubStep = nightlyWorkflow.indexOf("- name: Collect GitHub data");
 const generationStep = nightlyWorkflow.indexOf("- name: Generate AI content");
@@ -91,22 +92,29 @@ assert.match(generationStepBody, /--legacy/);
 assert.doesNotMatch(nightlyWorkflow, /(?:ANTHROPIC|GEMINI|OPENAI|DEEPSEEK)_API_KEY/);
 assert.match(nightlyWorkflow, /OPENROUTER_API_KEY: \$\{\{ secrets\.OPENROUTER_API_KEY \}\}/);
 
-assert.match(rolloutWorkflow, /workflow_dispatch/);
-assert.doesNotMatch(rolloutWorkflow, /schedule:|pull_request:/);
-assert.match(rolloutWorkflow, /run_facts_first/);
-assert.match(rolloutWorkflow, /refresh:facts/);
-assert.match(rolloutWorkflow, /generate-ai-content\.ts --yes$/m);
-assert.doesNotMatch(rolloutWorkflow, /--legacy/);
-assert.match(rolloutWorkflow, /audit:comparisons:fix/);
-assert.match(rolloutWorkflow, /pnpm build/);
-assert.doesNotMatch(rolloutWorkflow, /- name: Deploy/);
-assert.doesNotMatch(rolloutWorkflow, /deploy:site|deploy:mcp/);
-assert.match(rolloutWorkflow, /AI_FACT_BUDGET_LIMIT: \$\{\{ inputs\.fact_budget \}\}/);
-assert.match(rolloutWorkflow, /AI_BUDGET_LIMIT: \$\{\{ inputs\.ai_budget \}\}/);
-assert.match(
-  rolloutWorkflow,
-  /github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'/
-);
+for (const workflow of [refreshWorkflow, generateWorkflow]) {
+  assert.match(workflow, /workflow_dispatch/);
+  assert.doesNotMatch(workflow, /schedule:|pull_request:/);
+  assert.match(workflow, /run_facts_first/);
+  assert.match(
+    workflow,
+    /github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'/
+  );
+  assert.doesNotMatch(workflow, /- name: Deploy/);
+  assert.doesNotMatch(workflow, /deploy:site|deploy:mcp/);
+}
+assert.match(refreshWorkflow, /refresh:facts/);
+assert.doesNotMatch(refreshWorkflow, /generate-ai-content/);
+assert.doesNotMatch(refreshWorkflow, /pnpm build/);
+assert.match(refreshWorkflow, /AI_FACT_BUDGET_LIMIT: \$\{\{ inputs\.fact_budget \}\}/);
+assert.match(generateWorkflow, /generate-ai-content\.ts --yes$/m);
+assert.doesNotMatch(generateWorkflow, /--legacy/);
+assert.doesNotMatch(generateWorkflow, /refresh:facts/);
+assert.match(generateWorkflow, /report-ai-content-counts\.ts before/);
+assert.match(generateWorkflow, /report-ai-content-counts\.ts after/);
+assert.match(generateWorkflow, /audit:comparisons:fix/);
+assert.match(generateWorkflow, /pnpm build/);
+assert.match(generateWorkflow, /AI_BUDGET_LIMIT: \$\{\{ inputs\.ai_budget \}\}/);
 
 function generation<T>(data: T, promptTokens = 1, completionTokens = 2) {
   return { data, model: "test-model", usage: { promptTokens, completionTokens } };

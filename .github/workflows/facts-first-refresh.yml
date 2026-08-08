@@ -1,19 +1,15 @@
-name: Facts-First Rollout (manual, no deploy)
+name: Facts-First Fact Refresh (manual)
 on:
   workflow_dispatch:
     inputs:
       run_facts_first:
-        description: "Explicit approval to run the facts-first refresh and regeneration"
+        description: "Explicit approval to run the capped package-fact refresh"
         type: boolean
         default: false
       fact_budget:
         description: "Dollar cap for the package-fact refresh"
         type: string
         default: "0.50"
-      ai_budget:
-        description: "Dollar cap for facts-first AI content generation"
-        type: string
-        default: "1.50"
 
 permissions:
   contents: read
@@ -24,7 +20,7 @@ concurrency:
   queue: max
 
 jobs:
-  rollout:
+  refresh:
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -33,7 +29,7 @@ jobs:
       - name: Validate rollout approval
         if: ${{ inputs.run_facts_first != true }}
         run: |
-          echo "::error::Facts-first rollout requires run_facts_first=true"
+          echo "::error::Facts-first refresh requires run_facts_first=true"
           exit 1
 
       - name: Checkout
@@ -60,25 +56,3 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           AI_FACT_BUDGET_LIMIT: ${{ inputs.fact_budget }}
-
-      - name: Generate AI content (facts-first)
-        # Facts-first generation fails closed unless migration 0012 and role
-        # policies are approved in the rollout configuration.
-        run: pnpm tsx scripts/generate-ai-content.ts --yes
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          AI_BUDGET_LIMIT: ${{ inputs.ai_budget }}
-
-      - name: Audit and fix metric violations
-        run: pnpm audit:comparisons:fix
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-
-      - name: Build site
-        run: pnpm build
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-
-      - name: Inspect generated content diff
-        run: git diff --stat

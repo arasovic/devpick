@@ -157,9 +157,6 @@ jobs:
 
       - name: Generate AI content
         if: ${{ github.event_name != 'pull_request' || steps.promotion.outputs.promote == 'true' }}
-        # Legacy README-based generation keeps the nightly and promoted-PR
-        # flows producing content. Facts-first refresh and regeneration run
-        # only through the manual facts-first-rollout workflow (no deploy).
         # Full one-off regeneration must use a separate list-price dry-run estimate.
         # The recurring nightly delta budget remains capped at $1.50.
         run: pnpm tsx scripts/generate-ai-content.ts --yes --legacy

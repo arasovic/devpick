@@ -126,6 +126,31 @@ const callInput = {
 };
 
 {
+  const { client, calls } = fakeClient({
+    model: "google/gemini-2.5-flash-lite",
+    choices: [{ message: { content: '{"ok":true}' }, finish_reason: "stop" }],
+    usage: { prompt_tokens: 1, completion_tokens: 1, cost: 0.00001 },
+  });
+  const bulkySchema = {
+    type: "object",
+    additionalProperties: false,
+    properties: { field: { type: "string", description: "x".repeat(2000) } },
+    required: ["field"],
+  };
+  await assert.rejects(
+    callStructuredRole({
+      ...callInput,
+      jsonSchema: bulkySchema,
+      maxInputTokens: 30,
+      reserveBudget: () => {},
+      client,
+    }),
+    (error: unknown) => error instanceof RoleCallError && error.code === "input_limit_exceeded"
+  );
+  assert.equal(calls(), 0);
+}
+
+{
   const events: string[] = [];
   const { client, calls } = fakeClient({
     model: "google/gemini-2.5-flash-lite",
@@ -317,13 +342,38 @@ const callInput = {
   });
   const result = await callStructuredRole({
     ...callInput,
-    maxInputTokens: 10,
+    maxInputTokens: 2000,
     reserveBudget: (worstCaseCost) => {
       events.push(`reserve:${worstCaseCost}`);
     },
     client,
   });
-  assert.equal(events[0], `reserve:${(10 / 1_000_000) * 0.1 + (1024 / 1_000_000) * 0.4}`);
+  assert.equal(events[0], `reserve:${(2000 / 1_000_000) * 0.1 + (1024 / 1_000_000) * 0.4}`);
   assert.equal(calls(), 1);
   assert.equal(result.data.ok, true);
+}
+
+{
+  let reserved = false;
+  const { client, calls } = fakeClient({
+    model: "google/gemini-2.5-flash-lite",
+    choices: [{ message: { content: '{"ok":true}' }, finish_reason: "stop" }],
+    usage: { prompt_tokens: 1, completion_tokens: 1, cost: 0.00001 },
+  });
+  await assert.rejects(
+    callStructuredRole({
+      ...callInput,
+      reserveBudget: () => {
+        reserved = true;
+        throw new RoleCallError("budget_exceeded", 0.5);
+      },
+      client,
+    }),
+    (error: unknown) =>
+      error instanceof RoleCallError &&
+      error.code === "budget_exceeded" &&
+      error.requestedModel === "google/gemini-2.5-flash-lite"
+  );
+  assert.equal(reserved, true);
+  assert.equal(calls(), 0);
 }
