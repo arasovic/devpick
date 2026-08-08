@@ -16,20 +16,15 @@ import {
   describeCanaryRequest,
   parseCanaryOptions,
   renderCanaryMarkdown,
+  validateCanaryIdentity,
   validateRslintIdentity,
 } from "../lib/ai-versus-canary";
 import { getModelPricing } from "../lib/openai";
 
-assert.deepEqual(CANARY_MODELS, [
-  "google/gemini-3.1-flash-lite",
-  "x-ai/grok-4.3",
-  "openai/gpt-5.6-luna",
-]);
-assert.equal(CANARY_PHASE, "phase_2");
+assert.deepEqual(CANARY_MODELS, ["x-ai/grok-4.3"]);
+assert.equal(CANARY_PHASE, "phase_3_comparison_breadth");
 assert.deepEqual(CANARY_GENERATOR_CONFIGS, {
-  "google/gemini-3.1-flash-lite": { reasoningEffort: "medium" },
   "x-ai/grok-4.3": { reasoningEffort: "medium" },
-  "openai/gpt-5.6-luna": { reasoningEffort: "medium" },
 });
 assert.deepEqual(CANARY_VERIFIER_CONFIG, {
   model: "anthropic/claude-haiku-4.5",
@@ -37,15 +32,21 @@ assert.deepEqual(CANARY_VERIFIER_CONFIG, {
 });
 assert.deepEqual(CANARY_SAMPLES, [
   {
-    slug: "biomejs-biome-vs-rslint-core",
-    packageA: "@biomejs/biome",
-    packageB: "@rslint/core",
+    slug: "ava-vs-cypress",
+    packageA: "ava",
+    packageB: "cypress",
+  },
+  {
+    slug: "got-vs-superagent",
+    packageA: "got",
+    packageB: "superagent",
+  },
+  {
+    slug: "jspdf-vs-pdfkit",
+    packageA: "jspdf",
+    packageB: "pdfkit",
   },
 ]);
-assert.deepEqual(buildCanaryRequestConfig("google/gemini-3.1-flash-lite", "generator"), {
-  model: "google/gemini-3.1-flash-lite",
-  reasoning_effort: "medium",
-});
 assert.deepEqual(buildCanaryRequestConfig("x-ai/grok-4.3", "generator"), {
   model: "x-ai/grok-4.3",
   reasoning_effort: "medium",
@@ -54,7 +55,7 @@ assert.deepEqual(buildCanaryRequestConfig("x-ai/grok-4.3", "verifier"), {
   model: "anthropic/claude-haiku-4.5",
 });
 assert.equal(
-  describeCanaryRequest("google/gemini-3.1-flash-lite", "verifier"),
+  describeCanaryRequest("x-ai/grok-4.3", "verifier"),
   "verifier response from anthropic/claude-haiku-4.5"
 );
 assert.equal(
@@ -87,6 +88,10 @@ assert.deepEqual(validateRslintIdentity("@rslint/core is a Rust-based linter."),
   valid: false,
   violations: ["Rslint identity must reject stale Rust framing and mention Go or typescript-go"],
 });
+assert.deepEqual(validateCanaryIdentity(["ava", "cypress"], "No Rslint package is present."), {
+  valid: true,
+  violations: [],
+});
 assert.equal(MAX_CANARY_COST, 0.5);
 
 assert.deepEqual(parseCanaryOptions(["--max-cost=0.50"]), {
@@ -110,7 +115,7 @@ const report = buildCanaryReport({
   runId: "2026-08-08T12-00-00-000Z",
   startedAt: "2026-08-08T12:00:00.000Z",
   finishedAt: "2026-08-08T12:01:00.000Z",
-  phase: "phase_2",
+  phase: "phase_3_comparison_breadth",
   maxCost: 0.5,
   spent: 0.02,
   verifierModel: "anthropic/claude-haiku-4.5",
@@ -157,7 +162,7 @@ for (const model of CANARY_MODELS) assert.ok(markdown.includes(model));
 assert.ok(markdown.includes("$0.0200"));
 assert.ok(markdown.includes("Conservative estimated cost"));
 assert.ok(markdown.includes("anthropic/claude-haiku-4.5"));
-assert.ok(markdown.includes("phase_2"));
+assert.ok(markdown.includes("phase_3_comparison_breadth"));
 assert.ok(markdown.includes("Verdict words: 6; criteria: 0"));
 assert.ok(!markdown.includes("sourceText"));
 assert.ok(!markdown.includes("apiKey"));
@@ -171,8 +176,8 @@ const dryRun = spawnSync("pnpm", ["canary:ai-versus", "--", "--max-cost=0.50"], 
 });
 assert.equal(dryRun.status, 0, `${dryRun.stdout}\n${dryRun.stderr}`);
 assert.match(dryRun.stdout, /Dry guard/);
-assert.match(dryRun.stdout, /Phase 2/);
-assert.match(dryRun.stdout, /1 comparison, 3 models/);
+assert.match(dryRun.stdout, /phase_3_comparison_breadth/);
+assert.match(dryRun.stdout, /3 comparisons, 1 model/);
 assert.match(dryRun.stdout, /anthropic\/claude-haiku-4\.5/);
 assert.match(dryRun.stdout, /\$0\.5000/);
 const artifactsAfter = existsSync(artifactDirectory) ? readdirSync(artifactDirectory).sort() : [];

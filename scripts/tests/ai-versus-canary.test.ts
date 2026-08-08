@@ -32,7 +32,7 @@ import {
   describeCanaryRequest,
   parseCanaryOptions,
   renderCanaryMarkdown,
-  validateRslintIdentity,
+  validateCanaryIdentity,
 } from "../lib/ai-versus-canary";
 import {
   parseGitHubReadme,
@@ -412,7 +412,7 @@ async function runComparison(
     }
 
     const renderedText = parsed.success ? renderComparisonText(parsed.data) : "";
-    const identity = validateRslintIdentity(renderedText);
+    const identity = validateCanaryIdentity([sample.packageA, sample.packageB], renderedText);
     const violations = [...shape.violations, ...grounding.violations, ...identity.violations];
     const gates = {
       schema: parsed.success,
@@ -503,7 +503,7 @@ async function main(): Promise<void> {
   const options = parseCanaryOptions(process.argv.slice(2));
   if (!options.yes) {
     out(
-      `Dry guard Phase 2: ${CANARY_SAMPLES.length} comparison, ${CANARY_MODELS.length} models, verifier ${CANARY_VERIFIER_CONFIG.model}, maximum cost $${options.maxCost.toFixed(4)}. No model calls or artifacts.`
+      `Dry guard ${CANARY_PHASE}: ${CANARY_SAMPLES.length} comparisons, ${CANARY_MODELS.length} model, verifier ${CANARY_VERIFIER_CONFIG.model}, maximum cost $${options.maxCost.toFixed(4)}. No model calls or artifacts.`
     );
     return;
   }

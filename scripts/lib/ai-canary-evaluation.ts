@@ -51,6 +51,15 @@ export function validateRslintIdentity(text: string): { valid: boolean; violatio
   };
 }
 
+export function validateCanaryIdentity(
+  packageNames: string[],
+  text: string
+): { valid: boolean; violations: string[] } {
+  return packageNames.some((name) => /^@?rslint(?:\/core)?$/iu.test(name))
+    ? validateRslintIdentity(text)
+    : { valid: true, violations: [] };
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -100,12 +109,7 @@ export function evaluateGenerationCheckpoint(input: GenerationGateInput): Genera
   );
   const shape = { valid: shapeViolations.length === 0, violations: shapeViolations };
 
-  const comparesRslint = [input.packageA.name, input.packageB.name].some((name) =>
-    /^@?rslint(?:\/core)?$/iu.test(name)
-  );
-  const identity = comparesRslint
-    ? validateRslintIdentity(renderedText)
-    : { valid: true, violations: [] };
+  const identity = validateCanaryIdentity([input.packageA.name, input.packageB.name], renderedText);
 
   const claims = parseClaims(input.content);
   const literalEvidence = claims.success
