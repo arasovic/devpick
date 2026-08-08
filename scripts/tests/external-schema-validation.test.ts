@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import {
   parseBundlejsResponse,
   parseBundlephobiaResponse,
+  parseGitHubReadme,
   parseGitHubRepository,
   parseNpmDownloadRange,
   parseNpmPackageDates,
   parseNpmPointDownload,
   parseNpmRegistryPackage,
+  parseNpmRegistryDocument,
   parseNpmSearchResponse,
 } from "../lib/external-schemas";
 import { runProviderFallback } from "../lib/provider-fallback";
@@ -17,7 +19,10 @@ assert.deepEqual(
     description: "Example package",
     license: { type: "MIT" },
     homepage: "https://example.com",
-    repository: { url: "git+https://github.com/example/pkg.git" },
+    repository: {
+      url: "git+https://github.com/example/pkg.git",
+      directory: "packages/pkg",
+    },
     dist: { unpackedSize: 1234 },
     keywords: ["example", "test"],
     deprecated: null,
@@ -28,6 +33,7 @@ assert.deepEqual(
     license: "MIT",
     homepage: "https://example.com",
     repositoryUrl: "git+https://github.com/example/pkg.git",
+    repositoryDirectory: "packages/pkg",
     unpackedSize: 1234,
     keywords: ["example", "test"],
     deprecated: null,
@@ -45,6 +51,7 @@ assert.deepEqual(
     license: null,
     homepage: null,
     repositoryUrl: null,
+    repositoryDirectory: "github.com/example/pkg",
     unpackedSize: null,
     keywords: null,
     deprecated: null,
@@ -75,6 +82,12 @@ assert.throws(
   () => parseNpmRegistryPackage({ version: "1.0.0", repository: {} }),
   /schema invalid/
 );
+for (const directory of ["/packages/pkg", "packages\\pkg", "packages//pkg", "packages/../pkg"]) {
+  assert.throws(
+    () => parseNpmRegistryPackage({ version: "1.0.0", repository: { directory } }),
+    /schema invalid/
+  );
+}
 assert.throws(
   () => parseNpmRegistryPackage({ version: "1.0.0", deprecated: true }),
   /schema invalid/
@@ -93,6 +106,10 @@ assert.throws(
   () => parseNpmPackageDates({ time: { created: "not-a-date", modified: "2026-01-01" } }),
   /schema invalid/
 );
+
+assert.deepEqual(parseNpmRegistryDocument({ readme: "# Package" }), { readme: "# Package" });
+assert.deepEqual(parseNpmRegistryDocument({}), { readme: null });
+assert.throws(() => parseNpmRegistryDocument({ readme: 42 }), /schema invalid/);
 
 assert.deepEqual(parseNpmPointDownload({ downloads: 42 }), { downloads: 42 });
 assert.throws(() => parseNpmPointDownload({ downloads: -1 }), /schema invalid/);
@@ -161,6 +178,34 @@ assert.throws(
   /schema invalid/
 );
 assert.throws(() => parseGitHubRepository({ stargazers_count: 2_147_483_648 }), /schema invalid/);
+
+assert.deepEqual(
+  parseGitHubReadme({
+    content: Buffer.from("# Package\nTyped API ✓").toString("base64"),
+    encoding: "base64",
+    html_url: "https://github.com/example/pkg/blob/main/README.md",
+    size: 23,
+  }),
+  {
+    text: "# Package\nTyped API ✓",
+    url: "https://github.com/example/pkg/blob/main/README.md",
+    size: 23,
+  }
+);
+assert.throws(
+  () => parseGitHubReadme({ content: "plain", encoding: "utf-8", html_url: null, size: 5 }),
+  /schema invalid/
+);
+assert.throws(
+  () =>
+    parseGitHubReadme({
+      content: "eA==",
+      encoding: "base64",
+      html_url: null,
+      size: 200_001,
+    }),
+  /schema invalid/
+);
 
 assert.deepEqual(
   parseBundlejsResponse({

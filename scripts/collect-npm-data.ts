@@ -1,5 +1,5 @@
 import { db, warmupDb } from "./lib/db";
-import { packages, dailyDownloads, monthlyDownloads } from "../src/lib/schema";
+import { packages, dailyDownloads, monthlyDownloads, packageGrounding } from "../src/lib/schema";
 import { eq, sql } from "drizzle-orm";
 import {
   createRequestThrottle,
@@ -19,8 +19,14 @@ import {
 import {
   parseNpmDownloadRange,
   parseNpmPackageDates,
+  parseNpmRegistryDocument,
   parseNpmRegistryPackage,
 } from "./lib/external-schemas";
+import {
+  type ExistingGroundingSnapshot,
+  prepareGroundingSnapshot,
+  readBoundedResponse,
+} from "./lib/grounding-collection";
 
 const NPM_DOWNLOAD_REQUEST_INTERVAL_MS = 1600;
 const beforeDownloadRequest = createRequestThrottle(NPM_DOWNLOAD_REQUEST_INTERVAL_MS);
@@ -37,6 +43,35 @@ async function fetchPackageDates(name: string): Promise<{ created: Date; modifie
   const res = await fetchWithRetry(url, {}, 3, 30_000);
   if (!res.ok) return null;
   return parseNpmPackageDates(await res.json());
+}
+
+async function fetchRegistryDocument(name: string) {
+  const url = `https://registry.npmjs.org/${encodePackageName(name)}`;
+  const res = await fetchWithRetry(url, {}, 3, 30_000);
+  if (!res.ok) throw new Error(`http_${res.status}`);
+  return parseNpmRegistryDocument(JSON.parse(await readBoundedResponse(res)));
+}
+
+function toExistingGrounding(
+  row: typeof packageGrounding.$inferSelect | undefined
+): ExistingGroundingSnapshot | null {
+  if (!row || (row.sourceKind !== "npm_readme" && row.sourceKind !== "github_readme")) return null;
+  return {
+    packageVersion: row.packageVersion,
+    sourceKind: row.sourceKind,
+    sourceUrl: row.sourceUrl,
+    sourceHash: row.sourceHash,
+  };
+}
+
+function groundingFailureClass(error: unknown): string {
+  if (error instanceof Error) {
+    if (/^http_\d+$/u.test(error.message)) return error.message;
+    if (error.message === "response_too_large") return "response_too_large";
+    if (error instanceof SyntaxError) return "invalid_json";
+    if (error.message.includes("schema invalid")) return "invalid_schema";
+  }
+  return "collection_failed";
 }
 
 async function fetchDownloads(
@@ -73,6 +108,8 @@ async function main() {
   const monthlyRange = getLastCompletedMonthlyDownloadRange();
   await warmupDb();
   const allRows = await db.select().from(packages);
+  const groundingRows = await db.select().from(packageGrounding);
+  const groundingByPackageId = new Map(groundingRows.map((row) => [row.packageId, row]));
   const allPackages = namesFilter ? allRows.filter((p) => namesFilter.has(p.name)) : allRows;
   if (namesFilter) {
     console.info(`Filtered to ${allPackages.length}/${allRows.length} packages via --names`);
@@ -84,6 +121,8 @@ async function main() {
   let versionChanges = 0;
   let dailyComplete = 0;
   let monthlyComplete = 0;
+  let groundingWrites = 0;
+  let groundingFailures = 0;
 
   for (const pkg of allPackages) {
     try {
@@ -114,6 +153,7 @@ async function main() {
                 .replace(/\.git(#.*)?$/, "")
                 .replace(/^git:\/\//, "https://")
                 .replace(/^ssh:\/\/git@github\.com\//, "https://github.com/") ?? null,
+            repositoryDirectory: registry.repositoryDirectory,
             githubOwner: github?.owner ?? null,
             githubRepo: github?.repo ?? null,
             unpackedSize: registry.unpackedSize,
@@ -122,6 +162,53 @@ async function main() {
             updatedAt: new Date(),
           })
           .where(eq(packages.id, pkg.id));
+
+        const existingGrounding = toExistingGrounding(groundingByPackageId.get(pkg.id));
+        if (!existingGrounding || existingGrounding.packageVersion !== registry.version) {
+          try {
+            const document = await fetchRegistryDocument(pkg.name);
+            if (document.readme) {
+              const snapshot = prepareGroundingSnapshot({
+                packageId: pkg.id,
+                packageName: pkg.name,
+                version: registry.version,
+                npmReadme: {
+                  text: document.readme,
+                  url: `https://registry.npmjs.org/${encodePackageName(pkg.name)}`,
+                },
+                githubReadme: null,
+                existing: existingGrounding,
+              });
+              if (snapshot) {
+                await db
+                  .insert(packageGrounding)
+                  .values(snapshot)
+                  .onConflictDoUpdate({
+                    target: packageGrounding.packageId,
+                    set: {
+                      packageVersion: sql`excluded.package_version`,
+                      sourceKind: sql`excluded.source_kind`,
+                      sourceUrl: sql`excluded.source_url`,
+                      sourceText: sql`excluded.source_text`,
+                      sourceHash: sql`excluded.source_hash`,
+                      fetchedAt: sql`now()`,
+                    },
+                  });
+                groundingByPackageId.set(pkg.id, {
+                  id: groundingByPackageId.get(pkg.id)?.id ?? 0,
+                  ...snapshot,
+                  fetchedAt: new Date(),
+                });
+                groundingWrites++;
+              }
+            }
+          } catch (error) {
+            groundingFailures++;
+            console.warn(
+              `::warning title=npm grounding collection failed::${pkg.name} ${groundingFailureClass(error)}`
+            );
+          }
+        }
       }
 
       if (!pkg.firstPublished || !pkg.lastPublished) {
@@ -192,7 +279,7 @@ async function main() {
   const total = success + errors;
   const errorRate = total > 0 ? errors / total : 0;
   console.log(
-    `\nDone: ${success} success, ${errors} errors, ${versionChanges} version changes (error rate: ${(errorRate * 100).toFixed(1)}%)`
+    `\nDone: ${success} success, ${errors} errors, ${versionChanges} version changes, ${groundingWrites} grounding writes, ${groundingFailures} grounding failures (error rate: ${(errorRate * 100).toFixed(1)}%)`
   );
 
   const coverageFailure = getDownloadCollectionFailure({

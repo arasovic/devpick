@@ -1,9 +1,14 @@
 import "dotenv/config";
 import { db, warmupDb } from "./lib/db";
-import { packages, githubStats } from "../src/lib/schema";
+import { packages, githubStats, packageGrounding } from "../src/lib/schema";
 import { and, isNotNull, sql } from "drizzle-orm";
 import { delay, fetchWithRetry } from "./lib/api";
-import { parseGitHubRepository } from "./lib/external-schemas";
+import { parseGitHubReadme, parseGitHubRepository } from "./lib/external-schemas";
+import {
+  type ExistingGroundingSnapshot,
+  prepareGroundingSnapshot,
+  readBoundedResponse,
+} from "./lib/grounding-collection";
 
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
 
@@ -13,9 +18,62 @@ if (!GITHUB_TOKEN) {
 }
 
 const headers: HeadersInit = {
-  Accept: "application/vnd.github.v3+json",
+  Accept: "application/vnd.github+json",
   Authorization: `Bearer ${GITHUB_TOKEN}`,
 };
+
+function toExistingGrounding(
+  row: typeof packageGrounding.$inferSelect | undefined
+): ExistingGroundingSnapshot | null {
+  if (!row || (row.sourceKind !== "npm_readme" && row.sourceKind !== "github_readme")) return null;
+  return {
+    packageVersion: row.packageVersion,
+    sourceKind: row.sourceKind,
+    sourceUrl: row.sourceUrl,
+    sourceHash: row.sourceHash,
+  };
+}
+
+function buildReadmeApiUrl(owner: string, repo: string, directory: string | null): string {
+  const base = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/readme`;
+  if (!directory) return base;
+  const segments = directory.split("/");
+  if (
+    segments.some(
+      (segment) =>
+        !segment ||
+        segment === "." ||
+        segment === ".." ||
+        segment.includes("\\") ||
+        segment.includes("/")
+    )
+  ) {
+    throw new Error("invalid_repository_directory");
+  }
+  return `${base}/${segments.map(encodeURIComponent).join("/")}`;
+}
+
+function groundingFailureClass(error: unknown): string {
+  if (error instanceof Error) {
+    if (/^http_\d+$/u.test(error.message)) return error.message;
+    if (error.message === "response_too_large") return "response_too_large";
+    if (error.message === "invalid_repository_directory") return error.message;
+    if (error instanceof SyntaxError) return "invalid_json";
+    if (error.message.includes("schema invalid")) return "invalid_schema";
+  }
+  return "collection_failed";
+}
+
+function warnIfGroundingUnavailable(
+  packageName: string,
+  existing: ExistingGroundingSnapshot | null,
+  error: unknown
+): void {
+  if (existing) return;
+  console.warn(
+    `::warning title=Grounding source unavailable::${packageName} ${groundingFailureClass(error)}`
+  );
+}
 
 function parseNamesFilter(): Set<string> | null {
   const arg = process.argv.find((a) => a.startsWith("--names="));
@@ -35,6 +93,8 @@ async function main() {
     .select()
     .from(packages)
     .where(and(isNotNull(packages.githubOwner), isNotNull(packages.githubRepo)));
+  const groundingRows = await db.select().from(packageGrounding);
+  const groundingByPackageId = new Map(groundingRows.map((row) => [row.packageId, row]));
   const githubPackages = namesFilter ? allRows.filter((p) => namesFilter.has(p.name)) : allRows;
   if (namesFilter) {
     console.info(`Filtered to ${githubPackages.length}/${allRows.length} packages via --names`);
@@ -43,6 +103,7 @@ async function main() {
 
   let success = 0;
   let errors = 0;
+  let groundingWrites = 0;
 
   for (const pkg of githubPackages) {
     try {
@@ -59,6 +120,11 @@ async function main() {
 
       if (!res.ok) {
         errors++;
+        warnIfGroundingUnavailable(
+          pkg.name,
+          toExistingGrounding(groundingByPackageId.get(pkg.id)),
+          new Error(`http_${res.status}`)
+        );
         console.error(
           `  [${success + errors}/${githubPackages.length}] ${pkg.name} ✗ (${res.status})`
         );
@@ -96,12 +162,65 @@ async function main() {
           },
         });
 
+      const existingGrounding = toExistingGrounding(groundingByPackageId.get(pkg.id));
+      if (existingGrounding?.sourceKind !== "npm_readme") {
+        try {
+          const packageVersion = pkg.latestVersion ?? existingGrounding?.packageVersion;
+          if (!packageVersion) throw new Error("missing_package_version");
+          const readmeUrl = buildReadmeApiUrl(
+            pkg.githubOwner!,
+            pkg.githubRepo!,
+            pkg.repositoryDirectory
+          );
+          const readmeResponse = await fetchWithRetry(readmeUrl, { headers });
+          if (!readmeResponse.ok) throw new Error(`http_${readmeResponse.status}`);
+          const readme = parseGitHubReadme(JSON.parse(await readBoundedResponse(readmeResponse)));
+          const snapshot = prepareGroundingSnapshot({
+            packageId: pkg.id,
+            packageName: pkg.name,
+            version: packageVersion,
+            npmReadme: null,
+            githubReadme: { text: readme.text, url: readme.url },
+            existing: existingGrounding,
+          });
+          if (snapshot) {
+            await db
+              .insert(packageGrounding)
+              .values(snapshot)
+              .onConflictDoUpdate({
+                target: packageGrounding.packageId,
+                set: {
+                  packageVersion: sql`excluded.package_version`,
+                  sourceKind: sql`excluded.source_kind`,
+                  sourceUrl: sql`excluded.source_url`,
+                  sourceText: sql`excluded.source_text`,
+                  sourceHash: sql`excluded.source_hash`,
+                  fetchedAt: sql`now()`,
+                },
+              });
+            groundingByPackageId.set(pkg.id, {
+              id: groundingByPackageId.get(pkg.id)?.id ?? 0,
+              ...snapshot,
+              fetchedAt: new Date(),
+            });
+            groundingWrites++;
+          }
+        } catch (error) {
+          warnIfGroundingUnavailable(pkg.name, existingGrounding, error);
+        }
+      }
+
       success++;
       console.log(
         `  [${success + errors}/${githubPackages.length}] ${pkg.name} ✓ (★ ${data.stars})`
       );
     } catch (err) {
       errors++;
+      warnIfGroundingUnavailable(
+        pkg.name,
+        toExistingGrounding(groundingByPackageId.get(pkg.id)),
+        err
+      );
       console.error(`  [${success + errors}/${githubPackages.length}] ${pkg.name} ✗`, err);
     }
 
@@ -110,8 +229,13 @@ async function main() {
 
   const total = success + errors;
   const errorRate = total > 0 ? errors / total : 0;
+  const targetIds = new Set(githubPackages.map((pkg) => pkg.id));
+  const coverage = [...groundingByPackageId.values()].filter((row) => targetIds.has(row.packageId));
+  const npmGrounding = coverage.filter((row) => row.sourceKind === "npm_readme").length;
+  const githubGrounding = coverage.filter((row) => row.sourceKind === "github_readme").length;
+  const missingGrounding = githubPackages.length - npmGrounding - githubGrounding;
   console.log(
-    `\nDone: ${success} success, ${errors} errors (error rate: ${(errorRate * 100).toFixed(1)}%)`
+    `\nDone: ${success} success, ${errors} errors, ${groundingWrites} grounding writes (grounding: ${npmGrounding} npm, ${githubGrounding} GitHub, ${missingGrounding} missing; error rate: ${(errorRate * 100).toFixed(1)}%)`
   );
 
   if (errorRate > 0.2) {

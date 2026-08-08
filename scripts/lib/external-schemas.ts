@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_RAW_README_CHARS } from "./package-grounding";
 
 const PG_INTEGER_MAX = 2_147_483_647;
 const pgIntegerSchema = z.number().int().min(0).max(PG_INTEGER_MAX);
@@ -44,13 +45,39 @@ const npmLicenseSchema = z.union([
   z.object({ type: npmLicenseValueSchema }).transform((license) => license.type),
   z.null(),
 ]);
+
+function isSafeRepositoryDirectory(value: string): boolean {
+  if (!value || value.startsWith("/") || /^[A-Za-z]:/u.test(value) || value.includes("\\")) {
+    return false;
+  }
+
+  return value.split("/").every((segment) => {
+    if (!segment) return false;
+    try {
+      const decoded = decodeURIComponent(segment);
+      return (
+        decoded !== "." && decoded !== ".." && !decoded.includes("/") && !decoded.includes("\\")
+      );
+    } catch {
+      return false;
+    }
+  });
+}
+
+const npmRepositoryDirectorySchema = z
+  .string()
+  .max(500)
+  .refine(isSafeRepositoryDirectory, "Repository directory must be a safe relative path");
 const npmRepositorySchema = z.union([
-  z.string().max(500),
+  z
+    .string()
+    .max(500)
+    .transform((url) => ({ url, directory: null })),
   z
     .object({
       type: z.string().max(100).optional(),
       url: z.string().max(500).optional(),
-      directory: z.string().max(500).optional(),
+      directory: npmRepositoryDirectorySchema.optional(),
     })
     .refine(
       (repository) =>
@@ -59,8 +86,11 @@ const npmRepositorySchema = z.union([
         repository.directory !== undefined,
       "Repository object must contain type, url, or directory"
     )
-    .transform((repository) => repository.url ?? null),
-  z.null(),
+    .transform((repository) => ({
+      url: repository.url ?? null,
+      directory: repository.directory ?? null,
+    })),
+  z.null().transform(() => ({ url: null, directory: null })),
 ]);
 const npmDeprecatedSchema = z.union([nullableText, z.literal(false).transform(() => null)]);
 const npmRegistryPackageSchema = z
@@ -83,7 +113,8 @@ const npmRegistryPackageSchema = z
     description: value.description,
     license: value.license,
     homepage: value.homepage,
-    repositoryUrl: value.repository,
+    repositoryUrl: value.repository?.url ?? null,
+    repositoryDirectory: value.repository?.directory ?? null,
     unpackedSize: value.dist?.unpackedSize ?? null,
     keywords: value.keywords,
     deprecated: value.deprecated,
@@ -97,6 +128,10 @@ const npmPackageDatesSchema = z
     created: new Date(value.time.created),
     modified: new Date(value.time.modified),
   }));
+
+const npmRegistryDocumentSchema = z
+  .object({ readme: z.string().max(MAX_RAW_README_CHARS).optional() })
+  .transform((value) => ({ readme: value.readme ?? null }));
 
 const npmPointDownloadSchema = z.object({ downloads: pgIntegerSchema });
 const npmDownloadRangeSchema = z
@@ -148,6 +183,35 @@ const githubRepositorySchema = z
     topics: value.topics,
     archived: value.archived,
   }));
+
+function decodeBase64Utf8(value: string): string | null {
+  const compact = value.replace(/\s+/gu, "");
+  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u.test(compact)) {
+    return null;
+  }
+
+  try {
+    const bytes = Buffer.from(compact, "base64");
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
+const githubReadmeContentSchema = z
+  .string()
+  .max(Math.ceil((MAX_RAW_README_CHARS * 4) / 3) + 10_000)
+  .refine((value) => decodeBase64Utf8(value) !== null, "README content must be valid base64 UTF-8")
+  .transform((value) => decodeBase64Utf8(value) ?? "");
+const githubReadmeSchema = z
+  .object({
+    content: githubReadmeContentSchema,
+    encoding: z.literal("base64"),
+    html_url: z.string().url().max(1000).nullable(),
+    size: z.number().int().min(0).max(MAX_RAW_README_CHARS),
+  })
+  .refine((value) => value.content.length <= MAX_RAW_README_CHARS, "README text is too large")
+  .transform((value) => ({ text: value.content, url: value.html_url, size: value.size }));
 
 const bundleSizeStringSchema = z.string().refine((value) => {
   const match = value.match(/^\s*([\d.]+)\s*(kB|MB|GB|B)\s*$/i);
@@ -210,6 +274,10 @@ export function parseNpmRegistryPackage(value: unknown) {
   return parseExternal(npmRegistryPackageSchema, value, "npm registry package");
 }
 
+export function parseNpmRegistryDocument(value: unknown) {
+  return parseExternal(npmRegistryDocumentSchema, value, "npm registry document");
+}
+
 export function parseNpmPackageDates(value: unknown) {
   return parseExternal(npmPackageDatesSchema, value, "npm package dates");
 }
@@ -228,6 +296,10 @@ export function parseNpmSearchResponse(value: unknown) {
 
 export function parseGitHubRepository(value: unknown) {
   return parseExternal(githubRepositorySchema, value, "GitHub repository");
+}
+
+export function parseGitHubReadme(value: unknown) {
+  return parseExternal(githubReadmeSchema, value, "GitHub README");
 }
 
 export function parseBundlejsResponse(value: unknown) {
