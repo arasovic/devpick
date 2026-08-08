@@ -51,7 +51,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Report content counts before
-        run: pnpm tsx scripts/report-ai-content-counts.ts before
+        run: pnpm tsx scripts/report-ai-content-counts.ts before .rollout-content-before.json
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
@@ -63,7 +63,8 @@ jobs:
           AI_BUDGET_LIMIT: ${{ inputs.ai_budget }}
 
       - name: Report content counts after
-        run: pnpm tsx scripts/report-ai-content-counts.ts after
+        if: always()
+        run: pnpm tsx scripts/report-ai-content-counts.ts after .rollout-content-before.json
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 

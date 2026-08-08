@@ -3,7 +3,7 @@ import { z } from "zod";
 import { existsSync, mkdirSync, writeFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import {
-  EVAL_ROLE_INPUT_TOKENS,
+  EVAL_ROLE_INPUT_BYTES,
   assertNoCredentials,
   buildEvalRolePolicies,
   buildRunId,
@@ -83,7 +83,7 @@ async function callRole<T>(input: {
   preflight: { eligible: true; catalogModelId: string };
   reserve: (worstCaseCost: number) => void;
   client: RoleTransportClient;
-  maxInputTokens: number;
+  maxInputBytes: number;
   fixtureId: string;
   trial: number;
   recordAttempt: (record: AttemptRecord) => void;
@@ -100,11 +100,14 @@ async function callRole<T>(input: {
       preflight: input.preflight,
       reserveBudget: input.reserve,
       client: input.client,
-      maxInputTokens: input.maxInputTokens,
+      maxInputBytes: input.maxInputBytes,
     });
     return { call, latencyMs: Date.now() - started };
   } catch (error) {
-    if (error instanceof RoleCallError && (error.cost > 0 || error.code === "schema_invalid")) {
+    if (
+      error instanceof RoleCallError &&
+      (error.usage !== null || error.cost > 0 || error.code === "schema_invalid")
+    ) {
       input.recordAttempt({
         content: null,
         publicProse: "",
@@ -176,7 +179,7 @@ async function runExtractionAttempt(input: {
     preflight: input.extractorPreflight,
     reserve: input.reserve,
     client: input.client,
-    maxInputTokens: EVAL_ROLE_INPUT_TOKENS.fact_extractor,
+    maxInputBytes: EVAL_ROLE_INPUT_BYTES.fact_extractor,
     fixtureId: input.fixture.id,
     trial: input.trial,
     recordAttempt: input.recordAttempt,
@@ -229,7 +232,7 @@ async function runExtractionAttempt(input: {
       preflight: input.verifierPreflight,
       reserve: input.reserve,
       client: input.client,
-      maxInputTokens: EVAL_ROLE_INPUT_TOKENS.fact_verifier,
+      maxInputBytes: EVAL_ROLE_INPUT_BYTES.fact_verifier,
       fixtureId: input.fixture.id,
       trial: input.trial,
       recordAttempt: input.recordAttempt,
@@ -334,7 +337,7 @@ async function runWritingAttempt(input: {
     preflight: input.preflight,
     reserve: input.reserve,
     client: input.client,
-    maxInputTokens: EVAL_ROLE_INPUT_TOKENS.content_writer,
+    maxInputBytes: EVAL_ROLE_INPUT_BYTES.content_writer,
     fixtureId: input.fixture.id,
     trial: input.trial,
     recordAttempt: input.recordAttempt,
@@ -400,7 +403,7 @@ async function runWritingAttempt(input: {
     preflight: input.auditorPreflight,
     reserve: input.reserve,
     client: input.client,
-    maxInputTokens: EVAL_ROLE_INPUT_TOKENS.content_auditor,
+    maxInputBytes: EVAL_ROLE_INPUT_BYTES.content_auditor,
     fixtureId: input.fixture.id,
     trial: input.trial,
     recordAttempt: input.recordAttempt,

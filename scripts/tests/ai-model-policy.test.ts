@@ -3,7 +3,7 @@ import { z } from "zod";
 import {
   buildRoleRequest,
   callStructuredRole,
-  MAX_ROLE_INPUT_TOKENS,
+  MAX_ROLE_INPUT_BYTES,
   RoleCallError,
   type RoleModelPolicy,
   type RoleTransportClient,
@@ -141,7 +141,7 @@ const callInput = {
     callStructuredRole({
       ...callInput,
       jsonSchema: bulkySchema,
-      maxInputTokens: 30,
+      maxInputBytes: 30,
       reserveBudget: () => {},
       client,
     }),
@@ -165,7 +165,7 @@ const callInput = {
     client,
   });
   assert.deepEqual(events, [
-    `reserve:${(MAX_ROLE_INPUT_TOKENS / 1_000_000) * 0.1 + (1024 / 1_000_000) * 0.4}`,
+    `reserve:${(MAX_ROLE_INPUT_BYTES / 1_000_000) * 0.1 + (1024 / 1_000_000) * 0.4}`,
   ]);
   assert.deepEqual(result, {
     data: { ok: true },
@@ -286,7 +286,11 @@ const callInput = {
       client,
     }),
     (error: unknown) =>
-      error instanceof RoleCallError && error.code === "response_model_substituted"
+      error instanceof RoleCallError &&
+      error.code === "response_model_substituted" &&
+      error.cost === 0.00001 &&
+      error.usage?.promptTokens === 1 &&
+      error.usage?.completionTokens === 1
   );
   assert.equal(calls(), 1);
 }
@@ -321,7 +325,7 @@ const callInput = {
     callStructuredRole({
       ...callInput,
       systemPrompt: longPrompt,
-      maxInputTokens: 1,
+      maxInputBytes: 1,
       reserveBudget: () => {},
       client,
     }),
@@ -342,7 +346,7 @@ const callInput = {
   });
   const result = await callStructuredRole({
     ...callInput,
-    maxInputTokens: 2000,
+    maxInputBytes: 2000,
     reserveBudget: (worstCaseCost) => {
       events.push(`reserve:${worstCaseCost}`);
     },

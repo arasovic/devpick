@@ -3,7 +3,7 @@ import { packages, packageFacts, packageGrounding } from "../src/lib/schema";
 import { createOpenRouterClient } from "./lib/ai-canary-openrouter";
 import {
   callStructuredRole,
-  MAX_ROLE_INPUT_TOKENS,
+  MAX_ROLE_INPUT_BYTES,
   preflightRoleModel,
   RoleCallError,
   type RoleModelPolicy,
@@ -179,11 +179,11 @@ export function estimateFactRefreshWorstCase(input: {
 }): { extraction: number; verification: number; total: number } {
   const extractionPerPackage =
     2 *
-    ((MAX_ROLE_INPUT_TOKENS / 1_000_000) * input.extractor.maxInputPricePerMillion +
+    ((MAX_ROLE_INPUT_BYTES / 1_000_000) * input.extractor.maxInputPricePerMillion +
       (input.extractor.maxOutputTokens / 1_000_000) * input.extractor.maxOutputPricePerMillion);
   const verificationPerPackage =
     40 *
-    ((MAX_ROLE_INPUT_TOKENS / 1_000_000) * input.verifier.maxInputPricePerMillion +
+    ((MAX_ROLE_INPUT_BYTES / 1_000_000) * input.verifier.maxInputPricePerMillion +
       (input.verifier.maxOutputTokens / 1_000_000) * input.verifier.maxOutputPricePerMillion);
   const extraction = input.packagesToRefresh * extractionPerPackage;
   const verification = input.packagesToRefresh * verificationPerPackage;

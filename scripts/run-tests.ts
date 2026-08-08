@@ -303,6 +303,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "report-ai-content-counts",
+    file: "scripts/tests/report-ai-content-counts.test.ts",
+    tags: ["ai", "data"],
+    ci: true,
+  },
+  {
     name: "ci-db-warmup",
     file: "scripts/tests/ci-db-warmup.test.ts",
     tags: ["ci", "data"],

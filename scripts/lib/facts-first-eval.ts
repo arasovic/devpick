@@ -252,11 +252,11 @@ const EVAL_ROLE_MAX_OUTPUT_TOKENS: Record<EvalRolePolicy["role"], number> = {
   content_auditor: 1_200,
 };
 
-export const EVAL_ROLE_INPUT_TOKENS: Record<EvalRolePolicy["role"], number> = {
+export const EVAL_ROLE_INPUT_BYTES: Record<EvalRolePolicy["role"], number> = {
   fact_extractor: 6_000,
-  fact_verifier: 1_000,
-  content_writer: 2_000,
-  content_auditor: 2_000,
+  fact_verifier: 3_000,
+  content_writer: 4_000,
+  content_auditor: 12_000,
 };
 
 const EVAL_MODEL_REASONING_EFFORT: Record<string, "minimal" | "low" | "medium" | "high" | null> = {
@@ -344,7 +344,7 @@ export function planEvalRun(options: EvalOptions, fixtures: EvalFixture[]): Eval
     const roleCost = (role: EvalRolePolicy["role"]) => {
       const policy = policies.find((candidate) => candidate.role === role)!;
       return (
-        (EVAL_ROLE_INPUT_TOKENS[role] / 1_000_000) * policy.maxInputPricePerMillion +
+        (EVAL_ROLE_INPUT_BYTES[role] / 1_000_000) * policy.maxInputPricePerMillion +
         (policy.maxOutputTokens / 1_000_000) * policy.maxOutputPricePerMillion
       );
     };

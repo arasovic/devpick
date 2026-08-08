@@ -110,8 +110,12 @@ assert.match(refreshWorkflow, /AI_FACT_BUDGET_LIMIT: \$\{\{ inputs\.fact_budget 
 assert.match(generateWorkflow, /generate-ai-content\.ts --yes$/m);
 assert.doesNotMatch(generateWorkflow, /--legacy/);
 assert.doesNotMatch(generateWorkflow, /refresh:facts/);
-assert.match(generateWorkflow, /report-ai-content-counts\.ts before/);
-assert.match(generateWorkflow, /report-ai-content-counts\.ts after/);
+assert.match(
+  generateWorkflow,
+  /report-ai-content-counts\.ts before \.rollout-content-before\.json/
+);
+assert.match(generateWorkflow, /report-ai-content-counts\.ts after \.rollout-content-before\.json/);
+assert.match(generateWorkflow, /- name: Report content counts after\n        if: always\(\)/);
 assert.match(generateWorkflow, /audit:comparisons:fix/);
 assert.match(generateWorkflow, /pnpm build/);
 assert.match(generateWorkflow, /AI_BUDGET_LIMIT: \$\{\{ inputs\.ai_budget \}\}/);

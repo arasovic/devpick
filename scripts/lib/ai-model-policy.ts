@@ -40,7 +40,7 @@ export async function preflightRoleModel(
     endpoints,
     model: policy.model,
     requiredParameters: CATALOG_REQUIRED_PARAMETERS,
-    inputTokens: MAX_ROLE_INPUT_TOKENS,
+    inputTokens: MAX_ROLE_INPUT_BYTES,
     maxOutputTokens: policy.maxOutputTokens,
     maxPrice: {
       prompt: policy.maxInputPricePerMillion / 1_000_000,
@@ -51,7 +51,7 @@ export async function preflightRoleModel(
   return { eligible: true, catalogModelId: policy.model };
 }
 
-export const MAX_ROLE_INPUT_TOKENS = 100_000;
+export const MAX_ROLE_INPUT_BYTES = 100_000;
 
 export type AiRole = "fact_extractor" | "fact_verifier" | "content_writer" | "content_auditor";
 
@@ -185,7 +185,7 @@ export interface CallStructuredRoleInput<T> extends BuildRoleRequestInput {
   schema: z.ZodType<T>;
   reserveBudget: (worstCaseCost: number) => void;
   client: RoleTransportClient;
-  maxInputTokens?: number;
+  maxInputBytes?: number;
 }
 
 export async function callStructuredRole<T>(
@@ -205,17 +205,16 @@ export async function callStructuredRole<T>(
     throw new RoleCallError("catalog_ineligible", 0, null, null, policy.model);
   }
 
-  const worstCaseInputTokens = input.maxInputTokens ?? MAX_ROLE_INPUT_TOKENS;
+  const worstCaseInputBytes = input.maxInputBytes ?? MAX_ROLE_INPUT_BYTES;
   const request = buildRoleRequest(input);
   const serializedRequest = JSON.stringify(request);
   const requestBytes = Buffer.byteLength(serializedRequest, "utf8");
-  const estimatedInputTokens = requestBytes;
-  if (estimatedInputTokens > worstCaseInputTokens) {
+  if (requestBytes > worstCaseInputBytes) {
     throw new RoleCallError("input_limit_exceeded", 0, null, null, policy.model);
   }
 
   const worstCaseCost =
-    (worstCaseInputTokens / 1_000_000) * policy.maxInputPricePerMillion +
+    (worstCaseInputBytes / 1_000_000) * policy.maxInputPricePerMillion +
     (policy.maxOutputTokens / 1_000_000) * policy.maxOutputPricePerMillion;
   try {
     input.reserveBudget(worstCaseCost);
@@ -241,22 +240,31 @@ export async function callStructuredRole<T>(
 
   const responseModel =
     typeof response.model === "string" && response.model.length > 0 ? response.model : "";
+  const promptTokens = response.usage?.prompt_tokens ?? 0;
+  const completionTokens = response.usage?.completion_tokens ?? 0;
+  const rawCost = response.usage?.cost;
+  const observedCost =
+    typeof rawCost === "number" && Number.isFinite(rawCost) && rawCost >= 0 ? rawCost : 0;
   if (
     !responseModel ||
     baseModelName(responseModel) !== baseModelName(input.preflight.catalogModelId)
   ) {
     throw new RoleCallError(
       "response_model_substituted",
-      0,
+      observedCost,
       responseModel || null,
-      null,
+      { promptTokens, completionTokens },
       policy.model
     );
   }
-
-  const rawCost = response.usage?.cost;
   if (typeof rawCost !== "number" || !Number.isFinite(rawCost) || rawCost < 0) {
-    throw new RoleCallError("missing_usage_cost", 0, responseModel, null, policy.model);
+    throw new RoleCallError(
+      "missing_usage_cost",
+      0,
+      responseModel,
+      { promptTokens, completionTokens },
+      policy.model
+    );
   }
 
   const usage = {
