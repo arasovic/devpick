@@ -11,6 +11,7 @@ const MODEL_PRICING: Record<string, { input: number; output: number }> = {
   "gpt-4o": { input: 2.5 / 1_000_000, output: 10 / 1_000_000 },
   "gpt-5-nano": { input: 0.05 / 1_000_000, output: 0.4 / 1_000_000 },
   "gpt-5-mini": { input: 0.25 / 1_000_000, output: 2 / 1_000_000 },
+  "gpt-5.6-luna": { input: 1 / 1_000_000, output: 6 / 1_000_000 },
   "gemini-2.5-flash-lite": { input: 0.1 / 1_000_000, output: 0.4 / 1_000_000 },
   "gemini-2.5-flash": { input: 0.15 / 1_000_000, output: 0.6 / 1_000_000 },
   "gemini-3.1-flash-lite": { input: 0.25 / 1_000_000, output: 1.5 / 1_000_000 },
@@ -23,6 +24,7 @@ const MODEL_PRICING: Record<string, { input: number; output: number }> = {
   "openai/gpt-4o": { input: 2.5 / 1_000_000, output: 10 / 1_000_000 },
   "openai/gpt-5-nano": { input: 0.05 / 1_000_000, output: 0.4 / 1_000_000 },
   "openai/gpt-5-mini": { input: 0.25 / 1_000_000, output: 2 / 1_000_000 },
+  "openai/gpt-5.6-luna": { input: 1 / 1_000_000, output: 6 / 1_000_000 },
 };
 
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
@@ -87,8 +89,14 @@ export function getUsageStats() {
   };
 }
 
+export function getModelPricing(model: string): { input: number; output: number } {
+  const pricing = MODEL_PRICING[model];
+  if (!pricing) throw new Error(`Missing pricing for model: ${model}`);
+  return pricing;
+}
+
 export function estimateCost(promptChars: number, maxOutputTokens: number, model?: string): number {
-  const pricing = MODEL_PRICING[model ?? AI_MODEL] ?? MODEL_PRICING["google/gemini-2.5-flash-lite"];
+  const pricing = getModelPricing(model ?? AI_MODEL);
   const inputTokens = Math.ceil(promptChars / 4);
   return inputTokens * pricing.input + maxOutputTokens * pricing.output;
 }
@@ -132,7 +140,7 @@ export function parseValidatedJson<T>(raw: string, schema: z.ZodType<T>): T {
 }
 
 function trackUsage(model: string, usage: { prompt_tokens: number; completion_tokens: number }) {
-  const pricing = MODEL_PRICING[model] ?? MODEL_PRICING["google/gemini-2.5-flash-lite"];
+  const pricing = getModelPricing(model);
   const callCost = usage.prompt_tokens * pricing.input + usage.completion_tokens * pricing.output;
   totalPromptTokens += usage.prompt_tokens;
   totalCompletionTokens += usage.completion_tokens;

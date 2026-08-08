@@ -9,12 +9,20 @@ import {
 } from "../lib/ai-response-schemas";
 import {
   BudgetExceededError,
+  estimateCost,
+  getModelPricing,
   getUsageStats,
   parseTrackedResponse,
   parseValidatedJson,
 } from "../lib/openai";
 
 const valueSchema = z.object({ value: z.number().int() });
+assert.deepEqual(getModelPricing("openai/gpt-5.6-luna"), {
+  input: 1 / 1_000_000,
+  output: 6 / 1_000_000,
+});
+assert.throws(() => getModelPricing("unknown/model"), /Missing pricing/);
+assert.throws(() => estimateCost(1000, 1000, "unknown/model"), /Missing pricing/);
 assert.deepEqual(parseValidatedJson('{"value":1}', valueSchema), { value: 1 });
 assert.deepEqual(parseValidatedJson('{"value":1,}', valueSchema), { value: 1 });
 assert.throws(() => parseValidatedJson('{"value":"1"}', valueSchema), /schema invalid/);
@@ -55,6 +63,22 @@ assert.equal(usageAfterInvalidResponse.promptTokens - usageBeforeInvalidResponse
 assert.equal(
   usageAfterInvalidResponse.completionTokens - usageBeforeInvalidResponse.completionTokens,
   50
+);
+const usageBeforeLuna = getUsageStats();
+assert.throws(
+  () =>
+    parseTrackedResponse(
+      "openai/gpt-5.6-luna",
+      '{"value":"invalid"}',
+      { prompt_tokens: 100, completion_tokens: 50 },
+      valueSchema
+    ),
+  /schema invalid/
+);
+const usageAfterLuna = getUsageStats();
+assert.equal(
+  usageAfterLuna.totalCost - usageBeforeLuna.totalCost,
+  100 * (1 / 1_000_000) + 50 * (6 / 1_000_000)
 );
 assert.throws(
   () =>

@@ -2,38 +2,45 @@ import "dotenv/config";
 import OpenAI from "openai";
 import { jsonrepair } from "jsonrepair";
 import { eq, desc } from "drizzle-orm";
-import { db } from "../lib/db";
 import {
   bundleStats,
   categories,
   comparisons,
   dailyDownloads,
   githubStats,
+  packageAiContent,
   packageCategories,
+  packageGrounding,
   packages,
 } from "../../src/lib/schema";
 import {
   buildCategoryOverviewPrompt,
   buildComparisonPrompt,
   buildPackageSummaryPrompt,
-  validateMetricClaims,
-  type PackageData,
+  type GroundedPackageData,
 } from "../lib/prompts";
+import {
+  categoryOverviewSchema,
+  comparisonContentSchema,
+  groundingClaimSchema,
+  packageSummarySchema,
+} from "../lib/ai-response-schemas";
+import {
+  validateCategoryOverviewContent,
+  validateComparisonContent,
+  validatePackageSummaryContent,
+} from "../lib/ai-content-shape";
+import { validateGroundingEvidence } from "../lib/grounding-verification";
+import type { GroundingSource } from "../lib/package-grounding";
 
-const DEFAULT_MAX_COST = 0.05;
+const DEFAULT_MAX_COST = 0.25;
+const MAX_ALLOWED_COST = 2.0;
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
-const DEFAULT_MODELS = [
-  "google/gemini-2.5-flash-lite",
-  "openai/gpt-5-nano",
-  "google/gemini-3.1-flash-lite",
-  "openai/gpt-5-mini",
-];
+const DEFAULT_MODELS = ["google/gemini-2.5-flash-lite", "openai/gpt-5.6-luna"];
 
 const MODEL_PRICING: Record<string, { input: number; output: number }> = {
   "google/gemini-2.5-flash-lite": { input: 0.1, output: 0.4 },
-  "openai/gpt-5-nano": { input: 0.05, output: 0.4 },
-  "google/gemini-3.1-flash-lite": { input: 0.25, output: 1.5 },
-  "openai/gpt-5-mini": { input: 0.25, output: 2 },
+  "openai/gpt-5.6-luna": { input: 1, output: 6 },
 };
 
 const OUTPUT_CAP = {
@@ -44,23 +51,29 @@ const OUTPUT_CAP = {
 
 const COMPARISON_SAMPLES = ["ava-vs-cypress", "got-vs-superagent", "jspdf-vs-pdfkit"];
 const PACKAGE_SAMPLES = ["winston"];
+const NOVELTY_PACKAGE_SAMPLES = ["@rslint/core", "ultracite", "@vercel/remote-rush"];
 const CATEGORY_SAMPLES = ["logging"];
 
 type TaskKind = keyof typeof OUTPUT_CAP;
 
+let db: (typeof import("../lib/db"))["db"];
+
 interface ComparisonResult {
   verdict: string;
   criteria: Record<string, { a: string; b: string; winner: "a" | "b" | "tie" }>;
+  groundingClaims: Array<{ packageName: string; claim: string; evidence: string }>;
 }
 
 interface PackageSummaryResult {
   summary: string;
   whenToUse: string;
   whenNotToUse: string;
+  groundingClaims: Array<{ packageName: string; claim: string; evidence: string }>;
 }
 
 interface CategoryOverviewResult {
   overview: string;
+  groundingClaims: Array<{ packageName: string; claim: string; evidence: string }>;
 }
 
 interface PromptTask {
@@ -69,8 +82,9 @@ interface PromptTask {
   system: string;
   user: string;
   maxTokens: number;
-  packageA?: PackageData;
-  packageB?: PackageData;
+  packageA?: GroundedPackageData;
+  packageB?: GroundedPackageData;
+  sources: GroundingSource[];
 }
 
 interface TaskResult {
@@ -113,14 +127,6 @@ function out(text = "") {
 function fail(message: string): never {
   process.stderr.write(`${message}\n`);
   process.exit(1);
-}
-
-function wordCount(text: string): number {
-  return text.split(/\s+/).filter(Boolean).length;
-}
-
-function bulletCount(text: string): number {
-  return text.split("\n").filter((line) => line.trim().startsWith("- ")).length;
 }
 
 function costForTokens(model: string, promptTokens: number, completionTokens: number): number {
@@ -177,8 +183,8 @@ async function getWeeklyDownloads(packageId: number): Promise<number | null> {
   return rows.length ? rows.reduce((sum, row) => sum + row.downloads, 0) : null;
 }
 
-async function getPackageData(pkgRow: typeof packages.$inferSelect): Promise<PackageData> {
-  const [gh, bundle, weekly, cats] = await Promise.all([
+async function getPackageData(pkgRow: typeof packages.$inferSelect): Promise<GroundedPackageData> {
+  const [gh, bundle, weekly, cats, groundingRows] = await Promise.all([
     db.select().from(githubStats).where(eq(githubStats.packageId, pkgRow.id)).limit(1),
     db.select().from(bundleStats).where(eq(bundleStats.packageId, pkgRow.id)).limit(1),
     getWeeklyDownloads(pkgRow.id),
@@ -187,7 +193,16 @@ async function getPackageData(pkgRow: typeof packages.$inferSelect): Promise<Pac
       .from(packageCategories)
       .innerJoin(categories, eq(packageCategories.categoryId, categories.id))
       .where(eq(packageCategories.packageId, pkgRow.id)),
+    db.select().from(packageGrounding).where(eq(packageGrounding.packageId, pkgRow.id)).limit(1),
   ]);
+
+  const groundingRow = groundingRows[0];
+  if (!groundingRow || groundingRow.packageVersion !== pkgRow.latestVersion) {
+    throw new Error(`Missing current grounding source for ${pkgRow.name}`);
+  }
+  if (groundingRow.sourceKind !== "npm_readme" && groundingRow.sourceKind !== "github_readme") {
+    throw new Error(`Invalid grounding source kind for ${pkgRow.name}`);
+  }
 
   return {
     name: pkgRow.name,
@@ -203,6 +218,15 @@ async function getPackageData(pkgRow: typeof packages.$inferSelect): Promise<Pac
     gzipSizeBytes: bundle[0]?.gzipSizeBytes ?? null,
     topics: gh[0]?.topics ?? null,
     categoryNames: cats.map((cat) => cat.name),
+    grounding: [
+      {
+        packageName: pkgRow.name,
+        kind: groundingRow.sourceKind,
+        text: groundingRow.sourceText,
+        hash: groundingRow.sourceHash,
+        url: groundingRow.sourceUrl,
+      },
+    ],
   };
 }
 
@@ -212,6 +236,7 @@ async function buildComparisonTask(slug: string): Promise<PromptTask> {
 
   const [pkgARow] = await db.select().from(packages).where(eq(packages.id, row.packageAId!));
   const [pkgBRow] = await db.select().from(packages).where(eq(packages.id, row.packageBId!));
+  if (!pkgARow || !pkgBRow) throw new Error(`Comparison packages not found: ${slug}`);
   const [packageA, packageB] = await Promise.all([
     getPackageData(pkgARow),
     getPackageData(pkgBRow),
@@ -224,14 +249,16 @@ async function buildComparisonTask(slug: string): Promise<PromptTask> {
     ...prompt,
     packageA,
     packageB,
+    sources: [...packageA.grounding, ...packageB.grounding],
   };
 }
 
 async function buildPackageTask(name: string): Promise<PromptTask> {
   const [pkgRow] = await db.select().from(packages).where(eq(packages.name, name)).limit(1);
   if (!pkgRow) throw new Error(`Package not found: ${name}`);
-  const prompt = buildPackageSummaryPrompt(await getPackageData(pkgRow));
-  return { kind: "package", label: name, ...prompt };
+  const packageData = await getPackageData(pkgRow);
+  const prompt = buildPackageSummaryPrompt(packageData);
+  return { kind: "package", label: name, ...prompt, sources: packageData.grounding };
 }
 
 async function buildCategoryTask(slug: string): Promise<PromptTask> {
@@ -239,26 +266,45 @@ async function buildCategoryTask(slug: string): Promise<PromptTask> {
   if (!cat) throw new Error(`Category not found: ${slug}`);
 
   const pkgRows = await db
-    .select({ id: packages.id, name: packages.name })
+    .select({ package: packages })
     .from(packageCategories)
     .innerJoin(packages, eq(packageCategories.packageId, packages.id))
     .where(eq(packageCategories.categoryId, cat.id));
 
-  const packageList = await Promise.all(
-    pkgRows.map(async (pkg) => ({
-      name: pkg.name,
-      weeklyDownloads: await getWeeklyDownloads(pkg.id),
-    }))
+  const groundedPackages = await Promise.all(
+    pkgRows.map(async ({ package: pkg }) => {
+      const [packageData, aiRows] = await Promise.all([
+        getPackageData(pkg),
+        db.select().from(packageAiContent).where(eq(packageAiContent.packageId, pkg.id)).limit(1),
+      ]);
+      const aiContent = aiRows[0];
+      const facts = groundingClaimSchema.array().min(1).safeParse(aiContent?.groundedFacts);
+      if (!aiContent || aiContent.versionWhenGenerated !== pkg.latestVersion || !facts.success) {
+        throw new Error(`Missing current verified grounding facts for ${pkg.name}`);
+      }
+      return { packageData, facts: facts.data };
+    })
   );
 
+  const packageList = groundedPackages.map(({ packageData, facts }) => ({
+    name: packageData.name,
+    weeklyDownloads: packageData.weeklyDownloads,
+    facts,
+  }));
   const prompt = buildCategoryOverviewPrompt(cat.name, packageList);
-  return { kind: "category", label: slug, ...prompt };
+  return {
+    kind: "category",
+    label: slug,
+    ...prompt,
+    sources: groundedPackages.flatMap(({ packageData }) => packageData.grounding),
+  };
 }
 
 async function buildTasks(): Promise<PromptTask[]> {
   return [
     ...(await Promise.all(COMPARISON_SAMPLES.map(buildComparisonTask))),
     ...(await Promise.all(PACKAGE_SAMPLES.map(buildPackageTask))),
+    ...(await Promise.all(NOVELTY_PACKAGE_SAMPLES.map(buildPackageTask))),
     ...(await Promise.all(CATEGORY_SAMPLES.map(buildCategoryTask))),
   ];
 }
@@ -291,37 +337,44 @@ async function callModel<T>(
   };
 }
 
-function scoreComparison(task: PromptTask, data: ComparisonResult): string {
-  if (!task.packageA || !task.packageB) return "missing package data";
-  const words = wordCount(data.verdict ?? "");
-  const criteria = Object.keys(data.criteria ?? {}).length;
-  const validation = validateMetricClaims(data.verdict ?? "", task.packageA, task.packageB);
-  const pass = words >= 550 && criteria >= 12 && criteria <= 16 && validation.valid;
-  return `${pass ? "PASS" : "FAIL"} words=${words} criteria=${criteria} metrics=${validation.valid ? "pass" : "fail"}`;
-}
-
-function scorePackage(data: PackageSummaryResult): string {
-  const words = wordCount(data.summary ?? "");
-  const use = bulletCount(data.whenToUse ?? "");
-  const notUse = bulletCount(data.whenNotToUse ?? "");
-  const pass = words >= 250 && use >= 5 && use <= 8 && notUse >= 5;
-  return `${pass ? "PASS" : "FAIL"} words=${words} use=${use} notUse=${notUse}`;
-}
-
-function scoreCategory(data: CategoryOverviewResult): string {
-  const words = wordCount(data.overview ?? "");
-  return `${words >= 150 ? "PASS" : "FAIL"} words=${words}`;
-}
-
 function isPass(details: string): boolean {
   return details.startsWith("PASS");
+}
+
+function groundingStatus(
+  data: { groundingClaims: ComparisonResult["groundingClaims"] },
+  task: PromptTask
+) {
+  return validateGroundingEvidence(
+    { supported: true, claims: data.groundingClaims, violations: [] },
+    task.sources,
+    data.groundingClaims
+  );
+}
+
+function resultDetails(
+  schemaValid: boolean,
+  shape: { valid: boolean; violations: string[] },
+  grounding: { valid: boolean; violations: string[] },
+  novelty = "n/a"
+): string {
+  const pass = schemaValid && shape.valid && grounding.valid && novelty !== "fail";
+  return `${pass ? "PASS" : "FAIL"} schema=${schemaValid ? "pass" : "fail"} shape=${shape.valid ? "pass" : "fail"} grounding=${grounding.valid ? "pass" : "fail"} novelty=${novelty}`;
 }
 
 async function runTask(client: OpenAI, model: string, task: PromptTask): Promise<TaskResult> {
   const start = Date.now();
   if (task.kind === "comparison") {
     const { data, cost } = await callModel<ComparisonResult>(client, model, task);
-    const details = scoreComparison(task, data);
+    const parsed = comparisonContentSchema.safeParse(data);
+    const shape =
+      parsed.success && task.packageA && task.packageB
+        ? validateComparisonContent(parsed.data, task.packageA, task.packageB)
+        : { valid: false, violations: ["Comparison schema or package data is invalid"] };
+    const grounding = parsed.success
+      ? groundingStatus(parsed.data, task)
+      : { valid: false, violations: ["Comparison schema is invalid"] };
+    const details = resultDetails(parsed.success, shape, grounding);
     return {
       model,
       label: task.label,
@@ -334,7 +387,21 @@ async function runTask(client: OpenAI, model: string, task: PromptTask): Promise
   }
   if (task.kind === "package") {
     const { data, cost } = await callModel<PackageSummaryResult>(client, model, task);
-    const details = scorePackage(data);
+    const parsed = packageSummarySchema.safeParse(data);
+    const shape = parsed.success
+      ? validatePackageSummaryContent(parsed.data)
+      : { valid: false, violations: ["Package schema is invalid"] };
+    const grounding = parsed.success
+      ? groundingStatus(parsed.data, task)
+      : { valid: false, violations: ["Package schema is invalid"] };
+    let novelty = "n/a";
+    if (task.label === "@rslint/core" && parsed.success) {
+      const text = `${parsed.data.summary}\n${parsed.data.whenToUse}\n${parsed.data.whenNotToUse}`;
+      const rejectsRust = !/written in Rust|Rust-based/i.test(text);
+      const requiresCurrentArchitecture = /Go|typescript-go/i.test(text);
+      novelty = rejectsRust && requiresCurrentArchitecture ? "pass" : "fail";
+    }
+    const details = resultDetails(parsed.success, shape, grounding, novelty);
     return {
       model,
       label: task.label,
@@ -347,7 +414,14 @@ async function runTask(client: OpenAI, model: string, task: PromptTask): Promise
   }
 
   const { data, cost } = await callModel<CategoryOverviewResult>(client, model, task);
-  const details = scoreCategory(data);
+  const parsed = categoryOverviewSchema.safeParse(data);
+  const shape = parsed.success
+    ? validateCategoryOverviewContent(parsed.data)
+    : { valid: false, violations: ["Category schema is invalid"] };
+  const grounding = parsed.success
+    ? groundingStatus(parsed.data, task)
+    : { valid: false, violations: ["Category schema is invalid"] };
+  const details = resultDetails(parsed.success, shape, grounding);
   return {
     model,
     label: task.label,
@@ -376,8 +450,8 @@ function printSummary(results: TaskResult[], spent: number) {
 }
 
 async function main() {
-  if (!Number.isFinite(maxCostLimit) || maxCostLimit <= 0 || maxCostLimit > 0.25) {
-    fail("--max-cost must be >0 and <=0.25");
+  if (!Number.isFinite(maxCostLimit) || maxCostLimit <= 0 || maxCostLimit > MAX_ALLOWED_COST) {
+    fail(`--max-cost must be >0 and <=${MAX_ALLOWED_COST.toFixed(2)}`);
   }
   if (!yes) {
     out(`Dry guard: this script can spend up to $${maxCostLimit.toFixed(4)}.`);
@@ -387,6 +461,8 @@ async function main() {
   if (!process.env.OPENROUTER_API_KEY) {
     fail("OPENROUTER_API_KEY is required");
   }
+
+  ({ db } = await import("../lib/db"));
 
   const client = new OpenAI({
     apiKey: process.env.OPENROUTER_API_KEY,

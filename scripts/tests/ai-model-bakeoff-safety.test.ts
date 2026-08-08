@@ -5,7 +5,8 @@ const source = readFileSync("scripts/tests/ai-model-bakeoff.test.ts", "utf8");
 const openaiSource = readFileSync("scripts/lib/openai.ts", "utf8");
 const packageJson = readFileSync("package.json", "utf8");
 
-assert.match(source, /const DEFAULT_MAX_COST = 0\.05/);
+assert.match(source, /const DEFAULT_MAX_COST = 0\.25/);
+assert.match(source, /const MAX_ALLOWED_COST = 2\.0/);
 assert.match(source, /--max-cost=/);
 assert.match(source, /--yes/);
 assert.match(source, /estimateTaskMaxCost/);
@@ -18,9 +19,16 @@ assert.match(
   /results\.push\(\{\s+model,\s+label: task\.label,\s+kind: task\.kind,\s+pass: false,/
 );
 assert.match(source, /google\/gemini-2\.5-flash-lite/);
-assert.match(source, /openai\/gpt-5-nano/);
-assert.match(source, /google\/gemini-3\.1-flash-lite/);
-assert.match(source, /openai\/gpt-5-mini/);
+assert.match(source, /openai\/gpt-5\.6-luna/);
+assert.match(source, /"openai\/gpt-5\.6-luna": \{ input: 1, output: 6 \}/);
+assert.match(source, /@rslint\/core/);
+assert.match(source, /ultracite/);
+assert.match(source, /@vercel\/remote-rush/);
+assert.match(source, /written in Rust\|Rust-based/i);
+assert.match(source, /Go\|typescript-go/i);
+assert.match(source, /validateGroundingEvidence/);
+assert.match(source, /grounding/i);
+assert.match(source, /maxCostLimit > MAX_ALLOWED_COST/);
 assert.doesNotMatch(source, /\.insert\(/);
 assert.doesNotMatch(source, /\.update\(/);
 assert.doesNotMatch(source, /\.delete\(/);
@@ -28,13 +36,5 @@ assert.match(packageJson, /"test": "tsx scripts\/run-tests\.ts"/);
 assert.doesNotMatch(packageJson, /"test:ai-bakeoff"/);
 assert.match(
   openaiSource,
-  /"openai\/gpt-5-nano": \{ input: 0\.05 \/ 1_000_000, output: 0\.4 \/ 1_000_000 \}/
-);
-assert.match(
-  openaiSource,
-  /"openai\/gpt-5-mini": \{ input: 0\.25 \/ 1_000_000, output: 2 \/ 1_000_000 \}/
-);
-assert.match(
-  openaiSource,
-  /"google\/gemini-3\.1-flash-lite": \{ input: 0\.25 \/ 1_000_000, output: 1\.5 \/ 1_000_000 \}/
+  /"openai\/gpt-5\.6-luna": \{ input: 1 \/ 1_000_000, output: 6 \/ 1_000_000 \}/
 );
