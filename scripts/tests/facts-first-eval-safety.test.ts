@@ -38,6 +38,10 @@ assert.deepEqual(getEvalModelPricing("google/gemini-2.5-flash-lite"), {
   input: 0.1,
   output: 0.4,
 });
+assert.deepEqual(getEvalModelPricing("openai/gpt-5.6-luna"), {
+  input: 0.1,
+  output: 0.6,
+});
 assert.throws(
   () => getEvalModelPricing("deepseek/deepseek-v4-flash"),
   /Missing evaluation pricing/
