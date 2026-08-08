@@ -64,13 +64,36 @@ assert.doesNotMatch(backfillSource, /console\.(?:log|info|warn|error)\([^\n]*sou
 
 const npmStep = nightlyWorkflow.indexOf("- name: Collect npm data");
 const githubStep = nightlyWorkflow.indexOf("- name: Collect GitHub data");
+const factRefreshStep = nightlyWorkflow.indexOf("- name: Refresh verified package facts (rollout-gated)");
 const generationStep = nightlyWorkflow.indexOf("- name: Generate AI content");
-assert.ok(npmStep >= 0 && npmStep < githubStep && githubStep < generationStep);
+assert.ok(
+  npmStep >= 0 &&
+    npmStep < githubStep &&
+    githubStep < factRefreshStep &&
+    factRefreshStep < generationStep
+);
 const npmStepBody = nightlyWorkflow.slice(npmStep, githubStep);
-const githubStepBody = nightlyWorkflow.slice(githubStep, generationStep);
+const githubStepBody = nightlyWorkflow.slice(githubStep, factRefreshStep);
 assert.doesNotMatch(npmStepBody, /GITHUB_TOKEN:/);
 assert.match(githubStepBody, /GITHUB_TOKEN: \$\{\{ secrets\.GH_PAT_TOKEN \}\}/);
 assert.match(nightlyWorkflow, /AI_BUDGET_LIMIT: "1\.50"/);
+assert.match(nightlyWorkflow, /AI_FACT_BUDGET_LIMIT: "0\.50"/);
+assert.match(nightlyWorkflow, /node-version: 22/);
+assert.match(nightlyWorkflow, /refresh:facts/);
+assert.match(nightlyWorkflow, /run_facts_first/);
+assert.match(
+  nightlyWorkflow,
+  /github\.event_name == 'workflow_dispatch' && inputs\.run_facts_first == true/
+);
+const refreshStepBody = nightlyWorkflow.slice(factRefreshStep, generationStep);
+assert.doesNotMatch(refreshStepBody, /promotion|pull_request/);
+assert.doesNotMatch(nightlyWorkflow, /(?:ANTHROPIC|GEMINI|OPENAI|DEEPSEEK)_API_KEY/);
+assert.match(nightlyWorkflow, /OPENROUTER_API_KEY: \$\{\{ secrets\.OPENROUTER_API_KEY \}\}/);
+
+const overridesSource = readFileSync("data/ai-overrides.json", "utf8");
+assert.doesNotMatch(overridesSource, /"roles"\s*:/);
+assert.match(generatorSource, /resolveRolePolicy/);
+assert.match(generatorSource, /migration 0012/);
 
 function generation<T>(data: T, promptTokens = 1, completionTokens = 2) {
   return { data, model: "test-model", usage: { promptTokens, completionTokens } };

@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
+    inputs:
+      run_facts_first:
+        description: "Run the rollout-gated facts-first refresh and generation pipeline"
+        type: boolean
+        default: false
   pull_request:
     branches: [main]
     types: [closed]
@@ -155,8 +160,22 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
+      - name: Refresh verified package facts (rollout-gated)
+        # Disabled by default. Only an explicit workflow_dispatch with the
+        # run_facts_first input can enable fact refresh; scheduled and pull
+        # request runs can never satisfy this condition. The real one-off cap
+        # comes from a dry-run estimate and explicit rollout approval.
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_facts_first == true }}
+        run: pnpm refresh:facts -- --yes --max-cost="$AI_FACT_BUDGET_LIMIT"
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          AI_FACT_BUDGET_LIMIT: "0.50"
+
       - name: Generate AI content
         if: ${{ github.event_name != 'pull_request' || steps.promotion.outputs.promote == 'true' }}
+        # Facts-first generation fails closed until migration 0012 and role
+        # policies are approved in the rollout configuration.
         # Full one-off regeneration must use a separate list-price dry-run estimate.
         # The recurring nightly delta budget remains capped at $1.50.
         run: pnpm tsx scripts/generate-ai-content.ts --yes
