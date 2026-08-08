@@ -107,6 +107,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "ai-model-policy",
+    file: "scripts/tests/ai-model-policy.test.ts",
+    tags: ["ai", "security"],
+    ci: true,
+  },
+  {
     name: "grounded-generation-contracts",
     file: "scripts/tests/grounded-generation-contracts.test.ts",
     tags: ["ai", "data", "security"],

@@ -1,5 +1,6 @@
 import { readFileSync, existsSync } from "fs";
 import { resolve } from "path";
+import { roleModelPolicySchema, type AiRole, type RoleModelPolicy } from "./ai-model-policy";
 
 interface ProviderConfig {
   model: string;
@@ -11,6 +12,7 @@ type ModelRef = string | ProviderConfig;
 
 interface AiOverrides {
   models: Record<string, ModelRef>;
+  roles?: Partial<Record<AiRole, RoleModelPolicy>>;
   packages: Record<string, { tier?: string; context?: string }>;
   comparisons: Record<string, { context?: string }>;
   categories: Record<string, { context?: string }>;
@@ -56,6 +58,22 @@ export function loadOverrides(): AiOverrides {
   }
 
   return cached;
+}
+
+export type RolePolicyDiscovery =
+  | { ok: true; policy: RoleModelPolicy }
+  | { ok: false; code: "role_policy_unconfigured" };
+
+export function resolveRolePolicy(
+  role: AiRole,
+  mode: "dry-run" | "execution"
+): RolePolicyDiscovery {
+  const policy = loadOverrides().roles?.[role];
+  if (!policy) {
+    if (mode === "dry-run") return { ok: false, code: "role_policy_unconfigured" };
+    throw new Error(`Role policy unconfigured for ${role}`);
+  }
+  return { ok: true, policy: roleModelPolicySchema.parse(policy) };
 }
 
 export function getPackageOverride(name: string) {
