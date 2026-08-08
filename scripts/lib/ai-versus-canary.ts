@@ -59,6 +59,9 @@ export const aiVersusCanaryReportSchema = z.object({
   finishedAt: z.iso.datetime(),
   maxCost: z.number().positive().max(MAX_CANARY_COST),
   spent: z.number().nonnegative().max(MAX_CANARY_COST),
+  costBasis: z
+    .literal("conservative_pricing_table_estimate")
+    .default("conservative_pricing_table_estimate"),
   decision: z.enum(["proceed_to_broader_bakeoff", "block_and_diagnose"]),
   sources: z.array(sourceSummarySchema),
   results: z.array(canaryResultSchema),
@@ -108,7 +111,9 @@ export function assertCanaryBudget(input: {
   }
 }
 
-export function buildCanaryReport(input: AiVersusCanaryReport): AiVersusCanaryReport {
+export function buildCanaryReport(
+  input: z.input<typeof aiVersusCanaryReportSchema>
+): AiVersusCanaryReport {
   return aiVersusCanaryReportSchema.parse(input);
 }
 
@@ -125,7 +130,7 @@ export function renderCanaryMarkdown(input: AiVersusCanaryReport): string {
     `- Run: \`${report.runId}\``,
     `- Decision: \`${report.decision}\``,
     `- Results: ${passed}/${report.results.length} passed`,
-    `- Actual cost: $${report.spent.toFixed(4)} / $${report.maxCost.toFixed(4)}`,
+    `- Conservative estimated cost: $${report.spent.toFixed(4)} / $${report.maxCost.toFixed(4)}`,
     "",
     "## Results",
     "",

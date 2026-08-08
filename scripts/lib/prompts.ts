@@ -170,6 +170,7 @@ function groundingClaimsContract(packageNames: string[]): string {
 ═══ GROUNDING CLAIM RULES ═══
 - Include every consequential implementation-language, API, configuration, runtime, integration, and architecture claim in groundingClaims.
 - Use the exact packageName (${names}) and a literal evidence excerpt from its authoritative source.
+- Do not include supplied numeric metrics in groundingClaims; downloads, repository statistics, and package sizes are validated separately.
 - Do not rely on model memory when the source is silent. Omit unsupported technical claims from the public content.
 - groundingClaims is private verification data; do not refer to it in the public prose.`;
 }

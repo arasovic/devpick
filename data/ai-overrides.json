@@ -56,6 +56,9 @@
     "bun": {
       "tier": "tier1",
       "context": "Bun is distributed via bun.sh installer. The npm package is a thin wrapper. npm download numbers do not reflect actual Bun usage."
+    },
+    "@rslint/core": {
+      "context": "The current @rslint/core implementation is written in Go and powered by typescript-go. Treat any different implementation-language memory as obsolete."
     }
   },
   "comparisons": {

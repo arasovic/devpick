@@ -24,6 +24,19 @@ assert.deepEqual(
   { valid: true, violations: [] }
 );
 
+const alternateEvidence = {
+  ...claim,
+  evidence: "RSLint is a Go-based linter.",
+};
+assert.deepEqual(
+  validateGroundingEvidence(
+    { supported: true, claims: [alternateEvidence], violations: [] },
+    sources,
+    [claim]
+  ),
+  { valid: true, violations: [] }
+);
+
 const rustClaim = {
   packageName: "@rslint/core",
   claim: "RSLint is written in Rust.",
@@ -70,3 +83,16 @@ assert.match(prompt.system, /independent source verifier/i);
 assert.match(prompt.user, /AUTHORITATIVE PACKAGE DOCUMENTATION/);
 assert.match(prompt.user, /Powered by   typescript-go/);
 assert.match(prompt.user, /Rslint uses typescript-go/);
+
+const manyClaims = Array.from({ length: 18 }, (_, index) => ({
+  packageName: "@rslint/core",
+  claim: `Rslint claim ${index + 1}.`,
+  evidence: "Powered by typescript-go",
+}));
+const largeVerificationPrompt = buildGroundingVerificationPrompt(
+  { summary: "Rslint uses typescript-go." },
+  manyClaims,
+  sources
+);
+assert.ok(largeVerificationPrompt.maxTokens >= 3_000);
+assert.ok(largeVerificationPrompt.maxTokens <= 4_000);

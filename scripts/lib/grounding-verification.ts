@@ -33,6 +33,8 @@ interface GroundedContent {
   groundingClaims: GroundingClaim[];
 }
 
+export const MAX_GROUNDING_VERIFICATION_OUTPUT_TOKENS = 4_000;
+
 interface GenerateWithGroundingValidationInput<TInput, TOutput extends GroundedContent> {
   prompt: PromptConfig;
   sources: GroundingSource[];
@@ -101,7 +103,10 @@ Rules:
 - Evidence must be a literal excerpt from the named package source.
 - Reject claims contradicted by the source or supported only by model memory.
 - Set supported to true exactly when violations is empty.`,
-    maxTokens: 1200,
+    maxTokens: Math.min(
+      MAX_GROUNDING_VERIFICATION_OUTPUT_TOKENS,
+      Math.max(1_200, 400 + claims.length * 180)
+    ),
   };
 }
 
@@ -124,11 +129,7 @@ export function validateGroundingEvidence(
   }
 
   const claimKey = (claim: GroundingClaim) =>
-    JSON.stringify([
-      normalizeEvidenceText(claim.packageName),
-      normalizeEvidenceText(claim.claim),
-      normalizeEvidenceText(claim.evidence),
-    ]);
+    JSON.stringify([normalizeEvidenceText(claim.packageName), normalizeEvidenceText(claim.claim)]);
   const returnedClaimKeys = new Set(verification.claims.map(claimKey));
   for (const expectedClaim of expectedClaims) {
     if (!returnedClaimKeys.has(claimKey(expectedClaim))) {
@@ -138,7 +139,7 @@ export function validateGroundingEvidence(
     }
   }
 
-  for (const claim of verification.claims) {
+  for (const claim of [...expectedClaims, ...verification.claims]) {
     const sourceTexts = sourceTextByPackage.get(claim.packageName);
     if (!sourceTexts) {
       violations.push(`Grounding claim references unknown package: ${claim.packageName}`);
@@ -247,6 +248,38 @@ export async function generateWithGroundingValidation<TInput, TOutput extends Gr
   }
 
   while (true) {
+    const generatedEvidenceResult = validateGroundingEvidence(
+      {
+        supported: true,
+        claims: contentResult.data.groundingClaims,
+        violations: [],
+      },
+      sources,
+      contentResult.data.groundingClaims
+    );
+    if (!generatedEvidenceResult.valid) {
+      if (state.groundingCorrections >= 1) {
+        return {
+          ...state,
+          ok: false,
+          reason: "grounding_verification_failed",
+          violations: generatedEvidenceResult.violations,
+        };
+      }
+      state.groundingCorrections++;
+      activePrompt = buildCorrectionPrompt(prompt, generatedEvidenceResult.violations);
+      contentResult = await generateValidContent();
+      if (!contentResult.valid) {
+        return {
+          ...state,
+          ok: false,
+          reason: "content_validation_failed",
+          violations: contentResult.violations,
+        };
+      }
+      continue;
+    }
+
     const verificationPrompt = buildGroundingVerificationPrompt(
       contentResult.data,
       contentResult.data.groundingClaims,

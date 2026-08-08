@@ -141,6 +141,37 @@ function generation<T>(data: T, promptTokens = 1, completionTokens = 2) {
 }
 
 {
+  const invalidEvidenceContent = {
+    ...validContent,
+    groundingClaims: [
+      {
+        ...claim,
+        evidence: "Call the factory to construct a package instance.",
+      },
+    ],
+  };
+  let generationCalls = 0;
+  let verificationCalls = 0;
+  const result = await generateWithGroundingValidation({
+    prompt,
+    sources,
+    inputSchema,
+    outputSchema,
+    validateShape: () => ({ valid: true, violations: [] }),
+    generate: async () =>
+      generation(generationCalls++ === 0 ? invalidEvidenceContent : validContent),
+    verify: async () => {
+      verificationCalls++;
+      return generation(supported);
+    },
+  });
+  assert.equal(result.ok, true);
+  assert.equal(generationCalls, 2);
+  assert.equal(verificationCalls, 1);
+  assert.equal(result.groundingCorrections, 1);
+}
+
+{
   let persisted = 0;
   const rejected: GroundingVerification = {
     supported: false,

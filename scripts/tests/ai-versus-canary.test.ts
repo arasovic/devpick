@@ -15,6 +15,7 @@ import {
 import { encodePackageName, fetchWithRetry, parseGithubUrl } from "../lib/api";
 import { validateComparisonContent } from "../lib/ai-content-shape";
 import { comparisonContentSchema, groundingVerificationSchema } from "../lib/ai-response-schemas";
+import { buildComparisonContext, getPackageOverride } from "../lib/ai-overrides";
 import {
   CANARY_MODELS,
   CANARY_SAMPLES,
@@ -34,14 +35,18 @@ import {
 import { prepareGroundingSnapshot, readBoundedResponse } from "../lib/grounding-collection";
 import {
   buildGroundingVerificationPrompt,
+  MAX_GROUNDING_VERIFICATION_OUTPUT_TOKENS,
   validateGroundingEvidence,
 } from "../lib/grounding-verification";
 import { getModelPricing, parseValidatedJson } from "../lib/openai";
-import { selectGroundingSections, type GroundingSource } from "../lib/package-grounding";
+import {
+  hashGroundingText,
+  selectGroundingSections,
+  type GroundingSource,
+} from "../lib/package-grounding";
 import { buildComparisonPrompt, type GroundedPackageData } from "../lib/prompts";
 
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
-const VERIFIER_MAX_TOKENS = 1_200;
 const ARTIFACT_DIRECTORY = resolve("artifacts/ai-versus-canary");
 
 interface ModelUsage {
@@ -240,6 +245,7 @@ async function loadPackageData(
   ]);
 
   const github = githubRows[0];
+  const editorialContext = getPackageOverride(packageName)?.context;
   return {
     data: {
       name: pkg.name,
@@ -257,7 +263,19 @@ async function loadPackageData(
       gzipSizeBytes: bundleRows[0]?.gzipSizeBytes ?? null,
       topics: github?.topics ?? null,
       categoryNames: categoryRows.map((row) => row.name),
-      grounding: [source.source],
+      grounding: [
+        source.source,
+        ...(editorialContext
+          ? [
+              {
+                packageName,
+                kind: "editorial_context" as const,
+                text: editorialContext,
+                hash: hashGroundingText(editorialContext),
+              },
+            ]
+          : []),
+      ],
     },
     sourceSummary: source.summary,
   };
@@ -312,7 +330,11 @@ async function runComparison(
   limit: number
 ): Promise<AiVersusCanaryResult> {
   const startedAt = Date.now();
-  const prompt = buildComparisonPrompt(packageA, packageB);
+  const prompt = buildComparisonPrompt(
+    packageA,
+    packageB,
+    buildComparisonContext(sample.slug, sample.packageA, sample.packageB)
+  );
   const sources = [...packageA.grounding, ...packageB.grounding];
   const generationProjected = projectedCallCost(
     model,
@@ -324,7 +346,7 @@ async function runComparison(
     sources.reduce((total, source) => total + selectGroundingSections(source.text).length, 0) +
       prompt.maxTokens * 4 +
       8_000,
-    VERIFIER_MAX_TOKENS
+    MAX_GROUNDING_VERIFICATION_OUTPUT_TOKENS
   );
   const projectedCost = generationProjected + verifierProjected;
   assertCanaryBudget({ spent, projected: projectedCost, limit });
@@ -546,7 +568,7 @@ async function main(): Promise<void> {
     results,
   });
   const artifacts = await writeArtifacts(report);
-  out(`Total spent: $${spent.toFixed(4)} / $${options.maxCost.toFixed(4)}`);
+  out(`Conservative estimated spend: $${spent.toFixed(4)} / $${options.maxCost.toFixed(4)}`);
   out(`JSON: ${artifacts.json}`);
   out(`Markdown: ${artifacts.markdown}`);
   if (!allPassed) process.exitCode = 1;

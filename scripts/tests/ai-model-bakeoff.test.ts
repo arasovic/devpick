@@ -34,6 +34,7 @@ import {
 import { getPackageOverride } from "../lib/ai-overrides";
 import {
   buildGroundingVerificationPrompt,
+  MAX_GROUNDING_VERIFICATION_OUTPUT_TOKENS,
   validateGroundingEvidence,
 } from "../lib/grounding-verification";
 import {
@@ -158,7 +159,11 @@ function estimateTaskMaxCost(model: string, task: PromptTask): number {
     task.sources.reduce((total, source) => total + source.text.length, 0) +
     task.maxTokens * 4 +
     4_000;
-  const verifierCost = costForTokens(model, Math.ceil(verifierInputChars / 4), 1_200);
+  const verifierCost = costForTokens(
+    model,
+    Math.ceil(verifierInputChars / 4),
+    MAX_GROUNDING_VERIFICATION_OUTPUT_TOKENS
+  );
   return generationCost + verifierCost;
 }
 

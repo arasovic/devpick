@@ -85,10 +85,12 @@ const report = buildCanaryReport({
 });
 
 assert.equal(aiVersusCanaryReportSchema.parse(report).results.length, 4);
+assert.equal(report.costBasis, "conservative_pricing_table_estimate");
 const markdown = renderCanaryMarkdown(report);
 for (const sample of CANARY_SAMPLES) assert.match(markdown, new RegExp(sample.slug));
 for (const model of CANARY_MODELS) assert.ok(markdown.includes(model));
 assert.ok(markdown.includes("$0.0200"));
+assert.ok(markdown.includes("Conservative estimated cost"));
 assert.ok(markdown.includes("Verdict words: 6; criteria: 0"));
 assert.ok(!markdown.includes("sourceText"));
 assert.ok(!markdown.includes("apiKey"));

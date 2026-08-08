@@ -44,7 +44,7 @@ import {
   getCategoryOverride,
   resolveModel,
   getEffectiveTier,
-  mergeContext,
+  buildComparisonContext,
   sameModel,
 } from "./lib/ai-overrides";
 import { delay } from "./lib/api";
@@ -62,7 +62,10 @@ import {
   isComparisonContentStale,
   isPackageContentStale,
 } from "./lib/ai-staleness";
-import { generateWithGroundingValidation } from "./lib/grounding-verification";
+import {
+  generateWithGroundingValidation,
+  MAX_GROUNDING_VERIFICATION_OUTPUT_TOKENS,
+} from "./lib/grounding-verification";
 
 const args = process.argv.slice(2);
 const DRY_RUN = args.includes("--dry-run");
@@ -146,20 +149,6 @@ function expectedPackageFingerprint(
   return buildPackageFingerprint(
     source.sourceHash,
     hashGroundingText(getPackageOverride(packageName)?.context ?? "")
-  );
-}
-
-function buildComparisonContext(
-  slug: string,
-  packageAName: string,
-  packageBName: string
-): string | undefined {
-  const packageAContext = getPackageOverride(packageAName)?.context;
-  const packageBContext = getPackageOverride(packageBName)?.context;
-  return mergeContext(
-    packageAContext ? `About ${packageAName}: ${packageAContext}` : undefined,
-    packageBContext ? `About ${packageBName}: ${packageBContext}` : undefined,
-    getComparisonOverride(slug)?.context
   );
 }
 
@@ -483,7 +472,6 @@ async function findStaleCategories() {
 
 const MAX_GROUNDED_GENERATION_CALLS = 3;
 const MAX_GROUNDING_VERIFICATION_CALLS = 2;
-const MAX_GROUNDING_VERIFICATION_OUTPUT_TOKENS = 1_200;
 const CORRECTION_PROMPT_OVERHEAD_CHARS = 12_000;
 
 function estimateGroundedItemCost(input: {

@@ -119,3 +119,17 @@ export function mergeContext(...parts: (string | undefined | null)[]): string | 
   const filtered = parts.filter(Boolean) as string[];
   return filtered.length > 0 ? filtered.join("\n") : undefined;
 }
+
+export function buildComparisonContext(
+  slug: string,
+  packageAName: string,
+  packageBName: string
+): string | undefined {
+  const packageAContext = getPackageOverride(packageAName)?.context;
+  const packageBContext = getPackageOverride(packageBName)?.context;
+  return mergeContext(
+    packageAContext ? `About ${packageAName}: ${packageAContext}` : undefined,
+    packageBContext ? `About ${packageBName}: ${packageBContext}` : undefined,
+    getComparisonOverride(slug)?.context
+  );
+}
