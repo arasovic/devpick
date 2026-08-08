@@ -56,6 +56,14 @@ const expectedArtifacts = new Map([
     "2026-08-08T16-18-03-838Z.md",
     "2ddface4b8a9de4a94858bd55d17a142b9cfbd02e6a2b14ff0d0d0d1af19015b",
   ],
+  [
+    "2026-08-08T18-02-20-374Z.json",
+    "c0d43ca80cff637de557f44d6dee81029b6d8814ac3b11a725f32bd224a67816",
+  ],
+  [
+    "2026-08-08T18-02-20-374Z.md",
+    "93da3457a458c1ec509e863c8af57fe317db8b0165e17dd3a6817fe49ed4b9bd",
+  ],
 ]);
 
 function sha256(content: string): string {
