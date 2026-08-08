@@ -1220,4 +1220,3 @@ export async function runLegacyAiGeneration() {
   console.log(`Budget:      $${usage.totalCost.toFixed(4)} / $${usage.budgetLimit.toFixed(2)}`);
   console.log(`Total time:  ${elapsed(mainStart)}`);
 }
-

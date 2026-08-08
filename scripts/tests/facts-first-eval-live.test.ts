@@ -95,7 +95,8 @@ async function runExtractionAttempt(input: {
   verifierPreflight: { eligible: true; catalogModelId: string };
   trial: number;
   reserve: (worstCaseCost: number) => void;
-}): Promise<AttemptRecord[]> {
+  recordAttempt: (record: AttemptRecord) => void;
+}): Promise<void> {
   const format = buildStrictResponseFormat(
     "fact_extraction_response",
     factExtractionResponseSchema
@@ -138,14 +139,15 @@ async function runExtractionAttempt(input: {
     violations: grade.violations,
   };
 
+  input.recordAttempt(extractorRecord);
+
   const parsed = factExtractionResponseSchema.safeParse(call.data);
-  if (!parsed.success) return [extractorRecord];
+  if (!parsed.success) return;
 
   const verifierFormat = buildStrictResponseFormat(
     "fact_verification_response",
     factVerificationResponseSchema
   );
-  const verifierRecords: AttemptRecord[] = [];
   for (const [index, candidate] of parsed.data.candidates.entries()) {
     const candidateId = `candidate-${(index + 1).toString().padStart(3, "0")}`;
     const resolved = resolveSourceSpans(spans, candidate.spanIds);
@@ -186,7 +188,7 @@ async function runExtractionAttempt(input: {
           : `Candidate ${candidateId} has no usable assessment`
       );
     }
-    verifierRecords.push({
+    input.recordAttempt({
       content: verifierCall.data,
       publicProse: "",
       role: "fact_verifier",
@@ -204,8 +206,6 @@ async function runExtractionAttempt(input: {
       violations,
     });
   }
-
-  return [extractorRecord, ...verifierRecords];
 }
 
 async function runWritingAttempt(input: {
@@ -217,7 +217,8 @@ async function runWritingAttempt(input: {
   auditorPreflight: { eligible: true; catalogModelId: string };
   trial: number;
   reserve: (worstCaseCost: number) => void;
-}): Promise<AttemptRecord[]> {
+  recordAttempt: (record: AttemptRecord) => void;
+}): Promise<void> {
   const writerFormats: Record<string, ReturnType<typeof buildStrictResponseFormat>> = {
     package: buildStrictResponseFormat(
       "facts_package_summary_response",
@@ -343,47 +344,45 @@ async function runWritingAttempt(input: {
     }
     return "";
   })();
-  return [
-    {
-      content: writerCall.data,
-      publicProse: prose,
-      role: "content_writer",
-      model: input.policy.model,
-      fixtureId: input.fixture.id,
-      trial: input.trial,
-      schemaName: format.json_schema.name,
-      responseModel: writerCall.responseModel,
-      finishReason: writerCall.finishReason,
-      promptTokens: writerCall.usage.promptTokens,
-      completionTokens: writerCall.usage.completionTokens,
-      cost: writerCall.usage.cost,
-      latencyMs: writerLatency,
-      gates: grade.gates as unknown as Record<string, boolean>,
-      violations: grade.violations,
+  input.recordAttempt({
+    content: writerCall.data,
+    publicProse: prose,
+    role: "content_writer",
+    model: input.policy.model,
+    fixtureId: input.fixture.id,
+    trial: input.trial,
+    schemaName: format.json_schema.name,
+    responseModel: writerCall.responseModel,
+    finishReason: writerCall.finishReason,
+    promptTokens: writerCall.usage.promptTokens,
+    completionTokens: writerCall.usage.completionTokens,
+    cost: writerCall.usage.cost,
+    latencyMs: writerLatency,
+    gates: grade.gates as unknown as Record<string, boolean>,
+    violations: grade.violations,
+  });
+  input.recordAttempt({
+    content: auditCall.data,
+    publicProse: "",
+    role: "content_auditor",
+    model: input.auditorPolicy.model,
+    fixtureId: input.fixture.id,
+    trial: input.trial,
+    schemaName: auditFormat.json_schema.name,
+    responseModel: auditCall.responseModel,
+    finishReason: auditCall.finishReason,
+    promptTokens: auditCall.usage.promptTokens,
+    completionTokens: auditCall.usage.completionTokens,
+    cost: auditCall.usage.cost,
+    latencyMs: auditLatency,
+    gates: {
+      schema: parsedAudit.success,
+      coverage: coverageOk,
+      supported: supportedOk,
+      factIds: factIdsOk,
     },
-    {
-      content: auditCall.data,
-      publicProse: "",
-      role: "content_auditor",
-      model: input.auditorPolicy.model,
-      fixtureId: input.fixture.id,
-      trial: input.trial,
-      schemaName: auditFormat.json_schema.name,
-      responseModel: auditCall.responseModel,
-      finishReason: auditCall.finishReason,
-      promptTokens: auditCall.usage.promptTokens,
-      completionTokens: auditCall.usage.completionTokens,
-      cost: auditCall.usage.cost,
-      latencyMs: auditLatency,
-      gates: {
-        schema: parsedAudit.success,
-        coverage: coverageOk,
-        supported: supportedOk,
-        factIds: factIdsOk,
-      },
-      violations: auditViolations,
-    },
-  ];
+    violations: auditViolations,
+  });
 }
 
 async function main(): Promise<void> {
@@ -427,6 +426,11 @@ async function main(): Promise<void> {
   ) as unknown as RoleTransportClient;
   const budget: BudgetReservation = { reserved: 0, spent: 0, maxCost: options.maxCost };
   const reserve = reserveBudget(budget);
+  const recordAttempt = (record: AttemptRecord): void => {
+    budget.spent += record.cost;
+    records.push(record);
+    writeCheckpoint(record, records.length - 1);
+  };
 
   const runDirectory = join("artifacts", "facts-first-eval", runId);
   if (existsSync(runDirectory)) {
@@ -515,7 +519,7 @@ async function main(): Promise<void> {
       for (const fixtureId of plan.extractionFixtures) {
         const fixture = byId.get(fixtureId) as Extract<EvalFixture, { kind: "extraction" }>;
         for (let trial = 1; trial <= plan.trials; trial++) {
-          const attemptRecords = await runExtractionAttempt({
+          await runExtractionAttempt({
             fixture,
             extractorPolicy: extractor,
             verifierPolicy: verifier,
@@ -524,12 +528,8 @@ async function main(): Promise<void> {
             verifierPreflight,
             trial,
             reserve,
+            recordAttempt,
           });
-          for (const record of attemptRecords) {
-            budget.spent += record.cost;
-            records.push(record);
-            writeCheckpoint(record, records.length - 1);
-          }
         }
       }
 
@@ -539,7 +539,7 @@ async function main(): Promise<void> {
           { kind: "package" | "comparison" | "category" }
         >;
         for (let trial = 1; trial <= plan.trials; trial++) {
-          const attemptRecords = await runWritingAttempt({
+          await runWritingAttempt({
             fixture,
             policy: writer,
             auditorPolicy: auditor,
@@ -548,12 +548,8 @@ async function main(): Promise<void> {
             auditorPreflight,
             trial,
             reserve,
+            recordAttempt,
           });
-          for (const record of attemptRecords) {
-            budget.spent += record.cost;
-            records.push(record);
-            writeCheckpoint(record, records.length - 1);
-          }
         }
       }
     }

@@ -138,6 +138,44 @@ function formatSchemaViolations(error: z.ZodError): string[] {
   });
 }
 
+function requiredPackageForPath(
+  kind: "comparison" | "package" | "category",
+  path: string,
+  packageKeys: string[]
+): string | null {
+  if (kind !== "comparison" || path === "verdict") return null;
+  const side = /^criteria\..+\.(a|b)$/u.exec(path)?.[1];
+  if (!side) return null;
+  return side === "a" ? packageKeys[0]! : packageKeys[1]!;
+}
+
+function factReferenceViolations(input: {
+  factIds: string[];
+  path: string;
+  factPackageByName: Map<string, string>;
+  allowedPackages: Set<string>;
+  kind: "comparison" | "package" | "category";
+  packageKeys: string[];
+}): string[] {
+  const requiredPackage = requiredPackageForPath(input.kind, input.path, input.packageKeys);
+  const violations: string[] = [];
+  for (const factId of input.factIds) {
+    const packageName = input.factPackageByName.get(factId);
+    if (!packageName) {
+      violations.push(`Unknown fact identifier ${factId} in path ${input.path}`);
+    } else if (!input.allowedPackages.has(packageName)) {
+      violations.push(
+        `Fact ${factId} belongs to ${packageName}, which is not a participant in this ${input.kind} content`
+      );
+    } else if (requiredPackage && packageName !== requiredPackage) {
+      violations.push(
+        `Fact ${factId} belongs to ${packageName}, but path ${input.path} requires facts from ${requiredPackage}`
+      );
+    }
+  }
+  return violations;
+}
+
 function validateFactReferences(
   data: unknown,
   factsByPackage: Map<string, VerifiedPackageFact[]>,
@@ -157,30 +195,19 @@ function validateFactReferences(
   }
   const packageKeys = [...factsByPackage.keys()];
   const allowedPackages = kind === "package" ? new Set([packageKeys[0]]) : new Set(packageKeys);
-  const requiredPackageForPath = (path: string): string | null => {
-    if (kind !== "comparison" || path === "verdict") return null;
-    const side = /^criteria\..+\.(a|b)$/u.exec(path)?.[1];
-    if (!side) return null;
-    return side === "a" ? packageKeys[0]! : packageKeys[1]!;
-  };
 
   const violations: string[] = [];
   for (const reference of parsed.data) {
-    const requiredPackage = requiredPackageForPath(reference.path);
-    for (const factId of reference.factIds) {
-      const packageName = factPackageByName.get(factId);
-      if (!packageName) {
-        violations.push(`Unknown fact identifier ${factId} in path ${reference.path}`);
-      } else if (!allowedPackages.has(packageName)) {
-        violations.push(
-          `Fact ${factId} belongs to ${packageName}, which is not a participant in this ${kind} content`
-        );
-      } else if (requiredPackage && packageName !== requiredPackage) {
-        violations.push(
-          `Fact ${factId} belongs to ${packageName}, but path ${reference.path} requires facts from ${requiredPackage}`
-        );
-      }
-    }
+    violations.push(
+      ...factReferenceViolations({
+        factIds: reference.factIds,
+        path: reference.path,
+        factPackageByName,
+        allowedPackages,
+        kind,
+        packageKeys,
+      })
+    );
   }
   return { valid: violations.length === 0, violations };
 }
@@ -188,27 +215,33 @@ function validateFactReferences(
 function validateAuditCoverage(
   response: ContentAuditResponse,
   requiredPaths: string[],
-  factsByPackage: Map<string, VerifiedPackageFact[]>
+  factsByPackage: Map<string, VerifiedPackageFact[]>,
+  kind: "comparison" | "package" | "category"
 ): { valid: boolean; violations: string[] } {
   const seen = new Map<string, number>();
   for (const assessment of response.assessments) {
     seen.set(assessment.path, (seen.get(assessment.path) ?? 0) + 1);
   }
 
-  const knownFactIds = new Set<string>();
+  const factPackageByName = new Map<string, string>();
   for (const packageFacts of factsByPackage.values()) {
-    for (const fact of packageFacts) knownFactIds.add(fact.id);
+    for (const fact of packageFacts) factPackageByName.set(fact.id, fact.packageName);
   }
+  const packageKeys = [...factsByPackage.keys()];
+  const allowedPackages = kind === "package" ? new Set([packageKeys[0]]) : new Set(packageKeys);
 
   const violations: string[] = [];
   for (const assessment of response.assessments) {
-    for (const factId of assessment.factIds) {
-      if (!knownFactIds.has(factId)) {
-        violations.push(
-          `Auditor referenced unknown fact identifier ${factId} at path ${assessment.path}`
-        );
-      }
-    }
+    violations.push(
+      ...factReferenceViolations({
+        factIds: assessment.factIds,
+        path: assessment.path,
+        factPackageByName,
+        allowedPackages,
+        kind,
+        packageKeys,
+      })
+    );
   }
   for (const path of requiredPaths) {
     const count = seen.get(path) ?? 0;
@@ -269,19 +302,21 @@ export async function generateGroundedContent<TInput, TOutput>({
     if (error instanceof RoleCallError) {
       usage.tokens += (error.usage?.promptTokens ?? 0) + (error.usage?.completionTokens ?? 0);
       usage.cost += error.cost;
+      if (error.requestedModel) lastModel = error.requestedModel;
     }
   };
 
   const fail = (
     code: ContentFailureCode,
     role: string,
-    violations: string[] = []
+    violations: string[] = [],
+    model: string | null = null
   ): GroundedContentResult<TOutput> => ({
     ok: false,
     code,
     usage,
     role,
-    model: lastModel || null,
+    model: model ?? (lastModel || null),
     item,
     violations: violations.slice(0, 10),
   });
@@ -374,16 +409,17 @@ export async function generateGroundedContent<TInput, TOutput>({
       addCall(auditCall);
     } catch (error) {
       addFailedCall(error);
-      return fail(failureCodeForCallError(error), "content_auditor");
+      return fail(failureCodeForCallError(error), "content_auditor", [], null);
     }
 
     const parsedAudit = contentAuditResponseSchema.safeParse(auditCall.data);
     if (!parsedAudit.success) {
-      if (usage.corrections >= 1) return fail("content_schema_invalid", "content_auditor");
+      if (usage.corrections >= 1)
+        return fail("content_schema_invalid", "content_auditor", [], auditCall.model);
       usage.corrections += 1;
       activePrompt = withCorrection(prompt, ["audit response schema invalid"]);
     } else {
-      const coverage = validateAuditCoverage(parsedAudit.data, requiredPaths, factsByPackage);
+      const coverage = validateAuditCoverage(parsedAudit.data, requiredPaths, factsByPackage, kind);
       const unsupported = auditViolations(parsedAudit.data);
       const violations = [...coverage.violations, ...unsupported];
       if (violations.length === 0) {
@@ -393,7 +429,7 @@ export async function generateGroundedContent<TInput, TOutput>({
       if (usage.corrections >= 1) {
         const code =
           coverage.violations.length > 0 ? "content_audit_incomplete" : "content_unsupported";
-        return fail(code, "content_auditor", violations);
+        return fail(code, "content_auditor", violations, auditCall.model);
       }
       usage.corrections += 1;
       activePrompt = withCorrection(prompt, violations);

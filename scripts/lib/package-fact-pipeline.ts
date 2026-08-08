@@ -149,6 +149,7 @@ export async function extractVerifiedPackageFacts(
     if (error instanceof RoleCallError) {
       usage.tokens += (error.usage?.promptTokens ?? 0) + (error.usage?.completionTokens ?? 0);
       usage.cost += error.cost;
+      if (error.requestedModel) lastModel = error.requestedModel;
     }
   };
 

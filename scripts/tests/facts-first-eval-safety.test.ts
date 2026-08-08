@@ -255,3 +255,5 @@ assert.throws(() => assertNoCredentials("token: github_pat_ABCDEFGHIJKLMNOP"), /
 }
 
 process.stdout.write("Facts-first eval safety tests passed\n");
+
+assert.deepEqual(parseEvalOptions(["--", "--stage=screen", "--max-cost=0.05"]).stage, "screen");

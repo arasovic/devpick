@@ -159,6 +159,7 @@ export function parseEvalOptions(args: string[]): EvalOptions {
   let trialsProvided = false;
 
   for (const arg of args) {
+    if (arg === "--") continue;
     if (arg === "--yes") {
       yes = true;
     } else if (arg.startsWith("--stage=")) {

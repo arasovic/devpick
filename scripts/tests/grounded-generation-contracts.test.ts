@@ -67,37 +67,20 @@ assert.match(backfillSource, /GITHUB_STEP_SUMMARY/);
 assert.doesNotMatch(backfillSource, /\.delete\(/);
 assert.doesNotMatch(backfillSource, /console\.(?:log|info|warn|error)\([^\n]*sourceText/);
 
+const rolloutWorkflow = readFileSync(".github/workflows/facts-first-rollout.yml", "utf8");
 const npmStep = nightlyWorkflow.indexOf("- name: Collect npm data");
 const githubStep = nightlyWorkflow.indexOf("- name: Collect GitHub data");
-const factRefreshStep = nightlyWorkflow.indexOf(
-  "- name: Refresh verified package facts (rollout-gated)"
-);
 const generationStep = nightlyWorkflow.indexOf("- name: Generate AI content");
-assert.ok(
-  npmStep >= 0 &&
-    npmStep < githubStep &&
-    githubStep < factRefreshStep &&
-    factRefreshStep < generationStep
-);
+assert.ok(npmStep >= 0 && npmStep < githubStep && githubStep < generationStep);
 const npmStepBody = nightlyWorkflow.slice(npmStep, githubStep);
-const githubStepBody = nightlyWorkflow.slice(githubStep, factRefreshStep);
+const githubStepBody = nightlyWorkflow.slice(githubStep, generationStep);
 assert.doesNotMatch(npmStepBody, /GITHUB_TOKEN:/);
 assert.match(githubStepBody, /GITHUB_TOKEN: \$\{\{ secrets\.GH_PAT_TOKEN \}\}/);
+assert.doesNotMatch(nightlyWorkflow, /Refresh verified package facts/);
+assert.doesNotMatch(nightlyWorkflow, /run_facts_first/);
+assert.doesNotMatch(nightlyWorkflow, /AI_FACT_BUDGET_LIMIT/);
 assert.match(nightlyWorkflow, /AI_BUDGET_LIMIT: "1\.50"/);
-assert.match(nightlyWorkflow, /AI_FACT_BUDGET_LIMIT: "0\.50"/);
 assert.match(nightlyWorkflow, /node-version: 22/);
-assert.match(nightlyWorkflow, /refresh:facts/);
-assert.match(nightlyWorkflow, /run_facts_first/);
-assert.match(
-  nightlyWorkflow,
-  /github\.event_name == 'workflow_dispatch' && inputs\.run_facts_first == true/
-);
-const refreshStepBody = nightlyWorkflow.slice(factRefreshStep, generationStep);
-assert.doesNotMatch(refreshStepBody, /promotion|pull_request/);
-assert.match(
-  refreshStepBody,
-  /github\.event_name == 'workflow_dispatch' && inputs\.run_facts_first == true/
-);
 const auditStep = nightlyWorkflow.indexOf("- name: Audit and fix metric violations");
 const generationStepBody = nightlyWorkflow.slice(generationStep, auditStep);
 assert.match(
@@ -105,22 +88,25 @@ assert.match(
   /github\.event_name != 'pull_request' \|\| steps\.promotion\.outputs\.promote == 'true'/
 );
 assert.match(generationStepBody, /--legacy/);
-const factsFirstStep = nightlyWorkflow.indexOf(
-  "- name: Generate AI content (facts-first, rollout-gated)"
-);
-const factsFirstStepBody = nightlyWorkflow.slice(factsFirstStep, auditStep);
-assert.match(
-  factsFirstStepBody,
-  /github\.event_name == 'workflow_dispatch' && inputs\.run_facts_first == true/
-);
-assert.doesNotMatch(factsFirstStepBody, /--legacy/);
 assert.doesNotMatch(nightlyWorkflow, /(?:ANTHROPIC|GEMINI|OPENAI|DEEPSEEK)_API_KEY/);
 assert.match(nightlyWorkflow, /OPENROUTER_API_KEY: \$\{\{ secrets\.OPENROUTER_API_KEY \}\}/);
 
-const overridesSource = readFileSync("data/ai-overrides.json", "utf8");
-assert.doesNotMatch(overridesSource, /"roles"\s*:/);
-assert.match(generatorSource, /resolveRolePolicy/);
-assert.match(generatorSource, /migration 0012/);
+assert.match(rolloutWorkflow, /workflow_dispatch/);
+assert.doesNotMatch(rolloutWorkflow, /schedule:|pull_request:/);
+assert.match(rolloutWorkflow, /run_facts_first/);
+assert.match(rolloutWorkflow, /refresh:facts/);
+assert.match(rolloutWorkflow, /generate-ai-content\.ts --yes$/m);
+assert.doesNotMatch(rolloutWorkflow, /--legacy/);
+assert.match(rolloutWorkflow, /audit:comparisons:fix/);
+assert.match(rolloutWorkflow, /pnpm build/);
+assert.doesNotMatch(rolloutWorkflow, /- name: Deploy/);
+assert.doesNotMatch(rolloutWorkflow, /deploy:site|deploy:mcp/);
+assert.match(rolloutWorkflow, /AI_FACT_BUDGET_LIMIT: \$\{\{ inputs\.fact_budget \}\}/);
+assert.match(rolloutWorkflow, /AI_BUDGET_LIMIT: \$\{\{ inputs\.ai_budget \}\}/);
+assert.match(
+  rolloutWorkflow,
+  /github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'/
+);
 
 function generation<T>(data: T, promptTokens = 1, completionTokens = 2) {
   return { data, model: "test-model", usage: { promptTokens, completionTokens } };

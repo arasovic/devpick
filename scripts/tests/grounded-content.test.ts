@@ -623,7 +623,12 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
       assessments: requiredPaths(comparisonOutput).map((path) => ({
         path,
         supported: true,
-        factIds: [factA1.id, factB1.id],
+        factIds:
+          path === "verdict"
+            ? [factA1.id, factB1.id]
+            : path.endsWith(".a")
+              ? [factA1.id]
+              : [factB1.id],
         violationClass: "supported",
         explanation: "ok",
       })),
@@ -841,4 +846,81 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
   assert.equal(result.item, "pkg-a-vs-pkg-b");
   assert.equal(audit.calls.length, 0);
   assert.ok(result.violations.some((violation) => violation.includes("requires facts from pkg-a")));
+}
+
+{
+  const comparisonOutput: {
+    verdict: string;
+    criteria: Record<string, { a: string; b: string; winner: string }>;
+    factReferences: Array<{ path: string; factIds: string[] }>;
+  } = {
+    verdict: "Comparison verdict text.",
+    criteria: {
+      API: { a: "x", b: "y", winner: "a" },
+      DX: { a: "x", b: "y", winner: "b" },
+    },
+    factReferences: [
+      { path: "verdict", factIds: [factA1.id, factB1.id] },
+      { path: "criteria.API.a", factIds: [factA1.id] },
+      { path: "criteria.API.b", factIds: [factB1.id] },
+      { path: "criteria.DX.a", factIds: [factA2.id] },
+      { path: "criteria.DX.b", factIds: [factB1.id] },
+    ],
+  };
+  const requiredPaths = (content: typeof comparisonOutput) => [
+    "verdict",
+    ...Object.keys(content.criteria).flatMap((name) => [
+      `criteria.${name}.a`,
+      `criteria.${name}.b`,
+    ]),
+  ];
+  const writer = writerAdapter([comparisonOutput]);
+  const audit = auditAdapter([
+    {
+      assessments: requiredPaths(comparisonOutput).map((path) => ({
+        path,
+        supported: true,
+        factIds: path.endsWith(".a") ? [factB1.id] : [factA1.id],
+        violationClass: "supported",
+        explanation: "ok",
+      })),
+    },
+  ]);
+  const input = {
+    kind: "comparison" as const,
+    prompt: comparisonPrompt,
+    factsByPackage,
+    metrics,
+    inputSchema: z.object({ verdict: z.string(), criteria: z.record(z.string(), z.unknown()) }),
+    outputSchema: z.object({
+      verdict: z.string(),
+      criteria: z.record(
+        z.string(),
+        z.object({ a: z.string(), b: z.string(), winner: z.string() })
+      ),
+      factReferences: z.array(z.object({ path: z.string(), factIds: z.array(z.string()) })),
+    }),
+    requiredAuditPaths: requiredPaths,
+    validateShape: () => ({ valid: true, violations: [] }),
+  };
+  const result = await generateGroundedContent({ ...input, write: writer, audit });
+  assert.equal(result.ok, false);
+  if (result.ok) throw new Error("unreachable");
+  assert.equal(result.code, "content_audit_incomplete");
+  assert.equal(result.role, "content_auditor");
+  assert.equal(result.model, "test-model");
+  assert.ok(result.violations.some((violation) => violation.includes("requires facts from")));
+}
+
+{
+  const writer = writerAdapter([
+    new RoleCallError("transport_error", 0, null, null, "openai/gpt-5.6-luna"),
+  ]);
+  const audit = auditAdapter([]);
+  const input = packageInput();
+  const result = await generateGroundedContent({ ...input, write: writer, audit });
+  assert.equal(result.ok, false);
+  if (result.ok) throw new Error("unreachable");
+  assert.equal(result.code, "content_transport_error");
+  assert.equal(result.model, "openai/gpt-5.6-luna");
 }

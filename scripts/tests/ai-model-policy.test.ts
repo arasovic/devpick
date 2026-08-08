@@ -284,3 +284,46 @@ const callInput = {
   );
   assert.equal(calls(), 0);
 }
+
+{
+  const { client, calls } = fakeClient({
+    model: "google/gemini-2.5-flash-lite",
+    choices: [{ message: { content: '{"ok":true}' }, finish_reason: "stop" }],
+    usage: { prompt_tokens: 1, completion_tokens: 1, cost: 0.00001 },
+  });
+  const longPrompt = "x".repeat(100_000);
+  await assert.rejects(
+    callStructuredRole({
+      ...callInput,
+      systemPrompt: longPrompt,
+      maxInputTokens: 1,
+      reserveBudget: () => {},
+      client,
+    }),
+    (error: unknown) =>
+      error instanceof RoleCallError &&
+      error.code === "input_limit_exceeded" &&
+      error.requestedModel === "google/gemini-2.5-flash-lite"
+  );
+  assert.equal(calls(), 0);
+}
+
+{
+  const events: string[] = [];
+  const { client, calls } = fakeClient({
+    model: "google/gemini-2.5-flash-lite",
+    choices: [{ message: { content: '{"ok":true}' }, finish_reason: "stop" }],
+    usage: { prompt_tokens: 1, completion_tokens: 1, cost: 0.00001 },
+  });
+  const result = await callStructuredRole({
+    ...callInput,
+    maxInputTokens: 10,
+    reserveBudget: (worstCaseCost) => {
+      events.push(`reserve:${worstCaseCost}`);
+    },
+    client,
+  });
+  assert.equal(events[0], `reserve:${(10 / 1_000_000) * 0.1 + (1024 / 1_000_000) * 0.4}`);
+  assert.equal(calls(), 1);
+  assert.equal(result.data.ok, true);
+}

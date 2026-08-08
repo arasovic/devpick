@@ -147,14 +147,16 @@ export type RoleCallErrorCode =
   | "response_model_substituted"
   | "schema_invalid"
   | "transport_error"
-  | "budget_exceeded";
+  | "budget_exceeded"
+  | "input_limit_exceeded";
 
 export class RoleCallError extends Error {
   constructor(
     readonly code: RoleCallErrorCode,
     readonly cost: number,
     readonly responseModel: string | null = null,
-    readonly usage: { promptTokens: number; completionTokens: number } | null = null
+    readonly usage: { promptTokens: number; completionTokens: number } | null = null,
+    readonly requestedModel: string | null = null
   ) {
     super(code);
     this.name = "RoleCallError";
@@ -195,12 +197,12 @@ export async function callStructuredRole<T>(
     input.policy.maxInputPricePerMillion < 0 ||
     input.policy.maxOutputPricePerMillion < 0
   ) {
-    throw new RoleCallError("unknown_model_pricing", 0);
+    throw new RoleCallError("unknown_model_pricing", 0, null, null, input.policy.model);
   }
   const policy = roleModelPolicySchema.parse(input.policy);
 
   if (input.preflight.eligible !== true || !input.preflight.catalogModelId) {
-    throw new RoleCallError("catalog_ineligible", 0);
+    throw new RoleCallError("catalog_ineligible", 0, null, null, policy.model);
   }
 
   const worstCaseInputTokens = input.maxInputTokens ?? MAX_ROLE_INPUT_TOKENS;
@@ -210,11 +212,20 @@ export async function callStructuredRole<T>(
   input.reserveBudget(worstCaseCost);
 
   const request = buildRoleRequest(input);
+  const promptChars = request.messages.reduce(
+    (total, message) => total + message.content.length,
+    0
+  );
+  const estimatedInputTokens = Math.ceil(promptChars / 3);
+  if (estimatedInputTokens > worstCaseInputTokens) {
+    throw new RoleCallError("input_limit_exceeded", 0, null, null, policy.model);
+  }
+
   let response: RoleTransportResponse;
   try {
     response = await input.client.chat.completions.create(request);
   } catch (error) {
-    throw new RoleCallError("transport_error", 0, null, null);
+    throw new RoleCallError("transport_error", 0, null, null, policy.model);
   }
 
   const responseModel =
@@ -223,12 +234,18 @@ export async function callStructuredRole<T>(
     !responseModel ||
     baseModelName(responseModel) !== baseModelName(input.preflight.catalogModelId)
   ) {
-    throw new RoleCallError("response_model_substituted", 0, responseModel || null);
+    throw new RoleCallError(
+      "response_model_substituted",
+      0,
+      responseModel || null,
+      null,
+      policy.model
+    );
   }
 
   const rawCost = response.usage?.cost;
   if (typeof rawCost !== "number" || !Number.isFinite(rawCost) || rawCost < 0) {
-    throw new RoleCallError("missing_usage_cost", 0, responseModel);
+    throw new RoleCallError("missing_usage_cost", 0, responseModel, null, policy.model);
   }
 
   const usage = {
@@ -240,27 +257,45 @@ export async function callStructuredRole<T>(
   const finishReason = response.choices[0]?.finish_reason ?? null;
 
   if (content === null) {
-    throw new RoleCallError("schema_invalid", usage.cost, responseModel, {
-      promptTokens: usage.promptTokens,
-      completionTokens: usage.completionTokens,
-    });
+    throw new RoleCallError(
+      "schema_invalid",
+      usage.cost,
+      responseModel,
+      {
+        promptTokens: usage.promptTokens,
+        completionTokens: usage.completionTokens,
+      },
+      policy.model
+    );
   }
 
   let parsed: unknown;
   try {
     parsed = JSON.parse(content);
   } catch {
-    throw new RoleCallError("schema_invalid", usage.cost, responseModel, {
-      promptTokens: usage.promptTokens,
-      completionTokens: usage.completionTokens,
-    });
+    throw new RoleCallError(
+      "schema_invalid",
+      usage.cost,
+      responseModel,
+      {
+        promptTokens: usage.promptTokens,
+        completionTokens: usage.completionTokens,
+      },
+      policy.model
+    );
   }
   const result = input.schema.safeParse(parsed);
   if (!result.success) {
-    throw new RoleCallError("schema_invalid", usage.cost, responseModel, {
-      promptTokens: usage.promptTokens,
-      completionTokens: usage.completionTokens,
-    });
+    throw new RoleCallError(
+      "schema_invalid",
+      usage.cost,
+      responseModel,
+      {
+        promptTokens: usage.promptTokens,
+        completionTokens: usage.completionTokens,
+      },
+      policy.model
+    );
   }
 
   return {

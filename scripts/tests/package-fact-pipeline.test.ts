@@ -507,3 +507,23 @@ verifiedPackageFactSchema;
   assert.equal(result.model, "test-model");
   assert.ok(Array.isArray(result.violations));
 }
+
+{
+  const candidate = { packageName: "tool", claim: "Claim.", spanIds: [spans[1]!.id] };
+  const extract = extractionAdapter([{ candidates: [candidate] }]);
+  const verify = verificationAdapter([
+    new RoleCallError("transport_error", 0, null, null, "openai/gpt-5.6-luna"),
+  ]);
+  const result = await extractVerifiedPackageFacts({
+    packageName: "tool",
+    packageVersion: "1.0.0",
+    source,
+    extract,
+    verify,
+  });
+  assert.equal(result.ok, false);
+  if (result.ok) throw new Error("unreachable");
+  assert.equal(result.code, "fact_transport_error");
+  assert.equal(result.model, "openai/gpt-5.6-luna");
+  assert.equal(result.role, "fact_verifier");
+}
