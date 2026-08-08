@@ -1,4 +1,5 @@
 import { z } from "zod";
+export { evaluateGenerationCheckpoint, validateRslintIdentity } from "./ai-canary-evaluation";
 
 export const CANARY_MODELS = ["google/gemini-3.1-flash-lite", "x-ai/grok-4.3"] as const;
 export const CANARY_PHASE = "phase_2" as const;
@@ -104,28 +105,6 @@ export function describeCanaryRequest(
   role: "generator" | "verifier"
 ): string {
   return `${role} response from ${buildCanaryRequestConfig(generatorModel, role).model}`;
-}
-
-export function validateRslintIdentity(text: string): { valid: boolean; violations: string[] } {
-  const stalePatterns = [
-    /@?rslint(?:\/core)?[^.!?\n]{0,160}\b(?:written|built|implemented|powered)\b[^.!?\n]{0,80}\bRust\b/iu,
-    /\bRust[- ]based\b[^.!?\n]{0,100}@?rslint(?:\/core)?/iu,
-    /@?rslint(?:\/core)?['’]s[^.!?\n]{0,100}\bRust\b/iu,
-  ];
-  const hasStaleFraming = stalePatterns.some((pattern) => pattern.test(text));
-  const hasCurrentIdentity = text
-    .split(/\n\s*\n/u)
-    .some(
-      (paragraph) =>
-        /@?rslint(?:\/core)?/iu.test(paragraph) && /\bGo\b|Go-based|typescript-go/iu.test(paragraph)
-    );
-  const valid = !hasStaleFraming && hasCurrentIdentity;
-  return {
-    valid,
-    violations: valid
-      ? []
-      : ["Rslint identity must reject stale Rust framing and mention Go or typescript-go"],
-  };
 }
 
 export function parseCanaryOptions(args: string[]): { yes: boolean; maxCost: number } {
