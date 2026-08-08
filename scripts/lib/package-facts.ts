@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { normalizeEvidenceText } from "./package-grounding";
+import { buildPackageFingerprint, normalizeEvidenceText } from "./package-grounding";
+import { SPAN_ALGORITHM_VERSION } from "./source-spans";
 
 export const FACT_SCHEMA_VERSION = "v1";
 export const FACT_EXTRACTION_PROMPT_VERSION = "v1";
@@ -85,6 +86,38 @@ export function buildPackageFactsFingerprint(input: {
       ])
     )
     .digest("hex");
+}
+
+export interface ExpectedPackageFactsInput {
+  packageVersion: string;
+  sourceHash: string;
+  latestVersion: string | null;
+  editorialHash: string;
+  extractionModel: string;
+  verificationModel: string;
+  spanAlgorithmVersion?: string;
+  factSchemaVersion?: string;
+  extractionPromptVersion?: string;
+  verificationPromptVersion?: string;
+}
+
+export function buildExpectedPackageFactsFields(
+  input: ExpectedPackageFactsInput
+): PackageFactsFreshnessFields | null {
+  if (!input.latestVersion || input.packageVersion !== input.latestVersion) {
+    return null;
+  }
+  return {
+    packageVersion: input.packageVersion,
+    groundingFingerprint: buildPackageFingerprint(input.sourceHash, input.editorialHash),
+    sourceHash: input.sourceHash,
+    spanAlgorithmVersion: input.spanAlgorithmVersion ?? SPAN_ALGORITHM_VERSION,
+    factSchemaVersion: input.factSchemaVersion ?? FACT_SCHEMA_VERSION,
+    extractionModel: input.extractionModel,
+    extractionPromptVersion: input.extractionPromptVersion ?? FACT_EXTRACTION_PROMPT_VERSION,
+    verificationModel: input.verificationModel,
+    verificationPromptVersion: input.verificationPromptVersion ?? FACT_VERIFICATION_PROMPT_VERSION,
+  };
 }
 
 export function isPackageFactsCurrent(input: PackageFactsFreshnessInput): boolean {

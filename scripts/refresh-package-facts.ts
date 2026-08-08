@@ -4,7 +4,7 @@ import { createOpenRouterClient } from "./lib/ai-canary-openrouter";
 import {
   callStructuredRole,
   MAX_ROLE_INPUT_TOKENS,
-  RoleCallError,
+  preflightRoleModel,
   type RoleModelPolicy,
   type RoleTransportClient,
 } from "./lib/ai-model-policy";
@@ -16,7 +16,7 @@ import {
 import { buildStrictResponseFormat } from "./lib/ai-canary-openrouter";
 import { loadOverrides, resolveRolePolicy } from "./lib/ai-overrides";
 import {
-  buildPackageFactsFingerprint,
+  buildExpectedPackageFactsFields,
   FACT_EXTRACTION_PROMPT_VERSION,
   FACT_SCHEMA_VERSION,
   FACT_VERIFICATION_PROMPT_VERSION,
@@ -35,11 +35,6 @@ import {
   type FactVerificationAdapter,
   type VerifiedPackageFactSet,
 } from "./lib/package-fact-pipeline";
-import {
-  assertCatalogPreflight,
-  openRouterEndpointsResponseSchema,
-  openRouterModelsResponseSchema,
-} from "./lib/openrouter-catalog";
 import { writeStepSummary } from "./lib/step-summary";
 
 export interface RefreshOptions {
@@ -142,20 +137,14 @@ export function buildExpectedFactFields(input: {
   editorialHash: string;
   policies: FactRolePolicies;
 }): PackageFactsFreshnessFields | null {
-  if (!input.latestVersion || input.grounding.packageVersion !== input.latestVersion) {
-    return null;
-  }
-  return {
+  return buildExpectedPackageFactsFields({
     packageVersion: input.grounding.packageVersion,
-    groundingFingerprint: buildPackageFingerprint(input.grounding.sourceHash, input.editorialHash),
     sourceHash: input.grounding.sourceHash,
-    spanAlgorithmVersion: SPAN_ALGORITHM_VERSION,
-    factSchemaVersion: FACT_SCHEMA_VERSION,
+    latestVersion: input.latestVersion,
+    editorialHash: input.editorialHash,
     extractionModel: input.policies.extractor.model,
-    extractionPromptVersion: FACT_EXTRACTION_PROMPT_VERSION,
     verificationModel: input.policies.verifier.model,
-    verificationPromptVersion: FACT_VERIFICATION_PROMPT_VERSION,
-  };
+  });
 }
 
 export type FactPackageStatus =
@@ -354,49 +343,6 @@ export async function runFactRefresh(
   }
 
   return summary;
-}
-
-const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
-const CATALOG_REQUIRED_PARAMETERS = ["max_tokens", "response_format", "structured_outputs"] as const;
-
-function roleReasoningEffort(
-  policy: RoleModelPolicy
-): "low" | "medium" | "high" | null {
-  return policy.reasoningEffort === "minimal" ? null : policy.reasoningEffort;
-}
-
-async function preflightRoleModel(
-  policy: RoleModelPolicy
-): Promise<{ eligible: true; catalogModelId: string }> {
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  const headers: Record<string, string> = {};
-  if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
-  const [modelsResponse, endpointsResponse] = await Promise.all([
-    fetch(`${OPENROUTER_BASE_URL}/models`, { headers, signal: AbortSignal.timeout(30_000) }),
-    fetch(`${OPENROUTER_BASE_URL}/models/${encodeURIComponent(policy.model)}/endpoints`, {
-      headers,
-      signal: AbortSignal.timeout(30_000),
-    }),
-  ]);
-  if (!modelsResponse.ok || !endpointsResponse.ok) {
-    throw new Error(`OpenRouter catalog preflight failed for ${policy.model}`);
-  }
-  const models = openRouterModelsResponseSchema.parse(await modelsResponse.json());
-  const endpoints = openRouterEndpointsResponseSchema.parse(await endpointsResponse.json());
-  assertCatalogPreflight({
-    models,
-    endpoints,
-    model: policy.model,
-    requiredParameters: CATALOG_REQUIRED_PARAMETERS,
-    inputTokens: MAX_ROLE_INPUT_TOKENS,
-    maxOutputTokens: policy.maxOutputTokens,
-    maxPrice: {
-      prompt: policy.maxInputPricePerMillion / 1_000_000,
-      completion: policy.maxOutputPricePerMillion / 1_000_000,
-    },
-    reasoningEffort: roleReasoningEffort(policy),
-  });
-  return { eligible: true, catalogModelId: policy.model };
 }
 
 function createRoleAdapters(input: {

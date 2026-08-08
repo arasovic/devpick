@@ -1,0 +1,304 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { buildPackageFingerprint, hashGroundingText } from "../lib/package-grounding";
+import type { VerifiedPackageFact } from "../lib/package-facts";
+import type { PackageData } from "../lib/prompts";
+import type {
+  FactsFirstCategoryOverview,
+  FactsFirstPackageSummary,
+} from "../lib/ai-response-schemas";
+import {
+  buildCategoryGenerationTask,
+  buildComparisonGenerationTask,
+  buildFactFingerprintFromRow,
+  buildPackageGenerationTask,
+  buildPackagePersistValues,
+  type TaskPolicies,
+  type TaskFactRow,
+  type TaskGroundingRow,
+} from "../generate-ai-content";
+
+const policies: TaskPolicies = {
+  extractorModel: "google/gemini-2.5-flash-lite",
+  verifierModel: "google/gemini-2.5-flash-lite",
+};
+
+const fact: VerifiedPackageFact = {
+  id: "fact-0123456789abcdef",
+  packageName: "pkg",
+  claim: "Pkg is a developer tool.",
+  spanIds: ["span-0001-aaaaaaaaaaaa"],
+};
+
+const grounding: TaskGroundingRow = {
+  packageVersion: "1.0.0",
+  sourceHash: "hash-a",
+};
+
+const factRow: TaskFactRow = {
+  packageVersion: "1.0.0",
+  groundingFingerprint: buildPackageFingerprint("hash-a", hashGroundingText("")),
+  sourceHash: "hash-a",
+  spanAlgorithmVersion: "v1",
+  factSchemaVersion: "v1",
+  extractionModel: "google/gemini-2.5-flash-lite",
+  extractionPromptVersion: "v1",
+  verificationModel: "google/gemini-2.5-flash-lite",
+  verificationPromptVersion: "v1",
+  facts: [fact],
+};
+
+const packageData: PackageData = {
+  name: "pkg",
+  description: "A tool.",
+  latestVersion: "1.0.0",
+  weeklyDownloads: 100,
+};
+
+function buildPackageInput(overrides?: Partial<Parameters<typeof buildPackageGenerationTask>[0]>) {
+  return {
+    packageId: 1,
+    packageName: "pkg",
+    latestVersion: "1.0.0",
+    grounding,
+    factRow,
+    editorialContext: "",
+    policies,
+    packageData,
+    ...overrides,
+  };
+}
+
+{
+  const task = buildPackageGenerationTask(buildPackageInput());
+  assert.equal(task.ok, true);
+  if (!task.ok) throw new Error("unreachable");
+  assert.equal(task.kind, "package");
+  assert.equal(task.factsByPackage.size, 1);
+  assert.equal(task.factsByPackage.get("pkg")?.[0]?.id, "fact-0123456789abcdef");
+  assert.deepEqual(task.requiredAuditPaths({} as FactsFirstPackageSummary), [
+    "summary",
+    "whenToUse",
+    "whenNotToUse",
+  ]);
+  assert.match(task.fingerprint, /^[a-f0-9]{64}$/u);
+  const payload = {
+    kind: "package" as const,
+    packageNames: ["pkg"],
+    facts: Object.fromEntries(task.factsByPackage),
+    metrics: task.metrics,
+  };
+  const user = task.prompt.buildUserPrompt(payload);
+  assert.match(user, /fact-0123456789abcdef/);
+  assert.match(user, /Pkg is a developer tool/);
+  assert.doesNotMatch(user, /README/i);
+  assert.doesNotMatch(user, /sourceText/i);
+}
+
+{
+  const task = buildPackageGenerationTask(
+    buildPackageInput({ grounding: undefined })
+  );
+  assert.deepEqual(task, { ok: false, code: "missing_grounding" });
+}
+
+{
+  const task = buildPackageGenerationTask(
+    buildPackageInput({ grounding: { packageVersion: "0.9.0", sourceHash: "hash-a" } })
+  );
+  assert.deepEqual(task, { ok: false, code: "stale_grounding" });
+}
+
+{
+  const task = buildPackageGenerationTask(buildPackageInput({ factRow: undefined }));
+  assert.deepEqual(task, { ok: false, code: "missing_facts" });
+}
+
+{
+  const task = buildPackageGenerationTask(
+    buildPackageInput({
+      factRow: { ...factRow, verificationModel: "openai/gpt-5.6-luna" },
+    })
+  );
+  assert.deepEqual(task, { ok: false, code: "stale_facts" });
+}
+
+{
+  const task = buildPackageGenerationTask(
+    buildPackageInput({
+      factRow: { ...factRow, facts: [{ id: "bad", packageName: "pkg", claim: "x" }] },
+    })
+  );
+  assert.deepEqual(task, { ok: false, code: "invalid_facts" });
+}
+
+{
+  const first = buildPackageGenerationTask(
+    buildPackageInput({
+      editorialContext: "ctx-a",
+      factRow: {
+        ...factRow,
+        groundingFingerprint: buildPackageFingerprint("hash-a", hashGroundingText("ctx-a")),
+      },
+    })
+  );
+  const second = buildPackageGenerationTask(
+    buildPackageInput({
+      editorialContext: "ctx-b",
+      factRow: {
+        ...factRow,
+        groundingFingerprint: buildPackageFingerprint("hash-a", hashGroundingText("ctx-b")),
+      },
+    })
+  );
+  assert.ok(first.ok && second.ok);
+  assert.notEqual(first.fingerprint, second.fingerprint);
+}
+
+{
+  const fingerprintA = buildFactFingerprintFromRow(factRow, "editorial-hash");
+  const fingerprintB = buildFactFingerprintFromRow(
+    { ...factRow, extractionModel: "openai/gpt-5.6-luna" },
+    "editorial-hash"
+  );
+  assert.match(fingerprintA, /^[a-f0-9]{64}$/u);
+  assert.notEqual(fingerprintA, fingerprintB);
+}
+
+{
+  const task = buildComparisonGenerationTask({
+    slug: "pkg-vs-other",
+    packageA: {
+      packageId: 1,
+      name: "pkg",
+      latestVersion: "1.0.0",
+      grounding,
+      factRow,
+      data: packageData,
+    },
+    packageB: {
+      packageId: 2,
+      name: "other",
+      latestVersion: "2.0.0",
+      grounding: { packageVersion: "2.0.0", sourceHash: "hash-b" },
+      factRow: {
+        ...factRow,
+        packageVersion: "2.0.0",
+        sourceHash: "hash-b",
+        groundingFingerprint: buildPackageFingerprint("hash-b", hashGroundingText("")),
+        facts: [{ ...fact, id: "fact-2345678901abcdef", packageName: "other", claim: "Other is a tool." }],
+      },
+      data: { ...packageData, name: "other", latestVersion: "2.0.0" },
+    },
+    context: "ctx",
+    policies,
+  });
+  assert.equal(task.ok, true);
+  if (!task.ok) throw new Error("unreachable");
+  assert.equal(task.factsByPackage.size, 2);
+  assert.deepEqual(task.factsByPackage.get("pkg")?.[0]?.id, "fact-0123456789abcdef");
+  assert.deepEqual(task.factsByPackage.get("other")?.[0]?.id, "fact-2345678901abcdef");
+}
+
+{
+  const task = buildComparisonGenerationTask({
+    slug: "pkg-vs-other",
+    packageA: {
+      packageId: 1,
+      name: "pkg",
+      latestVersion: "1.0.0",
+      grounding,
+      factRow,
+      data: packageData,
+    },
+    packageB: {
+      packageId: 2,
+      name: "other",
+      latestVersion: "2.0.0",
+      grounding: { packageVersion: "2.0.0", sourceHash: "hash-b" },
+      factRow: undefined,
+      data: { ...packageData, name: "other", latestVersion: "2.0.0" },
+    },
+    context: "ctx",
+    policies,
+  });
+  assert.equal(task.ok, false);
+  if (task.ok) throw new Error("unreachable");
+  assert.equal(task.code, "missing_facts");
+  assert.equal(task.member, "other");
+}
+
+{
+  const members = [
+    { packageId: 1, name: "pkg-a", latestVersion: "1.0.0", grounding, factRow, data: packageData },
+    {
+      packageId: 2,
+      name: "pkg-b",
+      latestVersion: "2.0.0",
+      grounding: { packageVersion: "2.0.0", sourceHash: "hash-b" },
+      factRow: {
+        ...factRow,
+        packageVersion: "2.0.0",
+        sourceHash: "hash-b",
+        groundingFingerprint: buildPackageFingerprint("hash-b", hashGroundingText("")),
+        facts: [{ ...fact, id: "fact-2345678901abcdef", packageName: "pkg-b", claim: "B is a tool." }],
+      },
+      data: { ...packageData, name: "pkg-b", latestVersion: "2.0.0" },
+    },
+  ];
+  const task = buildCategoryGenerationTask({
+    categoryId: 7,
+    categorySlug: "tooling",
+    categoryName: "Tooling",
+    members,
+    context: "",
+    policies,
+  });
+  assert.equal(task.ok, true);
+  if (!task.ok) throw new Error("unreachable");
+  assert.equal(task.factsByPackage.size, 2);
+  assert.deepEqual(task.requiredAuditPaths({} as FactsFirstCategoryOverview), ["overview"]);
+}
+
+{
+  const task = buildCategoryGenerationTask({
+    categoryId: 7,
+    categorySlug: "tooling",
+    categoryName: "Tooling",
+    members: [
+      { packageId: 1, name: "pkg-a", latestVersion: "1.0.0", grounding, factRow: undefined, data: packageData },
+    ],
+    context: "",
+    policies,
+  });
+  assert.equal(task.ok, false);
+  if (task.ok) throw new Error("unreachable");
+  assert.equal(task.code, "missing_facts");
+  assert.equal(task.member, "pkg-a");
+}
+
+{
+  const persistValues = buildPackagePersistValues({
+    packageId: 1,
+    content: {
+      summary: "s",
+      whenToUse: "- x",
+      whenNotToUse: "- y",
+      factReferences: [],
+    },
+    model: "google/gemini-2.5-flash-lite",
+    fingerprint: "fp",
+    version: "1.0.0",
+  });
+  assert.equal("groundedFacts" in persistValues, false);
+  assert.equal(persistValues.summary, "s");
+  assert.equal(persistValues.groundingFingerprint, "fp");
+  assert.equal(persistValues.aiModel, "google/gemini-2.5-flash-lite");
+}
+
+const generatorSource = readFileSync("scripts/generate-ai-content.ts", "utf8");
+assert.match(generatorSource, /buildPackageGenerationTask/);
+assert.match(generatorSource, /generateGroundedContent/);
+assert.match(generatorSource, /packageFacts/);
+assert.doesNotMatch(generatorSource, /groundedFacts: data\.groundingClaims/);
+assert.doesNotMatch(generatorSource, /generateWithGroundingValidation/);

@@ -72,3 +72,47 @@ export function isCategoryContentStale(input: CategoryStalenessInput): boolean {
   if (!input.generatedAt) return true;
   return input.now.getTime() - input.generatedAt.getTime() >= CATEGORY_MAX_AGE_MS;
 }
+
+export function isPackageContentStaleByFacts(
+  input: Omit<PackageStalenessInput, "expectedFingerprint"> & {
+    factFingerprint: string | null;
+    editorialHash: string;
+  }
+): boolean {
+  return isPackageContentStale({
+    ...input,
+    expectedFingerprint: input.factFingerprint
+      ? buildFactsBasedPackageFingerprint(input.factFingerprint, input.editorialHash)
+      : null,
+  });
+}
+
+export function isComparisonContentStaleByFacts(
+  input: Omit<ComparisonStalenessInput, "expectedFingerprint"> & {
+    factFingerprints: [string, string] | null;
+    context: string;
+  }
+): boolean {
+  return isComparisonContentStale({
+    ...input,
+    expectedFingerprint: input.factFingerprints
+      ? buildFactsBasedComparisonFingerprint(input.factFingerprints, input.context)
+      : null,
+  });
+}
+
+export function isCategoryContentStaleByFacts(
+  input: Omit<CategoryStalenessInput, "expectedFingerprint"> & {
+    members: Array<{ packageId: number; factFingerprint: string }>;
+    context: string;
+  }
+): boolean {
+  const expectedFingerprint =
+    input.members.length > 0
+      ? buildFactsBasedCategoryFingerprint(input.members, input.context)
+      : null;
+  return isCategoryContentStale({
+    ...input,
+    expectedFingerprint,
+  });
+}

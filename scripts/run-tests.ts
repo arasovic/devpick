@@ -131,6 +131,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "facts-first-generator-contracts",
+    file: "scripts/tests/facts-first-generator-contracts.test.ts",
+    tags: ["ai", "data", "security"],
+    ci: true,
+  },
+  {
     name: "grounded-generation-contracts",
     file: "scripts/tests/grounded-generation-contracts.test.ts",
     tags: ["ai", "data", "security"],

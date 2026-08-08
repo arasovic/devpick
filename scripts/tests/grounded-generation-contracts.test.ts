@@ -36,9 +36,11 @@ const packageJson = readFileSync("package.json", "utf8");
 const nightlyWorkflow = readFileSync(".github/workflows/nightly-update.yml", "utf8");
 assert.match(generatorSource, /db\.select\(\)\.from\(packageGrounding\)/);
 assert.match(generatorSource, /groundingByPackageId/);
-assert.match(generatorSource, /groundedFacts: data\.groundingClaims/);
-assert.match(generatorSource, /groundingFingerprint: fingerprint/);
-assert.match(generatorSource, /generateWithGroundingValidation/);
+assert.match(generatorSource, /packageFacts/);
+assert.match(generatorSource, /groundingFingerprint: input\.fingerprint/);
+assert.match(generatorSource, /generateGroundedContent/);
+assert.doesNotMatch(generatorSource, /groundedFacts: data\.groundingClaims/);
+assert.doesNotMatch(generatorSource, /generateWithGroundingValidation/);
 assert.match(
   generatorSource,
   /const pairsCreated = DRY_RUN \? 0 : await ensureComparisonPairs\(\)/
