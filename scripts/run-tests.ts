@@ -101,6 +101,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "package-facts",
+    file: "scripts/tests/package-facts.test.ts",
+    tags: ["ai", "data", "security"],
+    ci: true,
+  },
+  {
     name: "grounded-generation-contracts",
     file: "scripts/tests/grounded-generation-contracts.test.ts",
     tags: ["ai", "data", "security"],

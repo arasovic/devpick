@@ -170,6 +170,31 @@ export const packageGrounding = pgTable(
   ]
 );
 
+export const packageFacts = pgTable(
+  "package_facts",
+  {
+    id: serial("id").primaryKey(),
+    packageId: integer("package_id")
+      .references(() => packages.id)
+      .unique()
+      .notNull(),
+    packageVersion: varchar("package_version", { length: 100 }).notNull(),
+    groundingFingerprint: varchar("grounding_fingerprint", { length: 64 }).notNull(),
+    sourceHash: varchar("source_hash", { length: 64 }).notNull(),
+    spanAlgorithmVersion: varchar("span_algorithm_version", { length: 50 }).notNull(),
+    factSchemaVersion: varchar("fact_schema_version", { length: 50 }).notNull(),
+    extractionModel: varchar("extraction_model", { length: 200 }).notNull(),
+    extractionPromptVersion: varchar("extraction_prompt_version", { length: 50 }).notNull(),
+    verificationModel: varchar("verification_model", { length: 200 }).notNull(),
+    verificationPromptVersion: varchar("verification_prompt_version", { length: 50 }).notNull(),
+    facts: jsonb("facts").notNull(),
+    verifiedAt: timestamp("verified_at").notNull(),
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at").defaultNow(),
+  },
+  (table) => [index("idx_package_facts_package_version").on(table.packageVersion)]
+);
+
 export const categories = pgTable("categories", {
   id: serial("id").primaryKey(),
   slug: varchar("slug", { length: 255 }).unique().notNull(),

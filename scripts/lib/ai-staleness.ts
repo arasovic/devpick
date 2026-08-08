@@ -1,4 +1,35 @@
+import { createHash } from "node:crypto";
+
 export const CATEGORY_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+function hashParts(label: string, parts: unknown[]): string {
+  return createHash("sha256").update(JSON.stringify([label, ...parts])).digest("hex");
+}
+
+export function buildFactsBasedPackageFingerprint(
+  factFingerprint: string,
+  editorialHash: string
+): string {
+  return hashParts("facts-package", [factFingerprint, editorialHash]);
+}
+
+export function buildFactsBasedComparisonFingerprint(
+  factFingerprints: string[],
+  context: string
+): string {
+  return hashParts("facts-comparison", [factFingerprints, context]);
+}
+
+export function buildFactsBasedCategoryFingerprint(
+  packages: Array<{ packageId: number; factFingerprint: string }>,
+  context: string
+): string {
+  const sortedPackages = [...packages].sort(
+    (left, right) =>
+      left.packageId - right.packageId || left.factFingerprint.localeCompare(right.factFingerprint)
+  );
+  return hashParts("facts-category", [sortedPackages, context]);
+}
 
 interface CommonStalenessInput {
   hasContent: boolean;

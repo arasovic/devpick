@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import {
   CATEGORY_MAX_AGE_MS,
+  buildFactsBasedCategoryFingerprint,
+  buildFactsBasedComparisonFingerprint,
+  buildFactsBasedPackageFingerprint,
   isCategoryContentStale,
   isComparisonContentStale,
   isPackageContentStale,
 } from "../lib/ai-staleness";
+import { isPackageFactsCurrent } from "../lib/package-facts";
 
 assert.equal(
   isPackageContentStale({
@@ -77,3 +81,73 @@ assert.equal(
   true
 );
 assert.equal(CATEGORY_MAX_AGE_MS, 30 * 24 * 60 * 60 * 1000);
+
+const currentFactFields = {
+  packageVersion: "1.0.0",
+  groundingFingerprint: "grounding-fingerprint",
+  sourceHash: "source-hash",
+  spanAlgorithmVersion: "v1",
+  factSchemaVersion: "v1",
+  extractionModel: "google/gemini-2.5-flash-lite",
+  extractionPromptVersion: "v1",
+  verificationModel: "google/gemini-2.5-flash-lite",
+  verificationPromptVersion: "v1",
+};
+assert.equal(
+  isPackageFactsCurrent({ stored: currentFactFields, expected: { ...currentFactFields } }),
+  true
+);
+assert.equal(
+  isPackageFactsCurrent({
+    stored: currentFactFields,
+    expected: { ...currentFactFields, sourceHash: "changed" },
+  }),
+  false
+);
+assert.equal(
+  isPackageFactsCurrent({
+    stored: currentFactFields,
+    expected: { ...currentFactFields, verificationModel: "openai/gpt-5.6-luna" },
+  }),
+  false
+);
+
+const factsPackageFingerprint = buildFactsBasedPackageFingerprint("fact-fingerprint-a", "editorial");
+assert.equal(
+  factsPackageFingerprint,
+  buildFactsBasedPackageFingerprint("fact-fingerprint-a", "editorial")
+);
+assert.notEqual(
+  factsPackageFingerprint,
+  buildFactsBasedPackageFingerprint("fact-fingerprint-b", "editorial")
+);
+
+assert.equal(
+  buildFactsBasedComparisonFingerprint(["fact-a", "fact-b"], "ctx"),
+  buildFactsBasedComparisonFingerprint(["fact-a", "fact-b"], "ctx")
+);
+assert.notEqual(
+  buildFactsBasedComparisonFingerprint(["fact-a", "fact-b"], "ctx"),
+  buildFactsBasedComparisonFingerprint(["fact-a", "fact-c"], "ctx")
+);
+
+assert.equal(
+  buildFactsBasedCategoryFingerprint(
+    [
+      { packageId: 2, factFingerprint: "b" },
+      { packageId: 1, factFingerprint: "a" },
+    ],
+    "ctx"
+  ),
+  buildFactsBasedCategoryFingerprint(
+    [
+      { packageId: 1, factFingerprint: "a" },
+      { packageId: 2, factFingerprint: "b" },
+    ],
+    "ctx"
+  )
+);
+assert.notEqual(
+  buildFactsBasedCategoryFingerprint([{ packageId: 1, factFingerprint: "a" }], "ctx"),
+  buildFactsBasedCategoryFingerprint([{ packageId: 1, factFingerprint: "b" }], "ctx")
+);

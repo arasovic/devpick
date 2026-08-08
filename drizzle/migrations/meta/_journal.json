@@ -85,6 +85,13 @@
       "when": 1786194245519,
       "tag": "0011_grounded_ai_content",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1786221592286,
+      "tag": "0012_facts_first_ai_content",
+      "breakpoints": true
     }
   ]
 }
