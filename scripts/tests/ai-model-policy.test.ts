@@ -143,7 +143,7 @@ const callInput = {
     client,
   });
   assert.deepEqual(events, [
-    `reserve:${MAX_ROLE_INPUT_TOKENS * 0.1 + 1024 * 0.4}`,
+    `reserve:${(MAX_ROLE_INPUT_TOKENS / 1_000_000) * 0.1 + (1024 / 1_000_000) * 0.4}`,
   ]);
   assert.deepEqual(result, {
     data: { ok: true },

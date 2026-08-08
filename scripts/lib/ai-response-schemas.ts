@@ -93,6 +93,10 @@ export const factsFirstCategoryOverviewSchema = z
   })
   .strict();
 
+export type FactsFirstComparisonContent = z.infer<typeof factsFirstComparisonContentSchema>;
+export type FactsFirstPackageSummary = z.infer<typeof factsFirstPackageSummarySchema>;
+export type FactsFirstCategoryOverview = z.infer<typeof factsFirstCategoryOverviewSchema>;
+
 export const categoryClassificationSchema = z.object({
   category: z.string().min(1),
   confidence: z.enum(["low", "medium", "high"]),
