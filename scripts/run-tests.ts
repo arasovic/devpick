@@ -71,6 +71,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "source-spans",
+    file: "scripts/tests/source-spans.test.ts",
+    tags: ["ai", "data", "security"],
+    ci: true,
+  },
+  {
     name: "package-grounding",
     file: "scripts/tests/package-grounding.test.ts",
     tags: ["ai", "data", "security"],
