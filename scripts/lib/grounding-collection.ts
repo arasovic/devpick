@@ -81,6 +81,40 @@ export interface PreparedGroundingSnapshot extends ExistingGroundingSnapshot {
   sourceText: string;
 }
 
+export function isCurrentGroundingSnapshot(
+  snapshot: ExistingGroundingSnapshot | null | undefined,
+  expectedVersion: string | null
+): snapshot is ExistingGroundingSnapshot {
+  return !!snapshot && !!expectedVersion && snapshot.packageVersion === expectedVersion;
+}
+
+export function shouldWarnGroundingUnavailable(
+  snapshot: ExistingGroundingSnapshot | null | undefined,
+  expectedVersion: string | null
+): boolean {
+  return !isCurrentGroundingSnapshot(snapshot, expectedVersion);
+}
+
+export function summarizeGroundingCoverage(
+  targets: Array<{ id: number; latestVersion: string | null }>,
+  snapshotsByPackageId: ReadonlyMap<number, ExistingGroundingSnapshot | null>
+): { npm: number; github: number; missing: number } {
+  let npm = 0;
+  let github = 0;
+  let missing = 0;
+  for (const target of targets) {
+    const snapshot = snapshotsByPackageId.get(target.id);
+    if (!isCurrentGroundingSnapshot(snapshot, target.latestVersion)) {
+      missing++;
+    } else if (snapshot.sourceKind === "npm_readme") {
+      npm++;
+    } else {
+      github++;
+    }
+  }
+  return { npm, github, missing };
+}
+
 interface PrepareGroundingSnapshotInput {
   packageId: number;
   packageName: string;

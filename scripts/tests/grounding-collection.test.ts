@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
-import { prepareGroundingSnapshot, readBoundedResponse } from "../lib/grounding-collection";
+import {
+  isCurrentGroundingSnapshot,
+  prepareGroundingSnapshot,
+  readBoundedResponse,
+  shouldWarnGroundingUnavailable,
+  summarizeGroundingCoverage,
+} from "../lib/grounding-collection";
 
 const npmSnapshot = prepareGroundingSnapshot({
   packageId: 1,
@@ -42,6 +48,23 @@ const staleNpmFallback = prepareGroundingSnapshot({
 });
 assert.equal(staleNpmFallback?.sourceKind, "github_readme");
 assert.equal(staleNpmFallback?.packageVersion, "2.0.0");
+assert.equal(isCurrentGroundingSnapshot(npmSnapshot ?? null, "1.0.0"), true);
+assert.equal(isCurrentGroundingSnapshot(npmSnapshot ?? null, "2.0.0"), false);
+assert.equal(shouldWarnGroundingUnavailable(npmSnapshot ?? null, "1.0.0"), false);
+assert.equal(shouldWarnGroundingUnavailable(npmSnapshot ?? null, "2.0.0"), true);
+assert.deepEqual(
+  summarizeGroundingCoverage(
+    [
+      { id: 1, latestVersion: "1.0.0" },
+      { id: 2, latestVersion: "2.0.0" },
+    ],
+    new Map([
+      [1, npmSnapshot ?? null],
+      [2, npmSnapshot ?? null],
+    ])
+  ),
+  { npm: 1, github: 0, missing: 1 }
+);
 
 assert.equal(
   prepareGroundingSnapshot({

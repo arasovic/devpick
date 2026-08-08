@@ -8,6 +8,8 @@ import {
   type ExistingGroundingSnapshot,
   prepareGroundingSnapshot,
   readBoundedResponse,
+  shouldWarnGroundingUnavailable,
+  summarizeGroundingCoverage,
 } from "./lib/grounding-collection";
 
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
@@ -67,9 +69,10 @@ function groundingFailureClass(error: unknown): string {
 function warnIfGroundingUnavailable(
   packageName: string,
   existing: ExistingGroundingSnapshot | null,
+  expectedVersion: string | null,
   error: unknown
 ): void {
-  if (existing) return;
+  if (!shouldWarnGroundingUnavailable(existing, expectedVersion)) return;
   console.warn(
     `::warning title=Grounding source unavailable::${packageName} ${groundingFailureClass(error)}`
   );
@@ -123,6 +126,7 @@ async function main() {
         warnIfGroundingUnavailable(
           pkg.name,
           toExistingGrounding(groundingByPackageId.get(pkg.id)),
+          pkg.latestVersion,
           new Error(`http_${res.status}`)
         );
         console.error(
@@ -209,7 +213,7 @@ async function main() {
             groundingWrites++;
           }
         } catch (error) {
-          warnIfGroundingUnavailable(pkg.name, existingGrounding, error);
+          warnIfGroundingUnavailable(pkg.name, existingGrounding, pkg.latestVersion, error);
         }
       }
 
@@ -222,6 +226,7 @@ async function main() {
       warnIfGroundingUnavailable(
         pkg.name,
         toExistingGrounding(groundingByPackageId.get(pkg.id)),
+        pkg.latestVersion,
         err
       );
       console.error(`  [${success + errors}/${githubPackages.length}] ${pkg.name} ✗`, err);
@@ -232,11 +237,15 @@ async function main() {
 
   const total = success + errors;
   const errorRate = total > 0 ? errors / total : 0;
-  const targetIds = new Set(githubPackages.map((pkg) => pkg.id));
-  const coverage = [...groundingByPackageId.values()].filter((row) => targetIds.has(row.packageId));
-  const npmGrounding = coverage.filter((row) => row.sourceKind === "npm_readme").length;
-  const githubGrounding = coverage.filter((row) => row.sourceKind === "github_readme").length;
-  const missingGrounding = githubPackages.length - npmGrounding - githubGrounding;
+  const coverage = summarizeGroundingCoverage(
+    githubPackages,
+    new Map(
+      [...groundingByPackageId].map(([packageId, row]) => [packageId, toExistingGrounding(row)])
+    )
+  );
+  const npmGrounding = coverage.npm;
+  const githubGrounding = coverage.github;
+  const missingGrounding = coverage.missing;
   console.log(
     `\nDone: ${success} success, ${errors} errors, ${groundingWrites} grounding writes (grounding: ${npmGrounding} npm, ${githubGrounding} GitHub, ${missingGrounding} missing; error rate: ${(errorRate * 100).toFixed(1)}%)`
   );
