@@ -310,6 +310,10 @@ async function fixtureExtract(input: {
   };
   const summary = await runFactRefresh(input);
   assert.equal(summary.status, "role_policy_unconfigured");
+  assert.equal(summary.missing, 2);
+  assert.equal(summary.stale, 1);
+  assert.equal(summary.missingGrounding, 1);
+  assert.equal(summary.staleGrounding, 1);
   assert.equal(extractCalls.length, 0);
   assert.equal(persisted.length, 0);
 }

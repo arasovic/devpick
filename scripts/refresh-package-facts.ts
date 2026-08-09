@@ -166,8 +166,9 @@ export function classifyFactPackage(input: {
   expected?: PackageFactsFreshnessFields | null;
 }): FactPackageStatus {
   if (!input.grounding) return "missing_grounding";
-  if (!input.expected) return "stale_grounding";
+  if (input.grounding.packageVersion !== input.pkg.latestVersion) return "stale_grounding";
   if (!input.facts) return "missing";
+  if (!input.expected) return "stale";
   if (!isPackageFactsCurrent({ stored: input.facts, expected: input.expected })) return "stale";
   return "current";
 }
