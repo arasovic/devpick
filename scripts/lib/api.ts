@@ -29,9 +29,13 @@ export function parseGithubUrl(
   repoUrl: string | null | undefined
 ): { owner: string; repo: string } | null {
   if (!repoUrl) return null;
-  const match = repoUrl.match(/github\.com\/([^/]+)\/([^/#]+?)(?:\.git)?$/);
+  const match = repoUrl
+    .trim()
+    .match(
+      /^(?:(?:git\+)?https?:\/\/github\.com\/|git:\/\/github\.com\/|ssh:\/\/git@github\.com\/|git@github\.com:|github\.com\/)?([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]+?)(?:#.*)?$/
+    );
   if (!match) return null;
-  return { owner: match[1], repo: match[2] };
+  return { owner: match[1], repo: match[2].replace(/\.git$/, "") };
 }
 
 export async function fetchWithRetry(

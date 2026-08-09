@@ -431,6 +431,7 @@ async function fixtureExtract(input: {
   delete env.DATABASE_URL;
   delete env.OPENROUTER_API_KEY;
   delete env.AI_FACT_BUDGET_LIMIT;
+  env.DOTENV_CONFIG_PATH = "/dev/null";
   const spawned = spawnSync(
     process.execPath,
     ["--import", fileURLToPath(loaderUrl), "scripts/refresh-package-facts.ts", "--dry-run"],
