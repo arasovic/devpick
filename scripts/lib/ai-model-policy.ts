@@ -17,6 +17,7 @@ export async function preflightRoleModel(
   policy: RoleModelPolicy
 ): Promise<{ eligible: true; catalogModelId: string }> {
   const apiKey = process.env.OPENROUTER_API_KEY;
+  const modelPath = policy.model.split("/").map(encodeURIComponent).join("/");
   const headers: Record<string, string> = {};
   if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
   const [modelsResponse, endpointsResponse] = await Promise.all([
@@ -24,7 +25,7 @@ export async function preflightRoleModel(
       headers,
       signal: AbortSignal.timeout(30_000),
     }),
-    fetch(`${OPENROUTER_CATALOG_BASE_URL}/models/${encodeURIComponent(policy.model)}/endpoints`, {
+    fetch(`${OPENROUTER_CATALOG_BASE_URL}/models/${modelPath}/endpoints`, {
       headers,
       signal: AbortSignal.timeout(30_000),
     }),

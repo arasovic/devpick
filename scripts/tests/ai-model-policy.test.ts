@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { z } from "zod";
 import {
   buildRoleRequest,
   callStructuredRole,
   MAX_ROLE_INPUT_BYTES,
+  preflightRoleModel,
   RoleCallError,
   type RoleModelPolicy,
   type RoleTransportClient,
@@ -18,6 +20,44 @@ const policy: RoleModelPolicy = {
   maxOutputTokens: 1024,
   promptVersion: "v1",
 };
+
+{
+  const models = JSON.parse(
+    readFileSync("scripts/tests/fixtures/openrouter/models-2026-08-08.json", "utf8")
+  );
+  const endpoints = JSON.parse(
+    readFileSync(
+      "scripts/tests/fixtures/openrouter/gemini-3.1-flash-lite-endpoints-2026-08-08.json",
+      "utf8"
+    )
+  );
+  const urls: string[] = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    urls.push(url);
+    return new Response(JSON.stringify(url.endsWith("/models") ? models : endpoints), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  };
+  try {
+    await preflightRoleModel({
+      ...policy,
+      model: "google/gemini-3.1-flash-lite",
+      reasoningEffort: "medium",
+      maxInputPricePerMillion: 0.25,
+      maxOutputPricePerMillion: 1.5,
+      maxOutputTokens: 4000,
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.equal(
+    urls[1],
+    "https://openrouter.ai/api/v1/models/google/gemini-3.1-flash-lite/endpoints"
+  );
+}
 
 const valueSchema = z.object({ ok: z.literal(true) });
 const jsonSchema = {

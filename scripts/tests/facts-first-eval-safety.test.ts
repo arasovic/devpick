@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, existsSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, existsSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -270,6 +270,10 @@ assert.throws(() => assertNoCredentials("token: github_pat_ABCDEFGHIJKLMNOP"), /
 
 {
   const loaderUrl = new URL("../../node_modules/tsx/dist/loader.mjs", import.meta.url);
+  const artifactDirectory = "artifacts/facts-first-eval";
+  const artifactsBefore = existsSync(artifactDirectory)
+    ? readdirSync(artifactDirectory).sort()
+    : [];
   const spawned = spawnSync(
     process.execPath,
     [
@@ -285,11 +289,8 @@ assert.throws(() => assertNoCredentials("token: github_pat_ABCDEFGHIJKLMNOP"), /
   assert.match(spawned.stdout, /Dry guard/);
   assert.match(spawned.stdout, /stage: screen/);
   assert.match(spawned.stdout, /google\/gemini-2\.5-flash-lite/);
-  assert.equal(
-    existsSync("artifacts/facts-first-eval"),
-    false,
-    "dry guard must not write artifacts"
-  );
+  const artifactsAfter = existsSync(artifactDirectory) ? readdirSync(artifactDirectory).sort() : [];
+  assert.deepEqual(artifactsAfter, artifactsBefore, "dry guard must not write artifacts");
 }
 
 {
