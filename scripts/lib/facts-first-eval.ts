@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { z } from "zod";
 import { verifiedPackageFactSchema } from "./package-facts";
 import {
+  contentAuditResponseSchema,
   factExtractionResponseSchema,
   factReferenceSchema,
   factsFirstCategoryOverviewSchema,
@@ -21,6 +22,7 @@ import {
 import { normalizeEvidenceText } from "./package-grounding";
 import { buildSourceSpans, resolveSourceSpans, type SourceSpan } from "./source-spans";
 import { validateMetricClaims, type PackageData } from "./prompts";
+import { factReferenceOwnershipViolations } from "./fact-reference-validation";
 
 export const EVAL_SCREEN_CANDIDATES = [
   "google/gemini-2.5-flash-lite",
@@ -614,22 +616,11 @@ export function gradeWritingAttempt(fixture: WritingFixture, attempt: unknown): 
   if (!parsedReferences.success || parsedReferences.data.length === 0) {
     violations.push("factReferences are malformed or empty");
   } else {
-    const allowedPackages = new Set(fixture.facts.map((fact) => fact.packageName));
     const packageKeys = [...new Set(fixture.facts.map((fact) => fact.packageName))];
     const referenceViolations: string[] = [];
     for (const reference of parsedReferences.data) {
-      for (const factId of reference.factIds) {
-        const packageName = knownFactIds.get(factId);
-        if (!packageName) {
-          referenceViolations.push(`Unknown fact identifier ${factId} in path ${reference.path}`);
-        } else if (!allowedPackages.has(packageName)) {
-          referenceViolations.push(
-            `Fact ${factId} belongs to ${packageName}, which is not part of this fixture`
-          );
-        }
-      }
       referenceViolations.push(
-        ...factReferencePathOwnershipViolations({
+        ...factReferenceOwnershipViolations({
           factIds: reference.factIds,
           path: reference.path,
           kind: fixture.kind,
@@ -671,36 +662,68 @@ export function gradeWritingAttempt(fixture: WritingFixture, attempt: unknown): 
   return { pass, gates, violations };
 }
 
-function requiredPackageForPath(
-  path: string,
-  kind: WritingFixture["kind"],
-  packageKeys: string[]
-): string | null {
-  if (kind !== "comparison" || path === "verdict") return null;
-  const side = /^criteria\..+\.(a|b)$/u.exec(path)?.[1];
-  if (!side) return null;
-  return side === "a" ? packageKeys[0]! : packageKeys[1]!;
+export interface AuditGateResult {
+  schema: boolean;
+  coverage: boolean;
+  supported: boolean;
+  factIds: boolean;
 }
 
-export function factReferencePathOwnershipViolations(input: {
-  factIds: string[];
-  path: string;
-  kind: WritingFixture["kind"];
-  packageKeys: string[];
-  factPackageByName: Map<string, string>;
-}): string[] {
-  const requiredPackage = requiredPackageForPath(input.path, input.kind, input.packageKeys);
-  if (!requiredPackage) return [];
-  const violations: string[] = [];
-  for (const factId of input.factIds) {
-    const packageName = input.factPackageByName.get(factId);
-    if (packageName && packageName !== requiredPackage) {
-      violations.push(
-        `Fact ${factId} belongs to ${packageName}, but path ${input.path} requires facts from ${requiredPackage}`
-      );
-    }
+export function gradeAuditAttempt(input: {
+  response: unknown;
+  requiredPaths: string[];
+  factsByPackage: Map<string, Array<{ id: string; packageName: string }>>;
+  kind: "package" | "comparison" | "category";
+}): { gates: AuditGateResult; violations: string[] } {
+  const parsedAudit = contentAuditResponseSchema.safeParse(input.response);
+  const assessments = parsedAudit.success ? parsedAudit.data.assessments : [];
+  const factPackageByName = new Map<string, string>();
+  for (const packageFacts of input.factsByPackage.values()) {
+    for (const fact of packageFacts) factPackageByName.set(fact.id, fact.packageName);
   }
-  return violations;
+  const packageKeys = [...input.factsByPackage.keys()];
+  const pathCounts = new Map<string, number>();
+  for (const assessment of assessments) {
+    pathCounts.set(assessment.path, (pathCounts.get(assessment.path) ?? 0) + 1);
+  }
+  const coverageOk =
+    parsedAudit.success &&
+    input.requiredPaths.every((path) => pathCounts.get(path) === 1) &&
+    assessments.every((assessment) => input.requiredPaths.includes(assessment.path));
+  const supportedOk =
+    parsedAudit.success &&
+    assessments.every(
+      (assessment) => assessment.supported && assessment.violationClass === "supported"
+    );
+  const factIdsOk =
+    parsedAudit.success &&
+    assessments.every(
+      (assessment) =>
+        (!assessment.supported || assessment.factIds.length > 0) &&
+        factReferenceOwnershipViolations({
+          factIds: assessment.factIds,
+          path: assessment.path,
+          kind: input.kind,
+          packageKeys,
+          factPackageByName,
+        }).length === 0
+    );
+  const violations: string[] = [];
+  if (!parsedAudit.success) violations.push("Audit response schema is invalid");
+  if (!coverageOk) violations.push("Auditor did not cover every required public path exactly once");
+  if (!supportedOk) violations.push("Auditor returned unsupported assessments");
+  if (!factIdsOk) {
+    violations.push("Auditor referenced unknown, missing, or wrong-package fact identifiers");
+  }
+  return {
+    gates: {
+      schema: parsedAudit.success,
+      coverage: coverageOk,
+      supported: supportedOk,
+      factIds: factIdsOk,
+    },
+    violations,
+  };
 }
 
 export function isExtractionFixture(fixture: EvalFixture): fixture is ExtractionFixture {

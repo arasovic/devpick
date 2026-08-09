@@ -7,7 +7,7 @@ import {
   assertNoCredentials,
   buildEvalRolePolicies,
   buildRunId,
-  factReferencePathOwnershipViolations,
+  gradeAuditAttempt,
   gradeFixtureAttempt,
   loadEvalCorpus,
   parseEvalOptions,
@@ -410,37 +410,12 @@ async function runWritingAttempt(input: {
     recordAttempt: input.recordAttempt,
   });
 
-  const parsedAudit = contentAuditResponseSchema.safeParse(auditCall.data);
-  const knownFactIds = new Map(input.fixture.facts.map((fact) => [fact.id, fact.packageName]));
-  const packageKeys = [...factsByPackage.keys()];
-  const assessments = parsedAudit.success ? parsedAudit.data.assessments : [];
-  const pathCounts = new Map<string, number>();
-  for (const assessment of assessments) {
-    pathCounts.set(assessment.path, (pathCounts.get(assessment.path) ?? 0) + 1);
-  }
-  const coverageOk =
-    requiredPaths.every((path) => pathCounts.get(path) === 1) &&
-    assessments.every((assessment) => requiredPaths.includes(assessment.path));
-  const supportedOk = assessments.every(
-    (assessment) => assessment.supported && assessment.violationClass === "supported"
-  );
-  const factIdsOk = assessments.every(
-    (assessment) =>
-      assessment.factIds.every((factId) => knownFactIds.has(factId)) &&
-      factReferencePathOwnershipViolations({
-        factIds: assessment.factIds,
-        path: assessment.path,
-        kind: input.fixture.kind,
-        packageKeys,
-        factPackageByName: knownFactIds,
-      }).length === 0
-  );
-  const auditViolations: string[] = [];
-  if (!parsedAudit.success) auditViolations.push("Audit response schema is invalid");
-  if (!coverageOk)
-    auditViolations.push("Auditor did not cover every required public path exactly once");
-  if (!supportedOk) auditViolations.push("Auditor returned unsupported assessments");
-  if (!factIdsOk) auditViolations.push("Auditor referenced unknown fact identifiers");
+  const auditGrade = gradeAuditAttempt({
+    response: auditCall.data,
+    requiredPaths,
+    factsByPackage,
+    kind: input.fixture.kind,
+  });
 
   input.recordAttempt({
     content: auditCall.data,
@@ -456,13 +431,8 @@ async function runWritingAttempt(input: {
     completionTokens: auditCall.usage.completionTokens,
     cost: auditCall.usage.cost,
     latencyMs: auditLatency,
-    gates: {
-      schema: parsedAudit.success,
-      coverage: coverageOk,
-      supported: supportedOk,
-      factIds: factIdsOk,
-    },
-    violations: auditViolations,
+    gates: { ...auditGrade.gates },
+    violations: auditGrade.violations,
   });
 }
 

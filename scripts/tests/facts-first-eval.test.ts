@@ -7,7 +7,7 @@ import {
   EVAL_ROLE_INPUT_BYTES,
   KNOWN_BAD_PATH,
   buildEvalRolePolicies,
-  factReferencePathOwnershipViolations,
+  gradeAuditAttempt,
   gradeExtractionAttempt,
   gradeWritingAttempt,
   loadEvalCorpus,
@@ -16,6 +16,7 @@ import {
   type ExtractionFixture,
   type WritingFixture,
 } from "../lib/facts-first-eval";
+import { factReferenceOwnershipViolations } from "../lib/fact-reference-validation";
 import { buildRoleRequest } from "../lib/ai-model-policy";
 import { buildStrictResponseFormat } from "../lib/ai-canary-openrouter";
 import {
@@ -133,7 +134,7 @@ for (const mutation of mutations) {
   );
 
   assert.deepEqual(
-    factReferencePathOwnershipViolations({
+    factReferenceOwnershipViolations({
       factIds: ["fact-0000000000000000"],
       path: "criteria.API.a",
       kind: "comparison",
@@ -143,7 +144,7 @@ for (const mutation of mutations) {
     []
   );
   assert.ok(
-    factReferencePathOwnershipViolations({
+    factReferenceOwnershipViolations({
       factIds: ["fact-0000000000000000"],
       path: "criteria.API.b",
       kind: "comparison",
@@ -152,7 +153,7 @@ for (const mutation of mutations) {
     }).some((violation) => violation.includes("requires facts from cypress"))
   );
   assert.deepEqual(
-    factReferencePathOwnershipViolations({
+    factReferenceOwnershipViolations({
       factIds: [],
       path: "verdict",
       kind: "comparison",
@@ -349,4 +350,55 @@ for (const mutation of mutations) {
   }
 }
 
+{
+  const grade = gradeAuditAttempt({
+    response: {
+      assessments: [
+        {
+          path: "summary",
+          supported: true,
+          factIds: [],
+          violationClass: "supported",
+          explanation: "ok",
+        },
+        {
+          path: "whenToUse",
+          supported: true,
+          factIds: ["fact-0123456789abcdef"],
+          violationClass: "supported",
+          explanation: "ok",
+        },
+        {
+          path: "whenNotToUse",
+          supported: true,
+          factIds: ["fact-0123456789abcdef"],
+          violationClass: "supported",
+          explanation: "ok",
+        },
+      ],
+    },
+    requiredPaths: ["summary", "whenToUse", "whenNotToUse"],
+    factsByPackage: new Map([
+      [
+        "pkg-a",
+        [
+          {
+            id: "fact-0123456789abcdef",
+            packageName: "pkg-a",
+            claim: "Claim.",
+            spanIds: ["span-0001-aaaaaaaaaaaa"],
+          },
+        ],
+      ],
+    ]),
+    kind: "package",
+  });
+  assert.equal(
+    grade.gates.schema,
+    false,
+    "the live audit gate must reject a supported assessment without cited facts"
+  );
+  assert.equal(grade.gates.factIds, false);
+  assert.ok(grade.violations.includes("Audit response schema is invalid"));
+}
 process.stdout.write("Facts-first eval grader tests passed\n");

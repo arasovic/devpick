@@ -397,7 +397,7 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
         {
           path: "extra-path",
           supported: true,
-          factIds: [],
+          factIds: [factA1.id],
           violationClass: "supported",
           explanation: "extra",
         },
@@ -1224,4 +1224,81 @@ assert.equal(
     }).success,
     true
   );
+}
+
+assert.throws(
+  () =>
+    contentAuditResponseSchema.parse({
+      assessments: [
+        {
+          path: "summary",
+          supported: true,
+          factIds: [],
+          violationClass: "supported",
+          explanation: "ok",
+        },
+      ],
+    }),
+  /at least one fact/,
+  "a supported audit assessment without cited facts must be schema-invalid"
+);
+assert.equal(
+  contentAuditResponseSchema.safeParse({
+    assessments: [
+      {
+        path: "summary",
+        supported: false,
+        factIds: [],
+        violationClass: "unsupported_technical_claim",
+        explanation: "No support found.",
+      },
+    ],
+  }).success,
+  true,
+  "unsupported assessments may cite no facts"
+);
+
+{
+  const emptyEvidenceAudit = {
+    assessments: [
+      {
+        path: "summary",
+        supported: true,
+        factIds: [],
+        violationClass: "supported",
+        explanation: "ok",
+      },
+      {
+        path: "whenToUse",
+        supported: true,
+        factIds: [factA2.id],
+        violationClass: "supported",
+        explanation: "ok",
+      },
+      {
+        path: "whenNotToUse",
+        supported: true,
+        factIds: [factA1.id],
+        violationClass: "supported",
+        explanation: "ok",
+      },
+    ],
+  };
+  const writer = writerAdapter([packageOutput, packageOutput]);
+  const audit = auditAdapter([emptyEvidenceAudit, emptyEvidenceAudit]);
+  let persisted = 0;
+  const input = packageInput();
+  const result = await generateGroundedContent({
+    ...input,
+    write: writer,
+    audit,
+    persist: () => {
+      persisted++;
+    },
+  });
+  assert.equal(result.ok, false);
+  if (result.ok) throw new Error("unreachable");
+  assert.equal(result.code, "content_schema_invalid");
+  assert.equal(result.role, "content_auditor");
+  assert.equal(persisted, 0, "supported assessments without fact evidence must not persist");
 }

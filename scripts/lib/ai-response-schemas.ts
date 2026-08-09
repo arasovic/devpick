@@ -62,6 +62,15 @@ export const contentAuditResponseSchema = z
             explanation: z.string().max(300),
           })
           .strict()
+          .superRefine((assessment, context) => {
+            if (assessment.supported && assessment.factIds.length === 0) {
+              context.addIssue({
+                code: "custom",
+                message: "supported assessments must cite at least one fact",
+                path: ["factIds"],
+              });
+            }
+          })
       )
       .min(1)
       .max(200),

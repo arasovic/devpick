@@ -7,6 +7,7 @@ import {
 } from "./ai-response-schemas";
 import { verifiedPackageFactSchema, type VerifiedPackageFact } from "./package-facts";
 import { assertPromptBlocksFit, PromptBlockTooLargeError } from "./prompts";
+import { factReferenceOwnershipViolations } from "./fact-reference-validation";
 
 export type { factReferenceSchema, contentAuditResponseSchema } from "./ai-response-schemas";
 export type { ContentAuditResponse } from "./ai-response-schemas";
@@ -145,44 +146,6 @@ function formatSchemaViolations(error: z.ZodError): string[] {
   });
 }
 
-function requiredPackageForPath(
-  kind: "comparison" | "package" | "category",
-  path: string,
-  packageKeys: string[]
-): string | null {
-  if (kind !== "comparison" || path === "verdict") return null;
-  const side = /^criteria\..+\.(a|b)$/u.exec(path)?.[1];
-  if (!side) return null;
-  return side === "a" ? packageKeys[0]! : packageKeys[1]!;
-}
-
-function factReferenceViolations(input: {
-  factIds: string[];
-  path: string;
-  factPackageByName: Map<string, string>;
-  allowedPackages: Set<string>;
-  kind: "comparison" | "package" | "category";
-  packageKeys: string[];
-}): string[] {
-  const requiredPackage = requiredPackageForPath(input.kind, input.path, input.packageKeys);
-  const violations: string[] = [];
-  for (const factId of input.factIds) {
-    const packageName = input.factPackageByName.get(factId);
-    if (!packageName) {
-      violations.push(`Unknown fact identifier ${factId} in path ${input.path}`);
-    } else if (!input.allowedPackages.has(packageName)) {
-      violations.push(
-        `Fact ${factId} belongs to ${packageName}, which is not a participant in this ${input.kind} content`
-      );
-    } else if (requiredPackage && packageName !== requiredPackage) {
-      violations.push(
-        `Fact ${factId} belongs to ${packageName}, but path ${input.path} requires facts from ${requiredPackage}`
-      );
-    }
-  }
-  return violations;
-}
-
 function validateFactReferences(
   data: unknown,
   factsByPackage: Map<string, VerifiedPackageFact[]>,
@@ -202,16 +165,14 @@ function validateFactReferences(
     for (const fact of packageFacts) factPackageByName.set(fact.id, fact.packageName);
   }
   const packageKeys = [...factsByPackage.keys()];
-  const allowedPackages = kind === "package" ? new Set([packageKeys[0]]) : new Set(packageKeys);
 
   const violations: string[] = [];
   for (const reference of parsed.data) {
     violations.push(
-      ...factReferenceViolations({
+      ...factReferenceOwnershipViolations({
         factIds: reference.factIds,
         path: reference.path,
         factPackageByName,
-        allowedPackages,
         kind,
         packageKeys,
       })
@@ -248,20 +209,21 @@ function validateAuditCoverage(
     for (const fact of packageFacts) factPackageByName.set(fact.id, fact.packageName);
   }
   const packageKeys = [...factsByPackage.keys()];
-  const allowedPackages = kind === "package" ? new Set([packageKeys[0]]) : new Set(packageKeys);
 
   const violations: string[] = [];
   for (const assessment of response.assessments) {
     violations.push(
-      ...factReferenceViolations({
+      ...factReferenceOwnershipViolations({
         factIds: assessment.factIds,
         path: assessment.path,
         factPackageByName,
-        allowedPackages,
         kind,
         packageKeys,
       })
     );
+    if (assessment.supported && assessment.factIds.length === 0) {
+      violations.push(`Supported assessment for ${assessment.path} cites no facts`);
+    }
   }
   for (const path of requiredPaths) {
     const count = seen.get(path) ?? 0;
