@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { z } from "zod";
+import * as responseSchemas from "../lib/ai-response-schemas";
+import { buildStrictResponseFormat } from "../lib/ai-canary-openrouter";
 import { RoleCallError, type StructuredRoleCall } from "../lib/ai-model-policy";
 import type { VerifiedPackageFact } from "../lib/package-facts";
 import {
@@ -64,6 +66,8 @@ assert.match(comparisonUser, /Pkg-b is end-to-end tooling/);
 assert.match(comparisonUser, /PACKAGES IN SCOPE/);
 assert.match(comparisonUser, /- pkg-a/);
 assert.match(comparisonUser, /- pkg-b/);
+assert.match(comparisonUser, /copy only exact fact IDs from VERIFIED FACTS/i);
+assert.match(comparisonUser, /never return the fact-\.\.\. placeholder/i);
 assert.doesNotMatch(comparisonUser, /README/i);
 assert.doesNotMatch(comparisonUser, /sourceText/i);
 
@@ -77,6 +81,49 @@ const auditPrompt = buildContentAuditPrompt({
 });
 assert.match(auditPrompt.user, /verdict/);
 assert.doesNotMatch(auditPrompt.user, /README/i);
+
+const constrainFactReferenceIds = (
+  responseSchemas as unknown as {
+    constrainFactReferenceIds?: (
+      schema: Record<string, unknown>,
+      factIds: string[]
+    ) => Record<string, unknown>;
+  }
+).constrainFactReferenceIds;
+assert.equal(typeof constrainFactReferenceIds, "function");
+if (!constrainFactReferenceIds) throw new Error("unreachable");
+const unconstrainedComparisonJsonSchema = buildStrictResponseFormat(
+  "facts_comparison_response",
+  factsFirstComparisonContentSchema
+).json_schema.schema;
+const constrainedComparisonJsonSchema = constrainFactReferenceIds(
+  unconstrainedComparisonJsonSchema,
+  [factA1.id, factB1.id]
+);
+assert.deepEqual(
+  (
+    constrainedComparisonJsonSchema as {
+      properties: {
+        factReferences: {
+          items: { properties: { factIds: { items: { enum: string[] } } } };
+        };
+      };
+    }
+  ).properties.factReferences.items.properties.factIds.items.enum,
+  [factA1.id, factB1.id]
+);
+assert.equal(
+  (
+    unconstrainedComparisonJsonSchema as {
+      properties: {
+        factReferences: {
+          items: { properties: { factIds: { items: { enum?: string[] } } } };
+        };
+      };
+    }
+  ).properties.factReferences.items.properties.factIds.items.enum,
+  undefined
+);
 
 const comparisonSchema = factsFirstComparisonContentSchema;
 assert.ok(

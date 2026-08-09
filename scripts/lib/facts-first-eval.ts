@@ -31,7 +31,11 @@ export const EVAL_SCREEN_CANDIDATES = [
   "google/gemini-3.1-flash-lite",
 ] as const;
 
-export const EVAL_ALLOWED_MODELS = new Set<string>(EVAL_SCREEN_CANDIDATES);
+export const EVAL_ALLOWED_MODELS = new Set<string>([
+  ...EVAL_SCREEN_CANDIDATES,
+  "openai/gpt-oss-120b",
+  "qwen/qwen3-235b-a22b-2507",
+]);
 
 export const EVAL_MAX_COST = 0.5;
 
@@ -277,6 +281,8 @@ const EVAL_MODEL_REASONING_EFFORT: Record<string, "minimal" | "low" | "medium" |
   "google/gemini-2.5-flash-lite": null,
   "openai/gpt-5.6-luna": "medium",
   "google/gemini-3.1-flash-lite": "low",
+  "openai/gpt-oss-120b": "low",
+  "qwen/qwen3-235b-a22b-2507": null,
 };
 
 export function buildEvalRolePolicies(model: string): EvalRolePolicy[] {
@@ -299,6 +305,8 @@ const EVAL_PRICING: Record<string, { input: number; output: number }> = {
   "google/gemini-2.5-flash-lite": { input: 0.1, output: 0.4 },
   "openai/gpt-5.6-luna": { input: 0.1, output: 0.6 },
   "google/gemini-3.1-flash-lite": { input: 0.25, output: 1.5 },
+  "openai/gpt-oss-120b": { input: 0.05, output: 0.25 },
+  "qwen/qwen3-235b-a22b-2507": { input: 0.1, output: 0.6 },
 };
 
 export function getEvalModelPricing(model: string): { input: number; output: number } {

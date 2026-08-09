@@ -36,7 +36,7 @@ const endpointSchema = z
     model_id: z.string().min(1),
     context_length: z.number().int().positive(),
     max_prompt_tokens: z.number().int().positive().nullable(),
-    max_completion_tokens: z.number().int().positive(),
+    max_completion_tokens: z.number().int().positive().nullable(),
     pricing: pricingSchema,
     supported_parameters: z.array(z.string()),
     status: z.number().int(),
@@ -120,6 +120,9 @@ function parsePrice(value: string, field: string): number {
 }
 
 function normalizeEndpoint(endpoint: z.infer<typeof endpointSchema>): EligibleEndpoint {
+  if (endpoint.max_completion_tokens === null) {
+    throw new Error("OpenRouter endpoint completion limit is unavailable");
+  }
   return {
     name: endpoint.name,
     providerName: endpoint.provider_name,
@@ -172,7 +175,11 @@ export function selectEligibleEndpoints(input: CatalogPreflightInput): EligibleE
       (endpoint) =>
         endpoint.max_prompt_tokens === null || endpoint.max_prompt_tokens >= input.inputTokens
     )
-    .filter((endpoint) => endpoint.max_completion_tokens >= input.maxOutputTokens)
+    .filter(
+      (endpoint) =>
+        endpoint.max_completion_tokens !== null &&
+        endpoint.max_completion_tokens >= input.maxOutputTokens
+    )
     .map(normalizeEndpoint)
     .filter(
       (endpoint) =>

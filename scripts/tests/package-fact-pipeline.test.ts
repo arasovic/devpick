@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { RoleCallError, type StructuredRoleCall } from "../lib/ai-model-policy";
+import { buildStrictResponseFormat } from "../lib/ai-canary-openrouter";
+import * as responseSchemas from "../lib/ai-response-schemas";
+import { factExtractionResponseSchema } from "../lib/ai-response-schemas";
 import type { SourceSpan } from "../lib/source-spans";
 import { buildSourceSpans } from "../lib/source-spans";
 import { verifiedPackageFactSchema } from "../lib/package-facts";
@@ -35,6 +38,41 @@ const source: GroundingSource = {
   hash: "source-hash",
 };
 const spans = buildSourceSpans(source);
+
+const constrainFactCandidateValues = (
+  responseSchemas as unknown as {
+    constrainFactCandidateValues?: (
+      schema: Record<string, unknown>,
+      input: { packageName: string; spanIds: string[] }
+    ) => Record<string, unknown>;
+  }
+).constrainFactCandidateValues;
+assert.equal(typeof constrainFactCandidateValues, "function");
+if (!constrainFactCandidateValues) throw new Error("unreachable");
+const constrainedExtractionJsonSchema = constrainFactCandidateValues(
+  buildStrictResponseFormat("fact_extraction_response", factExtractionResponseSchema).json_schema
+    .schema,
+  { packageName: source.packageName, spanIds: spans.map((span) => span.id) }
+);
+const candidateProperties = (
+  constrainedExtractionJsonSchema as {
+    properties: {
+      candidates: {
+        items: {
+          properties: {
+            packageName: { enum?: string[] };
+            spanIds: { items: { enum?: string[] } };
+          };
+        };
+      };
+    };
+  }
+).properties.candidates.items.properties;
+assert.deepEqual(candidateProperties.packageName.enum, [source.packageName]);
+assert.deepEqual(
+  candidateProperties.spanIds.items.enum,
+  spans.map((span) => span.id)
+);
 
 function supportedAssessment(candidateId: string): FactVerificationResponse {
   return {

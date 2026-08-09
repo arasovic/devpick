@@ -20,6 +20,7 @@ import {
   buildFactsComparisonPrompt,
   buildFactsPackageSummaryPrompt,
   validateMetricClaims,
+  type FactsFirstWriterPayload,
   type PackageData,
 } from "./lib/prompts";
 import {
@@ -34,6 +35,7 @@ import {
 import {
   categoryOverviewInputSchema,
   comparisonContentInputSchema,
+  constrainFactReferenceIds,
   contentAuditResponseSchema,
   factsFirstCategoryOverviewSchema,
   factsFirstComparisonContentSchema,
@@ -962,10 +964,14 @@ export function createContentAdapters(input: {
           payload: unknown;
           schema: z.ZodType<T>;
         }) {
+          const payload = writeInput.payload as FactsFirstWriterPayload;
+          const factIds = Object.values(payload.facts)
+            .flat()
+            .map((fact) => fact.id);
           const call = await callStructuredRole({
             policy: writerPolicy,
             schemaName: format.json_schema.name,
-            jsonSchema: format.json_schema.schema,
+            jsonSchema: constrainFactReferenceIds(format.json_schema.schema, factIds),
             systemPrompt: writeInput.prompt.system,
             userPrompt: writeInput.prompt.buildUserPrompt(writeInput.payload),
             schema: responseSchema,
@@ -986,10 +992,11 @@ export function createContentAdapters(input: {
         requiredPaths: string[];
       }) {
         const prompt = buildContentAuditPrompt(auditInput);
+        const factIds = [...auditInput.factsByPackage.values()].flat().map((fact) => fact.id);
         const call = await callStructuredRole({
           policy: input.auditorPolicy,
           schemaName: auditFormat.json_schema.name,
-          jsonSchema: auditFormat.json_schema.schema,
+          jsonSchema: constrainFactReferenceIds(auditFormat.json_schema.schema, factIds),
           systemPrompt: prompt.system,
           userPrompt: prompt.user,
           schema: contentAuditResponseSchema,

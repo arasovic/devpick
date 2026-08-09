@@ -151,6 +151,11 @@ export type RoleCallErrorCode =
   | "budget_exceeded"
   | "input_limit_exceeded";
 
+export interface RoleSchemaIssue {
+  path: string;
+  code: string;
+}
+
 export class RoleCallError extends Error {
   constructor(
     readonly code: RoleCallErrorCode,
@@ -158,7 +163,9 @@ export class RoleCallError extends Error {
     readonly responseModel: string | null = null,
     readonly usage: { promptTokens: number; completionTokens: number } | null = null,
     readonly requestedModel: string | null = null,
-    readonly transportStatus: number | null = null
+    readonly transportStatus: number | null = null,
+    readonly schemaIssues: RoleSchemaIssue[] = [],
+    readonly finishReason: string | null = null
   ) {
     super(code);
     this.name = "RoleCallError";
@@ -235,7 +242,10 @@ export async function callStructuredRole<T>(
         error.cost,
         error.responseModel,
         error.usage,
-        policy.model
+        policy.model,
+        error.transportStatus,
+        error.schemaIssues,
+        error.finishReason
       );
     }
     throw error;
@@ -301,7 +311,10 @@ export async function callStructuredRole<T>(
         promptTokens: usage.promptTokens,
         completionTokens: usage.completionTokens,
       },
-      policy.model
+      policy.model,
+      null,
+      [{ path: "$", code: "missing_content" }],
+      finishReason
     );
   }
 
@@ -317,7 +330,10 @@ export async function callStructuredRole<T>(
         promptTokens: usage.promptTokens,
         completionTokens: usage.completionTokens,
       },
-      policy.model
+      policy.model,
+      null,
+      [{ path: "$", code: "invalid_json" }],
+      finishReason
     );
   }
   const result = input.schema.safeParse(parsed);
@@ -330,7 +346,13 @@ export async function callStructuredRole<T>(
         promptTokens: usage.promptTokens,
         completionTokens: usage.completionTokens,
       },
-      policy.model
+      policy.model,
+      null,
+      result.error.issues.slice(0, 10).map((issue) => ({
+        path: issue.path.length === 0 ? "$" : issue.path.map(String).join("."),
+        code: issue.code,
+      })),
+      finishReason
     );
   }
 

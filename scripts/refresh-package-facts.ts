@@ -11,6 +11,7 @@ import {
 } from "./lib/ai-model-policy";
 import { buildFactExtractionPrompt, buildFactVerificationPrompt } from "./lib/prompts";
 import {
+  constrainFactCandidateValues,
   factExtractionResponseSchema,
   factVerificationResponseSchema,
 } from "./lib/ai-response-schemas";
@@ -381,7 +382,10 @@ function createRoleAdapters(input: {
         const call = await callStructuredRole({
           policy: input.policies.extractor,
           schemaName: "fact_extraction_response",
-          jsonSchema: extractionFormat.json_schema.schema,
+          jsonSchema: constrainFactCandidateValues(extractionFormat.json_schema.schema, {
+            packageName: callInput.packageName,
+            spanIds: callInput.spans.map((span) => span.id),
+          }),
           systemPrompt: prompt.system,
           userPrompt: prompt.user,
           schema: factExtractionResponseSchema,

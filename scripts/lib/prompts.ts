@@ -98,6 +98,8 @@ function buildFactsOnlyPromptCore(
   instructions: string,
   outputShape: string
 ): PromptConfig {
+  const factReferenceIdRule =
+    "Copy only exact fact IDs from VERIFIED FACTS into factReferences, character for character. Never return the fact-... placeholder, span IDs, package names, or invented identifiers.";
   return {
     system,
     buildUserPrompt: (input) => {
@@ -122,6 +124,7 @@ Rules:
 - Every consequential technical claim must be supported by a listed verified fact. Do not invent facts.
 - Metric comparisons must be consistent with the structured metrics; never contradict them.
 - Do not reference source documentation, markdown bodies, or span text directly.
+- ${factReferenceIdRule}
 - factReferences is private validation data: for each public content path, list the fact identifiers that support it. Do not mention factReferences in the public prose.`;
     },
     buildCorrectionPrompt: (input, violations) => {
@@ -141,7 +144,8 @@ ${buildEditorialContextBlock(payload.editorialContext)}
 The previous response failed validation with these exact violations:
 ${violations.map((violation) => `  - ${violation}`).join("\n")}
 
-Regenerate the ENTIRE JSON response and fix every violation. Keep factual claims consistent with the verified facts and metrics.`;
+Regenerate the ENTIRE JSON response and fix every violation. Keep factual claims consistent with the verified facts and metrics.
+${factReferenceIdRule}`;
     },
   };
 }

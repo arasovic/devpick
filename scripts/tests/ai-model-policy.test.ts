@@ -262,7 +262,7 @@ const callInput = {
   let reserved = -1;
   const { client, calls } = fakeClient({
     model: "google/gemini-2.5-flash-lite",
-    choices: [{ message: { content: '{"ok":false}' }, finish_reason: "stop" }],
+    choices: [{ message: { content: '{"ok":false}' }, finish_reason: "length" }],
     usage: { prompt_tokens: 100, completion_tokens: 50, cost: 0.00012 },
   });
   await assert.rejects(
@@ -273,8 +273,20 @@ const callInput = {
       },
       client,
     }),
-    (error: unknown) =>
-      error instanceof RoleCallError && error.code === "schema_invalid" && error.cost === 0.00012
+    (error: unknown) => {
+      if (!(error instanceof RoleCallError)) return false;
+      const diagnostic = error as RoleCallError & {
+        schemaIssues?: Array<{ path: string; code: string }>;
+        finishReason?: string | null;
+      };
+      return (
+        error.code === "schema_invalid" &&
+        error.cost === 0.00012 &&
+        diagnostic.finishReason === "length" &&
+        JSON.stringify(diagnostic.schemaIssues) ===
+          JSON.stringify([{ path: "ok", code: "invalid_value" }])
+      );
+    }
   );
   assert.ok(reserved > 0);
   assert.equal(calls(), 1);

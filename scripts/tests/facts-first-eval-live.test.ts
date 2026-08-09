@@ -36,6 +36,8 @@ import {
   buildFactsPackageSummaryPrompt,
 } from "../lib/prompts";
 import {
+  constrainFactCandidateValues,
+  constrainFactReferenceIds,
   contentAuditResponseSchema,
   factExtractionResponseSchema,
   factVerificationResponseSchema,
@@ -124,17 +126,20 @@ async function callRole<T>(input: {
         trial: input.trial,
         schemaName: input.schemaName,
         responseModel: error.responseModel ?? "",
-        finishReason: null,
+        finishReason: error.finishReason,
         promptTokens: error.usage?.promptTokens ?? 0,
         completionTokens: error.usage?.completionTokens ?? 0,
         cost: error.cost,
         latencyMs: Date.now() - started,
         gates: { schema: false },
-        violations: [
-          error.transportStatus === null
-            ? error.code
-            : `${error.code}_http_${error.transportStatus}`,
-        ],
+        violations:
+          error.schemaIssues.length > 0
+            ? error.schemaIssues.map((issue) => `${error.code}:${issue.path}:${issue.code}`)
+            : [
+                error.transportStatus === null
+                  ? error.code
+                  : `${error.code}_http_${error.transportStatus}`,
+              ],
       });
     }
     throw error;
@@ -183,7 +188,10 @@ async function runExtractionAttempt(input: {
     role: "fact_extractor",
     policy: input.extractorPolicy,
     schemaName: format.json_schema.name,
-    jsonSchema: format.json_schema.schema,
+    jsonSchema: constrainFactCandidateValues(format.json_schema.schema, {
+      packageName: input.fixture.source.packageName,
+      spanIds: spans.map((span) => span.id),
+    }),
     systemPrompt: prompt.system,
     userPrompt: prompt.user,
     schema: factExtractionResponseSchema,
@@ -335,7 +343,10 @@ async function runWritingAttempt(input: {
     role: "content_writer",
     policy: input.policy,
     schemaName: format.json_schema.name,
-    jsonSchema: format.json_schema.schema,
+    jsonSchema: constrainFactReferenceIds(
+      format.json_schema.schema,
+      input.fixture.facts.map((fact) => fact.id)
+    ),
     systemPrompt: prompt.system,
     userPrompt: prompt.buildUserPrompt(payload),
     schema: (input.fixture.kind === "package"
@@ -407,7 +418,10 @@ async function runWritingAttempt(input: {
     role: "content_auditor",
     policy: input.auditorPolicy,
     schemaName: auditFormat.json_schema.name,
-    jsonSchema: auditFormat.json_schema.schema,
+    jsonSchema: constrainFactReferenceIds(
+      auditFormat.json_schema.schema,
+      input.fixture.facts.map((fact) => fact.id)
+    ),
     systemPrompt: auditPrompt.system,
     userPrompt: auditPrompt.user,
     schema: contentAuditResponseSchema,

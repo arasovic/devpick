@@ -25,7 +25,10 @@ assert.deepEqual(EVAL_SCREEN_CANDIDATES, [
   "openai/gpt-5.6-luna",
   "google/gemini-3.1-flash-lite",
 ]);
-assert.deepEqual(EVAL_ALLOWED_MODELS, new Set(EVAL_SCREEN_CANDIDATES));
+assert.deepEqual(
+  EVAL_ALLOWED_MODELS,
+  new Set([...EVAL_SCREEN_CANDIDATES, "openai/gpt-oss-120b", "qwen/qwen3-235b-a22b-2507"])
+);
 assert.equal(EVAL_MAX_COST, 0.5);
 for (const excluded of [
   "deepseek/deepseek-v4-flash",
@@ -45,6 +48,16 @@ assert.deepEqual(getEvalModelPricing("openai/gpt-5.6-luna"), {
   input: 0.1,
   output: 0.6,
 });
+assert.deepEqual(getEvalModelPricing("openai/gpt-oss-120b"), {
+  input: 0.05,
+  output: 0.25,
+});
+assert.equal(buildEvalRolePolicies("openai/gpt-oss-120b")[0]!.reasoningEffort, "low");
+assert.deepEqual(getEvalModelPricing("qwen/qwen3-235b-a22b-2507"), {
+  input: 0.1,
+  output: 0.6,
+});
+assert.equal(buildEvalRolePolicies("qwen/qwen3-235b-a22b-2507")[0]!.reasoningEffort, null);
 assert.throws(
   () => getEvalModelPricing("deepseek/deepseek-v4-flash"),
   /Missing evaluation pricing/

@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { factCandidateSchema } from "./package-facts";
 
+const FACT_ID_PATTERN = /^fact-[a-f0-9]{16}$/u;
+const SPAN_ID_PATTERN = /^span-\d{4}-[a-f0-9]{12}$/u;
+
 export const factExtractionResponseSchema = z
   .object({
     candidates: z.array(factCandidateSchema).min(1).max(20),
@@ -37,10 +40,7 @@ export type FactVerificationResponse = z.infer<typeof factVerificationResponseSc
 export const factReferenceSchema = z
   .object({
     path: z.string().min(1).max(200),
-    factIds: z
-      .array(z.string().regex(/^fact-[a-f0-9]{16}$/u))
-      .min(1)
-      .max(20),
+    factIds: z.array(z.string().regex(FACT_ID_PATTERN)).min(1).max(20),
   })
   .strict();
 
@@ -52,7 +52,7 @@ export const contentAuditResponseSchema = z
           .object({
             path: z.string().min(1).max(200),
             supported: z.boolean(),
-            factIds: z.array(z.string().regex(/^fact-[a-f0-9]{16}$/u)).max(20),
+            factIds: z.array(z.string().regex(FACT_ID_PATTERN)).max(20),
             violationClass: z.enum([
               "supported",
               "unsupported_technical_claim",
@@ -78,6 +78,76 @@ export const contentAuditResponseSchema = z
   .strict();
 
 export type ContentAuditResponse = z.infer<typeof contentAuditResponseSchema>;
+
+function jsonSchemaRecord(value: unknown): Record<string, unknown> | null {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function constrainStringValues(
+  jsonSchema: Record<string, unknown>,
+  constraints: Record<string, string[]>
+): Record<string, unknown> {
+  const constrained = structuredClone(jsonSchema);
+  const constrainedProperties = new Set<string>();
+  const visit = (value: unknown): void => {
+    const record = jsonSchemaRecord(value);
+    if (!record) {
+      if (Array.isArray(value)) value.forEach(visit);
+      return;
+    }
+    for (const [propertyName, allowedValues] of Object.entries(constraints)) {
+      const propertySchema = jsonSchemaRecord(record[propertyName]);
+      if (!propertySchema) continue;
+      const enumTarget =
+        propertySchema.type === "array" ? jsonSchemaRecord(propertySchema.items) : propertySchema;
+      if (!enumTarget) continue;
+      enumTarget.enum = allowedValues;
+      constrainedProperties.add(propertyName);
+    }
+    Object.values(record).forEach(visit);
+  };
+  visit(constrained);
+  for (const propertyName of Object.keys(constraints)) {
+    if (!constrainedProperties.has(propertyName)) {
+      throw new Error(`JSON Schema property ${propertyName} is unavailable`);
+    }
+  }
+  return constrained;
+}
+
+export function constrainFactReferenceIds(
+  jsonSchema: Record<string, unknown>,
+  factIds: string[]
+): Record<string, unknown> {
+  const allowedFactIds = [...new Set(factIds)];
+  if (
+    allowedFactIds.length === 0 ||
+    allowedFactIds.some((factId) => !FACT_ID_PATTERN.test(factId))
+  ) {
+    throw new Error("Fact reference constraints require valid fact identifiers");
+  }
+  return constrainStringValues(jsonSchema, { factIds: allowedFactIds });
+}
+
+export function constrainFactCandidateValues(
+  jsonSchema: Record<string, unknown>,
+  input: { packageName: string; spanIds: string[] }
+): Record<string, unknown> {
+  const spanIds = [...new Set(input.spanIds)];
+  if (
+    input.packageName.trim() === "" ||
+    spanIds.length === 0 ||
+    spanIds.some((spanId) => !SPAN_ID_PATTERN.test(spanId))
+  ) {
+    throw new Error("Fact candidate constraints require a package and valid span identifiers");
+  }
+  return constrainStringValues(jsonSchema, {
+    packageName: [input.packageName],
+    spanIds,
+  });
+}
 
 export const MAX_CRITERION_NAME_CHARS = 180;
 

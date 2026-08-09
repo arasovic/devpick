@@ -46,6 +46,14 @@ assert.equal(openRouterEndpointsResponseSchema.parse(geminiEndpoints).data.endpo
 assert.equal(openRouterEndpointsResponseSchema.parse(claudeEndpoints).data.endpoints.length, 7);
 assert.equal(openRouterEndpointsResponseSchema.parse(qwenEndpoints).data.endpoints.length, 1);
 
+const nullCompletionEndpoint = structuredClone(geminiEndpoints);
+nullCompletionEndpoint.data.endpoints[0].max_completion_tokens = null;
+assert.equal(
+  openRouterEndpointsResponseSchema.parse(nullCompletionEndpoint).data.endpoints[0]
+    .max_completion_tokens,
+  null
+);
+
 const baseInput = {
   models,
   endpoints: geminiEndpoints,
@@ -65,6 +73,11 @@ assert.deepEqual(gemini.conservativePrice, {
   completion: 0.0000015,
 });
 assert.equal(gemini.reasoningEffort, "medium");
+assert.equal(
+  assertCatalogPreflight({ ...baseInput, endpoints: nullCompletionEndpoint }).eligibleEndpoints
+    .length,
+  3
+);
 
 const claude = assertCatalogPreflight({
   ...baseInput,

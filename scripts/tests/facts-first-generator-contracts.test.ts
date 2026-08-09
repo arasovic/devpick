@@ -347,6 +347,7 @@ assert.doesNotMatch(generatorSource, /generateWithGroundingValidation/);
     ],
   };
   let requestSeen: unknown = null;
+  let responseContent = JSON.stringify(fullOutput);
   const client = {
     chat: {
       completions: {
@@ -356,7 +357,7 @@ assert.doesNotMatch(generatorSource, /generateWithGroundingValidation/);
             model: "google/gemini-2.5-flash-lite",
             choices: [
               {
-                message: { content: JSON.stringify(fullOutput) },
+                message: { content: responseContent },
                 finish_reason: "stop",
               },
             ],
@@ -381,15 +382,69 @@ assert.doesNotMatch(generatorSource, /generateWithGroundingValidation/);
       buildUserPrompt: () => "user",
       buildCorrectionPrompt: () => "correction",
     },
-    payload: { kind: "package", packageNames: ["pkg"], facts: {}, metrics: {} },
+    payload: { kind: "package", packageNames: ["pkg"], facts: { pkg: [fact] }, metrics: {} },
     schema: packageSummaryInputSchema,
   });
   assert.ok(requestSeen, "writer must issue a model request");
   const request = requestSeen as {
-    response_format: { json_schema: { schema: { additionalProperties?: boolean } } };
+    response_format: {
+      json_schema: {
+        schema: {
+          additionalProperties?: boolean;
+          properties: {
+            factReferences: {
+              items: { properties: { factIds: { items: { enum?: string[] } } } };
+            };
+          };
+        };
+      };
+    };
   };
   assert.equal(request.response_format.json_schema.schema.additionalProperties, false);
+  assert.deepEqual(
+    request.response_format.json_schema.schema.properties.factReferences.items.properties.factIds
+      .items.enum,
+    [fact.id]
+  );
   const data = call.data as { factReferences?: unknown[] };
   assert.ok(Array.isArray(data.factReferences), "factReferences must survive the writer parse");
   assert.equal(data.factReferences.length, 3);
+
+  responseContent = JSON.stringify({
+    assessments: [
+      {
+        path: "summary",
+        supported: true,
+        factIds: [fact.id],
+        violationClass: "supported",
+        explanation: "The summary follows from the cited fact.",
+      },
+    ],
+  });
+  await adapters.audit.audit({
+    content: fullOutput,
+    factsByPackage: new Map([["pkg", [fact]]]),
+    metrics: {},
+    requiredPaths: ["summary"],
+  });
+  const auditRequest = requestSeen as {
+    response_format: {
+      json_schema: {
+        schema: {
+          properties: {
+            assessments: {
+              items: {
+                properties: { factIds: { items: { enum?: string[] } } };
+              };
+            };
+          };
+        };
+      };
+    };
+  };
+  assert.deepEqual(
+    auditRequest.response_format.json_schema.schema.properties.assessments.items.properties.factIds
+      .items.enum,
+    [fact.id]
+  );
 }
