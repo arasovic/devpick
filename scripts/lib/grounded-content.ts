@@ -46,6 +46,7 @@ export interface ContentAuditAdapter {
     factsByPackage: Map<string, VerifiedPackageFact[]>;
     metrics: unknown;
     requiredPaths: string[];
+    editorialContext?: string;
   }): Promise<StructuredRoleCall<ContentAuditResponse>>;
 }
 
@@ -85,6 +86,7 @@ export interface GenerateGroundedContentInput<TInput, TOutput> {
   prompt: PromptConfig;
   factsByPackage: Map<string, VerifiedPackageFact[]>;
   metrics: unknown;
+  editorialContext?: string;
   itemId?: string;
   inputSchema: z.ZodType<TInput>;
   outputSchema: z.ZodType<TOutput>;
@@ -113,13 +115,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function buildWriterPayload(
   kind: "comparison" | "package" | "category",
   factsByPackage: Map<string, VerifiedPackageFact[]>,
-  metrics: unknown
+  metrics: unknown,
+  editorialContext?: string
 ): unknown {
   const facts: Record<string, VerifiedPackageFact[]> = {};
   for (const [packageName, packageFacts] of factsByPackage) {
     facts[packageName] = packageFacts;
   }
-  return { kind, packageNames: [...factsByPackage.keys()], facts, metrics };
+  return { kind, packageNames: [...factsByPackage.keys()], facts, metrics, editorialContext };
 }
 
 function withCorrection(original: PromptConfig, violations: string[]): PromptConfig {
@@ -277,6 +280,7 @@ export async function generateGroundedContent<TInput, TOutput>({
   prompt,
   factsByPackage,
   metrics,
+  editorialContext,
   inputSchema,
   outputSchema,
   requiredAuditPaths,
@@ -330,7 +334,7 @@ export async function generateGroundedContent<TInput, TOutput>({
     }
   }
 
-  const payload = buildWriterPayload(kind, factsByPackage, metrics);
+  const payload = buildWriterPayload(kind, factsByPackage, metrics, editorialContext);
   let activePrompt = prompt;
 
   const localFailure = (code: ContentFailureCode, violations: string[]): WriteOutcome<TOutput> => {
@@ -405,6 +409,7 @@ export async function generateGroundedContent<TInput, TOutput>({
         factsByPackage,
         metrics,
         requiredPaths,
+        editorialContext,
       });
       addCall(auditCall);
     } catch (error) {

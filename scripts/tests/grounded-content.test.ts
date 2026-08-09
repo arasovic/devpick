@@ -238,6 +238,7 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
     "factsByPackage",
     "metrics",
     "requiredPaths",
+    "editorialContext",
   ]);
   const payloadSeen = writer.calls[0]!.payload as { facts: Record<string, VerifiedPackageFact[]> };
   assert.deepEqual(payloadSeen.facts["pkg-a"], [factA1, factA2]);
@@ -924,3 +925,57 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
   assert.equal(result.code, "content_transport_error");
   assert.equal(result.model, "openai/gpt-5.6-luna");
 }
+
+{
+  const writer = writerAdapter([packageOutput]);
+  const audit = auditAdapter([packageAuditResponse()]);
+  const input = packageInput();
+  const result = await generateGroundedContent({
+    ...input,
+    editorialContext: "Curated guidance for pkg-a.",
+    write: writer,
+    audit,
+  });
+  assert.equal(result.ok, true);
+  if (!result.ok) throw new Error("unreachable");
+  const payloadSeen = writer.calls[0]!.payload as { editorialContext?: string };
+  assert.equal(payloadSeen.editorialContext, "Curated guidance for pkg-a.");
+  const auditInput = audit.calls[0] as { editorialContext?: string };
+  assert.equal(auditInput.editorialContext, "Curated guidance for pkg-a.");
+}
+
+{
+  const withContext = { ...payload, editorialContext: "Curated guidance." };
+  assert.match(comparisonPrompt.buildUserPrompt(withContext), /EDITORIAL CONTEXT/);
+  assert.match(comparisonPrompt.buildUserPrompt(withContext), /Curated guidance/);
+  assert.doesNotMatch(comparisonPrompt.buildUserPrompt(payload), /EDITORIAL CONTEXT/);
+  const auditPromptWithContext = buildContentAuditPrompt({
+    content: {
+      verdict: "text",
+      criteria: { API: { a: "x", b: "y", winner: "a" } },
+      factReferences: [{ path: "verdict", factIds: ["fact-0123456789abcdef"] }],
+    },
+    factsByPackage,
+    metrics,
+    requiredPaths: ["verdict"],
+    editorialContext: "Curated guidance.",
+  });
+  assert.match(auditPromptWithContext.user, /Curated guidance/);
+  assert.doesNotMatch(auditPromptWithContext.user, /factReferences/);
+}
+
+assert.throws(() =>
+  factsFirstComparisonContentSchema.parse({
+    verdict: "x".repeat(6001),
+    criteria: { API: { a: "x", b: "y", winner: "a" } },
+    factReferences: [{ path: "verdict", factIds: ["fact-0123456789abcdef"] }],
+  })
+);
+assert.throws(() =>
+  factsFirstPackageSummarySchema.parse({
+    summary: "x".repeat(4001),
+    whenToUse: "w",
+    whenNotToUse: "n",
+    factReferences: [{ path: "summary", factIds: ["fact-0123456789abcdef"] }],
+  })
+);

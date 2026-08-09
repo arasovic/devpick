@@ -73,12 +73,12 @@ export type ContentAuditResponse = z.infer<typeof contentAuditResponseSchema>;
 
 export const factsFirstComparisonContentSchema = z
   .object({
-    verdict: z.string(),
+    verdict: z.string().max(6000),
     criteria: z.record(
-      z.string(),
+      z.string().max(200),
       z.object({
-        a: z.string(),
-        b: z.string(),
+        a: z.string().max(400),
+        b: z.string().max(400),
         winner: z.enum(["a", "b", "tie"]),
       })
     ),
@@ -88,16 +88,16 @@ export const factsFirstComparisonContentSchema = z
 
 export const factsFirstPackageSummarySchema = z
   .object({
-    summary: z.string(),
-    whenToUse: z.string(),
-    whenNotToUse: z.string(),
+    summary: z.string().max(4000),
+    whenToUse: z.string().max(3000),
+    whenNotToUse: z.string().max(3000),
     factReferences: z.array(factReferenceSchema).min(1).max(200),
   })
   .strict();
 
 export const factsFirstCategoryOverviewSchema = z
   .object({
-    overview: z.string(),
+    overview: z.string().max(3000),
     factReferences: z.array(factReferenceSchema).min(1).max(200),
   })
   .strict();

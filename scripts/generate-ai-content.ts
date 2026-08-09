@@ -223,6 +223,7 @@ export interface PackageGenerationTaskInput {
 
 export interface PackageGenerationTask {
   kind: "package";
+  editorialContext?: string;
   packageId: number;
   packageName: string;
   prompt: PromptConfig;
@@ -252,6 +253,7 @@ export function buildPackageGenerationTask(
   return {
     ok: true,
     kind: "package",
+    editorialContext: input.editorialContext,
     packageId: input.packageId,
     packageName: input.packageName,
     prompt: buildFactsPackageSummaryPrompt(),
@@ -277,6 +279,7 @@ export interface ComparisonMemberTaskInput {
 
 export interface ComparisonGenerationTask {
   kind: "comparison";
+  editorialContext?: string;
   slug: string;
   prompt: PromptConfig;
   factsByPackage: Map<string, VerifiedPackageFact[]>;
@@ -318,6 +321,7 @@ export function buildComparisonGenerationTask(input: {
   return {
     ok: true,
     kind: "comparison",
+    editorialContext: input.context,
     slug: input.slug,
     prompt: buildFactsComparisonPrompt(),
     factsByPackage: new Map([
@@ -357,6 +361,7 @@ export interface CategoryMemberTaskInput {
 
 export interface CategoryGenerationTask {
   kind: "category";
+  editorialContext?: string;
   categoryId: number;
   categorySlug: string;
   prompt: PromptConfig;
@@ -402,6 +407,7 @@ export function buildCategoryGenerationTask(input: {
   return {
     ok: true,
     kind: "category",
+    editorialContext: input.context,
     categoryId: input.categoryId,
     categorySlug: input.categorySlug,
     prompt: buildFactsCategoryOverviewPrompt(),

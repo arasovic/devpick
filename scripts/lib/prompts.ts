@@ -13,6 +13,12 @@ export interface FactsFirstWriterPayload {
   packageNames: string[];
   facts: Record<string, VerifiedPackageFact[]>;
   metrics: unknown;
+  editorialContext?: string;
+}
+
+function buildEditorialContextBlock(context: string | undefined): string {
+  if (!context) return "";
+  return `\n═══ EDITORIAL CONTEXT (authoritative guidance) ═══\n${sanitizePromptMetadata(context, 2000)}\nIncorporate this guidance where relevant. Do not ignore it.\n`;
 }
 
 function buildFactsBlock(facts: Record<string, VerifiedPackageFact[]>): string {
@@ -50,7 +56,7 @@ ${buildFactsBlock(payload.facts)}
 
 ═══ STRUCTURED METRICS (ground truth — do not contradict) ═══
 ${buildMetricsBlock(payload.metrics)}
-
+${buildEditorialContextBlock(payload.editorialContext)}
 ${instructions}
 
 Return JSON in this exact structure:
@@ -71,7 +77,7 @@ ${buildFactsBlock(payload.facts)}
 
 ═══ STRUCTURED METRICS (ground truth — do not contradict) ═══
 ${buildMetricsBlock(payload.metrics)}
-
+${buildEditorialContextBlock(payload.editorialContext)}
 ═══ CORRECTION REQUIRED ═══
 The previous response failed validation with these exact violations:
 ${violations.map((violation) => `  - ${violation}`).join("\n")}
@@ -129,6 +135,7 @@ export function buildContentAuditPrompt(input: {
   factsByPackage: Map<string, VerifiedPackageFact[]>;
   metrics: unknown;
   requiredPaths: string[];
+  editorialContext?: string;
 }): { system: string; user: string; maxTokens: number } {
   const factsLines: string[] = [];
   for (const [packageName, packageFacts] of input.factsByPackage) {
@@ -140,6 +147,15 @@ export function buildContentAuditPrompt(input: {
     }
   }
 
+  const publicContent = (() => {
+    if (typeof input.content !== "object" || input.content === null) return input.content;
+    const { factReferences: _factReferences, ...publicFields } = input.content as Record<
+      string,
+      unknown
+    >;
+    return publicFields;
+  })();
+
   const user = `Audit the generated content below against ONLY the verified facts and structured metrics.
 
 ═══ VERIFIED FACTS (authoritative) ═══
@@ -147,9 +163,9 @@ ${factsLines.join("\n")}
 
 ═══ STRUCTURED METRICS (ground truth) ═══
 ${buildMetricsBlock(input.metrics)}
-
+${buildEditorialContextBlock(input.editorialContext)}
 ═══ GENERATED CONTENT ═══
-${JSON.stringify(input.content)}
+${JSON.stringify(publicContent)}
 
 ═══ REQUIRED PUBLIC PATHS TO ASSESS ═══
 ${input.requiredPaths.map((path) => `  - ${path}`).join("\n")}
