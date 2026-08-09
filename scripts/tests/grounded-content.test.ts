@@ -15,6 +15,7 @@ import {
   factsFirstComparisonContentSchema,
   factsFirstPackageSummarySchema,
 } from "../lib/ai-response-schemas";
+import { truncateBytes } from "../lib/prompts";
 import {
   generateGroundedContent,
   type ContentAuditAdapter,
@@ -961,7 +962,7 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
     editorialContext: "Curated guidance.",
   });
   assert.match(auditPromptWithContext.user, /Curated guidance/);
-  assert.doesNotMatch(auditPromptWithContext.user, /factReferences/);
+  assert.doesNotMatch(auditPromptWithContext.user, /"factReferences":/);
 }
 
 assert.throws(() =>
@@ -979,3 +980,69 @@ assert.throws(() =>
     factReferences: [{ path: "summary", factIds: ["fact-0123456789abcdef"] }],
   })
 );
+
+{
+  const multibyte = "界".repeat(6000);
+  const criteria: Record<string, { a: string; b: string; winner: string }> = {};
+  for (let index = 0; index < 16; index++) {
+    criteria[`c${index}` + "界".repeat(180)] = {
+      a: "界".repeat(400),
+      b: "界".repeat(400),
+      winner: "a",
+    };
+  }
+  const oversizedOutput = {
+    verdict: multibyte,
+    criteria,
+    factReferences: [
+      { path: "verdict", factIds: [factA1.id, factB1.id] },
+      { path: "criteria.c0界界界.a", factIds: [factA1.id] },
+    ],
+  };
+  const writer = writerAdapter([oversizedOutput, oversizedOutput]);
+  const audit = auditAdapter([]);
+  const input = {
+    kind: "comparison" as const,
+    prompt: comparisonPrompt,
+    factsByPackage,
+    metrics,
+    inputSchema: z.object({ verdict: z.string(), criteria: z.record(z.string(), z.unknown()) }),
+    outputSchema: z.object({
+      verdict: z.string(),
+      criteria: z.record(
+        z.string(),
+        z.object({ a: z.string(), b: z.string(), winner: z.string() })
+      ),
+      factReferences: z.array(z.object({ path: z.string(), factIds: z.array(z.string()) })),
+    }),
+    requiredAuditPaths: () => ["verdict"],
+    validateShape: () => ({ valid: true, violations: [] }),
+  };
+  const result = await generateGroundedContent({ ...input, write: writer, audit });
+  assert.equal(result.ok, false);
+  if (result.ok) throw new Error("unreachable");
+  assert.equal(result.code, "content_schema_invalid");
+  assert.equal(audit.calls.length, 0);
+  assert.ok(result.violations.some((violation) => violation.includes("byte size limit")));
+}
+
+{
+  const guidance = comparisonPrompt.buildUserPrompt({
+    ...payload,
+    editorialContext: "Emphasize simplicity in framing.",
+  });
+  assert.match(guidance, /guidance only/);
+  assert.match(guidance, /cannot introduce new factual claims/);
+  const auditGuidance = buildContentAuditPrompt({
+    content: { verdict: "text" },
+    factsByPackage,
+    metrics,
+    requiredPaths: ["verdict"],
+    editorialContext: "Emphasize simplicity.",
+  });
+  assert.doesNotMatch(auditGuidance.user, /missing_fact_reference/);
+}
+
+assert.equal(truncateBytes("abc", 2), "ab");
+assert.equal(truncateBytes("界界", 3), "界");
+assert.equal(truncateBytes("abcdef", 100), "abcdef");

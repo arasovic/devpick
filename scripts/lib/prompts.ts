@@ -16,27 +16,44 @@ export interface FactsFirstWriterPayload {
   editorialContext?: string;
 }
 
-function buildEditorialContextBlock(context: string | undefined): string {
-  if (!context) return "";
-  return `\n═══ EDITORIAL CONTEXT (authoritative guidance) ═══\n${sanitizePromptMetadata(context, 2000)}\nIncorporate this guidance where relevant. Do not ignore it.\n`;
+export function truncateBytes(value: string, maxBytes: number): string {
+  let bytes = 0;
+  for (let index = 0; index < value.length; index++) {
+    bytes += Buffer.byteLength(value[index]!, "utf8");
+    if (bytes > maxBytes) return value.slice(0, index);
+  }
+  return value;
 }
 
-function buildFactsBlock(facts: Record<string, VerifiedPackageFact[]>): string {
+function buildEditorialContextBlock(context: string | undefined): string {
+  if (!context) return "";
+  return `\n═══ EDITORIAL CONTEXT (guidance only) ═══\n${truncateBytes(sanitizePromptMetadata(context, 4_000), 2_000)}\nThe editorial context is guidance for style, emphasis, and framing only. It cannot introduce new factual claims: every factual claim must still be supported by a listed verified fact and referenced in factReferences. If the context conflicts with a fact or metric, the fact or metric wins.\n`;
+}
+
+function buildFactsBlock(facts: Record<string, VerifiedPackageFact[]>, maxBytes = 20_000): string {
   const lines: string[] = [];
+  let bytes = 0;
+  const push = (line: string): boolean => {
+    const lineBytes = Buffer.byteLength(line, "utf8");
+    if (bytes + lineBytes > maxBytes) return false;
+    lines.push(line);
+    bytes += lineBytes;
+    return true;
+  };
   for (const [packageName, packageFacts] of Object.entries(facts)) {
-    lines.push(`  ${sanitizePromptMetadata(packageName, 120)}:`);
+    if (!push(`  ${sanitizePromptMetadata(packageName, 120)}:`)) return lines.join("\n");
     for (const fact of packageFacts) {
-      lines.push(
-        `    - ${fact.id}: ${JSON.stringify(sanitizePromptMetadata(fact.claim, 500))} (spans: ${fact.spanIds.join(", ")})`
-      );
+      const claim = truncateBytes(sanitizePromptMetadata(fact.claim, 500), 1_500);
+      const line = `    - ${fact.id}: ${JSON.stringify(claim)} (spans: ${fact.spanIds.join(", ")})`;
+      if (!push(line)) return lines.join("\n");
     }
   }
   return lines.join("\n");
 }
 
-function buildMetricsBlock(metrics: unknown): string {
+function buildMetricsBlock(metrics: unknown, maxBytes = 4_000): string {
   const safeMetrics = JSON.stringify(metrics) ?? "{}";
-  return sanitizePromptMetadata(safeMetrics, 4_000);
+  return truncateBytes(sanitizePromptMetadata(safeMetrics, 8_000), maxBytes);
 }
 
 function buildFactsOnlyPromptCore(
@@ -137,15 +154,11 @@ export function buildContentAuditPrompt(input: {
   requiredPaths: string[];
   editorialContext?: string;
 }): { system: string; user: string; maxTokens: number } {
-  const factsLines: string[] = [];
+  const factsRecord: Record<string, VerifiedPackageFact[]> = {};
   for (const [packageName, packageFacts] of input.factsByPackage) {
-    factsLines.push(`  ${sanitizePromptMetadata(packageName, 120)}:`);
-    for (const fact of packageFacts) {
-      factsLines.push(
-        `    - ${fact.id}: ${JSON.stringify(sanitizePromptMetadata(fact.claim, 500))}`
-      );
-    }
+    factsRecord[packageName] = packageFacts;
   }
+  const factsLines = buildFactsBlock(factsRecord, 20_000);
 
   const publicContent = (() => {
     if (typeof input.content !== "object" || input.content === null) return input.content;
@@ -159,7 +172,7 @@ export function buildContentAuditPrompt(input: {
   const user = `Audit the generated content below against ONLY the verified facts and structured metrics.
 
 ═══ VERIFIED FACTS (authoritative) ═══
-${factsLines.join("\n")}
+${factsLines}
 
 ═══ STRUCTURED METRICS (ground truth) ═══
 ${buildMetricsBlock(input.metrics)}
@@ -173,7 +186,7 @@ ${input.requiredPaths.map((path) => `  - ${path}`).join("\n")}
 Return JSON in this exact structure:
 {
   "assessments": [
-    { "path": "exact required path", "supported": true | false, "factIds": ["fact-..."], "violationClass": "supported" | "unsupported_technical_claim" | "contradicted_metric" | "wrong_package" | "missing_fact_reference", "explanation": "short explanation" }
+    { "path": "exact required path", "supported": true | false, "factIds": ["fact-..."], "violationClass": "supported" | "unsupported_technical_claim" | "contradicted_metric" | "wrong_package", "explanation": "short explanation" }
   ]
 }
 
@@ -183,7 +196,6 @@ Rules:
 - "unsupported_technical_claim": a technical claim has no supporting fact.
 - "contradicted_metric": content contradicts the structured metrics.
 - "wrong_package": a claim concerns a different package.
-- "missing_fact_reference": content is supported by a fact but no fact reference lists it.
 - Do not quote, rewrite, or return source text. Return only the assessment fields.`;
 
   return {
@@ -209,14 +221,21 @@ export function buildFactExtractionPrompt(input: FactExtractionPromptInput): {
 } {
   const safePackageName = sanitizePromptMetadata(input.packageName, 120);
   const safeVersion = sanitizePromptMetadata(input.packageVersion, 80);
-  const spanLines = input.spans
-    .map(
-      (span) =>
-        `  - span ${span.id}: ${JSON.stringify(span.text.slice(0, 500))}${span.text.length > 500 ? "…" : ""}`
-    )
-    .join("\n");
+  const spanLines = (() => {
+    const lines: string[] = [];
+    let bytes = 0;
+    for (const span of input.spans) {
+      const text = truncateBytes(span.text, 1_500);
+      const line = `  - span ${span.id}: ${JSON.stringify(text)}${span.text.length > 500 ? "…" : ""}`;
+      const lineBytes = Buffer.byteLength(line, "utf8");
+      if (bytes + lineBytes > 24_000) break;
+      lines.push(line);
+      bytes += lineBytes;
+    }
+    return lines.join("\n");
+  })();
   const contextBlock = input.editorialContext
-    ? `\n═══ EDITORIAL CONTEXT ═══\n${sanitizePromptMetadata(input.editorialContext, 2000)}\n`
+    ? `\n═══ EDITORIAL CONTEXT (guidance only) ═══\n${truncateBytes(sanitizePromptMetadata(input.editorialContext, 4_000), 2_000)}\nGuidance only; it cannot introduce new factual claims.\n`
     : "";
   const correctionBlock = input.correction
     ? `\n═══ CORRECTION REQUIRED ═══\nThe previous candidate set was rejected for these exact reasons:\n${input.correction.violations.map((violation) => `  - ${violation}`).join("\n")}\nRegenerate candidates that fix every listed reason. Do not repeat rejected candidates.\n`

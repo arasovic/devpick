@@ -10,6 +10,8 @@ import { verifiedPackageFactSchema, type VerifiedPackageFact } from "./package-f
 export type { factReferenceSchema, contentAuditResponseSchema } from "./ai-response-schemas";
 export type { ContentAuditResponse } from "./ai-response-schemas";
 
+export const MAX_CONTENT_BYTES = 30_000;
+
 export type ContentFailureCode =
   | "missing_verified_facts"
   | "content_schema_invalid"
@@ -338,7 +340,7 @@ export async function generateGroundedContent<TInput, TOutput>({
   let activePrompt = prompt;
 
   const localFailure = (code: ContentFailureCode, violations: string[]): WriteOutcome<TOutput> => {
-    if (usage.corrections >= 1) return { ok: false, code };
+    if (usage.corrections >= 1) return { ok: false, code, violations };
     usage.corrections += 1;
     activePrompt = withCorrection(prompt, violations);
     return { ok: false, code: null };
@@ -368,6 +370,18 @@ export async function generateGroundedContent<TInput, TOutput>({
     const outputResult = outputSchema.safeParse(call.data);
     if (!outputResult.success) {
       return localFailure("content_schema_invalid", formatSchemaViolations(outputResult.error));
+    }
+
+    const publicContent = (() => {
+      const record = outputResult.data as Record<string, unknown>;
+      const { factReferences: _factReferences, ...publicFields } = record;
+      return publicFields;
+    })();
+    const contentBytes = Buffer.byteLength(JSON.stringify(publicContent), "utf8");
+    if (contentBytes > MAX_CONTENT_BYTES) {
+      return localFailure("content_schema_invalid", [
+        `content exceeds the byte size limit of ${MAX_CONTENT_BYTES}`,
+      ]);
     }
 
     if (validateMetrics) {

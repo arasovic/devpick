@@ -58,7 +58,6 @@ export const contentAuditResponseSchema = z
               "unsupported_technical_claim",
               "contradicted_metric",
               "wrong_package",
-              "missing_fact_reference",
             ]),
             explanation: z.string().max(300),
           })

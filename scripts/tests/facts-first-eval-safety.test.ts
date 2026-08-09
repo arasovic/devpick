@@ -153,7 +153,7 @@ assert.equal(screenPlan.stage, "screen");
 assert.equal(screenPlan.extractionFixtures.length, 1);
 assert.equal(screenPlan.writingFixtures.length, 1);
 assert.equal(screenPlan.worstCaseCost > 0, true);
-assert.ok(screenPlan.worstCaseCost < 0.25);
+assert.ok(screenPlan.worstCaseCost < 0.5);
 
 const finalistPlan = planEvalRun(
   parseEvalOptions([

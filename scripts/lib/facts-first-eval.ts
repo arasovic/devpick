@@ -253,10 +253,10 @@ const EVAL_ROLE_MAX_OUTPUT_TOKENS: Record<EvalRolePolicy["role"], number> = {
 };
 
 export const EVAL_ROLE_INPUT_BYTES: Record<EvalRolePolicy["role"], number> = {
-  fact_extractor: 20_000,
-  fact_verifier: 12_000,
-  content_writer: 20_000,
-  content_auditor: 45_000,
+  fact_extractor: 30_000,
+  fact_verifier: 24_000,
+  content_writer: 30_000,
+  content_auditor: 60_000,
 };
 
 const EVAL_MODEL_REASONING_EFFORT: Record<string, "minimal" | "low" | "medium" | "high" | null> = {
