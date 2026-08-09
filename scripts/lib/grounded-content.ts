@@ -113,6 +113,17 @@ function failureCodeForCallError(error: unknown): ContentFailureCode {
   return "content_transport_error";
 }
 
+function callErrorViolations(error: unknown): string[] {
+  if (!(error instanceof RoleCallError)) return [];
+  if (error.schemaIssues.length > 0) {
+    return error.schemaIssues.map((issue) => `${error.code}:${issue.path}:${issue.code}`);
+  }
+  if (error.transportStatus !== null) {
+    return [`${error.code}_http_${error.transportStatus}`];
+  }
+  return [error.code];
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -342,7 +353,11 @@ export async function generateGroundedContent<TInput, TOutput>({
       addCall(call);
     } catch (error) {
       addFailedCall(error);
-      return { ok: false, code: failureCodeForCallError(error) };
+      return {
+        ok: false,
+        code: failureCodeForCallError(error),
+        violations: callErrorViolations(error),
+      };
     }
     lastModel = call.model;
 
@@ -422,7 +437,12 @@ export async function generateGroundedContent<TInput, TOutput>({
       addCall(auditCall);
     } catch (error) {
       addFailedCall(error);
-      return fail(failureCodeForCallError(error), "content_auditor", [], null);
+      return fail(
+        failureCodeForCallError(error),
+        "content_auditor",
+        callErrorViolations(error),
+        null
+      );
     }
 
     const parsedAudit = contentAuditResponseSchema.safeParse(auditCall.data);
@@ -450,7 +470,11 @@ export async function generateGroundedContent<TInput, TOutput>({
 
     const corrected = await writeOnce();
     if (!corrected.ok) {
-      return fail(corrected.code ?? "content_unsupported", "content_writer");
+      return fail(
+        corrected.code ?? "content_unsupported",
+        "content_writer",
+        corrected.violations ?? []
+      );
     }
     contentResult = corrected.data;
   }

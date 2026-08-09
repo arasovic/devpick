@@ -29,6 +29,7 @@
     "generate:ai:dry-run": "tsx scripts/generate-ai-content.ts --dry-run",
     "canary:ai-versus": "tsx scripts/tests/ai-versus-canary.test.ts",
     "canary:ai-facts": "tsx scripts/tests/facts-first-eval-live.test.ts",
+    "canary:ai-facts-composite": "tsx scripts/run-facts-first-composite-canary.ts",
     "generate:redirects": "tsx scripts/generate-redirects.ts",
     "generate:redirects:dry-run": "tsx scripts/generate-redirects.ts --dry-run",
     "generate:og": "tsx scripts/generate-og.ts",

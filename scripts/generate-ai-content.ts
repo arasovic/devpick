@@ -926,6 +926,8 @@ export function createContentAdapters(input: {
   client: RoleTransportClient;
   writerPreflight: { eligible: true; catalogModelId: string };
   auditorPreflight: { eligible: true; catalogModelId: string };
+  writerMaxInputBytes?: number;
+  auditorMaxInputBytes?: number;
   onSpend: (cost: number) => void;
 }): ContentRoleAdapters {
   const formats: Record<
@@ -978,6 +980,7 @@ export function createContentAdapters(input: {
             preflight: writerPreflight,
             reserveBudget,
             client,
+            maxInputBytes: input.writerMaxInputBytes,
           });
           return call as unknown as StructuredRoleCall<T>;
         },
@@ -1003,6 +1006,7 @@ export function createContentAdapters(input: {
           preflight: input.auditorPreflight,
           reserveBudget: input.onSpend,
           client: input.client,
+          maxInputBytes: input.auditorMaxInputBytes,
         });
         return call;
       },

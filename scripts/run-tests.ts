@@ -156,6 +156,12 @@ const tests: TestDefinition[] = [
     manual: true,
   },
   {
+    name: "facts-first-composite-canary",
+    file: "scripts/tests/facts-first-composite-canary.test.ts",
+    tags: ["ai", "safety"],
+    ci: true,
+  },
+  {
     name: "grounded-generation-contracts",
     file: "scripts/tests/grounded-generation-contracts.test.ts",
     tags: ["ai", "data", "security"],

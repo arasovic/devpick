@@ -410,6 +410,30 @@ assert.doesNotMatch(generatorSource, /generateWithGroundingValidation/);
   assert.ok(Array.isArray(data.factReferences), "factReferences must survive the writer parse");
   assert.equal(data.factReferences.length, 3);
 
+  const constrainedAdapters = createContentAdapters({
+    writerPolicy,
+    auditorPolicy,
+    client: client as unknown as Parameters<typeof createContentAdapters>[0]["client"],
+    writerPreflight: { eligible: true, catalogModelId: "google/gemini-2.5-flash-lite" },
+    auditorPreflight: { eligible: true, catalogModelId: "google/gemini-2.5-flash-lite" },
+    writerMaxInputBytes: 1,
+    auditorMaxInputBytes: 1,
+    onSpend: () => {},
+  });
+  await assert.rejects(
+    () =>
+      constrainedAdapters.writeFor("package").write({
+        prompt: {
+          system: "system",
+          buildUserPrompt: () => "user",
+          buildCorrectionPrompt: () => "correction",
+        },
+        payload: { kind: "package", packageNames: ["pkg"], facts: { pkg: [fact] }, metrics: {} },
+        schema: packageSummaryInputSchema,
+      }),
+    /input_limit_exceeded/u
+  );
+
   responseContent = JSON.stringify({
     assessments: [
       {

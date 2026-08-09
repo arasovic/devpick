@@ -589,13 +589,30 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
 }
 
 {
-  const writer = writerAdapter([new RoleCallError("transport_error", 0, null, null)]);
+  const writer = writerAdapter([
+    new RoleCallError("transport_error", 0, null, null, "openai/gpt-5.4-mini", 400),
+  ]);
   const audit = auditAdapter([]);
   const input = packageInput();
   const result = await generateGroundedContent({ ...input, write: writer, audit });
   assert.equal(result.ok, false);
   if (result.ok) throw new Error("unreachable");
   assert.equal(result.code, "content_transport_error");
+  assert.deepEqual(result.violations, ["transport_error_http_400"]);
+}
+
+{
+  const writer = writerAdapter([packageOutput]);
+  const audit = auditAdapter([
+    new RoleCallError("transport_error", 0, null, null, "google/gemini-2.5-flash-lite", 503),
+  ]);
+  const input = packageInput();
+  const result = await generateGroundedContent({ ...input, write: writer, audit });
+  assert.equal(result.ok, false);
+  if (result.ok) throw new Error("unreachable");
+  assert.equal(result.code, "content_transport_error");
+  assert.equal(result.role, "content_auditor");
+  assert.deepEqual(result.violations, ["transport_error_http_503"]);
 }
 
 {
