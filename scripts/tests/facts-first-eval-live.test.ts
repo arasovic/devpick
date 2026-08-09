@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { existsSync, mkdirSync, writeFileSync, renameSync } from "node:fs";

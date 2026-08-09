@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, existsSync } from "node:fs";
+import { mkdtempSync, rmSync, existsSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -290,6 +290,32 @@ assert.throws(() => assertNoCredentials("token: github_pat_ABCDEFGHIJKLMNOP"), /
     false,
     "dry guard must not write artifacts"
   );
+}
+
+{
+  const loaderUrl = new URL("../../node_modules/tsx/dist/loader.mjs", import.meta.url);
+  const runnerUrl = new URL("./facts-first-eval-live.test.ts", import.meta.url);
+  const cwd = mkdtempSync(join(tmpdir(), "devpick-facts-eval-env-"));
+  const env = { ...process.env };
+  delete env.OPENROUTER_API_KEY;
+  delete env.DOTENV_CONFIG_PATH;
+  writeFileSync(join(cwd, ".env"), "OPENROUTER_API_KEY=test-only-key\n", "utf8");
+  try {
+    const spawned = spawnSync(
+      process.execPath,
+      [
+        "--import",
+        fileURLToPath(loaderUrl),
+        "--input-type=module",
+        "--eval",
+        `await import(${JSON.stringify(runnerUrl.href)}); if (process.env.OPENROUTER_API_KEY !== "test-only-key") process.exit(1);`,
+      ],
+      { cwd, encoding: "utf8", env }
+    );
+    assert.equal(spawned.status, 0, `${spawned.stdout}\n${spawned.stderr}`);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
 }
 
 process.stdout.write("Facts-first eval safety tests passed\n");
