@@ -16,6 +16,7 @@ import {
   factsFirstPackageSummarySchema,
 } from "../lib/ai-response-schemas";
 import { truncateBytes } from "../lib/prompts";
+import { validateComparisonContentShape } from "../lib/ai-content-shape";
 import {
   generateGroundedContent,
   type ContentAuditAdapter,
@@ -988,7 +989,7 @@ assert.throws(() =>
   const multibyte = "界".repeat(6000);
   const criteria: Record<string, { a: string; b: string; winner: string }> = {};
   for (let index = 0; index < 16; index++) {
-    criteria[`c${index}` + "界".repeat(180)] = {
+    criteria[`c${index}` + "界".repeat(150)] = {
       a: "界".repeat(400),
       b: "界".repeat(400),
       winner: "a",
@@ -1141,5 +1142,86 @@ assert.equal(
         facts: overflowingFacts,
       }),
     /verified facts block exceeds/
+  );
+}
+
+{
+  const writer = writerAdapter([
+    { ...packageOutput, factReferences: [{ path: "summary", factIds: [factA1.id] }] },
+  ]);
+  const audit = auditAdapter([]);
+  let persisted = 0;
+  const input = packageInput();
+  const result = await generateGroundedContent({
+    ...input,
+    write: writer,
+    audit,
+    persist: () => {
+      persisted++;
+    },
+  });
+  assert.equal(result.ok, false);
+  if (result.ok) throw new Error("unreachable");
+  assert.equal(result.code, "fact_reference_invalid");
+  assert.equal(persisted, 0, "missing required-path coverage must not persist");
+  assert.equal(audit.calls.length, 0);
+  assert.ok(
+    result.violations.some((violation) =>
+      violation.includes("must cover required public path whenToUse")
+    )
+  );
+  assert.ok(
+    result.violations.some((violation) =>
+      violation.includes("must cover required public path whenNotToUse")
+    )
+  );
+}
+
+{
+  const writer = writerAdapter([
+    {
+      ...packageOutput,
+      factReferences: [...packageOutput.factReferences, { path: "overview", factIds: [factA1.id] }],
+    },
+  ]);
+  const audit = auditAdapter([]);
+  const input = packageInput();
+  const result = await generateGroundedContent({ ...input, write: writer, audit });
+  assert.equal(result.ok, false);
+  if (result.ok) throw new Error("unreachable");
+  assert.equal(result.code, "fact_reference_invalid");
+  assert.equal(audit.calls.length, 0);
+  assert.ok(
+    result.violations.some((violation) => violation.includes("cover unknown path overview"))
+  );
+}
+
+{
+  const longName = "c".repeat(190);
+  const oversized = {
+    verdict: "Verdict text.",
+    criteria: { [longName]: { a: "x", b: "y", winner: "a" } },
+    factReferences: [{ path: `criteria.${longName}.a`, factIds: [factA1.id] }],
+  };
+  assert.equal(
+    factsFirstComparisonContentSchema.safeParse(oversized).success,
+    false,
+    "a 190-character criterion name must fail the content schema"
+  );
+  const shape = validateComparisonContentShape(oversized, { name: "pkg-a" }, { name: "pkg-b" });
+  assert.ok(
+    shape.violations.some((violation) => violation.includes("criterion name exceeds")),
+    "the shape gate must report oversized criterion names"
+  );
+  const maxName = "c".repeat(180);
+  const maxPath = `criteria.${maxName}.a`;
+  assert.ok(maxPath.length <= 200, "max-length criterion names must keep paths within 200 chars");
+  assert.equal(
+    factsFirstComparisonContentSchema.safeParse({
+      verdict: "Verdict text.",
+      criteria: { [maxName]: { a: "x", b: "y", winner: "a" } },
+      factReferences: [{ path: maxPath, factIds: [factA1.id] }],
+    }).success,
+    true
   );
 }

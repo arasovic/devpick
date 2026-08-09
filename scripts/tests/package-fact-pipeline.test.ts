@@ -3,6 +3,7 @@ import { RoleCallError, type StructuredRoleCall } from "../lib/ai-model-policy";
 import type { SourceSpan } from "../lib/source-spans";
 import { buildSourceSpans } from "../lib/source-spans";
 import { verifiedPackageFactSchema } from "../lib/package-facts";
+import { PromptBlockTooLargeError } from "../lib/prompts";
 import {
   extractVerifiedPackageFacts,
   type FactExtractionAdapter,
@@ -351,6 +352,32 @@ for (const badSpanIds of [["span-9999-deadbeefdead"], [spans[1]!.id, spans[1]!.i
   if (result.ok) throw new Error("unreachable");
   assert.equal(result.code, "fact_schema_invalid");
   assert.deepEqual(result.usage, { calls: 1, tokens: 15, cost: 0.001, corrections: 0 });
+}
+
+{
+  const extract = extractionAdapter([
+    new PromptBlockTooLargeError("editorial context exceeds 2000 bytes"),
+  ]);
+  const verify = verificationAdapter([]);
+  const result = await extractVerifiedPackageFacts({
+    packageName: "tool",
+    packageVersion: "1.0.0",
+    source,
+    extract,
+    verify,
+  });
+  assert.equal(result.ok, false);
+  if (result.ok) throw new Error("unreachable");
+  assert.equal(result.code, "prompt_block_exceeded");
+  assert.deepEqual(
+    result.usage,
+    { calls: 0, tokens: 0, cost: 0, corrections: 0 },
+    "a prompt block overflow precedes any model call and must not count one"
+  );
+  assert.ok(
+    result.violations.some((violation) => violation.includes("editorial context exceeds")),
+    "the overflow message must surface as a violation"
+  );
 }
 
 {

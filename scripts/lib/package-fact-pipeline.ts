@@ -15,6 +15,7 @@ import {
 } from "./package-facts";
 import type { GroundingSource } from "./package-grounding";
 import { buildSourceSpans, resolveSourceSpans, type SourceSpan } from "./source-spans";
+import { PromptBlockTooLargeError } from "./prompts";
 
 export type FactFailureCode =
   | "missing_grounding"
@@ -24,6 +25,7 @@ export type FactFailureCode =
   | "fact_verification_incomplete"
   | "fact_unsupported"
   | "fact_budget_exceeded"
+  | "prompt_block_exceeded"
   | "fact_transport_error";
 
 export type FactCandidateWithId = FactCandidate & { candidateId: string };
@@ -104,6 +106,9 @@ export interface ExtractVerifiedPackageFactsInput {
 }
 
 function failureCodeForCallError(error: unknown): FactFailureCode {
+  if (error instanceof PromptBlockTooLargeError) {
+    return "prompt_block_exceeded";
+  }
   if (error instanceof RoleCallError && error.code === "schema_invalid") {
     return "fact_schema_invalid";
   }
@@ -111,6 +116,10 @@ function failureCodeForCallError(error: unknown): FactFailureCode {
     return "fact_budget_exceeded";
   }
   return "fact_transport_error";
+}
+
+function failureViolations(error: unknown): string[] {
+  return error instanceof PromptBlockTooLargeError ? [error.message] : [];
 }
 
 function candidateIdForIndex(index: number): string {
@@ -145,6 +154,7 @@ export async function extractVerifiedPackageFacts(
   });
 
   const addFailedCall = (error: unknown): void => {
+    if (error instanceof PromptBlockTooLargeError) return;
     usage.calls += 1;
     if (error instanceof RoleCallError) {
       usage.tokens += (error.usage?.promptTokens ?? 0) + (error.usage?.completionTokens ?? 0);
@@ -173,7 +183,7 @@ export async function extractVerifiedPackageFacts(
       addCall(extracted.call);
     } catch (error) {
       addFailedCall(error);
-      return fail(failureCodeForCallError(error), "fact_extractor");
+      return fail(failureCodeForCallError(error), "fact_extractor", failureViolations(error));
     }
 
     const parsedExtraction = factExtractionResponseSchema.safeParse(extractionResponse);
@@ -219,7 +229,7 @@ export async function extractVerifiedPackageFacts(
         addCall(verified.call);
       } catch (error) {
         addFailedCall(error);
-        return fail(failureCodeForCallError(error), "fact_verifier");
+        return fail(failureCodeForCallError(error), "fact_verifier", failureViolations(error));
       }
 
       const parsedVerification = factVerificationResponseSchema.safeParse(verificationResponse);

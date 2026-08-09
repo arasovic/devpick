@@ -7,6 +7,7 @@ import {
   assertNoCredentials,
   buildEvalRolePolicies,
   buildRunId,
+  factReferencePathOwnershipViolations,
   gradeFixtureAttempt,
   loadEvalCorpus,
   parseEvalOptions,
@@ -410,7 +411,8 @@ async function runWritingAttempt(input: {
   });
 
   const parsedAudit = contentAuditResponseSchema.safeParse(auditCall.data);
-  const knownFactIds = new Set(input.fixture.facts.map((fact) => fact.id));
+  const knownFactIds = new Map(input.fixture.facts.map((fact) => [fact.id, fact.packageName]));
+  const packageKeys = [...factsByPackage.keys()];
   const assessments = parsedAudit.success ? parsedAudit.data.assessments : [];
   const pathCounts = new Map<string, number>();
   for (const assessment of assessments) {
@@ -422,8 +424,16 @@ async function runWritingAttempt(input: {
   const supportedOk = assessments.every(
     (assessment) => assessment.supported && assessment.violationClass === "supported"
   );
-  const factIdsOk = assessments.every((assessment) =>
-    assessment.factIds.every((factId) => knownFactIds.has(factId))
+  const factIdsOk = assessments.every(
+    (assessment) =>
+      assessment.factIds.every((factId) => knownFactIds.has(factId)) &&
+      factReferencePathOwnershipViolations({
+        factIds: assessment.factIds,
+        path: assessment.path,
+        kind: input.fixture.kind,
+        packageKeys,
+        factPackageByName: knownFactIds,
+      }).length === 0
   );
   const auditViolations: string[] = [];
   if (!parsedAudit.success) auditViolations.push("Audit response schema is invalid");

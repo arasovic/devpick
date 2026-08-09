@@ -1,4 +1,5 @@
 import { validateMetricClaims, type PackageData } from "./prompts";
+import { MAX_CRITERION_NAME_CHARS } from "./ai-response-schemas";
 
 export interface ComparisonContent {
   verdict?: unknown;
@@ -148,6 +149,11 @@ export function validateComparisonContentShape(
   for (const [name, value] of criteriaEntries) {
     rejectHtmlLikeContent(violations, `criterion name "${name}"`, name);
     if (!name.trim()) violations.push("criteria contains an empty name");
+    if (name.length > MAX_CRITERION_NAME_CHARS) {
+      violations.push(
+        `criterion name exceeds ${MAX_CRITERION_NAME_CHARS} characters (the generated criteria.<name>.a/b path must fit the 200-character path limit)`
+      );
+    }
     if (!isRecord(value)) {
       violations.push(`criterion "${name}" is not an object`);
       continue;

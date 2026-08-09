@@ -186,7 +186,8 @@ function factReferenceViolations(input: {
 function validateFactReferences(
   data: unknown,
   factsByPackage: Map<string, VerifiedPackageFact[]>,
-  kind: "comparison" | "package" | "category"
+  kind: "comparison" | "package" | "category",
+  requiredPaths: string[]
 ): { valid: boolean; violations: string[] } {
   if (!isRecord(data) || !("factReferences" in data)) {
     return { valid: false, violations: ["factReferences are required"] };
@@ -215,6 +216,18 @@ function validateFactReferences(
         packageKeys,
       })
     );
+  }
+
+  const coveredPaths = new Set(parsed.data.map((reference) => reference.path));
+  for (const path of requiredPaths) {
+    if (!coveredPaths.has(path)) {
+      violations.push(`factReferences must cover required public path ${path}`);
+    }
+  }
+  for (const path of coveredPaths) {
+    if (!requiredPaths.includes(path)) {
+      violations.push(`factReferences cover unknown path ${path}`);
+    }
   }
   return { valid: violations.length === 0, violations };
 }
@@ -405,7 +418,12 @@ export async function generateGroundedContent<TInput, TOutput>({
       }
     }
 
-    const referenceResult = validateFactReferences(outputResult.data, factsByPackage, kind);
+    const referenceResult = validateFactReferences(
+      outputResult.data,
+      factsByPackage,
+      kind,
+      requiredAuditPaths(outputResult.data)
+    );
     if (!referenceResult.valid) {
       return { ok: false, code: "fact_reference_invalid", violations: referenceResult.violations };
     }

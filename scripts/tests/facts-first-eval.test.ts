@@ -7,6 +7,7 @@ import {
   EVAL_ROLE_INPUT_BYTES,
   KNOWN_BAD_PATH,
   buildEvalRolePolicies,
+  factReferencePathOwnershipViolations,
   gradeExtractionAttempt,
   gradeWritingAttempt,
   loadEvalCorpus,
@@ -110,7 +111,59 @@ for (const mutation of mutations) {
 }
 
 {
-  // Full-request invariant: maximum valid content and maximum prompt blocks must fit every role cap.
+  const fixture = fixtures.find((candidate) => candidate.id === "ava-vs-cypress");
+  assert.ok(fixture && fixture.kind === "comparison", "ava-vs-cypress fixture must exist");
+  if (!fixture || fixture.kind !== "comparison") throw new Error("unreachable");
+  const reference = fixture.referenceContent as {
+    criteria: Record<string, unknown>;
+    factReferences: Array<{ path: string; factIds: string[] }>;
+  };
+  const avaFactId = fixture.facts.find((fact) => fact.packageName === "ava")!.id;
+  const mutated = {
+    ...reference,
+    factReferences: reference.factReferences.map((item) =>
+      item.path.endsWith(".b") ? { ...item, factIds: [avaFactId] } : item
+    ),
+  };
+  const grade = gradeWritingAttempt(fixture as WritingFixture, { content: mutated });
+  assert.equal(grade.pass, false, "b-side references to an a-package fact must fail the grader");
+  assert.equal(grade.gates.factReferences, false);
+  assert.ok(
+    grade.violations.some((violation) => violation.includes("requires facts from cypress"))
+  );
+
+  assert.deepEqual(
+    factReferencePathOwnershipViolations({
+      factIds: ["fact-0000000000000000"],
+      path: "criteria.API.a",
+      kind: "comparison",
+      packageKeys: ["ava", "cypress"],
+      factPackageByName: new Map([["fact-0000000000000000", "ava"]]),
+    }),
+    []
+  );
+  assert.ok(
+    factReferencePathOwnershipViolations({
+      factIds: ["fact-0000000000000000"],
+      path: "criteria.API.b",
+      kind: "comparison",
+      packageKeys: ["ava", "cypress"],
+      factPackageByName: new Map([["fact-0000000000000000", "ava"]]),
+    }).some((violation) => violation.includes("requires facts from cypress"))
+  );
+  assert.deepEqual(
+    factReferencePathOwnershipViolations({
+      factIds: [],
+      path: "verdict",
+      kind: "comparison",
+      packageKeys: ["ava", "cypress"],
+      factPackageByName: new Map(),
+    }),
+    []
+  );
+}
+
+{
   const M = "é";
   const lunaPolicies = buildEvalRolePolicies("openai/gpt-5.6-luna");
   const rolePolicy = (

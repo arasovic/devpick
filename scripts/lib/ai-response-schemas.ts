@@ -70,11 +70,13 @@ export const contentAuditResponseSchema = z
 
 export type ContentAuditResponse = z.infer<typeof contentAuditResponseSchema>;
 
+export const MAX_CRITERION_NAME_CHARS = 180;
+
 export const factsFirstComparisonContentSchema = z
   .object({
     verdict: z.string().max(6000),
     criteria: z.record(
-      z.string().max(200),
+      z.string().min(1).max(MAX_CRITERION_NAME_CHARS),
       z.object({
         a: z.string().max(400),
         b: z.string().max(400),

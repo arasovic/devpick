@@ -615,6 +615,7 @@ export function gradeWritingAttempt(fixture: WritingFixture, attempt: unknown): 
     violations.push("factReferences are malformed or empty");
   } else {
     const allowedPackages = new Set(fixture.facts.map((fact) => fact.packageName));
+    const packageKeys = [...new Set(fixture.facts.map((fact) => fact.packageName))];
     const referenceViolations: string[] = [];
     for (const reference of parsedReferences.data) {
       for (const factId of reference.factIds) {
@@ -627,6 +628,15 @@ export function gradeWritingAttempt(fixture: WritingFixture, attempt: unknown): 
           );
         }
       }
+      referenceViolations.push(
+        ...factReferencePathOwnershipViolations({
+          factIds: reference.factIds,
+          path: reference.path,
+          kind: fixture.kind,
+          packageKeys,
+          factPackageByName: knownFactIds,
+        })
+      );
     }
     gates.factReferences = referenceViolations.length === 0;
     violations.push(...referenceViolations);
@@ -659,6 +669,38 @@ export function gradeWritingAttempt(fixture: WritingFixture, attempt: unknown): 
     gates.identity === requiredGates.identity;
 
   return { pass, gates, violations };
+}
+
+function requiredPackageForPath(
+  path: string,
+  kind: WritingFixture["kind"],
+  packageKeys: string[]
+): string | null {
+  if (kind !== "comparison" || path === "verdict") return null;
+  const side = /^criteria\..+\.(a|b)$/u.exec(path)?.[1];
+  if (!side) return null;
+  return side === "a" ? packageKeys[0]! : packageKeys[1]!;
+}
+
+export function factReferencePathOwnershipViolations(input: {
+  factIds: string[];
+  path: string;
+  kind: WritingFixture["kind"];
+  packageKeys: string[];
+  factPackageByName: Map<string, string>;
+}): string[] {
+  const requiredPackage = requiredPackageForPath(input.path, input.kind, input.packageKeys);
+  if (!requiredPackage) return [];
+  const violations: string[] = [];
+  for (const factId of input.factIds) {
+    const packageName = input.factPackageByName.get(factId);
+    if (packageName && packageName !== requiredPackage) {
+      violations.push(
+        `Fact ${factId} belongs to ${packageName}, but path ${input.path} requires facts from ${requiredPackage}`
+      );
+    }
+  }
+  return violations;
 }
 
 export function isExtractionFixture(fixture: EvalFixture): fixture is ExtractionFixture {
