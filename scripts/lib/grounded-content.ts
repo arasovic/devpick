@@ -6,6 +6,7 @@ import {
   type ContentAuditResponse,
 } from "./ai-response-schemas";
 import { verifiedPackageFactSchema, type VerifiedPackageFact } from "./package-facts";
+import { assertPromptBlocksFit, PromptBlockTooLargeError } from "./prompts";
 
 export type { factReferenceSchema, contentAuditResponseSchema } from "./ai-response-schemas";
 export type { ContentAuditResponse } from "./ai-response-schemas";
@@ -14,6 +15,7 @@ export const MAX_CONTENT_BYTES = 30_000;
 
 export type ContentFailureCode =
   | "missing_verified_facts"
+  | "prompt_block_exceeded"
   | "content_schema_invalid"
   | "content_shape_invalid"
   | "metric_validation_failed"
@@ -337,6 +339,18 @@ export async function generateGroundedContent<TInput, TOutput>({
   }
 
   const payload = buildWriterPayload(kind, factsByPackage, metrics, editorialContext);
+  try {
+    assertPromptBlocksFit({
+      facts: Object.fromEntries(factsByPackage),
+      metrics,
+      editorialContext,
+    });
+  } catch (error) {
+    if (error instanceof PromptBlockTooLargeError) {
+      return fail("prompt_block_exceeded", "local", [error.message]);
+    }
+    throw error;
+  }
   let activePrompt = prompt;
 
   const localFailure = (code: ContentFailureCode, violations: string[]): WriteOutcome<TOutput> => {

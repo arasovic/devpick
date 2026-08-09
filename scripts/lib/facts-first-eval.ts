@@ -255,8 +255,8 @@ const EVAL_ROLE_MAX_OUTPUT_TOKENS: Record<EvalRolePolicy["role"], number> = {
 export const EVAL_ROLE_INPUT_BYTES: Record<EvalRolePolicy["role"], number> = {
   fact_extractor: 30_000,
   fact_verifier: 24_000,
-  content_writer: 30_000,
-  content_auditor: 60_000,
+  content_writer: 40_000,
+  content_auditor: 90_000,
 };
 
 const EVAL_MODEL_REASONING_EFFORT: Record<string, "minimal" | "low" | "medium" | "high" | null> = {
@@ -354,6 +354,15 @@ export function planEvalRun(options: EvalOptions, fixtures: EvalFixture[]): Eval
       extractionFixtures.length * perExtractionFixture + writingFixtures.length * perWritingFixture;
     return total + perModel * options.trials;
   }, 0);
+
+  if (worstCaseCost > EVAL_MAX_COST) {
+    const trialsNote = options.trials > 1 ? ` with ${options.trials} trials` : "";
+    throw new Error(
+      `${options.stage} worst-case cost $${worstCaseCost.toFixed(4)} for ${options.models.join(
+        ", "
+      )}${trialsNote} exceeds the global cap $${EVAL_MAX_COST.toFixed(2)}; drop a model, switch to a cheaper model, or reduce the trial count`
+    );
+  }
 
   return {
     stage: options.stage,

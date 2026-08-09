@@ -60,6 +60,9 @@ assert.equal(comparisonPrompt.system.length > 0, true);
 const comparisonUser = comparisonPrompt.buildUserPrompt(payload);
 assert.match(comparisonUser, /Pkg-a runs tests concurrently/);
 assert.match(comparisonUser, /Pkg-b is end-to-end tooling/);
+assert.match(comparisonUser, /PACKAGES IN SCOPE/);
+assert.match(comparisonUser, /- pkg-a/);
+assert.match(comparisonUser, /- pkg-b/);
 assert.doesNotMatch(comparisonUser, /README/i);
 assert.doesNotMatch(comparisonUser, /sourceText/i);
 
@@ -1046,3 +1049,97 @@ assert.throws(() =>
 assert.equal(truncateBytes("abc", 2), "ab");
 assert.equal(truncateBytes("界界", 3), "界");
 assert.equal(truncateBytes("abcdef", 100), "abcdef");
+assert.equal(truncateBytes("😀", 3), "");
+assert.equal(truncateBytes("😀", 4), "😀");
+assert.equal(truncateBytes("a😀b", 5), "a😀");
+assert.equal(truncateBytes("a😀b", 6), "a😀b");
+assert.equal(
+  Buffer.byteLength(truncateBytes("a😀b", 5), "utf8") <= 5,
+  true,
+  "truncateBytes must never split a surrogate pair"
+);
+
+{
+  const manyFacts: VerifiedPackageFact[] = [];
+  for (let index = 0; index < 30; index++) {
+    manyFacts.push({
+      id: `fact-${index.toString(16).padStart(16, "0")}`,
+      packageName: "pkg-a",
+      claim: "界".repeat(500),
+      spanIds: ["span-0001-aaaaaaaaaaaa"],
+    });
+  }
+  const writer = writerAdapter([]);
+  const audit = auditAdapter([]);
+  const input = packageInput({ factsByPackageOverride: new Map([["pkg-a", manyFacts]]) });
+  const result = await generateGroundedContent({ ...input, write: writer, audit });
+  assert.equal(result.ok, false);
+  if (result.ok) throw new Error("unreachable");
+  assert.equal(result.code, "prompt_block_exceeded");
+  assert.equal(writer.calls.length, 0, "facts overflow must fail closed before any writer call");
+  assert.equal(audit.calls.length, 0, "facts overflow must fail closed before any audit call");
+  assert.ok(result.violations.some((violation) => violation.includes("facts block exceeds")));
+}
+
+{
+  const writer = writerAdapter([]);
+  const audit = auditAdapter([]);
+  const input = packageInput();
+  const result = await generateGroundedContent({
+    ...input,
+    metrics: {
+      a: {
+        description: "界".repeat(500),
+        topics: Array.from({ length: 60 }, (_, i) => "界".repeat(80) + i),
+      },
+    },
+    write: writer,
+    audit,
+  });
+  assert.equal(result.ok, false);
+  if (result.ok) throw new Error("unreachable");
+  assert.equal(result.code, "prompt_block_exceeded");
+  assert.equal(writer.calls.length, 0, "metrics overflow must fail closed before any writer call");
+  assert.ok(result.violations.some((violation) => violation.includes("metrics block exceeds")));
+}
+
+{
+  const writer = writerAdapter([]);
+  const audit = auditAdapter([]);
+  const input = packageInput();
+  const result = await generateGroundedContent({
+    ...input,
+    editorialContext: "界".repeat(1500),
+    write: writer,
+    audit,
+  });
+  assert.equal(result.ok, false);
+  if (result.ok) throw new Error("unreachable");
+  assert.equal(result.code, "prompt_block_exceeded");
+  assert.equal(
+    writer.calls.length,
+    0,
+    "editorial overflow must fail closed before any writer call"
+  );
+  assert.ok(result.violations.some((violation) => violation.includes("editorial context exceeds")));
+}
+
+{
+  const overflowingFacts: Record<string, VerifiedPackageFact[]> = { "pkg-a": [] };
+  for (let index = 0; index < 30; index++) {
+    overflowingFacts["pkg-a"]!.push({
+      id: `fact-${index.toString(16).padStart(16, "0")}`,
+      packageName: "pkg-a",
+      claim: "界".repeat(500),
+      spanIds: ["span-0001-aaaaaaaaaaaa"],
+    });
+  }
+  assert.throws(
+    () =>
+      comparisonPrompt.buildUserPrompt({
+        ...payload,
+        facts: overflowingFacts,
+      }),
+    /verified facts block exceeds/
+  );
+}

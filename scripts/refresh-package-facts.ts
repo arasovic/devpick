@@ -462,7 +462,7 @@ async function main(): Promise<void> {
     );
     process.exit(1);
   }
-  const { db, warmupDb } = dbModule;
+  const { db } = dbModule;
 
   const [pkgRows, groundingRows, factRows] = await Promise.all([
     db

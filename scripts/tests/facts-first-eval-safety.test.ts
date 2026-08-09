@@ -184,6 +184,44 @@ for (const id of [...stabilityPlan.extractionFixtures, ...stabilityPlan.writingF
   assert.equal(fixture?.bank, "regression", `stability scope must be regression fixtures: ${id}`);
 }
 
+assert.throws(
+  () =>
+    planEvalRun(
+      parseEvalOptions([
+        "--stage=stability",
+        "--models=openai/gpt-5.6-luna",
+        "--trials=3",
+        "--max-cost=0.50",
+        "--yes",
+      ]),
+      fixtures
+    ),
+  /worst-case cost .* exceeds the global cap/,
+  "trials=3 on Luna projects above the global $0.50 cap and must be rejected at plan time"
+);
+
+for (const args of [
+  [
+    "--stage=screen",
+    "--models=google/gemini-2.5-flash-lite,openai/gpt-5.6-luna,google/gemini-3.1-flash-lite",
+    "--max-cost=0.50",
+    "--yes",
+  ],
+  [
+    "--stage=finalist",
+    "--models=google/gemini-2.5-flash-lite,openai/gpt-5.6-luna",
+    "--max-cost=0.50",
+    "--yes",
+  ],
+  ["--stage=stability", "--models=openai/gpt-5.6-luna", "--trials=2", "--max-cost=0.50", "--yes"],
+]) {
+  const plan = planEvalRun(parseEvalOptions(args), fixtures);
+  assert.ok(
+    plan.worstCaseCost <= 0.5,
+    `documented paid command must fit the $0.50 cap: ${args.join(" ")} worst-case $${plan.worstCaseCost.toFixed(4)}`
+  );
+}
+
 assert.deepEqual(
   buildEvalRolePolicies("openai/gpt-5.6-luna").map((policy) => policy.role),
   ["fact_extractor", "fact_verifier", "content_writer", "content_auditor"]

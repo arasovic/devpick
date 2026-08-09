@@ -24,7 +24,6 @@ import {
 } from "./lib/prompts";
 import {
   validateCategoryOverviewContent,
-  validateComparisonContent,
   validateComparisonContentShape,
   validatePackageSummaryContent,
   type CategoryOverviewContent,
@@ -46,7 +45,6 @@ import {
 } from "./lib/ai-response-schemas";
 import {
   getPackageOverride,
-  getComparisonOverride,
   getCategoryOverride,
   getEffectiveTier,
   buildComparisonContext,
@@ -808,10 +806,9 @@ async function findStaleCategories(writerModel: string, taskPolicies: TaskPolici
       force: FORCE,
     });
   });
-  const modelStale = stale.filter((category) => {
-    const members = membersByCategory.get(category.id) ?? [];
-    return !!category.description && !sameModel(category.aiModel, writerModel);
-  }).length;
+  const modelStale = stale.filter(
+    (category) => !!category.description && !sameModel(category.aiModel, writerModel)
+  ).length;
   console.log(
     `  Stale categories: ${stale.length}/${allCats.length}${modelStale > 0 ? ` (${modelStale} model upgrade)` : ""} (${elapsed(t)})`
   );

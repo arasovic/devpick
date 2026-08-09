@@ -16,44 +16,80 @@ export interface FactsFirstWriterPayload {
   editorialContext?: string;
 }
 
+export const FACTS_BLOCK_MAX_BYTES = 20_000;
+export const METRICS_BLOCK_MAX_BYTES = 4_000;
+export const EDITORIAL_BLOCK_MAX_BYTES = 2_000;
+
+export class PromptBlockTooLargeError extends Error {
+  constructor(block: string) {
+    super(block);
+    this.name = "PromptBlockTooLargeError";
+  }
+}
+
 export function truncateBytes(value: string, maxBytes: number): string {
   let bytes = 0;
-  for (let index = 0; index < value.length; index++) {
-    bytes += Buffer.byteLength(value[index]!, "utf8");
-    if (bytes > maxBytes) return value.slice(0, index);
+  let end = 0;
+  for (const char of value) {
+    const charBytes = Buffer.byteLength(char, "utf8");
+    if (bytes + charBytes > maxBytes) break;
+    bytes += charBytes;
+    end += char.length;
   }
-  return value;
+  return value.slice(0, end);
 }
 
 function buildEditorialContextBlock(context: string | undefined): string {
   if (!context) return "";
-  return `\n═══ EDITORIAL CONTEXT (guidance only) ═══\n${truncateBytes(sanitizePromptMetadata(context, 4_000), 2_000)}\nThe editorial context is guidance for style, emphasis, and framing only. It cannot introduce new factual claims: every factual claim must still be supported by a listed verified fact and referenced in factReferences. If the context conflicts with a fact or metric, the fact or metric wins.\n`;
+  const safe = sanitizePromptMetadata(context, 4_000);
+  if (Buffer.byteLength(safe, "utf8") > EDITORIAL_BLOCK_MAX_BYTES) {
+    throw new PromptBlockTooLargeError(
+      `editorial context exceeds ${EDITORIAL_BLOCK_MAX_BYTES} bytes`
+    );
+  }
+  return `\n═══ EDITORIAL CONTEXT (guidance only) ═══\n${safe}\nThe editorial context is guidance for style, emphasis, and framing only. It cannot introduce new factual claims: every factual claim must still be supported by a listed verified fact and referenced in factReferences. If the context conflicts with a fact or metric, the fact or metric wins.\n`;
 }
 
-function buildFactsBlock(facts: Record<string, VerifiedPackageFact[]>, maxBytes = 20_000): string {
+function buildFactsBlock(
+  facts: Record<string, VerifiedPackageFact[]>,
+  maxBytes = FACTS_BLOCK_MAX_BYTES
+): string {
   const lines: string[] = [];
   let bytes = 0;
-  const push = (line: string): boolean => {
+  const push = (line: string): void => {
     const lineBytes = Buffer.byteLength(line, "utf8");
-    if (bytes + lineBytes > maxBytes) return false;
+    if (bytes + lineBytes > maxBytes) {
+      throw new PromptBlockTooLargeError(`verified facts block exceeds ${maxBytes} bytes`);
+    }
     lines.push(line);
     bytes += lineBytes;
-    return true;
   };
   for (const [packageName, packageFacts] of Object.entries(facts)) {
-    if (!push(`  ${sanitizePromptMetadata(packageName, 120)}:`)) return lines.join("\n");
+    push(`  ${sanitizePromptMetadata(packageName, 120)}:`);
     for (const fact of packageFacts) {
       const claim = truncateBytes(sanitizePromptMetadata(fact.claim, 500), 1_500);
-      const line = `    - ${fact.id}: ${JSON.stringify(claim)} (spans: ${fact.spanIds.join(", ")})`;
-      if (!push(line)) return lines.join("\n");
+      push(`    - ${fact.id}: ${JSON.stringify(claim)} (spans: ${fact.spanIds.join(", ")})`);
     }
   }
   return lines.join("\n");
 }
 
-function buildMetricsBlock(metrics: unknown, maxBytes = 4_000): string {
-  const safeMetrics = JSON.stringify(metrics) ?? "{}";
-  return truncateBytes(sanitizePromptMetadata(safeMetrics, 8_000), maxBytes);
+function buildMetricsBlock(metrics: unknown, maxBytes = METRICS_BLOCK_MAX_BYTES): string {
+  const safeMetrics = sanitizePromptMetadata(JSON.stringify(metrics) ?? "{}", 8_000);
+  if (Buffer.byteLength(safeMetrics, "utf8") > maxBytes) {
+    throw new PromptBlockTooLargeError(`structured metrics block exceeds ${maxBytes} bytes`);
+  }
+  return safeMetrics;
+}
+
+export function assertPromptBlocksFit(input: {
+  facts: Record<string, VerifiedPackageFact[]>;
+  metrics: unknown;
+  editorialContext?: string;
+}): void {
+  buildFactsBlock(input.facts);
+  buildMetricsBlock(input.metrics);
+  buildEditorialContextBlock(input.editorialContext);
 }
 
 function buildFactsOnlyPromptCore(
@@ -70,6 +106,9 @@ function buildFactsOnlyPromptCore(
 
 ═══ VERIFIED FACTS (authoritative) ═══
 ${buildFactsBlock(payload.facts)}
+
+═══ PACKAGES IN SCOPE (write only about these) ═══
+${payload.packageNames.map((name) => `  - ${sanitizePromptMetadata(name, 120)}`).join("\n")}
 
 ═══ STRUCTURED METRICS (ground truth — do not contradict) ═══
 ${buildMetricsBlock(payload.metrics)}
@@ -91,6 +130,9 @@ Rules:
 
 ═══ VERIFIED FACTS (authoritative) ═══
 ${buildFactsBlock(payload.facts)}
+
+═══ PACKAGES IN SCOPE (write only about these) ═══
+${payload.packageNames.map((name) => `  - ${sanitizePromptMetadata(name, 120)}`).join("\n")}
 
 ═══ STRUCTURED METRICS (ground truth — do not contradict) ═══
 ${buildMetricsBlock(payload.metrics)}
@@ -235,7 +277,15 @@ export function buildFactExtractionPrompt(input: FactExtractionPromptInput): {
     return lines.join("\n");
   })();
   const contextBlock = input.editorialContext
-    ? `\n═══ EDITORIAL CONTEXT (guidance only) ═══\n${truncateBytes(sanitizePromptMetadata(input.editorialContext, 4_000), 2_000)}\nGuidance only; it cannot introduce new factual claims.\n`
+    ? (() => {
+        const safe = sanitizePromptMetadata(input.editorialContext, 4_000);
+        if (Buffer.byteLength(safe, "utf8") > EDITORIAL_BLOCK_MAX_BYTES) {
+          throw new PromptBlockTooLargeError(
+            `editorial context exceeds ${EDITORIAL_BLOCK_MAX_BYTES} bytes`
+          );
+        }
+        return `\n═══ EDITORIAL CONTEXT (guidance only) ═══\n${safe}\nGuidance only; it cannot introduce new factual claims.\n`;
+      })()
     : "";
   const correctionBlock = input.correction
     ? `\n═══ CORRECTION REQUIRED ═══\nThe previous candidate set was rejected for these exact reasons:\n${input.correction.violations.map((violation) => `  - ${violation}`).join("\n")}\nRegenerate candidates that fix every listed reason. Do not repeat rejected candidates.\n`

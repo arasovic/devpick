@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { z } from "zod";
 import {
   CORPUS_PATH,
+  EVAL_ROLE_INPUT_BYTES,
   KNOWN_BAD_PATH,
+  buildEvalRolePolicies,
   gradeExtractionAttempt,
   gradeWritingAttempt,
   loadEvalCorpus,
@@ -12,6 +15,23 @@ import {
   type ExtractionFixture,
   type WritingFixture,
 } from "../lib/facts-first-eval";
+import { buildRoleRequest } from "../lib/ai-model-policy";
+import { buildStrictResponseFormat } from "../lib/ai-canary-openrouter";
+import {
+  contentAuditResponseSchema,
+  factExtractionResponseSchema,
+  factVerificationResponseSchema,
+  factsFirstComparisonContentSchema,
+} from "../lib/ai-response-schemas";
+import {
+  buildContentAuditPrompt,
+  buildFactExtractionPrompt,
+  buildFactVerificationPrompt,
+  buildFactsComparisonPrompt,
+} from "../lib/prompts";
+import { buildSourceSpans, MAX_SOURCE_SPAN_CHARS } from "../lib/source-spans";
+import { MAX_CONTENT_BYTES } from "../lib/grounded-content";
+import { validateComparisonContentShape } from "../lib/ai-content-shape";
 
 assert.equal(
   sha256File(CORPUS_PATH),
@@ -87,6 +107,193 @@ for (const mutation of mutations) {
     false,
     `known-bad ${mutation.id} must fail gate ${mutation.expectedGate}`
   );
+}
+
+{
+  // Full-request invariant: maximum valid content and maximum prompt blocks must fit every role cap.
+  const M = "é";
+  const lunaPolicies = buildEvalRolePolicies("openai/gpt-5.6-luna");
+  const rolePolicy = (
+    role: "fact_extractor" | "fact_verifier" | "content_writer" | "content_auditor"
+  ) => lunaPolicies.find((policy) => policy.role === role)!;
+  const requestBytes = (
+    role: "fact_extractor" | "fact_verifier" | "content_writer" | "content_auditor",
+    schemaName: string,
+    schema: z.ZodType<unknown>,
+    system: string,
+    user: string
+  ): number => {
+    const format = buildStrictResponseFormat(schemaName, schema);
+    const request = buildRoleRequest({
+      policy: rolePolicy(role),
+      schemaName: format.json_schema.name,
+      jsonSchema: format.json_schema.schema,
+      systemPrompt: system,
+      userPrompt: user,
+    });
+    return Buffer.byteLength(JSON.stringify(request), "utf8");
+  };
+
+  {
+    const source = {
+      packageName: "pkg-a",
+      version: "1.0.0",
+      kind: "npm_readme" as const,
+      hash: "a".repeat(64),
+      text: (M.repeat(MAX_SOURCE_SPAN_CHARS) + "\n").repeat(40),
+    };
+    const spans = buildSourceSpans(source);
+    const prompt = buildFactExtractionPrompt({
+      packageName: "pkg-a",
+      packageVersion: "1.0.0",
+      spans,
+      editorialContext: M.repeat(1_000),
+    });
+    const bytes = requestBytes(
+      "fact_extractor",
+      "fact_extraction_response",
+      factExtractionResponseSchema,
+      prompt.system,
+      prompt.user
+    );
+    assert.ok(
+      bytes <= EVAL_ROLE_INPUT_BYTES.fact_extractor,
+      `max extractor request ${bytes} exceeds cap ${EVAL_ROLE_INPUT_BYTES.fact_extractor}`
+    );
+  }
+
+  {
+    const spans = [0, 1, 2, 3].map((index) => ({
+      id: `span-000${index}-abcdef012345`,
+      packageName: "pkg-a",
+      ordinal: index,
+      heading: "",
+      text: M.repeat(MAX_SOURCE_SPAN_CHARS),
+    }));
+    const prompt = buildFactVerificationPrompt({
+      candidateId: "candidate-001",
+      claim: M.repeat(500),
+      spans,
+    });
+    const bytes = requestBytes(
+      "fact_verifier",
+      "fact_verification_response",
+      factVerificationResponseSchema,
+      prompt.system,
+      prompt.user
+    );
+    assert.ok(
+      bytes <= EVAL_ROLE_INPUT_BYTES.fact_verifier,
+      `max verifier request ${bytes} exceeds cap ${EVAL_ROLE_INPUT_BYTES.fact_verifier}`
+    );
+  }
+
+  const factList: Array<{ id: string; packageName: string; claim: string; spanIds: string[] }> = [];
+  for (let index = 0; index < 18; index++) {
+    factList.push({
+      id: `fact-${index.toString(16).padStart(16, "0")}`,
+      packageName: "pkg-a",
+      claim: M.repeat(500),
+      spanIds: ["span-0000-abcdef012345"],
+    });
+  }
+  const factsByPackage = new Map([["pkg-a", factList]]);
+  const metrics = {
+    a: {
+      name: M.repeat(120),
+      description: M.repeat(500),
+      topics: Array.from({ length: 15 }, (_, index) => M.repeat(80) + index),
+    },
+  };
+  const editorialContext = M.repeat(1_000);
+  const packageNames = Array.from({ length: 55 }, (_, index) => `pkg-${index}`.padEnd(40, M));
+
+  {
+    const writerPrompt = buildFactsComparisonPrompt();
+    const user = writerPrompt.buildUserPrompt({
+      kind: "comparison",
+      packageNames,
+      facts: Object.fromEntries(factsByPackage),
+      metrics,
+      editorialContext,
+    });
+    const bytes = requestBytes(
+      "content_writer",
+      "facts_comparison_response",
+      factsFirstComparisonContentSchema,
+      writerPrompt.system,
+      user
+    );
+    assert.ok(
+      bytes <= EVAL_ROLE_INPUT_BYTES.content_writer,
+      `max writer request ${bytes} exceeds cap ${EVAL_ROLE_INPUT_BYTES.content_writer}`
+    );
+  }
+
+  {
+    const criteria: Record<string, { a: string; b: string; winner: string }> = {};
+    const names: string[] = [];
+    for (let index = 0; index < 16; index++) {
+      const name = M.repeat(100) + index;
+      names.push(name);
+      criteria[name] = { a: M.repeat(250), b: M.repeat(250), winner: "tie" };
+    }
+    const verdict = `${M} `.repeat(3_000).trim();
+    const content = {
+      verdict,
+      criteria,
+      factReferences: [
+        { path: "verdict", factIds: ["fact-0123456789abcdef"] },
+        { path: `criteria.${names[0]}.a`, factIds: ["fact-0123456789abcdef"] },
+      ],
+    };
+    assert.equal(
+      factsFirstComparisonContentSchema.safeParse(content).success,
+      true,
+      "invariant content must be schema-valid"
+    );
+    const shape = validateComparisonContentShape(content, { name: "pkg-a" }, { name: "pkg-b" });
+    assert.equal(
+      shape.valid,
+      true,
+      `invariant content must be shape-valid: ${shape.violations.join("; ")}`
+    );
+    const publicBytes = Buffer.byteLength(
+      JSON.stringify(
+        (() => {
+          const { factReferences: _factReferences, ...publicFields } = content;
+          return publicFields;
+        })()
+      ),
+      "utf8"
+    );
+    assert.ok(
+      publicBytes <= MAX_CONTENT_BYTES,
+      `invariant content ${publicBytes} exceeds the writer byte gate ${MAX_CONTENT_BYTES}`
+    );
+
+    const auditPrompt = buildContentAuditPrompt({
+      content,
+      factsByPackage,
+      metrics,
+      editorialContext,
+      requiredPaths: [
+        "verdict",
+        ...names.flatMap((name) => [`criteria.${name}.a`, `criteria.${name}.b`]),
+      ],
+    });
+    const bytes = requestBytes(
+      "content_auditor",
+      "content_audit_response",
+      contentAuditResponseSchema,
+      auditPrompt.system,
+      auditPrompt.user
+    );
+    assert.ok(
+      bytes <= EVAL_ROLE_INPUT_BYTES.content_auditor,
+      `max auditor request ${bytes} exceeds cap ${EVAL_ROLE_INPUT_BYTES.content_auditor}`
+    );
+  }
 }
 
 process.stdout.write("Facts-first eval grader tests passed\n");
