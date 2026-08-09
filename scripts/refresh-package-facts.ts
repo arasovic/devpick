@@ -27,6 +27,7 @@ import {
   hashGroundingText,
   type GroundingSource,
 } from "./lib/package-grounding";
+import { isGroundingTextSufficient } from "./lib/grounding-collection";
 import { SPAN_ALGORITHM_VERSION } from "./lib/source-spans";
 import {
   extractVerifiedPackageFacts,
@@ -167,6 +168,16 @@ export function classifyFactPackage(input: {
 }): FactPackageStatus {
   if (!input.grounding) return "missing_grounding";
   if (input.grounding.packageVersion !== input.pkg.latestVersion) return "stale_grounding";
+  if (
+    !isGroundingTextSufficient({
+      packageName: input.pkg.packageName,
+      version: input.grounding.packageVersion,
+      sourceKind: input.grounding.sourceKind,
+      text: input.grounding.sourceText,
+    })
+  ) {
+    return "missing_grounding";
+  }
   if (!input.facts) return "missing";
   if (!input.expected) return "stale";
   if (!isPackageFactsCurrent({ stored: input.facts, expected: input.expected })) return "stale";

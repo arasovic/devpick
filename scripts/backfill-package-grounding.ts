@@ -7,6 +7,8 @@ import { parseGitHubReadme, parseNpmRegistryDocument } from "./lib/external-sche
 import {
   prepareGroundingSnapshot,
   readBoundedResponse,
+  isGroundingReadmeCandidateSufficient,
+  isUsableCurrentGroundingSnapshot,
   type ExistingGroundingSnapshot,
   type GroundingReadmeCandidate,
   type PreparedGroundingSnapshot,
@@ -43,6 +45,7 @@ function toExistingGrounding(
     packageVersion: row.packageVersion,
     sourceKind: row.sourceKind,
     sourceUrl: row.sourceUrl,
+    sourceText: row.sourceText,
     sourceHash: row.sourceHash,
   };
 }
@@ -171,7 +174,16 @@ async function main(): Promise<void> {
     } catch {
       counts.errors++;
     }
-    if (!npmReadme && currentExisting?.sourceKind !== "npm_readme") {
+    const npmReadmeUsable = isGroundingReadmeCandidateSufficient({
+      packageName: pkg.name,
+      version: pkg.latestVersion,
+      sourceKind: "npm_readme",
+      candidate: npmReadme,
+    });
+    const currentNpmUsable =
+      currentExisting?.sourceKind === "npm_readme" &&
+      isUsableCurrentGroundingSnapshot(currentExisting, pkg.latestVersion, pkg.name);
+    if (!npmReadmeUsable && !currentNpmUsable) {
       try {
         githubReadme = await fetchGitHubReadme(
           pkg.githubOwner,
@@ -199,8 +211,11 @@ async function main(): Promise<void> {
       );
       continue;
     }
-    if (currentExisting) {
-      counts.github++;
+    if (
+      currentExisting &&
+      isUsableCurrentGroundingSnapshot(currentExisting, pkg.latestVersion, pkg.name)
+    ) {
+      counts[currentExisting.sourceKind === "npm_readme" ? "npm" : "github"]++;
       counts.unchanged++;
       console.info(
         `${pkg.name}: unchanged ${currentExisting.sourceKind} ${currentExisting.sourceHash}`

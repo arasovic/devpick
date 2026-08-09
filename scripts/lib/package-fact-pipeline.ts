@@ -13,6 +13,7 @@ import {
   type FactCandidate,
   type VerifiedPackageFact,
 } from "./package-facts";
+import { isGroundingTextSufficient } from "./grounding-collection";
 import type { GroundingSource } from "./package-grounding";
 import { buildSourceSpans, resolveSourceSpans, type SourceSpan } from "./source-spans";
 import { PromptBlockTooLargeError } from "./prompts";
@@ -163,10 +164,18 @@ export async function extractVerifiedPackageFacts(
     }
   };
 
-  const spans = buildSourceSpans(input.source);
-  if (spans.length === 0) {
-    return fail("missing_grounding", "local", ["Grounding source is empty"]);
+  if (
+    input.source.kind === "editorial_context" ||
+    !isGroundingTextSufficient({
+      packageName: input.packageName,
+      version: input.packageVersion,
+      sourceKind: input.source.kind,
+      text: input.source.text,
+    })
+  ) {
+    return fail("missing_grounding", "local", ["Grounding source is insufficient"]);
   }
+  const spans = buildSourceSpans(input.source);
 
   let correction: { violations: string[] } | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {

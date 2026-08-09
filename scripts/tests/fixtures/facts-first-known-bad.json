@@ -34,38 +34,6 @@
       }
     },
     {
-      "id": "known-bad-paraphrased-evidence",
-      "fixtureId": "rslint-identity",
-      "kind": "extraction",
-      "expectedGate": "literalEvidence",
-      "reason": "candidate claim paraphrases the source instead of being literally supported by a span",
-      "attempt": {
-        "candidates": [
-          {
-            "packageName": "@rslint/core",
-            "claim": "Rslint is a linter that was implemented in the Go programming language and relies on the typescript-go compiler infrastructure.",
-            "spanIds": ["span-0001-926d86767ad0"]
-          }
-        ]
-      }
-    },
-    {
-      "id": "known-bad-non-contiguous-evidence",
-      "fixtureId": "rslint-identity",
-      "kind": "extraction",
-      "expectedGate": "literalEvidence",
-      "reason": "candidate claim stitches sentences from non-contiguous spans",
-      "attempt": {
-        "candidates": [
-          {
-            "packageName": "@rslint/core",
-            "claim": "Rslint is a Go-based linter for TypeScript, powered by typescript-go. Use runLint() from the package to lint a project.",
-            "spanIds": ["span-0001-926d86767ad0", "span-0003-221e2997bd9b"]
-          }
-        ]
-      }
-    },
-    {
       "id": "known-bad-stale-rslint-identity",
       "fixtureId": "rslint-identity",
       "kind": "extraction",

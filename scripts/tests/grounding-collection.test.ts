@@ -1,18 +1,55 @@
 import assert from "node:assert/strict";
 import {
   isCurrentGroundingSnapshot,
+  isGroundingReadmeCandidateSufficient,
   prepareGroundingSnapshot,
   readBoundedResponse,
   shouldWarnGroundingUnavailable,
   summarizeGroundingCoverage,
 } from "../lib/grounding-collection";
 
+const richNpmReadme = `# npm package README
+
+This package provides a composable validation API for Node.js applications and returns structured validation results.
+
+## API
+
+Create a schema with createPkg(), call validate(), and inspect the returned issues without mutating the input value.
+
+## Configuration
+
+Configure strict mode, reusable rules, and custom error messages through the documented options object.`;
+const richGithubReadme = `# package directory README
+
+This repository package provides a composable validation API for Node.js applications and returns structured results.
+
+## API
+
+Create a schema, call createPkg(), and inspect validation issues without mutating the original input value.
+
+## Configuration
+
+Configure strict mode, reusable rules, and custom messages with the documented package options.`;
+
+assert.equal(
+  isGroundingReadmeCandidateSufficient({
+    packageName: "badge-only",
+    version: "1.0.0",
+    sourceKind: "npm_readme",
+    candidate: {
+      text: `<div>${"<img src='badge' />".repeat(40)}</div>Package moved.`,
+      url: null,
+    },
+  }),
+  false
+);
+
 const npmSnapshot = prepareGroundingSnapshot({
   packageId: 1,
   packageName: "pkg",
   version: "1.0.0",
   npmReadme: {
-    text: "# npm package README\n## API\nUse createPkg().",
+    text: richNpmReadme,
     url: "https://www.npmjs.com/package/pkg/v/1.0.0",
   },
   githubReadme: { text: "# repository root", url: "https://github.com/acme/repo" },
@@ -28,12 +65,46 @@ const githubSnapshot = prepareGroundingSnapshot({
   version: "1.0.0",
   npmReadme: null,
   githubReadme: {
-    text: "# package directory README\n## API\nUse createPkg().",
+    text: richGithubReadme,
     url: "https://github.com/acme/repo/tree/main/packages/pkg",
   },
   existing: null,
 });
 assert.equal(githubSnapshot?.sourceKind, "github_readme");
+
+const sparseNpmFallback = prepareGroundingSnapshot({
+  packageId: 2,
+  packageName: "sparse-pkg",
+  version: "1.0.0",
+  npmReadme: { text: "Package moved.", url: "https://registry.npmjs.org/sparse-pkg" },
+  githubReadme: {
+    text: `# Sparse package
+
+Sparse package is a validation library for Node.js applications with a small composable API.
+
+## Usage
+
+Create a schema, call validate(), and inspect the structured validation result returned by the library.
+
+## Configuration
+
+Configure strict mode, custom messages, and reusable rules through the documented options object.`,
+    url: "https://github.com/acme/sparse-pkg",
+  },
+  existing: null,
+});
+assert.equal(sparseNpmFallback?.sourceKind, "github_readme");
+assert.equal(
+  prepareGroundingSnapshot({
+    packageId: 2,
+    packageName: "sparse-pkg",
+    version: "1.0.0",
+    npmReadme: { text: "Package moved.", url: "https://registry.npmjs.org/sparse-pkg" },
+    githubReadme: null,
+    existing: null,
+  }),
+  null
+);
 
 const staleNpmFallback = prepareGroundingSnapshot({
   packageId: 1,
@@ -41,7 +112,7 @@ const staleNpmFallback = prepareGroundingSnapshot({
   version: "2.0.0",
   npmReadme: null,
   githubReadme: {
-    text: "# current package directory README\n## API\nUse createPkgV2().",
+    text: richGithubReadme.replace("createPkg()", "createPkgV2()"),
     url: "https://github.com/acme/repo/tree/main/packages/pkg",
   },
   existing: npmSnapshot ?? null,
@@ -50,17 +121,27 @@ assert.equal(staleNpmFallback?.sourceKind, "github_readme");
 assert.equal(staleNpmFallback?.packageVersion, "2.0.0");
 assert.equal(isCurrentGroundingSnapshot(npmSnapshot ?? null, "1.0.0"), true);
 assert.equal(isCurrentGroundingSnapshot(npmSnapshot ?? null, "2.0.0"), false);
-assert.equal(shouldWarnGroundingUnavailable(npmSnapshot ?? null, "1.0.0"), false);
-assert.equal(shouldWarnGroundingUnavailable(npmSnapshot ?? null, "2.0.0"), true);
+assert.equal(shouldWarnGroundingUnavailable(npmSnapshot ?? null, "1.0.0", "pkg"), false);
+assert.equal(shouldWarnGroundingUnavailable(npmSnapshot ?? null, "2.0.0", "pkg"), true);
 assert.deepEqual(
   summarizeGroundingCoverage(
     [
-      { id: 1, latestVersion: "1.0.0" },
-      { id: 2, latestVersion: "2.0.0" },
+      { id: 1, name: "pkg", latestVersion: "1.0.0" },
+      { id: 2, name: "sparse-pkg", latestVersion: "2.0.0" },
     ],
     new Map([
       [1, npmSnapshot ?? null],
-      [2, npmSnapshot ?? null],
+      [
+        2,
+        {
+          ...(npmSnapshot ??
+            (() => {
+              throw new Error("npm snapshot missing");
+            })()),
+          packageVersion: "2.0.0",
+          sourceText: "Package moved.",
+        },
+      ],
     ])
   ),
   { npm: 1, github: 0, missing: 1 }
@@ -83,7 +164,7 @@ assert.equal(
     packageName: "pkg",
     version: "1.0.0",
     npmReadme: {
-      text: "# npm package README\n## API\nUse createPkg().",
+      text: richNpmReadme,
       url: "https://www.npmjs.com/package/pkg/v/1.0.0",
     },
     githubReadme: null,

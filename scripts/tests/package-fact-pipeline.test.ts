@@ -19,7 +19,19 @@ import type { GroundingSource } from "../lib/package-grounding";
 const source: GroundingSource = {
   packageName: "tool",
   kind: "npm_readme",
-  text: "# Tool\n\nPurpose paragraph.\n\n## API\n\n- createTool() creates a tool.\n- close() releases it.",
+  text: [
+    "# Tool",
+    "",
+    "Tool provides a deterministic developer workflow for creating, configuring, and running reusable tools across supported environments.",
+    "",
+    "## API",
+    "",
+    "- createTool() creates a configured tool instance for the current project.\n- close() releases the resources owned by that instance.",
+    "",
+    "## Lifecycle",
+    "",
+    "Instances can be reused across related operations and should be closed when the caller no longer needs their allocated resources.",
+  ].join("\n"),
   hash: "source-hash",
 };
 const spans = buildSourceSpans(source);
@@ -444,6 +456,24 @@ for (const badSpanIds of [["span-9999-deadbeefdead"], [spans[1]!.id, spans[1]!.i
   assert.equal(result.ok, false);
   if (result.ok) throw new Error("unreachable");
   assert.equal(result.code, "missing_grounding");
+  assert.equal(extract.calls.length, 0);
+  assert.equal(verify.calls.length, 0);
+}
+
+{
+  const extract = extractionAdapter([]);
+  const verify = verificationAdapter([]);
+  const result = await extractVerifiedPackageFacts({
+    packageName: "tool",
+    packageVersion: "1.0.0",
+    source: { ...source, text: "Package moved." },
+    extract,
+    verify,
+  });
+  assert.equal(result.ok, false);
+  if (result.ok) throw new Error("unreachable");
+  assert.equal(result.code, "missing_grounding");
+  assert.deepEqual(result.violations, ["Grounding source is insufficient"]);
   assert.equal(extract.calls.length, 0);
   assert.equal(verify.calls.length, 0);
 }

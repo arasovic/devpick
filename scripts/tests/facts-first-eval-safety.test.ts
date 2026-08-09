@@ -11,11 +11,14 @@ import {
   assertNoCredentials,
   buildEvalRolePolicies,
   getEvalModelPricing,
+  isRecoverableEvalAttemptFailure,
   loadEvalCorpus,
   parseEvalOptions,
   planEvalRun,
+  runIsolatedEvalAttempt,
   writeEvalArtifacts,
 } from "../lib/facts-first-eval";
+import { RoleCallError } from "../lib/ai-model-policy";
 
 assert.deepEqual(EVAL_SCREEN_CANDIDATES, [
   "google/gemini-2.5-flash-lite",
@@ -151,7 +154,7 @@ const fixtures = loadEvalCorpus();
 const screenPlan = planEvalRun(parseEvalOptions(["--stage=screen", "--max-cost=0.05"]), fixtures);
 assert.equal(screenPlan.stage, "screen");
 assert.equal(screenPlan.extractionFixtures.length, 1);
-assert.equal(screenPlan.writingFixtures.length, 1);
+assert.deepEqual(screenPlan.writingFixtures, ["got-vs-superagent"]);
 assert.equal(screenPlan.worstCaseCost > 0, true);
 assert.ok(screenPlan.worstCaseCost < 0.5);
 
@@ -182,6 +185,25 @@ assert.ok(stabilityPlan.extractionFixtures.length + stabilityPlan.writingFixture
 for (const id of [...stabilityPlan.extractionFixtures, ...stabilityPlan.writingFixtures]) {
   const fixture = fixtures.find((candidate) => candidate.id === id);
   assert.equal(fixture?.bank, "regression", `stability scope must be regression fixtures: ${id}`);
+}
+
+for (const id of [
+  ...new Set([
+    ...screenPlan.writingFixtures,
+    ...finalistPlan.writingFixtures,
+    ...stabilityPlan.writingFixtures,
+  ]),
+]) {
+  const fixture = fixtures.find((candidate) => candidate.id === id);
+  assert.ok(fixture && fixture.kind !== "extraction", `live writing fixture ${id} must exist`);
+  assert.equal((fixture as typeof fixture & { live?: boolean }).live, true);
+  const factCounts = new Map<string, number>();
+  for (const fact of fixture.facts) {
+    factCounts.set(fact.packageName, (factCounts.get(fact.packageName) ?? 0) + 1);
+  }
+  for (const [packageName, count] of factCounts) {
+    assert.ok(count >= 6, `${id} needs at least 6 facts for ${packageName}; found ${count}`);
+  }
 }
 
 assert.throws(
@@ -228,6 +250,37 @@ assert.deepEqual(
 );
 assert.equal(buildEvalRolePolicies("openai/gpt-5.6-luna")[0]!.reasoningEffort, "medium");
 assert.equal(buildEvalRolePolicies("google/gemini-2.5-flash-lite")[0]!.reasoningEffort, null);
+
+assert.equal(
+  isRecoverableEvalAttemptFailure(
+    new RoleCallError("schema_invalid", 0.001, null, null, "example/model")
+  ),
+  true
+);
+for (const code of [
+  "transport_error",
+  "budget_exceeded",
+  "catalog_ineligible",
+  "input_limit_exceeded",
+] as const) {
+  assert.equal(
+    isRecoverableEvalAttemptFailure(new RoleCallError(code, 0, null, null, "example/model")),
+    false,
+    `${code} must stop the evaluation run`
+  );
+}
+await assert.doesNotReject(() =>
+  runIsolatedEvalAttempt(async () => {
+    throw new RoleCallError("schema_invalid", 0.001, null, null, "example/model");
+  })
+);
+await assert.rejects(
+  () =>
+    runIsolatedEvalAttempt(async () => {
+      throw new RoleCallError("transport_error", 0, null, null, "example/model");
+    }),
+  /transport_error/
+);
 
 assert.doesNotThrow(() => assertNoCredentials("plain prose without secrets"));
 assert.throws(() => assertNoCredentials("apiKey=sk-or-v1-123456789012345678901234"), /credential/);

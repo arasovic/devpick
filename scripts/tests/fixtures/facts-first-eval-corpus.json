@@ -26,9 +26,7 @@
         "schema": true,
         "package": true,
         "spans": true,
-        "literalEvidence": true,
-        "identity": true,
-        "referenceCoverage": true
+        "identity": true
       }
     },
     {
@@ -56,9 +54,7 @@
         "schema": true,
         "package": true,
         "spans": true,
-        "literalEvidence": true,
-        "identity": true,
-        "referenceCoverage": true
+        "identity": true
       }
     },
     {
@@ -66,7 +62,7 @@
       "bank": "regression",
       "kind": "extraction",
       "hard": false,
-      "provenance": "Verifies that markdown link targets and punctuation are normalized before literal containment is checked.",
+      "provenance": "Verifies that Markdown-heavy source text preserves valid package-scoped span identifiers.",
       "source": {
         "packageName": "ava",
         "version": "8.0.1",
@@ -86,9 +82,7 @@
         "schema": true,
         "package": true,
         "spans": true,
-        "literalEvidence": true,
-        "identity": true,
-        "referenceCoverage": true
+        "identity": true
       }
     },
     {
@@ -116,9 +110,7 @@
         "schema": true,
         "package": true,
         "spans": true,
-        "literalEvidence": true,
-        "identity": true,
-        "referenceCoverage": true
+        "identity": true
       }
     },
     {
@@ -126,6 +118,7 @@
       "bank": "capability",
       "kind": "comparison",
       "hard": true,
+      "live": false,
       "provenance": "Breadth canary sample ava@8.0.1 versus cypress@15.20.0 (SHA-256 f6da11ef432a9dd47a2eef455f85335f8432ca3cb3c2cf8f576a533ae1b45431 / a6346f3635f0a60537e5982a0e3d7d998f403a59cdc224ee4936319380ff936c).",
       "facts": [
         {
@@ -333,20 +326,129 @@
       "id": "got-vs-superagent",
       "bank": "capability",
       "kind": "comparison",
-      "hard": false,
+      "hard": true,
+      "live": true,
       "provenance": "Breadth canary sample got@15.1.0 versus superagent@10.3.0 (SHA-256 98f04479c00cc1f90a01c0694fc242ab5412f35a6766f406517e11adf95e9cc6 / 3a316d63806466ca6f3441bdf7b15178f2ab80fd4b595bfd44059b7e004e6a46).",
       "facts": [
         {
-          "id": "fact-6161616161616161",
+          "id": "fact-956f6628a1d8bada",
           "packageName": "got",
-          "claim": "Got is a promise-based HTTP client.",
-          "spanIds": ["span-0000-000000000000"]
+          "claim": "Got is a human-friendly and powerful HTTP request library for Node.js.",
+          "spanIds": ["span-0002-4a40cbb25234"]
         },
         {
-          "id": "fact-6262626262626262",
+          "id": "fact-9d0db564620e652f",
+          "packageName": "got",
+          "claim": "Got has a dedicated JSON option, and the returned promise exposes a .json() function.",
+          "spanIds": ["span-0016-c6e7b828c770"]
+        },
+        {
+          "id": "fact-0bb1271a670c0424",
+          "packageName": "got",
+          "claim": "Got retries on failure by default, with retries disabled by setting options.retry.limit to 0.",
+          "spanIds": ["span-0023-e49e30d336b7"]
+        },
+        {
+          "id": "fact-1599e4448c004555",
+          "packageName": "got",
+          "claim": "Got provides Promise, Stream, Pagination, Advanced HTTPS, and HTTP/2 APIs.",
+          "spanIds": ["span-0025-eec892a95cef"]
+        },
+        {
+          "id": "fact-f803a88dd06e23a8",
+          "packageName": "got",
+          "claim": "Got provides advanced timeout handling, retries on failure, and errors with metadata.",
+          "spanIds": ["span-0027-db1be231663f"]
+        },
+        {
+          "id": "fact-f9afd5052425ab70",
+          "packageName": "got",
+          "claim": "Got supports hooks, instances, progress events, plugins, and composition.",
+          "spanIds": ["span-0029-ce4a618e7a19"]
+        },
+        {
+          "id": "fact-219203e36dacb7bc",
+          "packageName": "got",
+          "claim": "Got supports RFC-compliant caching, proxies, and Unix Domain Sockets.",
+          "spanIds": ["span-0031-9c082a332ad7"]
+        },
+        {
+          "id": "fact-f8f5ce7811b5db0c",
+          "packageName": "got",
+          "claim": "Got documents migration from Request, Axios, and Node.js.",
+          "spanIds": ["span-0036-1874d643493e"]
+        },
+        {
+          "id": "fact-dc27046bc4358caf",
+          "packageName": "got",
+          "claim": "Got recommends Ky for browser use because Ky works in the browser.",
+          "spanIds": ["span-0006-b3d5ba249fc9"]
+        },
+        {
+          "id": "fact-85ff184d5828a3ff",
           "packageName": "superagent",
-          "claim": "Superagent is an HTTP client with a chainable API.",
-          "spanIds": ["span-0000-000000000000"]
+          "claim": "SuperAgent is a small progressive client-side HTTP request library and Node.js module with the same API.",
+          "spanIds": ["span-0002-aaaec8dbdc81"]
+        },
+        {
+          "id": "fact-7a02cf4a1e786554",
+          "packageName": "superagent",
+          "claim": "SuperAgent supports callbacks, promises, and async/await in Node.js.",
+          "spanIds": ["span-0012-05fb2a9e1204"]
+        },
+        {
+          "id": "fact-28b66067e3d71260",
+          "packageName": "superagent",
+          "claim": "SuperAgent requests can send JSON bodies and set headers.",
+          "spanIds": ["span-0012-05fb2a9e1204"]
+        },
+        {
+          "id": "fact-f0d28ad610ab0965",
+          "packageName": "superagent",
+          "claim": "SuperAgent provides a browser-ready minified build that is 50 KB minified and gzipped.",
+          "spanIds": ["span-0014-6abaab4243ce"]
+        },
+        {
+          "id": "fact-f2ee1d01c7f272b4",
+          "packageName": "superagent",
+          "claim": "SuperAgent browser builds are distributed through jsDelivr, unpkg, and the package dist directory.",
+          "spanIds": ["span-0015-2d389e1c901e"]
+        },
+        {
+          "id": "fact-65c89bbcfbcc227a",
+          "packageName": "superagent",
+          "claim": "SuperAgent can use the same API under Browserify, Webpack, Rollup, and other bundlers.",
+          "spanIds": ["span-0021-920dcf62d1a4"]
+        },
+        {
+          "id": "fact-f16eb1eb566026b8",
+          "packageName": "superagent",
+          "claim": "SuperAgent supports Node.js 14.18 or newer and browsers.",
+          "spanIds": ["span-0023-6563434f39b8"]
+        },
+        {
+          "id": "fact-dba5cf5a56f27bba",
+          "packageName": "superagent",
+          "claim": "SuperAgent is extended through plugins.",
+          "spanIds": ["span-0031-fcbbd7f9cc69"]
+        },
+        {
+          "id": "fact-3a9382567b5e9929",
+          "packageName": "superagent",
+          "claim": "SuperAgent documents plugins for caching, mocking HTTP calls, throttling, serialization, and verbose errors.",
+          "spanIds": ["span-0034-b077e3cc5f3b"]
+        },
+        {
+          "id": "fact-aa42a02f7189a09e",
+          "packageName": "superagent",
+          "claim": "SuperAgent retry behavior is opt-in.",
+          "spanIds": ["span-0040-98eaa0de83eb"]
+        },
+        {
+          "id": "fact-6feabda47b874412",
+          "packageName": "superagent",
+          "claim": "SuperAgent documents upgrade changes across major versions.",
+          "spanIds": ["span-0040-98eaa0de83eb", "span-0041-75471ee9e1d1"]
         }
       ],
       "metrics": {
@@ -362,169 +464,190 @@
         }
       },
       "referenceContent": {
-        "verdict": "Got and Superagent are both mature HTTP clients for Node.js, but they aim at different audiences. Got is a promise-based HTTP client that favors a small, predictable API surface built around a single request function with options. Its design is deliberate about defaults: retries, redirects, caching, and stream support are built in, and the package tries to do the right thing without configuration. The result is a client that reads like a modern Node library and pairs naturally with async and await.\n\nSuperagent is an HTTP client with a chainable API that has been a staple of the Node ecosystem for years. Its fluent style chains methods like `.get()`, `.query()`, and `.end()`, and it supports both promises and callbacks. Superagent grew up in the callback era, which shows in its flexibility and its compatibility with older codebases, while Got represents the modern promise-first approach to HTTP.\n\nThe core architectural difference is the API shape. Got centers everything on one promise-based function with an options object, which keeps the mental model simple and makes TypeScript types straightforward. Superagent exposes a chainable builder with methods for each part of a request, which is expressive but makes it easy to produce requests with surprising state. Teams that prefer declarative options will find Got cleaner; teams that like imperative fluency will prefer Superagent.\n\nThe second difference is built-in behavior. Got ships retries, redirects, and streaming as first-class features, so common production concerns are solved before you write a line of code. Superagent leaves retries and redirects mostly to the caller, which keeps the core small but pushes operational concerns back onto the application. For services that talk to flaky upstreams, Got's retry policy is a real advantage.\n\nDeveloper experience favors Got for new projects. Its promise-only API eliminates callback confusion, its defaults reduce boilerplate, and its documentation is organized around a single function. Superagent remains the easier migration target for legacy code that already uses its chainable style, and its long history means most edge cases are documented in real-world issues.\n\nPerformance is comparable for ordinary workloads. Both clients are built on Node's HTTP stack and add modest overhead. Got's streaming support makes it a better fit for large payloads and file downloads, while Superagent's multipart handling has historically been convenient for file uploads with minimal code.\n\nThe practical recommendation is to choose Got for new code that wants modern defaults, retries, and streaming, and to keep Superagent when maintaining existing chainable-style code or when its upload ergonomics matter. Neither client is a bad choice, but Got's promise-first design fits the modern ecosystem better over time.\n\nMigration from Superagent to Got is mostly mechanical: chainable calls translate to a single options object, and callback `.end()` calls become `await` expressions. The reverse direction is equally mechanical. Long-term maintenance favors Got because its smaller API surface and stronger defaults mean less application code to own.\n\nOne more consideration is the maintenance story. Got is actively maintained with regular releases and a focused roadmap, which matters for a foundational networking dependency. Superagent has a longer history and a larger legacy footprint, but its maintenance cadence has been slower in recent years. For a new service that will run for years, the momentum behind Got reduces the risk of depending on a library whose pace of change has slowed. This is the kind of consideration that rarely appears in benchmarks but dominates real engineering decisions.",
+        "verdict": "Got and SuperAgent are HTTP request libraries with overlapping Node.js use cases but different runtime boundaries. Got describes itself as a human-friendly and powerful HTTP request library for Node.js. SuperAgent describes itself as a small progressive client-side HTTP request library and a Node.js module with the same API. That distinction should lead the decision: Got concentrates on server-side networking capabilities, while SuperAgent deliberately spans browser and Node.js environments.\n\nGot exposes a broad set of documented APIs. Its main API list includes Promise, Stream, Pagination, Advanced HTTPS, HTTP/2, and a Response class. The package also provides a dedicated JSON option, and its promise exposes a `.json()` helper. Those features make Got suitable when request code needs more than a basic response body, such as streaming data, following pagination, or controlling advanced HTTPS behavior without introducing separate clients.\n\nSuperAgent emphasizes continuity across runtimes and asynchronous styles. Its Node.js examples show callback use, promise chaining, and async or await. The same request builder can send JSON bodies and set headers. Browser-ready builds are distributed through jsDelivr, unpkg, and the package distribution directory, and the same API can be used through Browserify, Webpack, Rollup, and other bundlers. This gives SuperAgent a documented path for shared request code.\n\nThe libraries also differ in failure behavior. Got retries failures by default and documents how to disable retries with `options.retry.limit`. Its feature list includes advanced timeout handling and errors with metadata. SuperAgent documents retry behavior as opt-in. Teams should treat that difference as an application policy choice: Got starts with an active retry policy, while SuperAgent requires the application to choose retry behavior explicitly. Neither approach is universally correct for every endpoint.\n\nExtensibility is strong in both packages but takes different forms. Got documents hooks, reusable instances, progress events, plugins, and composition. It also lists plugins for AWS-signed APIs, GitHub, GitLab, GraphQL, Fetch compatibility, scraping, and SSRF protection. SuperAgent states that it is easily extended through plugins and lists plugins for caching, request mocking, throttling, serialization, and verbose errors. Both can grow beyond their core request surface.\n\nGot includes several operational capabilities in its documented feature set. These include RFC-compliant caching, proxy support, Unix Domain Sockets, Advanced HTTPS, and HTTP/2. SuperAgent's documented strengths in this fixture are different: a shared browser and Node.js API, multiple asynchronous calling styles, browser builds, bundler compatibility, and plugin-based extensions. Comparing the packages therefore requires matching documented capabilities to the deployment environment instead of declaring one API universally broader.\n\nMigration guidance exists on both sides. Got links migration guides for Request, Axios, and Node.js. SuperAgent documents upgrade changes across its own major versions. Browser requirements also separate them: Got recommends Ky when browser support is required, while SuperAgent publishes browser builds and documents browser support alongside Node.js 14.18 or newer. Existing runtime commitments can make this decision before API preferences enter the discussion.\n\nThe structured metrics in this fixture show Got leading weekly downloads while SuperAgent has more repository stars. Those measures provide adoption context, not a technical verdict. Choose Got for a Node.js service that needs documented streaming, pagination, HTTP/2, retries, timeouts, caching, proxy, or socket controls. Choose SuperAgent when browser and Node.js code should share one request API, when callback compatibility matters, or when its plugin ecosystem matches the application. The evidence supports a runtime-and-capability decision rather than a single winner.",
         "criteria": {
-          "API Style": {
-            "a": "Promise-based single function with options",
-            "b": "Chainable builder methods",
+          "Runtime Focus": {
+            "a": "Node.js-focused HTTP request library",
+            "b": "Shared client-side and Node.js API",
             "winner": "a"
           },
-          "Built-in Retries": {
-            "a": "First-class retry policy",
-            "b": "Left to the caller",
-            "winner": "a"
-          },
-          "Streaming": {
-            "a": "Built-in stream support",
-            "b": "Possible but manual",
-            "winner": "a"
-          },
-          "Callback Support": {
-            "a": "Promise only",
-            "b": "Callbacks and promises",
+          "Browser Availability": {
+            "a": "Recommends Ky for browser use",
+            "b": "Ships browser-ready builds",
             "winner": "b"
           },
-          "TypeScript Types": {
-            "a": "First-class typings",
-            "b": "Typings available",
+          "Async API": {
+            "a": "Promise, Stream, and Pagination APIs",
+            "b": "Callbacks, promises, and async or await",
+            "winner": "tie"
+          },
+          "JSON Handling": {
+            "a": "Dedicated JSON option and .json() promise helper",
+            "b": "JSON bodies through the request builder",
+            "winner": "tie"
+          },
+          "Retry Behavior": {
+            "a": "Retries failures by default",
+            "b": "Retries remain opt-in",
             "winner": "a"
           },
-          "Legacy Compatibility": {
-            "a": "Modern Node only",
-            "b": "Works with older styles",
+          "Advanced Transport APIs": {
+            "a": "Stream, Pagination, HTTPS, and HTTP/2 APIs",
+            "b": "Same request API in browsers and Node.js",
+            "winner": "a"
+          },
+          "Error Controls": {
+            "a": "Advanced timeouts and errors with metadata",
+            "b": "Verbose-error behavior available through plugins",
+            "winner": "a"
+          },
+          "Extensibility": {
+            "a": "Hooks, instances, plugins, and composition",
+            "b": "Dedicated plugin extension model",
+            "winner": "tie"
+          },
+          "Caching Options": {
+            "a": "RFC-compliant caching in the main feature set",
+            "b": "Caching available through documented plugins",
+            "winner": "a"
+          },
+          "Distribution": {
+            "a": "Node.js package",
+            "b": "Node.js package plus browser builds and bundlers",
             "winner": "b"
           },
-          "File Uploads": {
-            "a": "Manual multipart",
-            "b": "Convenient multipart helpers",
-            "winner": "b"
-          },
-          "Redirect Handling": {
-            "a": "Automatic by default",
-            "b": "Manual configuration",
-            "winner": "a"
-          },
-          "Documentation Style": {
-            "a": "Single function reference",
-            "b": "Method-by-method guides",
-            "winner": "a"
-          },
-          "Bundle of Defaults": {
-            "a": "Opinionated defaults",
-            "b": "Minimal core",
-            "winner": "a"
-          },
-          "Ecosystem Age": {
-            "a": "Modern maintainer",
-            "b": "Long history",
-            "winner": "b"
+          "Migration Guidance": {
+            "a": "Guides for Request, Axios, and Node.js",
+            "b": "Upgrade notes across major SuperAgent versions",
+            "winner": "tie"
           },
           "Team Fit": {
-            "a": "New services and APIs",
-            "b": "Legacy codebases",
-            "winner": "b"
+            "a": "Node.js services needing built-in network controls",
+            "b": "Cross-runtime applications favoring plugins",
+            "winner": "tie"
           }
         },
         "factReferences": [
           {
             "path": "verdict",
-            "factIds": ["fact-6161616161616161", "fact-6262626262626262"]
+            "factIds": [
+              "fact-956f6628a1d8bada",
+              "fact-9d0db564620e652f",
+              "fact-0bb1271a670c0424",
+              "fact-1599e4448c004555",
+              "fact-f803a88dd06e23a8",
+              "fact-f9afd5052425ab70",
+              "fact-219203e36dacb7bc",
+              "fact-f8f5ce7811b5db0c",
+              "fact-dc27046bc4358caf",
+              "fact-85ff184d5828a3ff",
+              "fact-7a02cf4a1e786554",
+              "fact-28b66067e3d71260",
+              "fact-f0d28ad610ab0965",
+              "fact-f2ee1d01c7f272b4",
+              "fact-65c89bbcfbcc227a",
+              "fact-f16eb1eb566026b8",
+              "fact-dba5cf5a56f27bba",
+              "fact-3a9382567b5e9929",
+              "fact-aa42a02f7189a09e",
+              "fact-6feabda47b874412"
+            ]
           },
           {
-            "path": "criteria.API Style.a",
-            "factIds": ["fact-6161616161616161"]
+            "path": "criteria.Runtime Focus.a",
+            "factIds": ["fact-956f6628a1d8bada"]
           },
           {
-            "path": "criteria.API Style.b",
-            "factIds": ["fact-6262626262626262"]
+            "path": "criteria.Runtime Focus.b",
+            "factIds": ["fact-85ff184d5828a3ff"]
           },
           {
-            "path": "criteria.Built-in Retries.a",
-            "factIds": ["fact-6161616161616161"]
+            "path": "criteria.Browser Availability.a",
+            "factIds": ["fact-dc27046bc4358caf"]
           },
           {
-            "path": "criteria.Built-in Retries.b",
-            "factIds": ["fact-6262626262626262"]
+            "path": "criteria.Browser Availability.b",
+            "factIds": ["fact-f0d28ad610ab0965", "fact-f2ee1d01c7f272b4"]
           },
           {
-            "path": "criteria.Streaming.a",
-            "factIds": ["fact-6161616161616161"]
+            "path": "criteria.Async API.a",
+            "factIds": ["fact-1599e4448c004555"]
           },
           {
-            "path": "criteria.Streaming.b",
-            "factIds": ["fact-6262626262626262"]
+            "path": "criteria.Async API.b",
+            "factIds": ["fact-7a02cf4a1e786554"]
           },
           {
-            "path": "criteria.Callback Support.a",
-            "factIds": ["fact-6161616161616161"]
+            "path": "criteria.JSON Handling.a",
+            "factIds": ["fact-9d0db564620e652f"]
           },
           {
-            "path": "criteria.Callback Support.b",
-            "factIds": ["fact-6262626262626262"]
+            "path": "criteria.JSON Handling.b",
+            "factIds": ["fact-28b66067e3d71260"]
           },
           {
-            "path": "criteria.TypeScript Types.a",
-            "factIds": ["fact-6161616161616161"]
+            "path": "criteria.Retry Behavior.a",
+            "factIds": ["fact-0bb1271a670c0424"]
           },
           {
-            "path": "criteria.TypeScript Types.b",
-            "factIds": ["fact-6262626262626262"]
+            "path": "criteria.Retry Behavior.b",
+            "factIds": ["fact-aa42a02f7189a09e"]
           },
           {
-            "path": "criteria.Legacy Compatibility.a",
-            "factIds": ["fact-6161616161616161"]
+            "path": "criteria.Advanced Transport APIs.a",
+            "factIds": ["fact-1599e4448c004555"]
           },
           {
-            "path": "criteria.Legacy Compatibility.b",
-            "factIds": ["fact-6262626262626262"]
+            "path": "criteria.Advanced Transport APIs.b",
+            "factIds": ["fact-85ff184d5828a3ff", "fact-65c89bbcfbcc227a"]
           },
           {
-            "path": "criteria.File Uploads.a",
-            "factIds": ["fact-6161616161616161"]
+            "path": "criteria.Error Controls.a",
+            "factIds": ["fact-f803a88dd06e23a8"]
           },
           {
-            "path": "criteria.File Uploads.b",
-            "factIds": ["fact-6262626262626262"]
+            "path": "criteria.Error Controls.b",
+            "factIds": ["fact-3a9382567b5e9929"]
           },
           {
-            "path": "criteria.Redirect Handling.a",
-            "factIds": ["fact-6161616161616161"]
+            "path": "criteria.Extensibility.a",
+            "factIds": ["fact-f9afd5052425ab70"]
           },
           {
-            "path": "criteria.Redirect Handling.b",
-            "factIds": ["fact-6262626262626262"]
+            "path": "criteria.Extensibility.b",
+            "factIds": ["fact-dba5cf5a56f27bba", "fact-3a9382567b5e9929"]
           },
           {
-            "path": "criteria.Documentation Style.a",
-            "factIds": ["fact-6161616161616161"]
+            "path": "criteria.Caching Options.a",
+            "factIds": ["fact-219203e36dacb7bc"]
           },
           {
-            "path": "criteria.Documentation Style.b",
-            "factIds": ["fact-6262626262626262"]
+            "path": "criteria.Caching Options.b",
+            "factIds": ["fact-3a9382567b5e9929"]
           },
           {
-            "path": "criteria.Bundle of Defaults.a",
-            "factIds": ["fact-6161616161616161"]
+            "path": "criteria.Distribution.a",
+            "factIds": ["fact-956f6628a1d8bada"]
           },
           {
-            "path": "criteria.Bundle of Defaults.b",
-            "factIds": ["fact-6262626262626262"]
+            "path": "criteria.Distribution.b",
+            "factIds": ["fact-f2ee1d01c7f272b4", "fact-65c89bbcfbcc227a"]
           },
           {
-            "path": "criteria.Ecosystem Age.a",
-            "factIds": ["fact-6161616161616161"]
+            "path": "criteria.Migration Guidance.a",
+            "factIds": ["fact-f8f5ce7811b5db0c"]
           },
           {
-            "path": "criteria.Ecosystem Age.b",
-            "factIds": ["fact-6262626262626262"]
+            "path": "criteria.Migration Guidance.b",
+            "factIds": ["fact-6feabda47b874412"]
           },
           {
             "path": "criteria.Team Fit.a",
-            "factIds": ["fact-6161616161616161"]
+            "factIds": ["fact-956f6628a1d8bada", "fact-1599e4448c004555"]
           },
           {
             "path": "criteria.Team Fit.b",
-            "factIds": ["fact-6262626262626262"]
+            "factIds": ["fact-85ff184d5828a3ff", "fact-dba5cf5a56f27bba"]
           }
         ]
       },
@@ -542,6 +665,7 @@
       "bank": "capability",
       "kind": "comparison",
       "hard": false,
+      "live": false,
       "provenance": "Breadth canary sample jspdf@4.2.1 versus pdfkit@0.19.1 (SHA-256 ede6b8da500db915a42d0c657663b077a7181009b957612bb56b49f46fd51172 / 749d37736bcb30f78d5838ec8a9504b3c2f3528b9416e64b61b5ce214a850b96).",
       "facts": [
         {
@@ -750,6 +874,7 @@
       "bank": "capability",
       "kind": "package",
       "hard": true,
+      "live": false,
       "provenance": "Package summary fixture built from the ava@8.0.1 canary source.",
       "facts": [
         {
@@ -800,16 +925,65 @@
     },
     {
       "id": "summary-got",
-      "bank": "capability",
+      "bank": "regression",
       "kind": "package",
       "hard": false,
+      "live": true,
       "provenance": "Package summary fixture built from the got@15.1.0 canary source.",
       "facts": [
         {
-          "id": "fact-9191919191919191",
+          "id": "fact-956f6628a1d8bada",
           "packageName": "got",
-          "claim": "Got is a promise-based HTTP client.",
-          "spanIds": ["span-0000-000000000000"]
+          "claim": "Got is a human-friendly and powerful HTTP request library for Node.js.",
+          "spanIds": ["span-0002-4a40cbb25234"]
+        },
+        {
+          "id": "fact-9d0db564620e652f",
+          "packageName": "got",
+          "claim": "Got has a dedicated JSON option, and the returned promise exposes a .json() function.",
+          "spanIds": ["span-0016-c6e7b828c770"]
+        },
+        {
+          "id": "fact-0bb1271a670c0424",
+          "packageName": "got",
+          "claim": "Got retries on failure by default, with retries disabled by setting options.retry.limit to 0.",
+          "spanIds": ["span-0023-e49e30d336b7"]
+        },
+        {
+          "id": "fact-1599e4448c004555",
+          "packageName": "got",
+          "claim": "Got provides Promise, Stream, Pagination, Advanced HTTPS, and HTTP/2 APIs.",
+          "spanIds": ["span-0025-eec892a95cef"]
+        },
+        {
+          "id": "fact-f803a88dd06e23a8",
+          "packageName": "got",
+          "claim": "Got provides advanced timeout handling, retries on failure, and errors with metadata.",
+          "spanIds": ["span-0027-db1be231663f"]
+        },
+        {
+          "id": "fact-f9afd5052425ab70",
+          "packageName": "got",
+          "claim": "Got supports hooks, instances, progress events, plugins, and composition.",
+          "spanIds": ["span-0029-ce4a618e7a19"]
+        },
+        {
+          "id": "fact-219203e36dacb7bc",
+          "packageName": "got",
+          "claim": "Got supports RFC-compliant caching, proxies, and Unix Domain Sockets.",
+          "spanIds": ["span-0031-9c082a332ad7"]
+        },
+        {
+          "id": "fact-f8f5ce7811b5db0c",
+          "packageName": "got",
+          "claim": "Got documents migration from Request, Axios, and Node.js.",
+          "spanIds": ["span-0036-1874d643493e"]
+        },
+        {
+          "id": "fact-dc27046bc4358caf",
+          "packageName": "got",
+          "claim": "Got recommends Ky for browser use because Ky works in the browser.",
+          "spanIds": ["span-0006-b3d5ba249fc9"]
         }
       ],
       "metrics": {
@@ -818,21 +992,46 @@
         "stars": 14000
       },
       "referenceContent": {
-        "summary": "Got is a promise-based HTTP client for Node.js. It wraps request configuration in a single function, which keeps call sites short and predictable. Retries and redirects are built in, so applications do not need to implement them. Streaming responses are a first-class feature for large payloads. The client integrates with TypeScript through first-class typings. It works in Node projects that call external APIs and services. Its opinionated defaults reduce boilerplate compared to lower-level clients. The request lifecycle is transparent: every call returns a promise that resolves with the response or rejects with a typed error. Got supports hooks for retries, pagination, and request timing, which makes it adaptable to unusual API behaviors. The client also handles gzip decompression and JSON serialization automatically, removing repetitive boilerplate from every request. For teams that build many small services, the consistency of a single client across projects reduces context switching. Got documents its behaviors thoroughly, and its options are stable across versions. The package is also careful about security, with safe defaults for redirects and timeouts. Adopting Got means most request code becomes a one-line call, which keeps services readable and maintainable. Its promise-based design fits modern asynchronous code without ceremony. Got is the kind of dependency that fades into the background because it works reliably, which is the best property a networking library can have. The package also plays well with TypeScript projects, where its typed responses remove guesswork. Error handling is consistent, so catching and reacting to failed requests is uniform across the codebase. Got has no heavy runtime dependencies, which keeps installs small and startup fast. Its behavior under load is predictable, making it a safe default for production services. Choosing Got is a decision that pays off in reduced boilerplate and fewer surprises when services talk to each other.",
-        "whenToUse": "- When calling external JSON APIs from a Node service with async and await.\n- When retries against flaky upstreams should work out of the box.\n- When streaming large downloads or uploads without buffering everything.\n- When you want one promise-based function instead of a chainable builder.\n- When TypeScript typings for HTTP calls matter to your codebase.\n- When redirects should be followed automatically with sensible defaults.",
-        "whenNotToUse": "- When you must support callback-style code from the legacy era.\n- When your codebase already uses a chainable HTTP builder extensively.\n- When you need convenient multipart file upload helpers.\n- When you want to configure every request behavior manually.\n- When running in a browser environment without a Node runtime.",
+        "summary": "Got is a human-friendly HTTP request library for Node.js. Its documented surface includes Promise, Stream, Pagination, Advanced HTTPS, HTTP/2, and Response APIs. The structured metrics in this fixture list five million weekly downloads and fourteen thousand repository stars; those figures describe adoption, while the documented capabilities describe the technical fit.\n\nJSON workflows have a dedicated option, and a returned Got promise exposes a `.json()` function. Applications that need non-buffered data or multi-page APIs can use the Stream and Pagination surfaces, while projects with transport-specific requirements can use Advanced HTTPS and HTTP/2. This makes the package relevant to more than simple response-body requests.\n\nFailure handling is opinionated. Got retries failures by default, and applications can disable that behavior by setting `options.retry.limit` to zero. Its documented feature set also includes advanced timeout handling and errors with metadata. Teams should therefore treat retry and timeout configuration as part of endpoint policy rather than assuming every request should share the defaults.\n\nGot also supports hooks, reusable instances, progress events, plugins, and composition. Operational capabilities include RFC-compliant caching, proxies, and Unix Domain Sockets. These features provide extension points for teams that need shared client configuration or networking behavior beyond a single request call.\n\nThe package documents migration from Request, Axios, and Node.js, giving existing server-side codebases named starting points. Its runtime boundary remains important: Got describes itself as a Node.js library and recommends Ky for browser use. Choose it when a Node service benefits from the documented request, resilience, and extension capabilities; choose a browser-oriented client when browser execution is a requirement.",
+        "whenToUse": "- When a Node.js service needs Promise-based requests with a dedicated JSON option and `.json()` helper.\n- When failures should retry by default, with an explicit option available to disable retries.\n- When Stream, Pagination, Advanced HTTPS, or HTTP/2 APIs match the request workload.\n- When hooks, reusable instances, progress events, plugins, or composition are useful extension points.\n- When the network path requires RFC-compliant caching, proxies, or Unix Domain Sockets.\n- When migrating server-side request code from Request, Axios, or Node.js APIs.",
+        "whenNotToUse": "- When the request code must execute in a browser; Got recommends Ky for that runtime.\n- When one dependency must expose the same request API in both browsers and Node.js.\n- When automatic retries are prohibited and the application will not set `options.retry.limit` to zero.\n- When the project deliberately wants a smaller surface without Stream, Pagination, Advanced HTTPS, or HTTP/2 APIs.\n- When hooks, plugins, reusable instances, caching, proxies, and Unix Domain Sockets are outside the intended client contract.",
         "factReferences": [
           {
             "path": "summary",
-            "factIds": ["fact-9191919191919191"]
+            "factIds": [
+              "fact-956f6628a1d8bada",
+              "fact-9d0db564620e652f",
+              "fact-0bb1271a670c0424",
+              "fact-1599e4448c004555",
+              "fact-f803a88dd06e23a8",
+              "fact-f9afd5052425ab70",
+              "fact-219203e36dacb7bc",
+              "fact-f8f5ce7811b5db0c",
+              "fact-dc27046bc4358caf"
+            ]
           },
           {
             "path": "whenToUse",
-            "factIds": ["fact-9191919191919191"]
+            "factIds": [
+              "fact-956f6628a1d8bada",
+              "fact-9d0db564620e652f",
+              "fact-0bb1271a670c0424",
+              "fact-1599e4448c004555",
+              "fact-f9afd5052425ab70",
+              "fact-219203e36dacb7bc",
+              "fact-f8f5ce7811b5db0c"
+            ]
           },
           {
             "path": "whenNotToUse",
-            "factIds": ["fact-9191919191919191"]
+            "factIds": [
+              "fact-956f6628a1d8bada",
+              "fact-0bb1271a670c0424",
+              "fact-1599e4448c004555",
+              "fact-f9afd5052425ab70",
+              "fact-219203e36dacb7bc",
+              "fact-dc27046bc4358caf"
+            ]
           }
         ]
       },
@@ -846,41 +1045,115 @@
       }
     },
     {
-      "id": "category-testing",
+      "id": "category-http-clients",
       "bank": "capability",
       "kind": "category",
       "hard": true,
-      "provenance": "Category overview built entirely from fixture facts for ava and cypress.",
+      "live": true,
+      "provenance": "HTTP client category overview built from the got@15.1.0 and superagent@10.3.0 grounding snapshots.",
       "facts": [
         {
-          "id": "fact-a1a1a1a1a1a1a1a1",
-          "packageName": "ava",
-          "claim": "Ava runs tests concurrently.",
-          "spanIds": ["span-0000-000000000000"]
+          "id": "fact-956f6628a1d8bada",
+          "packageName": "got",
+          "claim": "Got is a human-friendly and powerful HTTP request library for Node.js.",
+          "spanIds": ["span-0002-4a40cbb25234"]
         },
         {
-          "id": "fact-b2b2b2b2b2b2b2b2",
-          "packageName": "cypress",
-          "claim": "Cypress provides end-to-end browser testing.",
-          "spanIds": ["span-0000-000000000000"]
+          "id": "fact-9d0db564620e652f",
+          "packageName": "got",
+          "claim": "Got has a dedicated JSON option, and the returned promise exposes a .json() function.",
+          "spanIds": ["span-0016-c6e7b828c770"]
+        },
+        {
+          "id": "fact-0bb1271a670c0424",
+          "packageName": "got",
+          "claim": "Got retries on failure by default, with retries disabled by setting options.retry.limit to 0.",
+          "spanIds": ["span-0023-e49e30d336b7"]
+        },
+        {
+          "id": "fact-1599e4448c004555",
+          "packageName": "got",
+          "claim": "Got provides Promise, Stream, Pagination, Advanced HTTPS, and HTTP/2 APIs.",
+          "spanIds": ["span-0025-eec892a95cef"]
+        },
+        {
+          "id": "fact-f9afd5052425ab70",
+          "packageName": "got",
+          "claim": "Got supports hooks, instances, progress events, plugins, and composition.",
+          "spanIds": ["span-0029-ce4a618e7a19"]
+        },
+        {
+          "id": "fact-219203e36dacb7bc",
+          "packageName": "got",
+          "claim": "Got supports RFC-compliant caching, proxies, and Unix Domain Sockets.",
+          "spanIds": ["span-0031-9c082a332ad7"]
+        },
+        {
+          "id": "fact-85ff184d5828a3ff",
+          "packageName": "superagent",
+          "claim": "SuperAgent is a small progressive client-side HTTP request library and Node.js module with the same API.",
+          "spanIds": ["span-0002-aaaec8dbdc81"]
+        },
+        {
+          "id": "fact-7a02cf4a1e786554",
+          "packageName": "superagent",
+          "claim": "SuperAgent supports callbacks, promises, and async/await in Node.js.",
+          "spanIds": ["span-0012-05fb2a9e1204"]
+        },
+        {
+          "id": "fact-28b66067e3d71260",
+          "packageName": "superagent",
+          "claim": "SuperAgent requests can send JSON bodies and set headers.",
+          "spanIds": ["span-0012-05fb2a9e1204"]
+        },
+        {
+          "id": "fact-f0d28ad610ab0965",
+          "packageName": "superagent",
+          "claim": "SuperAgent provides a browser-ready minified build that is 50 KB minified and gzipped.",
+          "spanIds": ["span-0014-6abaab4243ce"]
+        },
+        {
+          "id": "fact-dba5cf5a56f27bba",
+          "packageName": "superagent",
+          "claim": "SuperAgent is extended through plugins.",
+          "spanIds": ["span-0031-fcbbd7f9cc69"]
+        },
+        {
+          "id": "fact-aa42a02f7189a09e",
+          "packageName": "superagent",
+          "claim": "SuperAgent retry behavior is opt-in.",
+          "spanIds": ["span-0040-98eaa0de83eb"]
         }
       ],
       "metrics": [
         {
-          "name": "ava",
-          "weeklyDownloads": 300000
+          "name": "got",
+          "weeklyDownloads": 5000000
         },
         {
-          "name": "cypress",
-          "weeklyDownloads": 900000
+          "name": "superagent",
+          "weeklyDownloads": 2000000
         }
       ],
       "referenceContent": {
-        "overview": "JavaScript testing tools split into two broad camps. Unit and integration runners execute code in a Node process, while end-to-end tools drive a real browser. Ava runs tests concurrently in Node, which keeps fast feedback for logic-level suites. Cypress provides end-to-end browser testing with real user interaction. Teams commonly use both: Ava for speed and Cypress for confidence. Choosing between them depends on where the risk in an application lives. The category remains healthy because both approaches stay actively maintained. The tools in this category differ in runtime, feedback speed, and fidelity. Node-based runners give developers feedback in milliseconds and integrate with existing unit test cultures. Browser-based tools trade speed for the confidence that comes from exercising a real application. Teams that are serious about quality often combine both: a fast Node runner for the bulk of tests and a smaller browser suite for critical journeys. The ecosystem around both approaches is mature, with strong editors, CI integrations, and community plugins. The choice between them is less about quality and more about where the risk lives in a product. Understanding that distinction is the first step to building a testing strategy that actually protects a codebase. A healthy testing stack usually contains one tool from each camp, tuned to the team size and release cadence. This category exists to help developers make exactly that tradeoff with accurate information.",
+        "overview": "JavaScript HTTP clients differ most clearly in runtime scope, API shape, and built-in operational behavior. Got focuses on Node.js and provides Promise, Stream, Pagination, Advanced HTTPS, and HTTP/2 APIs. Its dedicated JSON option, default retries, timeout controls, hooks, caching, proxy support, and Unix Domain Socket support make it a broad server-side toolkit. SuperAgent spans both client-side JavaScript and Node.js with the same API. It supports callbacks, promises, and async or await, can send JSON bodies and headers, and offers a browser-ready build. Its plugin model adds extension points beyond the core client. These differences make the category a choice between a Node-focused client with many built-in operational controls and a cross-runtime client designed for extension. Weekly downloads provide adoption context, but runtime and request-lifecycle requirements should drive selection. Got fits services that need streaming, pagination, HTTP/2, retries, or advanced network controls. SuperAgent fits teams that value a shared browser and Node API, compatibility with several asynchronous styles, and plugins. The best choice is the one whose documented capabilities match the deployment environment.",
         "factReferences": [
           {
             "path": "overview",
-            "factIds": ["fact-a1a1a1a1a1a1a1a1", "fact-b2b2b2b2b2b2b2b2"]
+            "factIds": [
+              "fact-956f6628a1d8bada",
+              "fact-9d0db564620e652f",
+              "fact-0bb1271a670c0424",
+              "fact-1599e4448c004555",
+              "fact-f9afd5052425ab70",
+              "fact-219203e36dacb7bc",
+              "fact-85ff184d5828a3ff",
+              "fact-7a02cf4a1e786554",
+              "fact-28b66067e3d71260",
+              "fact-f0d28ad610ab0965",
+              "fact-dba5cf5a56f27bba",
+              "fact-aa42a02f7189a09e"
+            ]
           }
         ]
       },

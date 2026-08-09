@@ -23,6 +23,7 @@ import { normalizeEvidenceText } from "./package-grounding";
 import { buildSourceSpans, resolveSourceSpans, type SourceSpan } from "./source-spans";
 import { validateMetricClaims, type PackageData } from "./prompts";
 import { factReferenceOwnershipViolations } from "./fact-reference-validation";
+import { RoleCallError } from "./ai-model-policy";
 
 export const EVAL_SCREEN_CANDIDATES = [
   "google/gemini-2.5-flash-lite",
@@ -33,6 +34,18 @@ export const EVAL_SCREEN_CANDIDATES = [
 export const EVAL_ALLOWED_MODELS = new Set<string>(EVAL_SCREEN_CANDIDATES);
 
 export const EVAL_MAX_COST = 0.5;
+
+export function isRecoverableEvalAttemptFailure(error: unknown): boolean {
+  return error instanceof RoleCallError && error.code === "schema_invalid";
+}
+
+export async function runIsolatedEvalAttempt(attempt: () => Promise<void>): Promise<void> {
+  try {
+    await attempt();
+  } catch (error) {
+    if (!isRecoverableEvalAttemptFailure(error)) throw error;
+  }
+}
 
 export const CORPUS_PATH = "scripts/tests/fixtures/facts-first-eval-corpus.json";
 export const KNOWN_BAD_PATH = "scripts/tests/fixtures/facts-first-known-bad.json";
@@ -61,9 +74,7 @@ export const extractionFixtureSchema = z
         schema: z.boolean(),
         package: z.boolean(),
         spans: z.boolean(),
-        literalEvidence: z.boolean(),
         identity: z.boolean(),
-        referenceCoverage: z.boolean(),
       })
       .strict(),
   })
@@ -75,6 +86,7 @@ export const writingFixtureSchema = z
     bank: z.enum(["capability", "regression"]),
     kind: z.enum(["package", "comparison", "category"]),
     hard: z.boolean(),
+    live: z.boolean(),
     provenance: z.string(),
     facts: z.array(verifiedPackageFactSchema).min(1),
     metrics: z.unknown(),
@@ -251,7 +263,7 @@ const EVAL_ROLE_MAX_OUTPUT_TOKENS: Record<EvalRolePolicy["role"], number> = {
   fact_extractor: 2_000,
   fact_verifier: 300,
   content_writer: 3_500,
-  content_auditor: 1_200,
+  content_auditor: 6_000,
 };
 
 export const EVAL_ROLE_INPUT_BYTES: Record<EvalRolePolicy["role"], number> = {
@@ -304,12 +316,74 @@ export interface EvalPlan {
   worstCaseCost: number;
 }
 
+export interface EvalConfigurationRecord {
+  model: string;
+  role: string;
+  fixtureId: string;
+  trial: number;
+  gates: Record<string, boolean>;
+}
+
+export interface EvalModelConfigurationGrade {
+  model: string;
+  pass: boolean;
+  violations: string[];
+}
+
+export function gradeEvalModelConfigurations(input: {
+  models: string[];
+  extractionFixtures: string[];
+  writingFixtures: string[];
+  trials: number;
+  records: EvalConfigurationRecord[];
+}): EvalModelConfigurationGrade[] {
+  return input.models.map((model) => {
+    const records = input.records.filter((record) => record.model === model);
+    const violations: string[] = [];
+    const requireRecords = (
+      role: string,
+      fixtureId: string,
+      trial: number,
+      expected: "one" | "at-least-one"
+    ) => {
+      const matching = records.filter(
+        (record) => record.role === role && record.fixtureId === fixtureId && record.trial === trial
+      );
+      const countValid = expected === "one" ? matching.length === 1 : matching.length >= 1;
+      if (!countValid) {
+        violations.push(
+          `${role} ${fixtureId} trial ${trial} expected ${expected}, recorded ${matching.length}`
+        );
+      }
+      if (matching.some((record) => Object.values(record.gates).some((gate) => !gate))) {
+        violations.push(`${role} ${fixtureId} trial ${trial} failed a hard gate`);
+      }
+    };
+
+    for (const fixtureId of input.extractionFixtures) {
+      for (let trial = 1; trial <= input.trials; trial++) {
+        requireRecords("fact_extractor", fixtureId, trial, "one");
+        requireRecords("fact_verifier", fixtureId, trial, "at-least-one");
+      }
+    }
+    for (const fixtureId of input.writingFixtures) {
+      for (let trial = 1; trial <= input.trials; trial++) {
+        requireRecords("content_writer", fixtureId, trial, "one");
+        requireRecords("content_auditor", fixtureId, trial, "one");
+      }
+    }
+
+    return { model, pass: violations.length === 0, violations };
+  });
+}
+
 export function planEvalRun(options: EvalOptions, fixtures: EvalFixture[]): EvalPlan {
   const hardExtraction = fixtures.filter(
     (fixture): fixture is ExtractionFixture => fixture.kind === "extraction" && fixture.hard
   );
   const hardWriting = fixtures.filter(
-    (fixture): fixture is WritingFixture => fixture.kind !== "extraction" && fixture.hard
+    (fixture): fixture is WritingFixture =>
+      fixture.kind !== "extraction" && fixture.hard && fixture.live
   );
 
   let extractionFixtures: string[];
@@ -330,14 +404,18 @@ export function planEvalRun(options: EvalOptions, fixtures: EvalFixture[]): Eval
       .filter((fixture) => fixture.kind === "extraction" && !screenIds.has(fixture.id))
       .map((fixture) => fixture.id);
     writingFixtures = fixtures
-      .filter((fixture) => fixture.kind !== "extraction" && !screenIds.has(fixture.id))
+      .filter(
+        (fixture) => fixture.kind !== "extraction" && fixture.live && !screenIds.has(fixture.id)
+      )
       .map((fixture) => fixture.id);
   } else {
     extractionFixtures = fixtures
       .filter((fixture) => fixture.kind === "extraction" && fixture.bank === "regression")
       .map((fixture) => fixture.id);
     writingFixtures = fixtures
-      .filter((fixture) => fixture.kind !== "extraction" && fixture.bank === "regression")
+      .filter(
+        (fixture) => fixture.kind !== "extraction" && fixture.live && fixture.bank === "regression"
+      )
       .map((fixture) => fixture.id);
   }
 
@@ -380,9 +458,7 @@ export interface ExtractionGateResult {
   schema: boolean;
   package: boolean;
   spans: boolean;
-  literalEvidence: boolean;
   identity: boolean;
-  referenceCoverage: boolean;
 }
 
 export interface ExtractionGrade {
@@ -419,9 +495,7 @@ export function gradeExtractionAttempt(
     schema: false,
     package: false,
     spans: false,
-    literalEvidence: false,
     identity: false,
-    referenceCoverage: false,
   };
 
   const parsed = factExtractionResponseSchema.safeParse(attempt);
@@ -432,10 +506,8 @@ export function gradeExtractionAttempt(
   gates.schema = true;
 
   const spans = buildSourceSpans(fixture.source);
-  const resolvedSpansByCandidate: SourceSpan[][] = [];
   let packageValid = true;
   let spansValid = true;
-  let literalValid = true;
   const joinedClaims: string[] = [];
 
   for (const candidate of parsed.data.candidates) {
@@ -449,29 +521,13 @@ export function gradeExtractionAttempt(
     if (!resolved.valid) {
       spansValid = false;
       violations.push(`Candidate references unknown spans: ${resolved.missingIds.join(", ")}`);
-      resolvedSpansByCandidate.push([]);
-    } else {
-      resolvedSpansByCandidate.push(resolved.spans);
     }
 
     const claimNormalized = normalizeLiteralText(candidate.claim);
     joinedClaims.push(claimNormalized);
-    const resolvedSpans = resolved.valid ? resolved.spans : [];
-    if (resolvedSpans.length > 0) {
-      const supported = resolvedSpans.some((span) =>
-        normalizeLiteralText(span.text).includes(claimNormalized)
-      );
-      if (!supported) {
-        literalValid = false;
-        violations.push(
-          `Candidate claim is not literally supported by a referenced span: ${candidate.claim}`
-        );
-      }
-    }
   }
   gates.package = packageValid;
   gates.spans = spansValid;
-  gates.literalEvidence = literalValid && parsed.data.candidates.length > 0;
 
   const identityText = joinedClaims.join(" ");
   if (RSLINT_NAME.test(fixture.source.packageName)) {
@@ -482,25 +538,12 @@ export function gradeExtractionAttempt(
     gates.identity = true;
   }
 
-  const joinedCandidateText = joinedClaims.join(" ");
-  const missingReferences = fixture.referenceFacts.filter(
-    (reference) => !joinedCandidateText.includes(normalizeLiteralText(reference.claim))
-  );
-  gates.referenceCoverage = missingReferences.length === 0;
-  if (missingReferences.length > 0) {
-    violations.push(
-      `Reference claims not covered: ${missingReferences.map((reference) => reference.claim).join("; ")}`
-    );
-  }
-
   const requiredGates = fixture.hardGates;
   const pass =
     gates.schema === requiredGates.schema &&
     gates.package === requiredGates.package &&
     gates.spans === requiredGates.spans &&
-    gates.literalEvidence === requiredGates.literalEvidence &&
-    gates.identity === requiredGates.identity &&
-    gates.referenceCoverage === requiredGates.referenceCoverage;
+    gates.identity === requiredGates.identity;
 
   return { pass, gates, violations };
 }

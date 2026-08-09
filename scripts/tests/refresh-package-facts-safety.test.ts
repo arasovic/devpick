@@ -128,6 +128,25 @@ const scope: FactRefreshScope = {
 
 const policies = { extractor: extractorPolicy, verifier: verifierPolicy };
 
+const sufficientGroundingText = (packageName: string): string =>
+  [
+    `# ${packageName}`,
+    "",
+    `${packageName} provides a documented developer workflow with stable configuration, execution, and integration behavior for supported projects.`,
+    "",
+    "## API",
+    "",
+    `The ${packageName} API exposes documented entry points for configuring an instance and executing its primary operation in application code.`,
+    "",
+    "## Lifecycle",
+    "",
+    `Applications can reuse a configured ${packageName} instance and release its owned resources after the final operation completes.`,
+  ].join("\n");
+
+scope.grounding[0]!.sourceText = sufficientGroundingText("Ava");
+scope.grounding[1]!.sourceText = sufficientGroundingText("Cypress");
+scope.grounding[2]!.sourceText = sufficientGroundingText("Got");
+
 {
   const expected = buildExpectedFactFields({
     grounding: scope.grounding[0]!,
@@ -190,6 +209,22 @@ assert.equal(
   classifyFactPackage({
     pkg: scope.packages[3]!,
     grounding: undefined,
+    facts: undefined,
+    expected: null,
+  }),
+  "missing_grounding"
+);
+assert.equal(
+  classifyFactPackage({
+    pkg: { packageId: 6, packageName: "sparse", latestVersion: "1.0.0" },
+    grounding: {
+      packageId: 6,
+      packageVersion: "1.0.0",
+      sourceHash: "hash-sparse",
+      sourceKind: "npm_readme",
+      sourceText: "Package moved.",
+      sourceUrl: "https://registry.npmjs.org/sparse",
+    },
     facts: undefined,
     expected: null,
   }),

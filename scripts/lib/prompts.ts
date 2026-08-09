@@ -244,7 +244,7 @@ Rules:
     system:
       "You are an independent content auditor for devpick.co. Respond in English only. Output valid JSON.",
     user,
-    maxTokens: 1_200,
+    maxTokens: 6_000,
   };
 }
 

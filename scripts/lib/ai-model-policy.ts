@@ -157,11 +157,20 @@ export class RoleCallError extends Error {
     readonly cost: number,
     readonly responseModel: string | null = null,
     readonly usage: { promptTokens: number; completionTokens: number } | null = null,
-    readonly requestedModel: string | null = null
+    readonly requestedModel: string | null = null,
+    readonly transportStatus: number | null = null
   ) {
     super(code);
     this.name = "RoleCallError";
   }
+}
+
+function readTransportStatus(error: unknown): number | null {
+  if (typeof error !== "object" || error === null || !("status" in error)) return null;
+  const status = error.status;
+  return typeof status === "number" && Number.isInteger(status) && status >= 100 && status <= 599
+    ? status
+    : null;
 }
 
 export interface RoleTransportResponse {
@@ -236,7 +245,14 @@ export async function callStructuredRole<T>(
   try {
     response = await input.client.chat.completions.create(request);
   } catch (error) {
-    throw new RoleCallError("transport_error", 0, null, null, policy.model);
+    throw new RoleCallError(
+      "transport_error",
+      0,
+      null,
+      null,
+      policy.model,
+      readTransportStatus(error)
+    );
   }
 
   const responseModel =

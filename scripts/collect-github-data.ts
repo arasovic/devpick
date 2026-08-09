@@ -8,6 +8,7 @@ import {
   type ExistingGroundingSnapshot,
   prepareGroundingSnapshot,
   readBoundedResponse,
+  isUsableCurrentGroundingSnapshot,
   shouldWarnGroundingUnavailable,
   summarizeGroundingCoverage,
 } from "./lib/grounding-collection";
@@ -32,6 +33,7 @@ function toExistingGrounding(
     packageVersion: row.packageVersion,
     sourceKind: row.sourceKind,
     sourceUrl: row.sourceUrl,
+    sourceText: row.sourceText,
     sourceHash: row.sourceHash,
   };
 }
@@ -72,7 +74,7 @@ function warnIfGroundingUnavailable(
   expectedVersion: string | null,
   error: unknown
 ): void {
-  if (!shouldWarnGroundingUnavailable(existing, expectedVersion)) return;
+  if (!shouldWarnGroundingUnavailable(existing, expectedVersion, packageName)) return;
   console.warn(
     `::warning title=Grounding source unavailable::${packageName} ${groundingFailureClass(error)}`
   );
@@ -169,7 +171,7 @@ async function main() {
       const existingGrounding = toExistingGrounding(groundingByPackageId.get(pkg.id));
       const hasCurrentNpmGrounding =
         existingGrounding?.sourceKind === "npm_readme" &&
-        existingGrounding.packageVersion === pkg.latestVersion;
+        isUsableCurrentGroundingSnapshot(existingGrounding, pkg.latestVersion, pkg.name);
       if (!hasCurrentNpmGrounding) {
         try {
           const packageVersion = pkg.latestVersion ?? existingGrounding?.packageVersion;

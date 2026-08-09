@@ -9,10 +9,12 @@ import {
   buildEvalRolePolicies,
   gradeAuditAttempt,
   gradeExtractionAttempt,
+  gradeEvalModelConfigurations,
   gradeWritingAttempt,
   loadEvalCorpus,
   loadKnownBadMutations,
   sha256File,
+  type EvalConfigurationRecord,
   type ExtractionFixture,
   type WritingFixture,
 } from "../lib/facts-first-eval";
@@ -37,11 +39,11 @@ import { validateComparisonContentShape } from "../lib/ai-content-shape";
 
 assert.equal(
   sha256File(CORPUS_PATH),
-  "ee0d564e00d3cc0285be239ab48928cc56a121d3da702cc3a31b2a5e18587089"
+  "539aef79b4b6ebfeb12f6fca2923653166982f3c44e25d2e9268c03edbc35e76"
 );
 assert.equal(
   sha256File(KNOWN_BAD_PATH),
-  "2b327e8791ab20c4ce7dcd5139a789abf2e2b1cd8b3c1177834591095cac10f2"
+  "6fea49acdbbcbe8008bc5d74d249c827a7098822db30479ae2d0c8284eef6952"
 );
 
 const corpusText = readFileSync(CORPUS_PATH, "utf8");
@@ -88,9 +90,35 @@ for (const fixture of fixtures) {
   }
 }
 
+{
+  const paths = [
+    "verdict",
+    ...Array.from({ length: 16 }, (_, index) => [
+      `criteria.Criterion ${index + 1}.a`,
+      `criteria.Criterion ${index + 1}.b`,
+    ]).flat(),
+  ];
+  const response = {
+    assessments: paths.map((path) => ({
+      path,
+      supported: true,
+      factIds: ["fact-0123456789abcdef"],
+      violationClass: "supported",
+      explanation: "Supported by the cited verified fact.",
+    })),
+  };
+  const auditorPolicy = buildEvalRolePolicies("google/gemini-3.1-flash-lite").find(
+    (policy) => policy.role === "content_auditor"
+  )!;
+  assert.ok(
+    Buffer.byteLength(JSON.stringify(response), "utf8") <= auditorPolicy.maxOutputTokens,
+    "auditor output cap must fit a representative 33-path response under the one-byte-per-token upper bound"
+  );
+}
+
 const mutations = loadKnownBadMutations();
 const fixturesById = new Map(fixtures.map((fixture) => [fixture.id, fixture]));
-assert.ok(mutations.length >= 7);
+assert.ok(mutations.length >= 6);
 for (const mutation of mutations) {
   const fixture = fixturesById.get(mutation.fixtureId);
   assert.ok(fixture, `mutation ${mutation.id} references unknown fixture ${mutation.fixtureId}`);
@@ -109,6 +137,86 @@ for (const mutation of mutations) {
     false,
     `known-bad ${mutation.id} must fail gate ${mutation.expectedGate}`
   );
+}
+
+{
+  const fixture = fixtures.find((candidate) => candidate.id === "rslint-identity");
+  assert.ok(fixture && fixture.kind === "extraction");
+  if (!fixture || fixture.kind !== "extraction") throw new Error("unreachable");
+  const grade = gradeExtractionAttempt(fixture, {
+    candidates: [
+      {
+        packageName: fixture.source.packageName,
+        claim: "A Go-based TypeScript linter powered by the typescript-go compiler infrastructure.",
+        spanIds: fixture.referenceFacts[0]!.spanIds,
+      },
+    ],
+  });
+  assert.equal(
+    grade.pass,
+    true,
+    `semantic claim support belongs to the verifier, not the structural extractor grader: ${grade.violations.join("; ")}`
+  );
+}
+
+{
+  const baseRecords: EvalConfigurationRecord[] = [
+    {
+      model: "model-a",
+      role: "fact_extractor",
+      fixtureId: "extract-1",
+      trial: 1,
+      gates: { schema: true, package: true, spans: true, identity: true },
+    },
+    {
+      model: "model-a",
+      role: "fact_verifier",
+      fixtureId: "extract-1",
+      trial: 1,
+      gates: { schema: true, coverage: true, supported: true },
+    },
+    {
+      model: "model-a",
+      role: "content_writer",
+      fixtureId: "write-1",
+      trial: 1,
+      gates: { schema: true, shape: true, metrics: true, factReferences: true },
+    },
+    {
+      model: "model-a",
+      role: "content_auditor",
+      fixtureId: "write-1",
+      trial: 1,
+      gates: { schema: true, coverage: true, supported: true, factIds: true },
+    },
+  ];
+  const input = {
+    models: ["model-a"],
+    extractionFixtures: ["extract-1"],
+    writingFixtures: ["write-1"],
+    trials: 1,
+  };
+  assert.deepEqual(gradeEvalModelConfigurations({ ...input, records: baseRecords }), [
+    { model: "model-a", pass: true, violations: [] },
+  ]);
+  const missingAuditor = gradeEvalModelConfigurations({
+    ...input,
+    records: baseRecords.filter((record) => record.role !== "content_auditor"),
+  });
+  assert.equal(missingAuditor[0]!.pass, false);
+  assert.ok(
+    missingAuditor[0]!.violations.some((violation) => violation.includes("content_auditor"))
+  );
+  const failedWriter = gradeEvalModelConfigurations({
+    ...input,
+    records: baseRecords.map((record) =>
+      record.role === "content_writer"
+        ? { ...record, gates: { schema: true, shape: false } }
+        : record
+    ),
+  });
+  assert.equal(failedWriter[0]!.pass, false);
+  assert.ok(failedWriter[0]!.violations.some((violation) => violation.includes("content_writer")));
 }
 
 {

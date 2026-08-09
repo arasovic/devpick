@@ -3,8 +3,11 @@ import {
   hashGroundingText,
   sanitizeGroundingText,
 } from "./package-grounding";
+import { buildSourceSpans } from "./source-spans";
 
 export const MAX_GROUNDING_RESPONSE_BYTES = 5_000_000;
+export const MIN_GROUNDING_TEXT_BYTES = 300;
+export const MIN_GROUNDING_NONTRIVIAL_SPANS = 3;
 
 export class GroundingCollectionError extends Error {
   constructor(readonly code: "response_too_large" | "response_invalid_utf8") {
@@ -73,6 +76,7 @@ export interface ExistingGroundingSnapshot {
   packageVersion: string;
   sourceKind: "npm_readme" | "github_readme";
   sourceUrl: string | null;
+  sourceText: string;
   sourceHash: string;
 }
 
@@ -88,15 +92,50 @@ export function isCurrentGroundingSnapshot(
   return !!snapshot && !!expectedVersion && snapshot.packageVersion === expectedVersion;
 }
 
+export function isGroundingTextSufficient(input: {
+  packageName: string;
+  version: string;
+  sourceKind: "npm_readme" | "github_readme";
+  text: string;
+}): boolean {
+  if (Buffer.byteLength(input.text, "utf8") < MIN_GROUNDING_TEXT_BYTES) return false;
+  const spans = buildSourceSpans({
+    packageName: input.packageName,
+    kind: input.sourceKind,
+    text: input.text,
+    hash: hashGroundingText(input.text),
+  });
+  return (
+    spans.filter((span) => span.text.trim().length >= 40).length >= MIN_GROUNDING_NONTRIVIAL_SPANS
+  );
+}
+
+export function isUsableCurrentGroundingSnapshot(
+  snapshot: ExistingGroundingSnapshot | null | undefined,
+  expectedVersion: string | null,
+  packageName: string
+): snapshot is ExistingGroundingSnapshot {
+  return (
+    isCurrentGroundingSnapshot(snapshot, expectedVersion) &&
+    isGroundingTextSufficient({
+      packageName,
+      version: snapshot.packageVersion,
+      sourceKind: snapshot.sourceKind,
+      text: snapshot.sourceText,
+    })
+  );
+}
+
 export function shouldWarnGroundingUnavailable(
   snapshot: ExistingGroundingSnapshot | null | undefined,
-  expectedVersion: string | null
+  expectedVersion: string | null,
+  packageName: string
 ): boolean {
-  return !isCurrentGroundingSnapshot(snapshot, expectedVersion);
+  return !isUsableCurrentGroundingSnapshot(snapshot, expectedVersion, packageName);
 }
 
 export function summarizeGroundingCoverage(
-  targets: Array<{ id: number; latestVersion: string | null }>,
+  targets: Array<{ id: number; name: string; latestVersion: string | null }>,
   snapshotsByPackageId: ReadonlyMap<number, ExistingGroundingSnapshot | null>
 ): { npm: number; github: number; missing: number } {
   let npm = 0;
@@ -104,7 +143,7 @@ export function summarizeGroundingCoverage(
   let missing = 0;
   for (const target of targets) {
     const snapshot = snapshotsByPackageId.get(target.id);
-    if (!isCurrentGroundingSnapshot(snapshot, target.latestVersion)) {
+    if (!isUsableCurrentGroundingSnapshot(snapshot, target.latestVersion, target.name)) {
       missing++;
     } else if (snapshot.sourceKind === "npm_readme") {
       npm++;
@@ -125,34 +164,49 @@ interface PrepareGroundingSnapshotInput {
 }
 
 function sanitizeCandidate(
-  candidate: GroundingReadmeCandidate | null
+  candidate: GroundingReadmeCandidate | null,
+  packageName: string,
+  version: string,
+  sourceKind: "npm_readme" | "github_readme"
 ): GroundingReadmeCandidate | null {
   if (!candidate) return null;
   try {
     const text = sanitizeGroundingText(candidate.text);
-    return text ? { text, url: candidate.url } : null;
+    return text && isGroundingTextSufficient({ packageName, version, sourceKind, text })
+      ? { text, url: candidate.url }
+      : null;
   } catch (error) {
     if (error instanceof GroundingSourceError) return null;
     throw error;
   }
 }
 
+export function isGroundingReadmeCandidateSufficient(input: {
+  packageName: string;
+  version: string;
+  sourceKind: "npm_readme" | "github_readme";
+  candidate: GroundingReadmeCandidate | null;
+}): boolean {
+  return (
+    sanitizeCandidate(input.candidate, input.packageName, input.version, input.sourceKind) !== null
+  );
+}
+
 export function prepareGroundingSnapshot({
   packageId,
   version,
+  packageName,
   npmReadme,
   githubReadme,
   existing,
 }: PrepareGroundingSnapshotInput): PreparedGroundingSnapshot | null {
-  const npmCandidate = sanitizeCandidate(npmReadme);
-  const githubCandidate = sanitizeCandidate(githubReadme);
+  const npmCandidate = sanitizeCandidate(npmReadme, packageName, version, "npm_readme");
+  const githubCandidate = sanitizeCandidate(githubReadme, packageName, version, "github_readme");
   const selected = npmCandidate
     ? { ...npmCandidate, sourceKind: "npm_readme" as const }
-    : existing?.sourceKind === "npm_readme" && existing.packageVersion === version
-      ? null
-      : githubCandidate
-        ? { ...githubCandidate, sourceKind: "github_readme" as const }
-        : null;
+    : githubCandidate
+      ? { ...githubCandidate, sourceKind: "github_readme" as const }
+      : null;
   if (!selected) return null;
 
   const sourceHash = hashGroundingText(selected.text);

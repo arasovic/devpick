@@ -9,10 +9,12 @@ import {
   buildEvalRolePolicies,
   buildRunId,
   gradeAuditAttempt,
+  gradeEvalModelConfigurations,
   gradeFixtureAttempt,
   loadEvalCorpus,
   parseEvalOptions,
   planEvalRun,
+  runIsolatedEvalAttempt,
   type EvalFixture,
   type EvalRolePolicy,
 } from "../lib/facts-first-eval";
@@ -108,7 +110,10 @@ async function callRole<T>(input: {
   } catch (error) {
     if (
       error instanceof RoleCallError &&
-      (error.usage !== null || error.cost > 0 || error.code === "schema_invalid")
+      (error.usage !== null ||
+        error.cost > 0 ||
+        error.code === "schema_invalid" ||
+        error.code === "transport_error")
     ) {
       input.recordAttempt({
         content: null,
@@ -125,7 +130,11 @@ async function callRole<T>(input: {
         cost: error.cost,
         latencyMs: Date.now() - started,
         gates: { schema: false },
-        violations: [error.code],
+        violations: [
+          error.transportStatus === null
+            ? error.code
+            : `${error.code}_http_${error.transportStatus}`,
+        ],
       });
     }
     throw error;
@@ -504,15 +513,19 @@ async function main(): Promise<void> {
     );
   };
   const renderBlindReview = (): string => {
+    const modelLabels = new Map(
+      plan.models.map((model, index) => [model, String.fromCharCode(65 + index)])
+    );
     const lines = [
       "# Blind Prose Review",
       "",
       "Samples are labeled Candidate A, Candidate B, and so on. Model names and prices are intentionally omitted.",
       "",
     ];
-    for (const [index, record] of records.entries()) {
-      const label = `### Candidate ${String.fromCharCode(65 + (index % 26))} — ${record.fixtureId} (${record.role})`;
-      lines.push(record.publicProse ? `${label}\n\n${record.publicProse}` : label);
+    for (const record of records) {
+      if (!record.publicProse) continue;
+      const label = `### Candidate ${modelLabels.get(record.model)} — ${record.fixtureId} (${record.role})`;
+      lines.push(`${label}\n\n${record.publicProse}`);
     }
     lines.push("");
     return lines.join("\n");
@@ -528,8 +541,11 @@ async function main(): Promise<void> {
     trials: number;
     maxCost: number;
     spent: number;
-    passed: number;
-    total: number;
+    passedRecords: number;
+    totalRecords: number;
+    passedModels: number;
+    totalModels: number;
+    modelResults: ReturnType<typeof gradeEvalModelConfigurations>;
   }): void => {
     const markdown = [
       `# Facts-First Evaluation ${summary.runId}`,
@@ -538,10 +554,20 @@ async function main(): Promise<void> {
       `- Stage: ${summary.stage}`,
       `- Models: ${summary.models.join(", ")}`,
       `- Trials: ${summary.trials}`,
-      `- Passed attempts: ${summary.passed}/${summary.total}`,
+      `- Passed model configurations: ${summary.passedModels}/${summary.totalModels}`,
+      `- Passed role checkpoints: ${summary.passedRecords}/${summary.totalRecords}`,
       `- Actual cost: $${summary.spent.toFixed(4)} / $${summary.maxCost.toFixed(4)}`,
       ...(summary.error ? [`- Error: ${summary.error}`] : []),
       "",
+      ...summary.modelResults.flatMap((result) => [
+        `## ${result.model}`,
+        "",
+        `- Result: ${result.pass ? "pass" : "fail"}`,
+        ...(result.violations.length > 0
+          ? result.violations.map((violation) => `- ${violation}`)
+          : []),
+        "",
+      ]),
       "Blind prose review is exported separately without model names or prices.",
       "",
     ].join("\n");
@@ -571,17 +597,19 @@ async function main(): Promise<void> {
       for (const fixtureId of plan.extractionFixtures) {
         const fixture = byId.get(fixtureId) as Extract<EvalFixture, { kind: "extraction" }>;
         for (let trial = 1; trial <= plan.trials; trial++) {
-          await runExtractionAttempt({
-            fixture,
-            extractorPolicy: extractor,
-            verifierPolicy: verifier,
-            client,
-            extractorPreflight,
-            verifierPreflight,
-            trial,
-            reserve,
-            recordAttempt,
-          });
+          await runIsolatedEvalAttempt(() =>
+            runExtractionAttempt({
+              fixture,
+              extractorPolicy: extractor,
+              verifierPolicy: verifier,
+              client,
+              extractorPreflight,
+              verifierPreflight,
+              trial,
+              reserve,
+              recordAttempt,
+            })
+          );
         }
       }
 
@@ -591,22 +619,31 @@ async function main(): Promise<void> {
           { kind: "package" | "comparison" | "category" }
         >;
         for (let trial = 1; trial <= plan.trials; trial++) {
-          await runWritingAttempt({
-            fixture,
-            policy: writer,
-            auditorPolicy: auditor,
-            client,
-            preflight: writerPreflight,
-            auditorPreflight,
-            trial,
-            reserve,
-            recordAttempt,
-          });
+          await runIsolatedEvalAttempt(() =>
+            runWritingAttempt({
+              fixture,
+              policy: writer,
+              auditorPolicy: auditor,
+              client,
+              preflight: writerPreflight,
+              auditorPreflight,
+              trial,
+              reserve,
+              recordAttempt,
+            })
+          );
         }
       }
     }
 
-    const passing = records.filter((record) => Object.values(record.gates).every(Boolean));
+    const passingRecords = records.filter((record) => Object.values(record.gates).every(Boolean));
+    const modelResults = gradeEvalModelConfigurations({
+      models: plan.models,
+      extractionFixtures: plan.extractionFixtures,
+      writingFixtures: plan.writingFixtures,
+      trials: plan.trials,
+      records,
+    });
     const summary = {
       runId,
       startedAt,
@@ -616,17 +653,27 @@ async function main(): Promise<void> {
       trials: plan.trials,
       maxCost: options.maxCost,
       spent: budget.spent,
-      passed: passing.length,
-      total: records.length,
+      passedRecords: passingRecords.length,
+      totalRecords: records.length,
+      passedModels: modelResults.filter((result) => result.pass).length,
+      totalModels: modelResults.length,
+      modelResults,
       status: "completed",
     };
     writeFinal(summary);
     console.log(`Evaluation complete. Artifacts written to ${runDirectory}`);
     console.log(
-      `Passed ${summary.passed}/${summary.total} attempts; spent $${summary.spent.toFixed(4)}`
+      `Passed ${summary.passedModels}/${summary.totalModels} model configurations and ${summary.passedRecords}/${summary.totalRecords} role checkpoints; spent $${summary.spent.toFixed(4)}`
     );
   } catch (error) {
-    const passing = records.filter((record) => Object.values(record.gates).every(Boolean));
+    const passingRecords = records.filter((record) => Object.values(record.gates).every(Boolean));
+    const modelResults = gradeEvalModelConfigurations({
+      models: plan.models,
+      extractionFixtures: plan.extractionFixtures,
+      writingFixtures: plan.writingFixtures,
+      trials: plan.trials,
+      records,
+    });
     const summary = {
       runId,
       startedAt,
@@ -636,8 +683,11 @@ async function main(): Promise<void> {
       trials: plan.trials,
       maxCost: options.maxCost,
       spent: budget.spent,
-      passed: passing.length,
-      total: records.length,
+      passedRecords: passingRecords.length,
+      totalRecords: records.length,
+      passedModels: modelResults.filter((result) => result.pass).length,
+      totalModels: modelResults.length,
+      modelResults,
       status: "failed",
       error: error instanceof Error ? error.message : String(error),
     };

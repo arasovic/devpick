@@ -60,6 +60,7 @@ function toExistingGrounding(
     packageVersion: row.packageVersion,
     sourceKind: row.sourceKind,
     sourceUrl: row.sourceUrl,
+    sourceText: row.sourceText,
     sourceHash: row.sourceHash,
   };
 }

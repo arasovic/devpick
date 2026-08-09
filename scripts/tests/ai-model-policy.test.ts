@@ -166,6 +166,29 @@ const callInput = {
 };
 
 {
+  const client: RoleTransportClient = {
+    chat: {
+      completions: {
+        create: async () => {
+          throw Object.assign(new Error("request failed"), { status: 429 });
+        },
+      },
+    },
+  };
+  await assert.rejects(
+    callStructuredRole({
+      ...callInput,
+      reserveBudget: () => {},
+      client,
+    }),
+    (error: unknown) =>
+      error instanceof RoleCallError &&
+      error.code === "transport_error" &&
+      error.transportStatus === 429
+  );
+}
+
+{
   const { client, calls } = fakeClient({
     model: "google/gemini-2.5-flash-lite",
     choices: [{ message: { content: '{"ok":true}' }, finish_reason: "stop" }],
