@@ -8,6 +8,9 @@ import {
   isCategoryContentStaleByFacts,
   isComparisonContentStale,
   isComparisonContentStaleByFacts,
+  isLegacyCategoryContentStale,
+  isLegacyComparisonContentStale,
+  isLegacyPackageContentStale,
   isPackageContentStale,
   isPackageContentStaleByFacts,
 } from "../lib/ai-staleness";
@@ -84,6 +87,52 @@ assert.equal(
   true
 );
 assert.equal(CATEGORY_MAX_AGE_MS, 30 * 24 * 60 * 60 * 1000);
+
+assert.equal(
+  isLegacyPackageContentStale({
+    hasContent: true,
+    sameModel: true,
+    sameVersion: true,
+    storedFingerprint: null,
+    expectedFingerprint: "new-fingerprint",
+    force: false,
+  }),
+  false
+);
+assert.equal(
+  isLegacyComparisonContentStale({
+    hasContent: true,
+    sameModel: true,
+    versionsMatch: true,
+    storedFingerprint: null,
+    expectedFingerprint: "new-fingerprint",
+    force: false,
+  }),
+  false
+);
+assert.equal(
+  isLegacyCategoryContentStale({
+    hasContent: true,
+    sameModel: true,
+    storedFingerprint: null,
+    expectedFingerprint: "new-fingerprint",
+    generatedAt: new Date("2026-06-01T00:00:00Z"),
+    now: new Date("2026-08-10T00:00:00Z"),
+    force: false,
+  }),
+  false
+);
+assert.equal(
+  isLegacyPackageContentStale({
+    hasContent: true,
+    sameModel: true,
+    sameVersion: true,
+    storedFingerprint: "old-fingerprint",
+    expectedFingerprint: "new-fingerprint",
+    force: false,
+  }),
+  true
+);
 
 const currentFactFields = {
   packageVersion: "1.0.0",

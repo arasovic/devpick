@@ -58,6 +58,28 @@ assert.deepEqual(
   }
 );
 
+assert.deepEqual(
+  parseNpmRegistryPackage({
+    version: "3.1.1",
+    repository: {
+      type: "git",
+      url: "git+https://github.com/mdx-js/mdx.git",
+      directory: "packages/react/",
+    },
+  }),
+  {
+    version: "3.1.1",
+    description: null,
+    license: null,
+    homepage: null,
+    repositoryUrl: "git+https://github.com/mdx-js/mdx.git",
+    repositoryDirectory: "packages/react",
+    unpackedSize: null,
+    keywords: null,
+    deprecated: null,
+  }
+);
+
 assert.equal(parseNpmRegistryPackage({ version: "2.0.5", deprecated: false }).deprecated, null);
 
 assert.throws(() => parseNpmRegistryPackage([]), /npm registry package schema invalid/);

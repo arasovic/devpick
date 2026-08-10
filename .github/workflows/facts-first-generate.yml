@@ -56,7 +56,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
       - name: Generate AI content (facts-first)
-        run: pnpm tsx scripts/generate-ai-content.ts --yes
+        run: pnpm tsx scripts/generate-ai-content.ts --yes --facts-first
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}

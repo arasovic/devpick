@@ -46,6 +46,9 @@ assert.match(generatorSource, /runLegacyAiGeneration/);
 assert.match(generatorSource, /--legacy/);
 assert.match(legacyGeneratorSource, /generateWithGroundingValidation/);
 assert.match(legacyGeneratorSource, /groundedFacts: data\.groundingClaims/);
+assert.match(legacyGeneratorSource, /isLegacyComparisonContentStale/);
+assert.match(legacyGeneratorSource, /isLegacyPackageContentStale/);
+assert.match(legacyGeneratorSource, /isLegacyCategoryContentStale/);
 assert.match(
   generatorSource,
   /const pairsCreated = DRY_RUN \? 0 : await ensureComparisonPairs\(\)/
@@ -107,7 +110,7 @@ assert.match(refreshWorkflow, /refresh:facts/);
 assert.doesNotMatch(refreshWorkflow, /generate-ai-content/);
 assert.doesNotMatch(refreshWorkflow, /pnpm build/);
 assert.match(refreshWorkflow, /AI_FACT_BUDGET_LIMIT: \$\{\{ inputs\.fact_budget \}\}/);
-assert.match(generateWorkflow, /generate-ai-content\.ts --yes$/m);
+assert.match(generateWorkflow, /generate-ai-content\.ts --yes --facts-first$/m);
 assert.doesNotMatch(generateWorkflow, /--legacy/);
 assert.doesNotMatch(generateWorkflow, /refresh:facts/);
 assert.match(

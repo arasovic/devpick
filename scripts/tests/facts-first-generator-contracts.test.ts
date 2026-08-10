@@ -14,6 +14,7 @@ import {
   buildPackageGenerationTask,
   buildPackagePersistValues,
   createContentAdapters,
+  resolveGenerationMode,
   type TaskPolicies,
   type TaskFactRow,
   type TaskGroundingRow,
@@ -26,6 +27,12 @@ const policies: TaskPolicies = {
   extractorPromptVersion: "v1",
   verifierPromptVersion: "v1",
 };
+
+assert.equal(resolveGenerationMode([]), "legacy");
+assert.equal(resolveGenerationMode(["--dry-run"]), "legacy");
+assert.equal(resolveGenerationMode(["--legacy"]), "legacy");
+assert.equal(resolveGenerationMode(["--facts-first"]), "facts-first");
+assert.throws(() => resolveGenerationMode(["--legacy", "--facts-first"]), /cannot be combined/);
 
 const fact: VerifiedPackageFact = {
   id: "fact-0123456789abcdef",

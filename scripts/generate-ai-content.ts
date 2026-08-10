@@ -93,7 +93,18 @@ type DbModule = Awaited<typeof import("./lib/db")>;
 let db: DbModule["db"];
 
 const args = process.argv.slice(2);
-const LEGACY = args.includes("--legacy");
+export type GenerationMode = "legacy" | "facts-first";
+
+export function resolveGenerationMode(args: string[]): GenerationMode {
+  const legacy = args.includes("--legacy");
+  const factsFirst = args.includes("--facts-first");
+  if (legacy && factsFirst) {
+    throw new Error("--legacy and --facts-first cannot be combined");
+  }
+  return factsFirst ? "facts-first" : "legacy";
+}
+
+const GENERATION_MODE = resolveGenerationMode(args);
 const DRY_RUN = args.includes("--dry-run");
 const FORCE = args.includes("--force-regenerate");
 const YES = args.includes("--yes");
@@ -1347,7 +1358,7 @@ async function generateCategoryOverviews(
 }
 
 async function main() {
-  if (LEGACY) {
+  if (GENERATION_MODE === "legacy") {
     await runLegacyAiGeneration();
     return;
   }

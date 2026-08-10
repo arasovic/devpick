@@ -59,9 +59,9 @@ import {
   type GroundingSource,
 } from "./package-grounding";
 import {
-  isCategoryContentStale,
-  isComparisonContentStale,
-  isPackageContentStale,
+  isLegacyCategoryContentStale,
+  isLegacyComparisonContentStale,
+  isLegacyPackageContentStale,
 } from "./ai-staleness";
 import {
   generateWithGroundingValidation,
@@ -343,7 +343,7 @@ async function findStaleComparisons() {
         ? buildComparisonFingerprint([sourceA.sourceHash, sourceB.sourceHash], context ?? "")
         : null;
     const expectedModel = resolveModel(getEffectiveTier([pkgA.name, pkgB.name])).model;
-    return isComparisonContentStale({
+    return isLegacyComparisonContentStale({
       hasContent: !!row.verdictText && !!row.comparisonData,
       sameModel: sameModel(row.aiModel, expectedModel),
       versionsMatch: pkgA.latestVersion === row.versionA && pkgB.latestVersion === row.versionB,
@@ -383,7 +383,7 @@ async function findStalePackages() {
       const ai = existingMap.get(pkg.id);
       const expectedModel = resolveModel(getPackageOverride(pkg.name)?.tier).model;
       if (ai && !sameModel(ai.aiModel, expectedModel)) modelStale++;
-      return isPackageContentStale({
+      return isLegacyPackageContentStale({
         hasContent: !!ai?.summary && !!ai.whenToUse && !!ai.whenNotToUse,
         sameModel: sameModel(ai?.aiModel, expectedModel),
         sameVersion: pkg.latestVersion === ai?.versionWhenGenerated,
@@ -439,7 +439,7 @@ async function findStaleCategories() {
     const expectedModel = resolveModel(
       getEffectiveTier(members.map((member) => member.name))
     ).model;
-    return isCategoryContentStale({
+    return isLegacyCategoryContentStale({
       hasContent: !!category.description,
       sameModel: sameModel(category.aiModel, expectedModel),
       storedFingerprint: category.groundingFingerprint,
