@@ -34,13 +34,13 @@ import {
   type PackageSummaryContent,
 } from "./ai-content-shape";
 import {
-  categoryOverviewInputSchema,
-  categoryOverviewSchema,
-  comparisonContentInputSchema,
-  comparisonContentSchema,
-  packageSummaryInputSchema,
-  packageSummarySchema,
-} from "./ai-response-schemas";
+  legacyCategoryOverviewInputSchema,
+  legacyCategoryOverviewSchema,
+  legacyComparisonContentInputSchema,
+  legacyComparisonContentSchema,
+  legacyPackageSummaryInputSchema,
+  legacyPackageSummarySchema,
+} from "./legacy-ai-response-schemas";
 import type { z } from "zod";
 import {
   loadOverrides,
@@ -465,7 +465,7 @@ async function generateComparisons(
         const generated = await generateWithContentValidation<ComparisonContent>(
           prompt,
           modelConfig,
-          comparisonContentInputSchema,
+          legacyComparisonContentInputSchema,
           (content) => validateComparisonContent(content, pkgAData, pkgBData),
           `[${i + 1}/${totalThisRound}] ${row.slug}`
         );
@@ -479,7 +479,7 @@ async function generateComparisons(
           continue;
         }
 
-        const data = comparisonContentSchema.parse(generated.data);
+        const data = legacyComparisonContentSchema.parse(generated.data);
         const { model, usage } = generated;
 
         await db
@@ -552,7 +552,7 @@ async function generatePackageSummaries(staleIds: number[]) {
       const generated = await generateWithContentValidation<PackageSummaryContent>(
         prompt,
         modelConfig,
-        packageSummaryInputSchema,
+        legacyPackageSummaryInputSchema,
         validatePackageSummaryContent,
         `[${i + 1}/${staleIds.length}] ${pkgRow.name}`
       );
@@ -566,7 +566,7 @@ async function generatePackageSummaries(staleIds: number[]) {
         continue;
       }
 
-      const data = packageSummarySchema.parse(generated.data);
+      const data = legacyPackageSummarySchema.parse(generated.data);
       const { model, usage } = generated;
 
       await db
@@ -651,7 +651,7 @@ async function generateCategoryOverviews(
       const generated = await generateWithContentValidation<CategoryOverviewContent>(
         prompt,
         modelConfig,
-        categoryOverviewInputSchema,
+        legacyCategoryOverviewInputSchema,
         validateCategoryOverviewContent,
         `[${i + 1}/${staleCats.length}] ${cat.slug}`
       );
@@ -665,7 +665,7 @@ async function generateCategoryOverviews(
         continue;
       }
 
-      const data = categoryOverviewSchema.parse(generated.data);
+      const data = legacyCategoryOverviewSchema.parse(generated.data);
       const { model, usage } = generated;
 
       await db

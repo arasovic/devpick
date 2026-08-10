@@ -2,6 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { groundingClaimSchema, type GroundingVerification } from "../lib/ai-response-schemas";
+import {
+  legacyCategoryOverviewInputSchema,
+  legacyCategoryOverviewSchema,
+  legacyComparisonContentInputSchema,
+  legacyComparisonContentSchema,
+  legacyPackageSummaryInputSchema,
+  legacyPackageSummarySchema,
+} from "../lib/legacy-ai-response-schemas";
 import { generateWithGroundingValidation } from "../lib/grounding-verification";
 import type { GroundingSource } from "../lib/package-grounding";
 
@@ -30,6 +38,30 @@ const prompt = { system: "system", user: "user", maxTokens: 100 };
 const validContent = { summary: "Pkg exposes createPkg().", groundingClaims: [claim] };
 const supported: GroundingVerification = { supported: true, claims: [claim], violations: [] };
 
+assert.equal(
+  legacyComparisonContentInputSchema.safeParse({ verdict: "x", criteria: {} }).success,
+  true
+);
+assert.equal(legacyComparisonContentSchema.safeParse({ verdict: "x", criteria: {} }).success, true);
+assert.equal(
+  legacyPackageSummaryInputSchema.safeParse({
+    summary: "x",
+    whenToUse: "- x",
+    whenNotToUse: "- y",
+  }).success,
+  true
+);
+assert.equal(
+  legacyPackageSummarySchema.safeParse({
+    summary: "x",
+    whenToUse: "- x",
+    whenNotToUse: "- y",
+  }).success,
+  true
+);
+assert.equal(legacyCategoryOverviewInputSchema.safeParse({ overview: "x" }).success, true);
+assert.equal(legacyCategoryOverviewSchema.safeParse({ overview: "x" }).success, true);
+
 const generatorSource = readFileSync("scripts/generate-ai-content.ts", "utf8");
 const legacyGeneratorSource = readFileSync("scripts/lib/legacy-ai-content.ts", "utf8");
 const backfillSource = readFileSync("scripts/backfill-package-grounding.ts", "utf8");
@@ -48,6 +80,7 @@ assert.match(legacyGeneratorSource, /generateWithContentValidation/);
 assert.doesNotMatch(legacyGeneratorSource, /generateWithGroundingValidation/);
 assert.doesNotMatch(legacyGeneratorSource, /packageGrounding/);
 assert.doesNotMatch(legacyGeneratorSource, /groundedFacts/);
+assert.match(legacyGeneratorSource, /\.\/legacy-ai-response-schemas/);
 assert.match(
   legacyGeneratorSource,
   /buildComparisonPrompt\(pkgAData, pkgBData, context, "legacy"\)/
