@@ -44,11 +44,15 @@ assert.doesNotMatch(generatorSource, /groundedFacts: data\.groundingClaims/);
 assert.doesNotMatch(generatorSource, /generateWithGroundingValidation/);
 assert.match(generatorSource, /runLegacyAiGeneration/);
 assert.match(generatorSource, /--legacy/);
-assert.match(legacyGeneratorSource, /generateWithGroundingValidation/);
-assert.match(legacyGeneratorSource, /groundedFacts: data\.groundingClaims/);
-assert.match(legacyGeneratorSource, /isLegacyComparisonContentStale/);
-assert.match(legacyGeneratorSource, /isLegacyPackageContentStale/);
-assert.match(legacyGeneratorSource, /isLegacyCategoryContentStale/);
+assert.match(legacyGeneratorSource, /generateWithContentValidation/);
+assert.doesNotMatch(legacyGeneratorSource, /generateWithGroundingValidation/);
+assert.doesNotMatch(legacyGeneratorSource, /packageGrounding/);
+assert.doesNotMatch(legacyGeneratorSource, /groundedFacts/);
+assert.match(
+  legacyGeneratorSource,
+  /const pairsCreated = DRY_RUN \? 0 : await ensureComparisonPairs/
+);
+assert.match(legacyGeneratorSource, /const estimateModels = TIER_FILTER/);
 assert.match(
   generatorSource,
   /const pairsCreated = DRY_RUN \? 0 : await ensureComparisonPairs\(\)/

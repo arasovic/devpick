@@ -75,28 +75,6 @@ export function isCategoryContentStale(input: CategoryStalenessInput): boolean {
   return input.now.getTime() - input.generatedAt.getTime() >= CATEGORY_MAX_AGE_MS;
 }
 
-function legacyContentIsStale(input: CommonStalenessInput): boolean {
-  if (input.force || !input.hasContent || !input.sameModel) return true;
-  if (input.storedFingerprint === null) return false;
-  if (input.expectedFingerprint === null) return true;
-  return input.storedFingerprint !== input.expectedFingerprint;
-}
-
-export function isLegacyPackageContentStale(input: PackageStalenessInput): boolean {
-  return legacyContentIsStale(input) || !input.sameVersion;
-}
-
-export function isLegacyComparisonContentStale(input: ComparisonStalenessInput): boolean {
-  return legacyContentIsStale(input) || !input.versionsMatch;
-}
-
-export function isLegacyCategoryContentStale(input: CategoryStalenessInput): boolean {
-  if (legacyContentIsStale(input)) return true;
-  if (input.storedFingerprint === null) return false;
-  if (!input.generatedAt) return true;
-  return input.now.getTime() - input.generatedAt.getTime() >= CATEGORY_MAX_AGE_MS;
-}
-
 export function isPackageContentStaleByFacts(
   input: Omit<PackageStalenessInput, "expectedFingerprint"> & {
     factFingerprint: string | null;
