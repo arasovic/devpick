@@ -722,7 +722,8 @@ Regenerate the ENTIRE JSON response with these errors fixed. Do not repeat the s
 export function buildComparisonPrompt(
   pkgA: PackageData | GroundedPackageData,
   pkgB: PackageData | GroundedPackageData,
-  context?: string
+  context?: string,
+  mode: "grounded" | "legacy" = "grounded"
 ) {
   const system = `You are a senior developer writing npm package comparisons for devpick.co, a developer tools comparison website. Your audience is developers evaluating which package to adopt. Write objectively and concisely. Respond in English only. Output valid JSON.`;
   const pkgAName = sanitizePromptMetadata(pkgA.name, 120);
@@ -733,10 +734,19 @@ export function buildComparisonPrompt(
     : "";
 
   const metricBlock = buildMetricComparison(buildMetricFacts(pkgA, pkgB));
-  const groundingBlock = buildAuthoritativeGroundingBlock([
-    ...requirePackageGrounding(pkgA),
-    ...requirePackageGrounding(pkgB),
-  ]);
+  const groundingBlock =
+    mode === "grounded"
+      ? buildAuthoritativeGroundingBlock([
+          ...requirePackageGrounding(pkgA),
+          ...requirePackageGrounding(pkgB),
+        ])
+      : "";
+  const groundingResponseField =
+    mode === "grounded"
+      ? `,\n  "groundingClaims": [{ "packageName": "exact package name", "claim": "technical claim", "evidence": "literal source excerpt" }]`
+      : "";
+  const groundingContract =
+    mode === "grounded" ? groundingClaimsContract([pkgA.name, pkgB.name]) : "";
 
   const user = `Compare these two npm packages:
 
@@ -749,10 +759,9 @@ Return JSON in this exact structure:
   "verdict": "string — 7-9 short paragraphs separated by \\n\\n",
   "criteria": {
     "Criterion Name": { "a": "short assessment for ${pkgAName}", "b": "short assessment for ${pkgBName}", "winner": "a" | "b" | "tie" }
-  },
-  "groundingClaims": [{ "packageName": "exact package name", "claim": "technical claim", "evidence": "literal source excerpt" }]
+  }${groundingResponseField}
 }
-${groundingClaimsContract([pkgA.name, pkgB.name])}
+${groundingContract}
 
 ═══ VERDICT RULES ═══
 - Write 7-9 SHORT paragraphs. Separate each with a literal \\n\\n inside the JSON string.
@@ -796,7 +805,8 @@ ${groundingClaimsContract([pkgA.name, pkgB.name])}
 
 export function buildPackageSummaryPrompt(
   pkg: PackageData | GroundedPackageData,
-  context?: string
+  context?: string,
+  mode: "grounded" | "legacy" = "grounded"
 ) {
   const system = `You are a senior developer writing concise package guides for devpick.co, a developer tools comparison website. Write practically and objectively. Respond in English only. Output valid JSON.`;
   const pkgName = sanitizePromptMetadata(pkg.name, 120);
@@ -804,7 +814,13 @@ export function buildPackageSummaryPrompt(
   const contextBlock = context
     ? `\n═══ ADDITIONAL CONTEXT ═══\n${context}\nIncorporate this context into your guide where relevant. Do not ignore it.\n`
     : "";
-  const groundingBlock = buildAuthoritativeGroundingBlock(requirePackageGrounding(pkg));
+  const groundingBlock =
+    mode === "grounded" ? buildAuthoritativeGroundingBlock(requirePackageGrounding(pkg)) : "";
+  const groundingResponseField =
+    mode === "grounded"
+      ? `,\n  "groundingClaims": [{ "packageName": "${pkgName}", "claim": "technical claim", "evidence": "literal source excerpt" }]`
+      : "";
+  const groundingContract = mode === "grounded" ? groundingClaimsContract([pkg.name]) : "";
 
   const user = `Write a developer guide for this npm package:
 
@@ -814,10 +830,9 @@ Return JSON in this exact structure:
 {
   "summary": "string — 4-6 short paragraphs separated by \\n\\n, 250+ words",
   "whenToUse": "string — bullet list separated by \\n",
-  "whenNotToUse": "string — bullet list separated by \\n",
-  "groundingClaims": [{ "packageName": "${pkgName}", "claim": "technical claim", "evidence": "literal source excerpt" }]
+  "whenNotToUse": "string — bullet list separated by \\n"${groundingResponseField}
 }
-${groundingClaimsContract([pkg.name])}
+${groundingContract}
 
 ═══ SUMMARY RULES ═══
 - 4-6 SHORT paragraphs of plain prose. MINIMUM 250 words total — this is a hard requirement. Aim for 300-350 words.
@@ -868,33 +883,45 @@ export function buildCategoryOverviewPrompt(
     weeklyDownloads?: number | null;
     facts?: GroundedFact[];
   }>,
-  context?: string
+  context?: string,
+  mode: "grounded" | "legacy" = "grounded"
 ) {
   const system = `You are a senior developer writing category overviews for devpick.co, a developer tools comparison website. Write concisely and objectively. Respond in English only. Output valid JSON.`;
   const safeCategoryName = sanitizePromptMetadata(categoryName, 120);
 
-  for (const pkg of packageList) {
-    if (!pkg.facts || pkg.facts.length === 0) {
-      throw new Error(`Missing verified grounding facts for ${pkg.name}`);
+  if (mode === "grounded") {
+    for (const pkg of packageList) {
+      if (!pkg.facts || pkg.facts.length === 0) {
+        throw new Error(`Missing verified grounding facts for ${pkg.name}`);
+      }
     }
   }
 
   const pkgLines = packageList
     .map((p) => {
       const dl = p.weeklyDownloads != null ? ` (${formatNumber(p.weeklyDownloads)}/week)` : "";
-      const facts = p
-        .facts!.map(
-          (fact) =>
-            `      Claim: ${JSON.stringify(fact.claim)}\n      Evidence: ${JSON.stringify(fact.evidence)}`
-        )
-        .join("\n");
-      return `  - ${sanitizePromptMetadata(p.name, 120)}${dl}\n${facts}`;
+      const facts =
+        mode === "grounded"
+          ? `\n${p
+              .facts!.map(
+                (fact) =>
+                  `      Claim: ${JSON.stringify(fact.claim)}\n      Evidence: ${JSON.stringify(fact.evidence)}`
+              )
+              .join("\n")}`
+          : "";
+      return `  - ${sanitizePromptMetadata(p.name, 120)}${dl}${facts}`;
     })
     .join("\n");
 
   const contextBlock = context
     ? `\n═══ ADDITIONAL CONTEXT ═══\n${context}\nIncorporate this context into your overview where relevant. Do not ignore it.\n`
     : "";
+  const groundingResponseField =
+    mode === "grounded"
+      ? `,\n  "groundingClaims": [{ "packageName": "exact package name", "claim": "technical claim", "evidence": "literal verified evidence" }]`
+      : "";
+  const groundingContract =
+    mode === "grounded" ? groundingClaimsContract(packageList.map((pkg) => pkg.name)) : "";
 
   const user = `Write a brief overview for the "${safeCategoryName}" npm package category.
 
@@ -903,10 +930,9 @@ ${pkgLines}
 ${contextBlock}
 Return JSON in this exact structure:
 {
-  "overview": "string — 3-4 short paragraphs separated by \\n\\n, 150+ words",
-  "groundingClaims": [{ "packageName": "exact package name", "claim": "technical claim", "evidence": "literal verified evidence" }]
+  "overview": "string — 3-4 short paragraphs separated by \\n\\n, 150+ words"${groundingResponseField}
 }
-${groundingClaimsContract(packageList.map((pkg) => pkg.name))}
+${groundingContract}
 
 ═══ OVERVIEW RULES ═══
 - 3-4 SHORT paragraphs, 2-3 sentences each. MINIMUM 150 words total. Keep paragraphs scannable.

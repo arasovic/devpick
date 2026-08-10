@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {
   buildCandidateEvaluationPrompt,
   buildCategoryClassificationPrompt,
+  buildCategoryOverviewPrompt,
   buildComparisonPrompt,
   buildPackageSummaryPrompt,
   sanitizePromptMetadata,
@@ -70,6 +71,32 @@ const comparisonPrompt = buildComparisonPrompt(
 assert.match(comparisonPrompt.user, /current @rslint\/core implementation.*Go.*typescript-go/is);
 assert.doesNotMatch(comparisonPrompt.user, /Rust-based/i);
 assert.match(comparisonPrompt.user, /Do not include supplied numeric metrics in groundingClaims/i);
+
+const legacySummaryPrompt = buildPackageSummaryPrompt(
+  { name: "safe-router", description: "A router." },
+  undefined,
+  "legacy"
+);
+assert.doesNotMatch(legacySummaryPrompt.user, /AUTHORITATIVE PACKAGE DOCUMENTATION/);
+assert.doesNotMatch(legacySummaryPrompt.user, /groundingClaims/);
+
+const legacyComparisonPrompt = buildComparisonPrompt(
+  { name: "safe-router", weeklyDownloads: 100 },
+  { name: "other-router", weeklyDownloads: 200 },
+  undefined,
+  "legacy"
+);
+assert.doesNotMatch(legacyComparisonPrompt.user, /AUTHORITATIVE PACKAGE DOCUMENTATION/);
+assert.doesNotMatch(legacyComparisonPrompt.user, /groundingClaims/);
+
+const legacyCategoryPrompt = buildCategoryOverviewPrompt(
+  "Routing",
+  [{ name: "safe-router", weeklyDownloads: 100 }],
+  undefined,
+  "legacy"
+);
+assert.doesNotMatch(legacyCategoryPrompt.user, /groundingClaims/);
+assert.match(legacyCategoryPrompt.user, /safe-router \(100\/week\)/);
 
 const classificationPrompt = buildCategoryClassificationPrompt(
   "safe-router",

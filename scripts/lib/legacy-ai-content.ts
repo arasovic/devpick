@@ -461,7 +461,7 @@ async function generateComparisons(
           compOverride?.context
         );
 
-        const prompt = buildComparisonPrompt(pkgAData, pkgBData, context);
+        const prompt = buildComparisonPrompt(pkgAData, pkgBData, context, "legacy");
         const generated = await generateWithContentValidation<ComparisonContent>(
           prompt,
           modelConfig,
@@ -548,7 +548,7 @@ async function generatePackageSummaries(staleIds: number[]) {
       );
 
       const pkgData = await getPackageData(pkgRow, weeklyDownloadsByPackage);
-      const prompt = buildPackageSummaryPrompt(pkgData, override?.context);
+      const prompt = buildPackageSummaryPrompt(pkgData, override?.context, "legacy");
       const generated = await generateWithContentValidation<PackageSummaryContent>(
         prompt,
         modelConfig,
@@ -642,7 +642,12 @@ async function generateCategoryOverviews(
       console.info(
         `  [${i + 1}/${staleCats.length}] ${cat.slug} — ${pkgRows.length} pkgs, ${modelConfig.model}${catOverride?.context ? " +context" : ""}`
       );
-      const prompt = buildCategoryOverviewPrompt(cat.name, packageList, catOverride?.context);
+      const prompt = buildCategoryOverviewPrompt(
+        cat.name,
+        packageList,
+        catOverride?.context,
+        "legacy"
+      );
       const generated = await generateWithContentValidation<CategoryOverviewContent>(
         prompt,
         modelConfig,
