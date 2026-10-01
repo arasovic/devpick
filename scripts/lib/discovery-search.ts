@@ -158,7 +158,13 @@ export async function parseDiscoveryPackageResponses<Registry, Downloads>(
   return { registry, downloads };
 }
 
+export const MAX_RETRY_DELAY_MS = 60_000;
+
 export function getRetryDelayMs(response: Response, attempt: number): number {
+  return Math.min(getRequestedRetryDelayMs(response, attempt), MAX_RETRY_DELAY_MS);
+}
+
+function getRequestedRetryDelayMs(response: Response, attempt: number): number {
   const retryAfter = response.headers.get("Retry-After");
   if (retryAfter) {
     const seconds = Number(retryAfter);

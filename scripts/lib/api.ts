@@ -59,6 +59,10 @@ export async function fetchWithRetry(
       lastResponse = response;
 
       if (response.status === 429 || response.status >= 500) {
+        if (attempt === retries - 1) {
+          console.warn(`Giving up on ${url} (${response.status}) after ${retries} attempts`);
+          return response;
+        }
         const backoff = getRetryDelayMs(response, attempt);
         console.warn(
           `Retry ${attempt + 1}/${retries} for ${url} (${response.status}), waiting ${backoff}ms`

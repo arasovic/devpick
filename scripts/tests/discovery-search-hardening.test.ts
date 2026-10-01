@@ -4,6 +4,7 @@ import {
   DISCOVERY_DETAILS_DELAY_MS,
   DISCOVERY_SEARCH_BATCH_SIZE,
   DISCOVERY_SEARCH_DELAY_MS,
+  MAX_RETRY_DELAY_MS,
   createDiscoveryRequestStats,
   createDiscoverySearchStats,
   formatDiscoveryRequestSummary,
@@ -17,6 +18,7 @@ import {
   shouldWarnAboutDiscoveryRequests,
   shouldWarnAboutDiscoverySearch,
 } from "../lib/discovery-search";
+import { fetchWithRetry } from "../lib/api";
 
 assert.equal(DISCOVERY_DETAILS_BATCH_SIZE, 1);
 assert.equal(DISCOVERY_DETAILS_DELAY_MS, 2500);
@@ -30,6 +32,23 @@ const retryAfterResponse = new Response(null, {
 
 assert.equal(getRetryDelayMs(retryAfterResponse, 0), 3000);
 assert.equal(getRetryDelayMs(new Response(null, { status: 429 }), 2), 4000);
+assert.equal(
+  getRetryDelayMs(new Response(null, { status: 503, headers: { "Retry-After": "3456" } }), 0),
+  MAX_RETRY_DELAY_MS
+);
+
+const originalFetch = globalThis.fetch;
+let fetchCalls = 0;
+globalThis.fetch = async () => {
+  fetchCalls++;
+  return new Response(null, { status: 503, headers: { "Retry-After": "3456" } });
+};
+const finalAttemptStartedAt = Date.now();
+const finalAttemptResponse = await fetchWithRetry("https://example.test/size", {}, 1);
+globalThis.fetch = originalFetch;
+assert.equal(finalAttemptResponse.status, 503);
+assert.equal(fetchCalls, 1);
+assert.ok(Date.now() - finalAttemptStartedAt < 1000);
 
 const stats = createDiscoverySearchStats(4);
 recordDiscoverySearchOutcome(stats, { ok: true, resultCount: 12 });
