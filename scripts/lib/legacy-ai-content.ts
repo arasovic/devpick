@@ -53,7 +53,7 @@ import {
   sameModel,
   type ResolvedModel,
 } from "./ai-overrides";
-import { delay } from "./api";
+import { delay, runWithConcurrency } from "./api";
 import * as readline from "readline";
 
 const args = process.argv.slice(2);
@@ -409,6 +409,8 @@ async function generateWithContentValidation<T>(
   };
 }
 
+const COMPARISON_CONCURRENCY = 4;
+
 async function generateComparisons(
   staleRows: Awaited<ReturnType<typeof findStaleComparisons>>["stale"]
 ) {
@@ -429,8 +431,7 @@ async function generateComparisons(
     const failedThisRound: typeof pendingRows = [];
     const totalThisRound = pendingRows.length;
 
-    for (let i = 0; i < pendingRows.length; i++) {
-      const row = pendingRows[i];
+    const generateOne = async (row: (typeof pendingRows)[number], i: number) => {
       const t = Date.now();
       try {
         const [pkgARow] = await db.select().from(packages).where(eq(packages.id, row.packageAId!));
@@ -476,7 +477,7 @@ async function generateComparisons(
           );
           for (const violation of generated.validation.violations) console.warn(`    ${violation}`);
           failedThisRound.push(row);
-          continue;
+          return;
         }
 
         const data = legacyComparisonContentSchema.parse(generated.data);
@@ -502,7 +503,7 @@ async function generateComparisons(
           `  [${i + 1}/${totalThisRound}] ✓ ${row.slug} — ${criteriaCount} criteria, ${usage.promptTokens}+${usage.completionTokens} tok, $${stats.totalCost.toFixed(4)} cumul (${elapsed(t)})`
         );
 
-        if (i < pendingRows.length - 1) await delay(500);
+        await delay(500);
       } catch (e) {
         if (e instanceof BudgetExceededError) throw e;
         console.warn(
@@ -510,7 +511,9 @@ async function generateComparisons(
         );
         failedThisRound.push(row);
       }
-    }
+    };
+
+    await runWithConcurrency(pendingRows, COMPARISON_CONCURRENCY, generateOne);
 
     pendingRows = failedThisRound;
   }

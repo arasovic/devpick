@@ -369,6 +369,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "run-with-concurrency",
+    file: "scripts/tests/run-with-concurrency.test.ts",
+    tags: ["data", "ci"],
+    ci: true,
+  },
+  {
     name: "discovery-targeting",
     file: "scripts/tests/discovery-targeting.test.ts",
     tags: ["data", "ci"],

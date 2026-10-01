@@ -21,6 +21,22 @@ export function createRequestThrottle(
   };
 }
 
+export async function runWithConcurrency<T>(
+  items: readonly T[],
+  limit: number,
+  run: (item: T, index: number) => Promise<void>
+): Promise<void> {
+  let nextIndex = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (nextIndex < items.length) {
+        const index = nextIndex++;
+        await run(items[index], index);
+      }
+    })
+  );
+}
+
 export function encodePackageName(name: string): string {
   return name.replaceAll("/", "%2f");
 }
