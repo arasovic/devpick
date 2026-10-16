@@ -31,6 +31,10 @@ assert.match(workflow, /run_pipeline=true/);
 
 const prStateBody = workflow.slice(prStateStart, discoverStart);
 assert.match(prStateBody, /GH_TOKEN: \$\{\{ github\.token \}\}/);
+assert.match(
+  prStateBody,
+  /run_pipeline=false" >> "\$GITHUB_OUTPUT"\n\s+echo "::error [^\n]*\n\s+exit 1/
+);
 
 for (const nextStep of ["Evaluate candidates (AI)", "Approve selected packages"]) {
   const stepStart = workflow.indexOf(`- name: ${nextStep}`);

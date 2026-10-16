@@ -38,7 +38,8 @@ jobs:
           OPEN_PR=$(gh pr list --base main --head "$AUTOMATION_BRANCH" --state open --json number --jq '.[0].number // empty')
           if [ -n "$OPEN_PR" ]; then
             echo "run_pipeline=false" >> "$GITHUB_OUTPUT"
-            echo "Open automation PR #$OPEN_PR already exists; skipping this run."
+            echo "::error title=Weekly discovery blocked::Open automation PR #$OPEN_PR already exists; merge or close it so discovery can run."
+            exit 1
           else
             echo "run_pipeline=true" >> "$GITHUB_OUTPUT"
           fi
