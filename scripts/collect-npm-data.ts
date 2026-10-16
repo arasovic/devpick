@@ -11,9 +11,11 @@ import {
 import {
   aggregateCompleteMonthlyDownloads,
   assessDownloadCoverage,
+  getCombinedDownloadRange,
   getDownloadCollectionFailure,
   getLastCompletedMonthlyDownloadRange,
   getLastYearDownloadRange,
+  sliceDownloadRange,
   type DownloadRange,
 } from "./lib/npm-downloads";
 import {
@@ -28,7 +30,8 @@ import {
   readBoundedResponse,
 } from "./lib/grounding-collection";
 
-const NPM_DOWNLOAD_REQUEST_INTERVAL_MS = 1600;
+const NPM_DOWNLOAD_REQUEST_INTERVAL_MS = 3000;
+const NPM_DOWNLOAD_ATTEMPTS = 5;
 const beforeDownloadRequest = createRequestThrottle(NPM_DOWNLOAD_REQUEST_INTERVAL_MS);
 
 async function fetchRegistryData(name: string) {
@@ -80,7 +83,7 @@ async function fetchDownloads(
   range: DownloadRange
 ): Promise<{ day: string; downloads: number }[]> {
   const url = `https://api.npmjs.org/downloads/range/${range.start}:${range.end}/${encodePackageName(name)}`;
-  const res = await fetchWithRetry(url, {}, 3, 15_000, beforeDownloadRequest);
+  const res = await fetchWithRetry(url, {}, NPM_DOWNLOAD_ATTEMPTS, 15_000, beforeDownloadRequest);
   if (!res.ok) throw new Error(`npm downloads HTTP ${res.status} for ${name}`);
   const downloads = parseNpmDownloadRange(await res.json());
   const coverage = assessDownloadCoverage(downloads, range);
@@ -107,6 +110,7 @@ async function main() {
   const namesFilter = parseNamesFilter();
   const dailyRange = getLastYearDownloadRange();
   const monthlyRange = getLastCompletedMonthlyDownloadRange();
+  const downloadRange = getCombinedDownloadRange(dailyRange, monthlyRange);
   await warmupDb();
   const allRows = await db.select().from(packages);
   const groundingRows = await db.select().from(packageGrounding);
@@ -224,7 +228,8 @@ async function main() {
         await delay(500);
       }
 
-      const daily = await fetchDownloads(pkg.name, dailyRange);
+      const downloads = await fetchDownloads(pkg.name, downloadRange);
+      const daily = sliceDownloadRange(downloads, dailyRange);
 
       const batchSize = 100;
       for (let i = 0; i < daily.length; i += batchSize) {
@@ -245,7 +250,7 @@ async function main() {
       }
       dailyComplete++;
 
-      const monthlyDaily = await fetchDownloads(pkg.name, monthlyRange);
+      const monthlyDaily = sliceDownloadRange(downloads, monthlyRange);
       const monthly = aggregateCompleteMonthlyDownloads(monthlyDaily);
       if (monthly.length > 0) {
         await db

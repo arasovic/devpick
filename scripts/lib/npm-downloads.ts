@@ -71,6 +71,17 @@ export function getLastYearDownloadRange(referenceDate = new Date()): DownloadRa
   };
 }
 
+export function getCombinedDownloadRange(a: DownloadRange, b: DownloadRange): DownloadRange {
+  return {
+    start: a.start < b.start ? a.start : b.start,
+    end: a.end > b.end ? a.end : b.end,
+  };
+}
+
+export function sliceDownloadRange(rows: DownloadDay[], range: DownloadRange): DownloadDay[] {
+  return rows.filter((row) => row.day >= range.start && row.day <= range.end);
+}
+
 export function assessDownloadCoverage(
   rows: DownloadDay[],
   range: DownloadRange

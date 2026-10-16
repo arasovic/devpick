@@ -5,8 +5,11 @@ import { join } from "node:path";
 import { createRequestThrottle } from "../lib/api";
 import {
   assessDownloadCoverage,
+  getCombinedDownloadRange,
   getDownloadCollectionFailure,
+  getLastCompletedMonthlyDownloadRange,
   getLastYearDownloadRange,
+  sliceDownloadRange,
 } from "../lib/npm-downloads";
 import { writeStepOutput } from "../lib/step-summary";
 
@@ -52,6 +55,20 @@ const invalidCalendarRows = [...completeRows];
 invalidCalendarRows[234] = { day: "2026-02-30", downloads: 100 };
 assert.equal(assessDownloadCoverage(invalidCalendarRows, lastYearRange).complete, false);
 
+const monthlyRange = getLastCompletedMonthlyDownloadRange(new Date("2026-07-11T03:00:00.000Z"));
+const combinedRange = getCombinedDownloadRange(lastYearRange, monthlyRange);
+assert.deepEqual(combinedRange, { start: "2025-07-01", end: "2026-07-10" });
+const combinedRows = rangeDays(combinedRange.start, combinedRange.end);
+assert.equal(assessDownloadCoverage(combinedRows, combinedRange).complete, true);
+assert.equal(
+  assessDownloadCoverage(sliceDownloadRange(combinedRows, lastYearRange), lastYearRange).complete,
+  true
+);
+assert.equal(
+  assessDownloadCoverage(sliceDownloadRange(combinedRows, monthlyRange), monthlyRange).complete,
+  true
+);
+
 assert.match(
   getDownloadCollectionFailure({ packageCount: 230, dailyComplete: 225, monthlyComplete: 230 }) ??
     "",
@@ -82,7 +99,8 @@ assert.deepEqual(waits, [1600, 1500]);
 const collector = readFileSync("scripts/collect-npm-data.ts", "utf8");
 assert.match(collector, /getDownloadCollectionFailure/);
 assert.match(collector, /beforeDownloadRequest/);
-assert.match(collector, /NPM_DOWNLOAD_REQUEST_INTERVAL_MS = 1600/);
+assert.match(collector, /NPM_DOWNLOAD_REQUEST_INTERVAL_MS = 3000/);
+assert.equal(collector.match(/await fetchDownloads\(/g)?.length, 1);
 assert.match(
   collector,
   /for \(let i = 0;[\s\S]*?\n\s+}\n\s+dailyComplete\+\+;\n\n\s+const monthlyDaily/
