@@ -215,9 +215,9 @@
       "slug": "monorepo",
       "name": "Monorepo",
       "packages": [
-        "turbo",
+        "lerna",
         "nx",
-        "lerna"
+        "turbo"
       ]
     },
     {
@@ -424,9 +424,10 @@
       "slug": "queue",
       "name": "Queue",
       "packages": [
-        "bullmq",
+        "agenda",
         "bee-queue",
-        "agenda"
+        "bullmq",
+        "p-queue"
       ]
     },
     {
