@@ -17,8 +17,8 @@ const sha256Schema = z.string().regex(/^[a-f0-9]{64}$/u);
 const reasoningEffortSchema = z.enum(["low", "medium", "high"]);
 const modelPriceSchema = z
   .object({
-    prompt: z.number().finite().nonnegative(),
-    completion: z.number().finite().nonnegative(),
+    prompt: z.number().nonnegative(),
+    completion: z.number().nonnegative(),
   })
   .strict();
 
@@ -40,8 +40,8 @@ const usageSchema = z
 
 const costSchema = z
   .object({
-    projected: z.number().finite().nonnegative(),
-    observed: z.number().finite().nonnegative(),
+    projected: z.number().nonnegative(),
+    observed: z.number().nonnegative(),
     currency: z.literal("USD"),
   })
   .strict();
@@ -129,8 +129,8 @@ export const canaryManifestSchema = z
     sourceSetHash: sha256Schema,
     budgets: z
       .object({
-        generation: z.number().finite().positive(),
-        verification: z.number().finite().positive(),
+        generation: z.number().positive(),
+        verification: z.number().positive(),
       })
       .strict(),
   })

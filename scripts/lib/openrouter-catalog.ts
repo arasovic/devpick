@@ -5,13 +5,13 @@ const pricingSchema = z
     prompt: z.string().min(1),
     completion: z.string().min(1),
   })
-  .passthrough();
+  .loose();
 
 const architectureSchema = z
   .object({
     output_modalities: z.array(z.string()),
   })
-  .passthrough();
+  .loose();
 
 const modelSchema = z
   .object({
@@ -21,13 +21,13 @@ const modelSchema = z
     pricing: pricingSchema,
     supported_parameters: z.array(z.string()),
   })
-  .passthrough();
+  .loose();
 
 export const openRouterModelsResponseSchema = z
   .object({
     data: z.array(modelSchema),
   })
-  .passthrough();
+  .loose();
 
 const endpointSchema = z
   .object({
@@ -41,7 +41,7 @@ const endpointSchema = z
     supported_parameters: z.array(z.string()),
     status: z.number().int(),
   })
-  .passthrough();
+  .loose();
 
 export const openRouterEndpointsResponseSchema = z
   .object({
@@ -50,14 +50,14 @@ export const openRouterEndpointsResponseSchema = z
         id: z.string().min(1),
         endpoints: z.array(endpointSchema),
       })
-      .passthrough(),
+      .loose(),
   })
-  .passthrough();
+  .loose();
 
 const normalizedPriceSchema = z
   .object({
-    prompt: z.number().finite().nonnegative(),
-    completion: z.number().finite().nonnegative(),
+    prompt: z.number().nonnegative(),
+    completion: z.number().nonnegative(),
   })
   .strict();
 

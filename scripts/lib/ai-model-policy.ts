@@ -70,8 +70,8 @@ export const roleModelPolicySchema = z
     role: aiRoleSchema,
     model: z.string().min(1),
     reasoningEffort: z.enum(["minimal", "low", "medium", "high"]).nullable(),
-    maxInputPricePerMillion: z.number().finite().nonnegative(),
-    maxOutputPricePerMillion: z.number().finite().nonnegative(),
+    maxInputPricePerMillion: z.number().nonnegative(),
+    maxOutputPricePerMillion: z.number().nonnegative(),
     maxOutputTokens: z.number().int().positive(),
     promptVersion: z.string().min(1),
   })
