@@ -22,12 +22,14 @@ import { resolve } from "path";
 import { writeStepSummary } from "./lib/step-summary";
 import { createEvaluationResponseSchema } from "./lib/ai-response-schemas";
 import {
+  chunkCandidatesByCategory,
   parseEvaluationOptions,
   selectEvaluationDecisions,
   type EvaluationDecision,
 } from "./lib/evaluation-selection";
 const MIN_SCORE = 70;
 const DEFAULT_MAX_APPROVE = 3;
+const MAX_CANDIDATES_PER_CALL = 20;
 
 type EvalDecision = EvaluationDecision;
 
@@ -138,41 +140,42 @@ async function main() {
     console.log(`  ${catSlug}: ${pkgsWithDownloads.length} existing packages`);
   }
 
-  console.log("\nCalling AI for batch evaluation...");
-  const prompt = buildCandidateEvaluationPrompt(
-    candidatesByCategory,
-    categoryContexts,
-    maxApprove,
-    allCategories
+  const candidateChunks = chunkCandidatesByCategory(candidatesByCategory, MAX_CANDIDATES_PER_CALL);
+  console.log(
+    `\nCalling AI for batch evaluation (${candidateChunks.length} chunks, max ${MAX_CANDIDATES_PER_CALL} candidates each)...`
   );
-
-  let evalResult: EvalResponse;
+  const categorySlugs = new Set(allCategories.map((category) => category.slug));
+  const evalResult: EvalResponse = { decisions: [], summary: "" };
+  const chunkSummaries: string[] = [];
   try {
-    const evaluationSchema = createEvaluationResponseSchema(
-      new Set(pendingCandidates.map((candidate) => candidate.name)),
-      new Set(allCategories.map((category) => category.slug))
-    );
-    const { data, model, usage } = await callModel(
-      prompt.system,
-      prompt.user,
-      prompt.maxTokens,
-      evaluationSchema,
-      evalOverride
-    );
-    evalResult = data;
-    console.log(`AI model: ${model}`);
-    console.log(`AI tokens: ${usage.promptTokens + usage.completionTokens}`);
+    for (const [index, chunk] of candidateChunks.entries()) {
+      const chunkNames = [...chunk.values()].flat().map((candidate) => candidate.name);
+      const prompt = buildCandidateEvaluationPrompt(
+        chunk,
+        categoryContexts,
+        maxApprove,
+        allCategories
+      );
+      const evaluationSchema = createEvaluationResponseSchema(new Set(chunkNames), categorySlugs);
+      const { data, model, usage } = await callModel(
+        prompt.system,
+        prompt.user,
+        prompt.maxTokens,
+        evaluationSchema,
+        evalOverride
+      );
+      evalResult.decisions.push(...data.decisions);
+      chunkSummaries.push(data.summary);
+      console.log(
+        `Chunk ${index + 1}/${candidateChunks.length}: ${chunkNames.length} candidates, model ${model}, ${usage.promptTokens + usage.completionTokens} tokens`
+      );
+    }
   } catch (err) {
     console.error(`[FATAL] AI evaluation failed: ${(err as Error).message}`);
     console.error("Fail-closed: 0 packages approved.");
     process.exit(1);
   }
-
-  if (!evalResult.decisions || !Array.isArray(evalResult.decisions)) {
-    console.error("[FATAL] AI returned invalid response structure.");
-    console.error("Fail-closed: 0 packages approved.");
-    process.exit(1);
-  }
+  evalResult.summary = chunkSummaries.join(" ");
 
   if (evalResult.summary) {
     console.log(`\nAI summary: ${evalResult.summary}`);

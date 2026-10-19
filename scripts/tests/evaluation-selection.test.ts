@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+  chunkCandidatesByCategory,
   parseEvaluationOptions,
   selectEvaluationDecisions,
   type EvaluationDecision,
@@ -104,3 +105,21 @@ assert.deepEqual(
   qualitySelection.blocklisted.map((decision) => decision.name),
   ["blocked"]
 );
+
+const largeBatch = new Map<string, string[]>([
+  ["queue", Array.from({ length: 25 }, (_, index) => `queue-${index}`)],
+  ["cache", Array.from({ length: 9 }, (_, index) => `cache-${index}`)],
+  ["date", Array.from({ length: 7 }, (_, index) => `date-${index}`)],
+]);
+const largeBatchChunks = chunkCandidatesByCategory(largeBatch, 20);
+const chunkNames = largeBatchChunks.map((chunk) => [...chunk.values()].flat());
+assert.deepEqual(
+  chunkNames.map((names) => names.length),
+  [20, 20, 1]
+);
+assert.deepEqual(chunkNames.flat(), [...largeBatch.values()].flat());
+assert.deepEqual(
+  largeBatchChunks.map((chunk) => [...chunk.keys()]),
+  [["queue"], ["queue", "cache", "date"], ["date"]]
+);
+assert.deepEqual(chunkCandidatesByCategory(new Map(), 20), []);

@@ -56,6 +56,8 @@ assert.match(evaluationSource, /const evaluationRevision = `eval:\$\{randomUUID\
 assert.match(evaluationSource, /batch_id = payload\.revision/);
 assert.match(evaluationSource, /await callModel\(/);
 assert.doesNotMatch(evaluationSource, /generateJSON/);
+assert.match(evaluationSource, /const MAX_CANDIDATES_PER_CALL = 20;/);
+assert.match(evaluationSource, /createEvaluationResponseSchema\(new Set\(chunkNames\)/);
 assert.match(
   openAiSource,
   /AI_MODEL = process\.env\.AI_MODEL \?\? "google\/gemini-2\.5-flash-lite"/
@@ -105,6 +107,7 @@ assert.match(englishGuide, /Closing an automation PR without merging[\s\S]*disca
 assert.match(englishGuide, /leaves Neon candidate statuses pending until merge/i);
 assert.match(englishGuide, /actual category coverage delta/i);
 assert.match(englishGuide, /pr_closed_unmerged/i);
+assert.match(englishGuide, /chunks of at most 20 per call/i);
 assert.match(englishGuide, /never falls back[\s\S]*fails closed[\s\S]*stays pending/i);
 assert.match(englishGuide, /seed failure[\s\S]*stops downstream steps/i);
 assert.match(englishGuide, /rerunning the old job[\s\S]*original event SHA/i);

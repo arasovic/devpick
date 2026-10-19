@@ -47,7 +47,7 @@ Search results are interleaved by source category before the detail budget is ap
 
 ### 3. Evaluation
 
-`pnpm evaluate` sends pending candidates to the primary `openai/gpt-4.1` model configured in `data/ai-overrides.json`. Runtime validation accepts only known candidates, valid decisions, scores from 0 to 100, non-empty reasoning, and known category overrides.
+`pnpm evaluate` sends pending candidates to the primary `openai/gpt-4.1` model configured in `data/ai-overrides.json`. Candidates go out in sequential chunks of at most 20 per call, because larger batches broke candidate name fidelity. Each chunk is validated against its own candidate names, and every chunk must succeed. Runtime validation accepts only known candidates, valid decisions, scores from 0 to 100, non-empty reasoning, and known category overrides.
 
 Each successful evaluation assigns one immutable `eval:<uuid>` revision to every candidate in its report. Merge and close finalization require the Neon row to still carry that exact revision, so a stale closed-PR workflow cannot mutate candidates reevaluated by a newer PR.
 

@@ -133,3 +133,21 @@ export function selectEvaluationDecisions(
 
   return { approved, rejected, blocklisted, deferred, sorted };
 }
+
+export function chunkCandidatesByCategory<T>(
+  candidatesByCategory: Map<string, T[]>,
+  maxPerChunk: number
+): Map<string, T[]>[] {
+  const flattened = [...candidatesByCategory].flatMap(([category, items]) =>
+    items.map((item) => [category, item] as const)
+  );
+  const chunks: Map<string, T[]>[] = [];
+  for (let start = 0; start < flattened.length; start += maxPerChunk) {
+    const chunk = new Map<string, T[]>();
+    for (const [category, item] of flattened.slice(start, start + maxPerChunk)) {
+      chunk.set(category, [...(chunk.get(category) ?? []), item]);
+    }
+    chunks.push(chunk);
+  }
+  return chunks;
+}
