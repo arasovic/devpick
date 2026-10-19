@@ -214,14 +214,23 @@ async function callModel<T>(
         max_tokens: maxTokens,
       });
 
-      const parsed = parseTrackedResponse(
-        model,
-        response.choices[0]?.message?.content,
-        response.usage ?? { prompt_tokens: 0, completion_tokens: 0 },
-        schema
-      );
-      const { data, usage } = parsed;
-      return { data, model, usage };
+      const choice = response.choices[0];
+      try {
+        const { data, usage } = parseTrackedResponse(
+          model,
+          choice?.message?.content,
+          response.usage ?? { prompt_tokens: 0, completion_tokens: 0 },
+          schema
+        );
+        return { data, model, usage };
+      } catch (parseError) {
+        if (parseError instanceof BudgetExceededError || choice?.finish_reason !== "length") {
+          throw parseError;
+        }
+        throw new Error(
+          `Output truncated at max_tokens=${maxTokens}: ${(parseError as Error).message}`
+        );
+      }
     } catch (e) {
       if (!isRateLimitError(e) || attempt === maxRetries) throw e;
       const waitSec = 10 * (attempt + 1);

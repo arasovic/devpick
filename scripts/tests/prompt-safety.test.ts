@@ -146,3 +146,28 @@ assert.match(evaluationPrompt.user, /Never return categoryOverride/);
 assert.match(evaluationPrompt.user, /every package that independently scores ≥70/);
 assert.match(evaluationPrompt.user, /Do not apply the batch limit yourself/);
 assert.doesNotMatch(evaluationPrompt.user, /Allowed Category Overrides/);
+
+const tenCandidateEvaluationPrompt = buildCandidateEvaluationPrompt(
+  new Map([
+    [
+      "runtime",
+      Array.from({ length: 10 }, (_, index) => ({
+        name: `candidate-${index}`,
+        description: "Runtime utility",
+        suggestedCategory: "runtime",
+        weeklyDownloads: 1000,
+        stars: 100,
+        npmPopularity: 0.8,
+        npmQuality: 0.9,
+      })),
+    ],
+  ]),
+  new Map([["runtime", { slug: "runtime", name: "Runtime", existingPackages: [] }]]),
+  3,
+  [{ slug: "runtime", name: "Runtime" }]
+);
+
+assert.ok(
+  tenCandidateEvaluationPrompt.maxTokens >= 1000,
+  "10-candidate evaluation needed 759 output tokens on 2026-10-19; budget must leave headroom"
+);

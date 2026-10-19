@@ -1081,7 +1081,7 @@ Rules:
 - Never include categoryOverride. Reject a package that does not fit its suggested category.
 - When in doubt, REJECT. Quality over quantity.`;
 
-  const estimatedOutputTokens = Math.min(totalCandidates * 60 + 100, 8000);
+  const estimatedOutputTokens = Math.min(totalCandidates * 100 + 200, 8000);
 
   return { system, user, maxTokens: estimatedOutputTokens };
 }
