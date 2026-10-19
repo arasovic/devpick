@@ -10,7 +10,7 @@ import {
   dailyDownloads,
 } from "../src/lib/schema";
 import { eq, sql, and, gte } from "drizzle-orm";
-import { generateJSON, getUsageStats } from "./lib/openai";
+import { callModel, getUsageStats } from "./lib/openai";
 import {
   buildCandidateEvaluationPrompt,
   type CandidateForEval,
@@ -152,7 +152,7 @@ async function main() {
       new Set(pendingCandidates.map((candidate) => candidate.name)),
       new Set(allCategories.map((category) => category.slug))
     );
-    const { data, model, usage } = await generateJSON(
+    const { data, model, usage } = await callModel(
       prompt.system,
       prompt.user,
       prompt.maxTokens,

@@ -53,7 +53,7 @@ Each successful evaluation assigns one immutable `eval:<uuid>` revision to every
 
 An AI `approve` decision must score at least 70/100. `MAX_AUTO_APPROVE=3` limits each run to three approvals. A valid approval beyond that budget remains pending for a later run instead of becoming permanently rejected. Evaluation reserves remaining category slots in score order and rejects out-of-target overrides or approvals that would exceed 12 packages. Missing decisions become score-zero rejects.
 
-On a non-budget primary failure, including schema validation failure, evaluation retries once with the `google/gemini-2.5-flash-lite` fallback. Budget exhaustion does not fall back. The weekly evaluation budget is `$0.50`; discovery uses its separate default `$1.50` process budget.
+Evaluation never falls back to another model. When `openai/gpt-4.1` fails, including on schema validation failure or budget exhaustion, evaluation fails closed: the run stops, nothing is approved, and every candidate stays pending for the next run. The weekly evaluation budget is `$0.50`; discovery uses its separate default `$1.50` process budget.
 
 ### 4. PR preparation
 

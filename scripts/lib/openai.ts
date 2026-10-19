@@ -190,7 +190,7 @@ function isRateLimitError(e: unknown): boolean {
   return msg.includes("429") || msg.includes("rate limit");
 }
 
-async function callModel<T>(
+export async function callModel<T>(
   systemPrompt: string,
   userPrompt: string,
   maxTokens: number,
