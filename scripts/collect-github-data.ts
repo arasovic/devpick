@@ -62,6 +62,7 @@ function groundingFailureClass(error: unknown): string {
     if (/^http_\d+$/u.test(error.message)) return error.message;
     if (error.message === "response_too_large") return "response_too_large";
     if (error.message === "invalid_repository_directory") return error.message;
+    if (error.message === "insufficient_readme") return error.message;
     if (error instanceof SyntaxError) return "invalid_json";
     if (error.message.includes("schema invalid")) return "invalid_schema";
   }
@@ -213,6 +214,13 @@ async function main() {
               fetchedAt: new Date(),
             });
             groundingWrites++;
+          } else {
+            warnIfGroundingUnavailable(
+              pkg.name,
+              existingGrounding,
+              pkg.latestVersion,
+              new Error("insufficient_readme")
+            );
           }
         } catch (error) {
           warnIfGroundingUnavailable(pkg.name, existingGrounding, pkg.latestVersion, error);

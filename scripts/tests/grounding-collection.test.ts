@@ -179,3 +179,25 @@ await assert.rejects(
 );
 await assert.rejects(readBoundedResponse(new Response("123456"), 5), /response_too_large/);
 assert.equal(await readBoundedResponse(new Response("hello"), 5), "hello");
+
+const singleParagraphDirectoryReadme = `# Example Package - example-sdk
+
+Example SDK is a JavaScript library for frontend and mobile developers building cloud-connected applications. The library offers a declarative interface across several categories of operations so that common tasks are easier to add to an application, and the default implementation targets one hosted provider while staying open to other backends.
+
+Documentation is available [here](https://example.com/docs/).`;
+assert.ok(Buffer.byteLength(singleParagraphDirectoryReadme, "utf8") >= 300);
+assert.equal(
+  prepareGroundingSnapshot({
+    packageId: 1,
+    packageName: "example-sdk",
+    version: "6.0.0",
+    npmReadme: null,
+    githubReadme: {
+      text: singleParagraphDirectoryReadme,
+      url: "https://github.com/acme/example/blob/main/packages/example-sdk/README.md",
+    },
+    existing: null,
+  }),
+  null
+);
+assert.equal(shouldWarnGroundingUnavailable(null, "6.0.0", "example-sdk"), true);
