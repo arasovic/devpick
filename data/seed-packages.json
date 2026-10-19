@@ -348,6 +348,7 @@
         "chart.js",
         "d3",
         "echarts",
+        "highcharts",
         "recharts"
       ]
     },
@@ -414,10 +415,11 @@
       "slug": "caching",
       "name": "Caching",
       "packages": [
+        "@vercel/remote-rush",
+        "cache-manager",
         "ioredis",
         "keyv",
-        "unstorage",
-        "@vercel/remote-rush"
+        "unstorage"
       ]
     },
     {
