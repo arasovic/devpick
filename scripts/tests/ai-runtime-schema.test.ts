@@ -39,6 +39,10 @@ assert.throws(
 assert.deepEqual(parseValidatedJson('{"value":1}', valueSchema), { value: 1 });
 assert.deepEqual(parseValidatedJson('{"value":1,}', valueSchema), { value: 1 });
 assert.throws(() => parseValidatedJson('{"value":"1"}', valueSchema), /schema invalid/);
+assert.throws(
+  () => parseValidatedJson('{"value":1}, "extra": {"winner": "a"}}', valueSchema),
+  /AI response JSON malformed: .*position 11.*extra/
+);
 
 const usageBeforeInvalidResponse = getUsageStats();
 assert.throws(

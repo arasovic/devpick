@@ -144,8 +144,14 @@ export function parseValidatedJson<T>(raw: string, schema: z.ZodType<T>): T {
   let parsed: unknown;
   try {
     parsed = JSON.parse(cleaned);
-  } catch {
+  } catch (parseError) {
     parsed = JSON.parse(jsonrepair(cleaned));
+    if (Array.isArray(parsed) && cleaned.startsWith("{")) {
+      const message = (parseError as Error).message;
+      const position = Number(/position (\d+)/.exec(message)?.[1] ?? 0);
+      const excerpt = JSON.stringify(cleaned.slice(Math.max(0, position - 80), position + 80));
+      throw new Error(`AI response JSON malformed: ${message} near ${excerpt}`);
+    }
   }
 
   const result = schema.safeParse(parsed);
