@@ -267,10 +267,11 @@
       "slug": "icons",
       "name": "Icons",
       "packages": [
-        "lucide-react",
+        "@carbon/icons-react",
         "@heroicons/react",
         "@phosphor-icons/react",
-        "@tabler/icons-react"
+        "@tabler/icons-react",
+        "lucide-react"
       ]
     },
     {
@@ -311,9 +312,10 @@
       "slug": "logging",
       "name": "Logging",
       "packages": [
-        "winston",
+        "@logtape/logtape",
+        "consola",
         "pino",
-        "consola"
+        "winston"
       ]
     },
     {
