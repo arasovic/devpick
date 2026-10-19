@@ -67,8 +67,11 @@ function isSafeRepositoryDirectory(value: string): boolean {
 const npmRepositoryDirectorySchema = z
   .string()
   .max(500)
-  .transform((value) => value.replace(/\/+$/u, ""))
-  .refine(isSafeRepositoryDirectory, "Repository directory must be a safe relative path");
+  .transform((value) => value.replace(/\/+$/u, "") || null)
+  .refine(
+    (value) => value === null || isSafeRepositoryDirectory(value),
+    "Repository directory must be a safe relative path"
+  );
 const npmRepositorySchema = z.union([
   z
     .string()

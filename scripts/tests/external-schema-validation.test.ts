@@ -104,7 +104,21 @@ assert.throws(
   () => parseNpmRegistryPackage({ version: "1.0.0", repository: {} }),
   /schema invalid/
 );
-for (const directory of ["/packages/pkg", "packages\\pkg", "packages//pkg", "packages/../pkg"]) {
+for (const directory of ["", "/"]) {
+  const parsed = parseNpmRegistryPackage({
+    version: "1.0.0",
+    repository: { type: "git", url: "git+https://github.com/example/pkg.git", directory },
+  });
+  assert.equal(parsed.repositoryDirectory, null);
+  assert.equal(parsed.repositoryUrl, "git+https://github.com/example/pkg.git");
+}
+for (const directory of [
+  "/packages/pkg",
+  "packages\\pkg",
+  "packages//pkg",
+  "packages/../pkg",
+  "../x",
+]) {
   assert.throws(
     () => parseNpmRegistryPackage({ version: "1.0.0", repository: { directory } }),
     /schema invalid/
