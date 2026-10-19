@@ -309,6 +309,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "collect-npm-bulk",
+    file: "scripts/tests/collect-npm-bulk.test.ts",
+    tags: ["data", "ci"],
+    ci: true,
+  },
+  {
     name: "report-ai-content-counts",
     file: "scripts/tests/report-ai-content-counts.test.ts",
     tags: ["ai", "data"],

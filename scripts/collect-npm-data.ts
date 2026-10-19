@@ -15,10 +15,16 @@ import {
   getDownloadCollectionFailure,
   getLastCompletedMonthlyDownloadRange,
   getLastYearDownloadRange,
+  mergeBulkDownloads,
+  planDownloadRequests,
   sliceDownloadRange,
+  splitDownloadRange,
+  type BulkDownloadResponse,
+  type DownloadDay,
   type DownloadRange,
 } from "./lib/npm-downloads";
 import {
+  parseNpmBulkDownloadRange,
   parseNpmDownloadRange,
   parseNpmPackageDates,
   parseNpmRegistryDocument,
@@ -78,14 +84,11 @@ function groundingFailureClass(error: unknown): string {
   return "collection_failed";
 }
 
-async function fetchDownloads(
+function requireCompleteDownloads(
   name: string,
+  downloads: DownloadDay[],
   range: DownloadRange
-): Promise<{ day: string; downloads: number }[]> {
-  const url = `https://api.npmjs.org/downloads/range/${range.start}:${range.end}/${encodePackageName(name)}`;
-  const res = await fetchWithRetry(url, {}, NPM_DOWNLOAD_ATTEMPTS, 15_000, beforeDownloadRequest);
-  if (!res.ok) throw new Error(`npm downloads HTTP ${res.status} for ${name}`);
-  const downloads = parseNpmDownloadRange(await res.json());
+): DownloadDay[] {
   const coverage = assessDownloadCoverage(downloads, range);
   if (!coverage.complete) {
     throw new Error(
@@ -93,6 +96,54 @@ async function fetchDownloads(
     );
   }
   return downloads;
+}
+
+async function fetchDownloads(name: string, range: DownloadRange): Promise<DownloadDay[]> {
+  const url = `https://api.npmjs.org/downloads/range/${range.start}:${range.end}/${encodePackageName(name)}`;
+  const res = await fetchWithRetry(url, {}, NPM_DOWNLOAD_ATTEMPTS, 15_000, beforeDownloadRequest);
+  if (!res.ok) throw new Error(`npm downloads HTTP ${res.status} for ${name}`);
+  return requireCompleteDownloads(name, parseNpmDownloadRange(await res.json()), range);
+}
+
+async function fetchBulkDownloadRange(
+  names: string[],
+  range: DownloadRange
+): Promise<BulkDownloadResponse> {
+  const url = `https://api.npmjs.org/downloads/range/${range.start}:${range.end}/${names.join(",")}`;
+  const res = await fetchWithRetry(url, {}, NPM_DOWNLOAD_ATTEMPTS, 30_000, beforeDownloadRequest);
+  if (!res.ok)
+    throw new Error(`npm bulk downloads HTTP ${res.status} for ${names.length} packages`);
+  return parseNpmBulkDownloadRange(await res.json());
+}
+
+async function fetchBulkDownloads(
+  batches: string[][],
+  range: DownloadRange
+): Promise<Map<string, DownloadDay[] | Error>> {
+  const results = new Map<string, DownloadDay[] | Error>();
+  for (const names of batches) {
+    try {
+      const responses: BulkDownloadResponse[] = [];
+      for (const chunk of splitDownloadRange(range)) {
+        responses.push(await fetchBulkDownloadRange(names, chunk));
+      }
+      for (const [name, result] of mergeBulkDownloads(names, responses)) results.set(name, result);
+    } catch (error) {
+      console.error(`npm bulk downloads failed for ${names.length} packages`, error);
+      const failure = error instanceof Error ? error : new Error(String(error));
+      for (const name of names) results.set(name, failure);
+    }
+  }
+  return results;
+}
+
+function takeBulkDownloads(
+  name: string,
+  result: DownloadDay[] | Error,
+  range: DownloadRange
+): DownloadDay[] {
+  if (result instanceof Error) throw result;
+  return requireCompleteDownloads(name, result, range);
 }
 
 function parseNamesFilter(): Set<string> | null {
@@ -120,6 +171,12 @@ async function main() {
     console.info(`Filtered to ${allPackages.length}/${allRows.length} packages via --names`);
   }
   console.info(`Collecting npm data for ${allPackages.length} packages...`);
+
+  const downloadPlan = planDownloadRequests(allPackages.map((pkg) => pkg.name));
+  const bulkDownloads = await fetchBulkDownloads(downloadPlan.bulkBatches, downloadRange);
+  console.info(
+    `npm downloads: ${bulkDownloads.size} packages in ${downloadPlan.bulkBatches.length} bulk batches, ${downloadPlan.singleNames.length} single requests`
+  );
 
   let success = 0;
   let errors = 0;
@@ -228,7 +285,10 @@ async function main() {
         await delay(500);
       }
 
-      const downloads = await fetchDownloads(pkg.name, downloadRange);
+      const bulkResult = bulkDownloads.get(pkg.name);
+      const downloads = bulkResult
+        ? takeBulkDownloads(pkg.name, bulkResult, downloadRange)
+        : await fetchDownloads(pkg.name, downloadRange);
       const daily = sliceDownloadRange(downloads, dailyRange);
 
       const batchSize = 100;

@@ -144,6 +144,8 @@ const npmDownloadRangeSchema = z
   })
   .transform((value) => value.downloads);
 
+const npmBulkDownloadRangeSchema = z.record(z.string(), npmDownloadRangeSchema.nullable());
+
 const npmSearchResponseSchema = z
   .object({
     objects: z.array(
@@ -292,6 +294,10 @@ export function parseNpmPointDownload(value: unknown) {
 
 export function parseNpmDownloadRange(value: unknown) {
   return parseExternal(npmDownloadRangeSchema, value, "npm download range");
+}
+
+export function parseNpmBulkDownloadRange(value: unknown) {
+  return parseExternal(npmBulkDownloadRangeSchema, value, "npm bulk download range");
 }
 
 export function parseNpmSearchResponse(value: unknown) {

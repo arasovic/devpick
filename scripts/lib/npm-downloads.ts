@@ -135,3 +135,57 @@ export function aggregateCompleteMonthlyDownloads(daily: DownloadDay[]): Monthly
     }))
     .sort((a, b) => a.month.localeCompare(b.month));
 }
+
+export const NPM_BULK_DOWNLOAD_MAX_PACKAGES = 128;
+export const NPM_BULK_DOWNLOAD_MAX_DAYS = 365;
+
+export type BulkDownloadResponse = Record<string, DownloadDay[] | null>;
+
+export function splitDownloadRange(
+  range: DownloadRange,
+  maxDays = NPM_BULK_DOWNLOAD_MAX_DAYS
+): DownloadRange[] {
+  const chunks: DownloadRange[] = [];
+  let start = new Date(`${range.start}T00:00:00.000Z`);
+
+  while (formatDate(start) <= range.end) {
+    const end = formatDate(shiftUtcDate(start, maxDays - 1));
+    chunks.push({ start: formatDate(start), end: end < range.end ? end : range.end });
+    start = shiftUtcDate(start, maxDays);
+  }
+
+  return chunks;
+}
+
+export function planDownloadRequests(names: readonly string[]): {
+  bulkBatches: string[][];
+  singleNames: string[];
+} {
+  const unscoped = names.filter((name) => !name.startsWith("@"));
+  if (unscoped.length < 2) return { bulkBatches: [], singleNames: [...names] };
+
+  const batchCount = Math.ceil(unscoped.length / NPM_BULK_DOWNLOAD_MAX_PACKAGES);
+  const batchSize = Math.ceil(unscoped.length / batchCount);
+  const bulkBatches = Array.from({ length: batchCount }, (_, index) =>
+    unscoped.slice(index * batchSize, (index + 1) * batchSize)
+  );
+
+  return { bulkBatches, singleNames: names.filter((name) => name.startsWith("@")) };
+}
+
+export function mergeBulkDownloads(
+  names: readonly string[],
+  responses: readonly BulkDownloadResponse[]
+): Map<string, DownloadDay[] | Error> {
+  return new Map(
+    names.map((name): [string, DownloadDay[] | Error] => {
+      const parts = responses.map((response) =>
+        Object.hasOwn(response, name) ? response[name] : null
+      );
+      if (parts.some((part) => part == null)) {
+        return [name, new Error(`npm bulk downloads missing for ${name}`)];
+      }
+      return [name, parts.flatMap((part) => part ?? [])];
+    })
+  );
+}
