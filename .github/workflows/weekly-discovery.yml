@@ -5,8 +5,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
+  pull-requests: read
 
 concurrency:
   group: db-writer
@@ -86,8 +86,12 @@ jobs:
       - name: Publish automation PR
         if: ${{ success() && steps.pr_state.outputs.run_pipeline == 'true' && steps.approve.outputs.data_ready == 'true' }}
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.AUTOMATION_PR_TOKEN }}
         run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error title=Automation PR token missing::Set the AUTOMATION_PR_TOKEN secret; candidate decisions stay pending."
+            exit 1
+          fi
           gh auth setup-git
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"

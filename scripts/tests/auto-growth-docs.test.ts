@@ -81,6 +81,7 @@ for (const guide of [englishGuide]) {
     "pnpm discover",
     "pnpm evaluate",
     "pnpm approve --prepare-pr",
+    "AUTOMATION_PR_TOKEN",
     "gh pr list",
     "gh pr diff",
     "gh pr checks",

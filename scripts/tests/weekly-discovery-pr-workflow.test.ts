@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 const workflow = readFileSync(".github/workflows/weekly-discovery.yml", "utf8");
 
-assert.match(workflow, /permissions:\n  contents: write\n  pull-requests: write/);
+assert.match(workflow, /permissions:\n  contents: read\n  pull-requests: read/);
 assert.doesNotMatch(workflow, /timeout-minutes: 15\n    env:\n      GH_TOKEN:/);
 
 const jobStart = workflow.indexOf("discover-and-approve:");
@@ -67,7 +67,9 @@ assert.match(
 assert.match(publishBody, /git switch -c "\$AUTOMATION_BRANCH"/);
 assert.match(publishBody, /git diff --staged --quiet/);
 assert.match(publishBody, /git push --force-with-lease origin HEAD:"\$AUTOMATION_BRANCH"/);
-assert.match(publishBody, /GH_TOKEN: \$\{\{ github\.token \}\}/);
+assert.match(publishBody, /GH_TOKEN: \$\{\{ secrets\.AUTOMATION_PR_TOKEN \}\}/);
+assert.doesNotMatch(publishBody, /github\.token/);
+assert.match(publishBody, /if \[ -z "\$GH_TOKEN" \]; then\n\s+echo "::error [^\n]*\n\s+exit 1/);
 assert.match(publishBody, /gh auth setup-git/);
 assert.match(publishBody, /gh pr create/);
 assert.match(
@@ -80,6 +82,7 @@ assert.match(publishBody, /if ! gh pr create[\s\S]*?if \[ -z "\$OPEN_PR" \]; the
 
 const publishPrChecks = publishBody.match(/gh pr list --base main --head "\$AUTOMATION_BRANCH"/g);
 assert.equal(publishPrChecks?.length, 2);
+assert.ok(publishBody.indexOf('-z "$GH_TOKEN"') < publishBody.indexOf("gh auth setup-git"));
 assert.ok(publishBody.indexOf("gh auth setup-git") < publishBody.indexOf("git ls-remote"));
 assert.ok(publishBody.indexOf("git diff --staged --quiet") < publishBody.indexOf("git push"));
 assert.ok(publishBody.indexOf("git push") < publishBody.indexOf("gh pr create"));

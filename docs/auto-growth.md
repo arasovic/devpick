@@ -67,6 +67,8 @@ The workflow runs `pnpm approve --prepare-pr`. This mode:
 
 Only `data/seed-packages.json`, `data/candidates.json`, and `data/blocklist.json` are staged. The workflow creates or updates `automation/weekly-discovery` and opens a PR against `main`; it never commits directly to `main`.
 
+The publish step pushes and opens the PR with the `AUTOMATION_PR_TOKEN` secret: a fine-grained personal access token limited to this repository, with Contents and Pull requests read and write access. A PR opened with the built-in `GITHUB_TOKEN` would leave its `pull_request` CI runs waiting for manual approval, and an unapproved run later shows as a failed run with no jobs. The built-in token is read-only and only checks PR state. If the secret is missing, the publish step fails and every decision stays pending.
+
 PR publication failure therefore leaves every decision recoverable as pending. The publish step requires the entire preparation job to remain successful.
 
 Closing the published PR without merge atomically discards its non-deferred candidate decisions. This prevents a rejected PR from being recreated by the next weekly run while preserving candidates deferred only because the three-approval budget was exhausted.
