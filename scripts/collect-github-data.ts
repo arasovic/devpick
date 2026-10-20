@@ -4,8 +4,10 @@ import { packages, githubStats, packageGrounding } from "../src/lib/schema";
 import { and, isNotNull, sql } from "drizzle-orm";
 import { delay, fetchWithRetry } from "./lib/api";
 import { parseGitHubReadme, parseGitHubRepository } from "./lib/external-schemas";
+import { writeStepSummary } from "./lib/step-summary";
 import {
   type ExistingGroundingSnapshot,
+  isKnownGroundingGap,
   prepareGroundingSnapshot,
   readBoundedResponse,
   isUsableCurrentGroundingSnapshot,
@@ -69,6 +71,8 @@ function groundingFailureClass(error: unknown): string {
   return "collection_failed";
 }
 
+const knownGroundingGaps = new Set<string>();
+
 function warnIfGroundingUnavailable(
   packageName: string,
   existing: ExistingGroundingSnapshot | null,
@@ -76,9 +80,13 @@ function warnIfGroundingUnavailable(
   error: unknown
 ): void {
   if (!shouldWarnGroundingUnavailable(existing, expectedVersion, packageName)) return;
-  console.warn(
-    `::warning title=Grounding source unavailable::${packageName} ${groundingFailureClass(error)}`
-  );
+  const failureClass = groundingFailureClass(error);
+  if (isKnownGroundingGap(packageName, failureClass)) {
+    knownGroundingGaps.add(packageName);
+    console.log(`  Known grounding gap: ${packageName} ${failureClass}`);
+    return;
+  }
+  console.warn(`::warning title=Grounding source unavailable::${packageName} ${failureClass}`);
 }
 
 function parseNamesFilter(): Set<string> | null {
@@ -257,7 +265,10 @@ async function main() {
   const githubGrounding = coverage.github;
   const missingGrounding = coverage.missing;
   console.log(
-    `\nDone: ${success} success, ${errors} errors, ${groundingWrites} grounding writes (grounding: ${npmGrounding} npm, ${githubGrounding} GitHub, ${missingGrounding} missing; error rate: ${(errorRate * 100).toFixed(1)}%)`
+    `\nDone: ${success} success, ${errors} errors, ${groundingWrites} grounding writes (grounding: ${npmGrounding} npm, ${githubGrounding} GitHub, ${missingGrounding} missing, ${knownGroundingGaps.size} known gaps; error rate: ${(errorRate * 100).toFixed(1)}%)`
+  );
+  writeStepSummary(
+    `### GitHub grounding\n\n${npmGrounding} npm, ${githubGrounding} GitHub, ${missingGrounding} missing (${knownGroundingGaps.size} known gaps)\n`
   );
 
   if (errorRate > 0.2) {

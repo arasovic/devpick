@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
+  KNOWN_GROUNDING_GAPS,
   isCurrentGroundingSnapshot,
   isGroundingReadmeCandidateSufficient,
+  isKnownGroundingGap,
   prepareGroundingSnapshot,
   readBoundedResponse,
   shouldWarnGroundingUnavailable,
@@ -201,3 +205,22 @@ assert.equal(
   null
 );
 assert.equal(shouldWarnGroundingUnavailable(null, "6.0.0", "example-sdk"), true);
+
+assert.equal(isKnownGroundingGap("nx", "http_404"), true);
+assert.equal(isKnownGroundingGap("nx", "response_too_large"), true);
+assert.equal(isKnownGroundingGap("nx", "http_403"), false);
+assert.equal(isKnownGroundingGap("vitest", "collection_failed"), false);
+assert.equal(isKnownGroundingGap("rollup", "response_too_large"), false);
+assert.equal(isKnownGroundingGap("constructor", "http_404"), false);
+
+const seedPackageNames = new Set(
+  (
+    JSON.parse(
+      readFileSync(resolve(import.meta.dirname, "../../data/seed-packages.json"), "utf8")
+    ) as { categories: Array<{ packages: string[] }> }
+  ).categories.flatMap((category) => category.packages)
+);
+for (const [packageName, failureClasses] of KNOWN_GROUNDING_GAPS) {
+  assert.ok(seedPackageNames.has(packageName), `${packageName} is not a seed package`);
+  assert.ok(failureClasses.length > 0, `${packageName} has no failure class`);
+}

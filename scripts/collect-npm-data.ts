@@ -32,6 +32,7 @@ import {
 } from "./lib/external-schemas";
 import {
   type ExistingGroundingSnapshot,
+  isKnownGroundingGap,
   prepareGroundingSnapshot,
   readBoundedResponse,
 } from "./lib/grounding-collection";
@@ -185,6 +186,7 @@ async function main() {
   let monthlyComplete = 0;
   let groundingWrites = 0;
   let groundingFailures = 0;
+  let knownGroundingFailures = 0;
 
   for (const pkg of allPackages) {
     try {
@@ -266,9 +268,15 @@ async function main() {
             }
           } catch (error) {
             groundingFailures++;
-            console.warn(
-              `::warning title=npm grounding collection failed::${pkg.name} ${groundingFailureClass(error)}`
-            );
+            const failureClass = groundingFailureClass(error);
+            if (isKnownGroundingGap(pkg.name, failureClass)) {
+              knownGroundingFailures++;
+              console.log(`  Known grounding gap: ${pkg.name} ${failureClass}`);
+            } else {
+              console.warn(
+                `::warning title=npm grounding collection failed::${pkg.name} ${failureClass}`
+              );
+            }
           }
         }
       }
@@ -345,7 +353,7 @@ async function main() {
   const total = success + errors;
   const errorRate = total > 0 ? errors / total : 0;
   console.log(
-    `\nDone: ${success} success, ${errors} errors, ${versionChanges} version changes, ${groundingWrites} grounding writes, ${groundingFailures} grounding failures (error rate: ${(errorRate * 100).toFixed(1)}%)`
+    `\nDone: ${success} success, ${errors} errors, ${versionChanges} version changes, ${groundingWrites} grounding writes, ${groundingFailures} grounding failures (${knownGroundingFailures} known; error rate: ${(errorRate * 100).toFixed(1)}%)`
   );
 
   const coverageFailure = getDownloadCollectionFailure({

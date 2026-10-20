@@ -9,6 +9,31 @@ export const MAX_GROUNDING_RESPONSE_BYTES = 5_000_000;
 export const MIN_GROUNDING_TEXT_BYTES = 300;
 export const MIN_GROUNDING_NONTRIVIAL_SPANS = 3;
 
+export const KNOWN_GROUNDING_GAPS: ReadonlyMap<string, readonly string[]> = new Map([
+  ["@adonisjs/core", ["insufficient_readme"]],
+  ["@angular/core", ["http_404"]],
+  ["@builder.io/qwik", ["http_404"]],
+  ["@mantine/core", ["insufficient_readme"]],
+  ["@radix-ui/react-dialog", ["insufficient_readme"]],
+  ["@remix-run/react", ["http_404"]],
+  ["@rspack/core", ["insufficient_readme"]],
+  ["@tanstack/react-form", ["insufficient_readme"]],
+  ["@tanstack/react-router", ["insufficient_readme"]],
+  ["@tosspayments/payment-widget-sdk", ["insufficient_readme"]],
+  ["alpinejs", ["http_404"]],
+  ["aws-amplify", ["insufficient_readme", "response_too_large"]],
+  ["d3", ["insufficient_readme"]],
+  ["lerna", ["insufficient_readme"]],
+  ["nx", ["http_404", "response_too_large"]],
+  ["react-router", ["insufficient_readme"]],
+  ["shiki", ["insufficient_readme"]],
+  ["vitest", ["insufficient_readme"]],
+]);
+
+export function isKnownGroundingGap(packageName: string, failureClass: string): boolean {
+  return KNOWN_GROUNDING_GAPS.get(packageName)?.includes(failureClass) ?? false;
+}
+
 export class GroundingCollectionError extends Error {
   constructor(readonly code: "response_too_large" | "response_invalid_utf8") {
     super(code);
