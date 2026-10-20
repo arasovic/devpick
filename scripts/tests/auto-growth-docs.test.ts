@@ -7,6 +7,7 @@ const nightlyWorkflow = readFileSync(".github/workflows/nightly-update.yml", "ut
 const discoverySource = readFileSync("scripts/discover-packages.ts", "utf8");
 const targetingSource = readFileSync("scripts/lib/discovery-targeting.ts", "utf8");
 const evaluationSource = readFileSync("scripts/evaluate-candidates.ts", "utf8");
+const evaluationSelectionSource = readFileSync("scripts/lib/evaluation-selection.ts", "utf8");
 const promotionSource = readFileSync("scripts/validate-seed-promotion.ts", "utf8");
 const closeFinalizationSource = readFileSync("scripts/finalize-closed-candidates.ts", "utf8");
 const openAiSource = readFileSync("scripts/lib/openai.ts", "utf8");
@@ -41,8 +42,8 @@ assert.match(
   /candidate discovery write did not persist every classified candidate/
 );
 assert.doesNotMatch(discoverySource, /for \(const row of dbRows\)/);
-assert.match(evaluationSource, /const MIN_SCORE = 70;/);
-assert.match(evaluationSource, /const DEFAULT_MAX_APPROVE = 3;/);
+assert.match(evaluationSelectionSource, /export const MIN_SCORE = 70;/);
+assert.match(evaluationSelectionSource, /export const DEFAULT_MAX_APPROVE = 3;/);
 assert.match(evaluationSource, /jsonb_to_recordset/);
 assert.match(evaluationSource, /candidates\.status = 'pending'/);
 assert.match(evaluationSource, /did not match every pending candidate/);
@@ -56,7 +57,7 @@ assert.match(evaluationSource, /const evaluationRevision = `eval:\$\{randomUUID\
 assert.match(evaluationSource, /batch_id = payload\.revision/);
 assert.match(evaluationSource, /await callModel\(/);
 assert.doesNotMatch(evaluationSource, /generateJSON/);
-assert.match(evaluationSource, /const MAX_CANDIDATES_PER_CALL = 20;/);
+assert.match(evaluationSelectionSource, /export const MAX_CANDIDATES_PER_CALL = 20;/);
 assert.match(evaluationSource, /createEvaluationResponseSchema\(new Set\(chunkNames\)/);
 assert.match(
   openAiSource,

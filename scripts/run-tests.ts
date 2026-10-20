@@ -65,6 +65,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "ai-evaluate-bakeoff-safety",
+    file: "scripts/tests/ai-evaluate-bakeoff-safety.test.ts",
+    tags: ["ai", "safety"],
+    ci: true,
+  },
+  {
     name: "ai-verifier-bakeoff-safety",
     file: "scripts/tests/ai-verifier-bakeoff-safety.test.ts",
     tags: ["ai", "safety"],
@@ -262,6 +268,13 @@ const tests: TestDefinition[] = [
   {
     name: "ai-verifier-bakeoff",
     file: "scripts/tests/ai-verifier-bakeoff.test.ts",
+    tags: ["ai", "live"],
+    ci: false,
+    manual: true,
+  },
+  {
+    name: "ai-evaluate-bakeoff",
+    file: "scripts/tests/ai-evaluate-bakeoff.test.ts",
     tags: ["ai", "live"],
     ci: false,
     manual: true,

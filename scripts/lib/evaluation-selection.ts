@@ -1,5 +1,9 @@
 import { MAX_PACKAGES_PER_CATEGORY } from "./discovery-targeting";
 
+export const MIN_SCORE = 70;
+export const DEFAULT_MAX_APPROVE = 3;
+export const MAX_CANDIDATES_PER_CALL = 20;
+
 export interface EvaluationDecision {
   name: string;
   decision: "approve" | "reject" | "blocklist";

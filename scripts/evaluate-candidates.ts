@@ -22,14 +22,14 @@ import { resolve } from "path";
 import { writeStepSummary } from "./lib/step-summary";
 import { createEvaluationResponseSchema } from "./lib/ai-response-schemas";
 import {
+  DEFAULT_MAX_APPROVE,
+  MAX_CANDIDATES_PER_CALL,
+  MIN_SCORE,
   chunkCandidatesByCategory,
   parseEvaluationOptions,
   selectEvaluationDecisions,
   type EvaluationDecision,
 } from "./lib/evaluation-selection";
-const MIN_SCORE = 70;
-const DEFAULT_MAX_APPROVE = 3;
-const MAX_CANDIDATES_PER_CALL = 20;
 
 type EvalDecision = EvaluationDecision;
 

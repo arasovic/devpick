@@ -1,0 +1,1584 @@
+{
+  "schemaVersion": 1,
+  "allCategories": [
+    {
+      "slug": "state-management",
+      "name": "State Management"
+    },
+    {
+      "slug": "css-framework",
+      "name": "CSS Framework"
+    },
+    {
+      "slug": "testing",
+      "name": "Testing"
+    },
+    {
+      "slug": "http-client",
+      "name": "HTTP Client"
+    },
+    {
+      "slug": "orm-database",
+      "name": "ORM & Database"
+    },
+    {
+      "slug": "validation",
+      "name": "Validation"
+    },
+    {
+      "slug": "ui-components",
+      "name": "UI Components"
+    },
+    {
+      "slug": "meta-framework",
+      "name": "Meta Framework"
+    },
+    {
+      "slug": "bundler",
+      "name": "Bundler"
+    },
+    {
+      "slug": "date-time",
+      "name": "Date & Time"
+    },
+    {
+      "slug": "animation",
+      "name": "Animation"
+    },
+    {
+      "slug": "form",
+      "name": "Form"
+    },
+    {
+      "slug": "routing",
+      "name": "Routing"
+    },
+    {
+      "slug": "auth",
+      "name": "Authentication"
+    },
+    {
+      "slug": "package-manager",
+      "name": "Package Manager"
+    },
+    {
+      "slug": "linting",
+      "name": "Linting & Formatting"
+    },
+    {
+      "slug": "monorepo",
+      "name": "Monorepo"
+    },
+    {
+      "slug": "api",
+      "name": "API"
+    },
+    {
+      "slug": "file-upload",
+      "name": "File Upload"
+    },
+    {
+      "slug": "email",
+      "name": "Email"
+    },
+    {
+      "slug": "pdf",
+      "name": "PDF"
+    },
+    {
+      "slug": "icons",
+      "name": "Icons"
+    },
+    {
+      "slug": "markdown",
+      "name": "Markdown"
+    },
+    {
+      "slug": "websocket",
+      "name": "WebSocket"
+    },
+    {
+      "slug": "image",
+      "name": "Image Processing"
+    },
+    {
+      "slug": "logging",
+      "name": "Logging"
+    },
+    {
+      "slug": "cli",
+      "name": "CLI"
+    },
+    {
+      "slug": "i18n",
+      "name": "Internationalization"
+    },
+    {
+      "slug": "charts",
+      "name": "Charts"
+    },
+    {
+      "slug": "table",
+      "name": "Table"
+    },
+    {
+      "slug": "rich-text-editor",
+      "name": "Rich Text Editor"
+    },
+    {
+      "slug": "drag-drop",
+      "name": "Drag & Drop"
+    },
+    {
+      "slug": "toast-notification",
+      "name": "Toast & Notification"
+    },
+    {
+      "slug": "modal-dialog",
+      "name": "Modal & Dialog"
+    },
+    {
+      "slug": "search",
+      "name": "Search"
+    },
+    {
+      "slug": "caching",
+      "name": "Caching"
+    },
+    {
+      "slug": "queue",
+      "name": "Queue"
+    },
+    {
+      "slug": "data-fetching",
+      "name": "Data Fetching"
+    },
+    {
+      "slug": "frontend-framework",
+      "name": "Frontend Framework"
+    },
+    {
+      "slug": "backend-framework",
+      "name": "Backend Framework"
+    },
+    {
+      "slug": "runtime",
+      "name": "JavaScript Runtime"
+    },
+    {
+      "slug": "baas",
+      "name": "Backend as a Service"
+    },
+    {
+      "slug": "payment",
+      "name": "Payment"
+    },
+    {
+      "slug": "serverless-db",
+      "name": "Serverless Database"
+    },
+    {
+      "slug": "auth-management",
+      "name": "Auth Management"
+    }
+  ],
+  "batches": [
+    {
+      "id": "w43-pr22",
+      "runId": "39317223513",
+      "sourceCommit": "f73df5edee81e8e0d51d18819609ce35998bb3de",
+      "categories": [
+        {
+          "slug": "caching",
+          "name": "Caching",
+          "existingPackages": [
+            {
+              "name": "ioredis",
+              "weeklyDownloads": 17696669,
+              "stars": 15300
+            },
+            {
+              "name": "keyv",
+              "weeklyDownloads": 101940679,
+              "stars": 3200
+            },
+            {
+              "name": "unstorage",
+              "weeklyDownloads": 15137761,
+              "stars": 2700
+            },
+            {
+              "name": "@vercel/remote-rush",
+              "weeklyDownloads": 27240,
+              "stars": 195
+            }
+          ]
+        },
+        {
+          "slug": "monorepo",
+          "name": "Monorepo",
+          "existingPackages": [
+            {
+              "name": "lerna",
+              "weeklyDownloads": 996786,
+              "stars": 36000
+            },
+            {
+              "name": "nx",
+              "weeklyDownloads": 5676326,
+              "stars": 29400
+            },
+            {
+              "name": "turbo",
+              "weeklyDownloads": 17541785,
+              "stars": 31200
+            }
+          ]
+        },
+        {
+          "slug": "charts",
+          "name": "Charts",
+          "existingPackages": [
+            {
+              "name": "@joint/core",
+              "weeklyDownloads": 26346,
+              "stars": 5400
+            },
+            {
+              "name": "@nivo/core",
+              "weeklyDownloads": 845896,
+              "stars": 14100
+            },
+            {
+              "name": "@progress/kendo-react-charts",
+              "weeklyDownloads": 15679,
+              "stars": 241
+            },
+            {
+              "name": "@visx/visx",
+              "weeklyDownloads": 40714,
+              "stars": 21100
+            },
+            {
+              "name": "chart.js",
+              "weeklyDownloads": 7128991,
+              "stars": 67800
+            },
+            {
+              "name": "d3",
+              "weeklyDownloads": 13824422,
+              "stars": 113800
+            },
+            {
+              "name": "echarts",
+              "weeklyDownloads": 3626008,
+              "stars": 67600
+            },
+            {
+              "name": "recharts",
+              "weeklyDownloads": 33269434,
+              "stars": 27600
+            }
+          ]
+        },
+        {
+          "slug": "drag-drop",
+          "name": "Drag & Drop",
+          "existingPackages": [
+            {
+              "name": "@dnd-kit/core",
+              "weeklyDownloads": 17050828,
+              "stars": 17700
+            },
+            {
+              "name": "react-beautiful-dnd",
+              "weeklyDownloads": 1044429,
+              "stars": 33900
+            },
+            {
+              "name": "@atlaskit/pragmatic-drag-and-drop",
+              "weeklyDownloads": 949686,
+              "stars": 12800
+            }
+          ]
+        },
+        {
+          "slug": "cli",
+          "name": "CLI",
+          "existingPackages": [
+            {
+              "name": "cac",
+              "weeklyDownloads": 30212859,
+              "stars": 3100
+            },
+            {
+              "name": "citty",
+              "weeklyDownloads": 21430948,
+              "stars": 1300
+            },
+            {
+              "name": "commander",
+              "weeklyDownloads": 313640187,
+              "stars": 28400
+            },
+            {
+              "name": "oclif",
+              "weeklyDownloads": 228295,
+              "stars": 9600
+            },
+            {
+              "name": "yargs",
+              "weeklyDownloads": 159672891,
+              "stars": 11500
+            }
+          ]
+        },
+        {
+          "slug": "baas",
+          "name": "Backend as a Service",
+          "existingPackages": [
+            {
+              "name": "@supabase/supabase-js",
+              "weeklyDownloads": 20655219,
+              "stars": 4600
+            },
+            {
+              "name": "aws-amplify",
+              "weeklyDownloads": 944849,
+              "stars": 9600
+            },
+            {
+              "name": "firebase",
+              "weeklyDownloads": 6174971,
+              "stars": 5200
+            }
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "name": "cache-manager",
+          "description": "Cache Manager for Node.js",
+          "suggestedCategory": "caching",
+          "weeklyDownloads": 2405411,
+          "stars": 2011,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "caching-transform",
+          "description": "Wraps a transform and provides caching",
+          "suggestedCategory": "caching",
+          "weeklyDownloads": 3784144,
+          "stars": 20,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "dataloader",
+          "description": "A data loading utility to reduce requests to a backend via batching and caching.",
+          "suggestedCategory": "caching",
+          "weeklyDownloads": 7633569,
+          "stars": null,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "flat-cache",
+          "description": "A simple key/value storage using files to persist the data",
+          "suggestedCategory": "caching",
+          "weeklyDownloads": 94795356,
+          "stars": 2011,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "optimism",
+          "description": "Composable reactive caching with efficient invalidation.",
+          "suggestedCategory": "caching",
+          "weeklyDownloads": 3170074,
+          "stars": 120,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@tauri-apps/plugin-clipboard-manager",
+          "description": "![plugin-clipboard-manager](https://github.com/tauri-apps/plugins-workspace/raw/v2/plugins/clipboard-manager/banner.png)",
+          "suggestedCategory": "monorepo",
+          "weeklyDownloads": 209110,
+          "stars": 1833,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "find-workspaces",
+          "description": "Find all the workspaces of a monorepo.",
+          "suggestedCategory": "monorepo",
+          "weeklyDownloads": 827493,
+          "stars": 10,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "highcharts",
+          "description": "JavaScript charting framework",
+          "suggestedCategory": "charts",
+          "weeklyDownloads": 1311726,
+          "stars": 239,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@react-querybuilder/dnd",
+          "description": "Drag-and-drop-enabled version of react-querybuilder (DnD-library-agnostic)",
+          "suggestedCategory": "drag-drop",
+          "weeklyDownloads": 31908,
+          "stars": 1742,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "survey-creator-react",
+          "description": "Embeddable SurveyJS drag-and-drop form builder for JSON-based forms in React. Create dynamic surveys, polls, quizzes, and other forms, configure conditional logic and validation, and customize the editor UI.",
+          "suggestedCategory": "drag-drop",
+          "weeklyDownloads": 56278,
+          "stars": 1286,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@quasar/app-vite",
+          "description": "Quasar Framework App CLI with Vite: SPA, SSR, SSG, PWA, browser extension, mobile and desktop apps from one codebase, with documentation your AI coding agent reads offline",
+          "suggestedCategory": "cli",
+          "weeklyDownloads": 167158,
+          "stars": 27200,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@react-grab/cli",
+          "description": "CLI for installing React Grab and configuring its activation behavior.",
+          "suggestedCategory": "cli",
+          "weeklyDownloads": 923303,
+          "stars": 7671,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "serverless",
+          "description": "[![Serverless Framework AWS Lambda AWS DynamoDB AWS API Gateway](https://github.com/serverless/serverless/assets/2752551/66a8c6a9-bc4a-4116-b139-90c12963337e)](https://serverless.com)",
+          "suggestedCategory": "cli",
+          "weeklyDownloads": 661209,
+          "stars": 46927,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@deepseek-ai/dsh-terminal",
+          "description": "Persistent PTY session seam for the DeepSeek Harness — owner-scoped ids, backend registry, interactive sends, reads, signals, and awaited cleanup",
+          "suggestedCategory": "baas",
+          "weeklyDownloads": 295017,
+          "stars": 254393,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        }
+      ],
+      "history": [
+        {
+          "name": "flat-cache",
+          "score": 83,
+          "outcome": "approve"
+        },
+        {
+          "name": "highcharts",
+          "score": 80,
+          "outcome": "approve"
+        },
+        {
+          "name": "cache-manager",
+          "score": 78,
+          "outcome": "approve"
+        },
+        {
+          "name": "optimism",
+          "score": 62,
+          "outcome": "reject"
+        },
+        {
+          "name": "caching-transform",
+          "score": 60,
+          "outcome": "reject"
+        },
+        {
+          "name": "dataloader",
+          "score": 58,
+          "outcome": "reject"
+        },
+        {
+          "name": "find-workspaces",
+          "score": 55,
+          "outcome": "reject"
+        },
+        {
+          "name": "@tauri-apps/plugin-clipboard-manager",
+          "score": 45,
+          "outcome": "reject"
+        },
+        {
+          "name": "@quasar/app-vite",
+          "score": 44,
+          "outcome": "reject"
+        },
+        {
+          "name": "serverless",
+          "score": 43,
+          "outcome": "reject"
+        },
+        {
+          "name": "@react-grab/cli",
+          "score": 41,
+          "outcome": "reject"
+        },
+        {
+          "name": "survey-creator-react",
+          "score": 41,
+          "outcome": "reject"
+        },
+        {
+          "name": "@react-querybuilder/dnd",
+          "score": 38,
+          "outcome": "reject"
+        },
+        {
+          "name": "@deepseek-ai/dsh-terminal",
+          "score": 20,
+          "outcome": "reject"
+        }
+      ],
+      "human": {
+        "flat-cache": "reject",
+        "highcharts": "approve",
+        "cache-manager": "approve"
+      }
+    },
+    {
+      "id": "w43-pr25",
+      "runId": "39328921988",
+      "sourceCommit": "eaf86c4932281284b1865289003333340eb80da0",
+      "categories": [
+        {
+          "slug": "icons",
+          "name": "Icons",
+          "existingPackages": [
+            {
+              "name": "lucide-react",
+              "weeklyDownloads": 67096172,
+              "stars": 25200
+            },
+            {
+              "name": "@heroicons/react",
+              "weeklyDownloads": 2516226,
+              "stars": 23900
+            },
+            {
+              "name": "@phosphor-icons/react",
+              "weeklyDownloads": 3146181,
+              "stars": 1800
+            },
+            {
+              "name": "@tabler/icons-react",
+              "weeklyDownloads": 2133019,
+              "stars": 22400
+            }
+          ]
+        },
+        {
+          "slug": "form",
+          "name": "Form",
+          "existingPackages": [
+            {
+              "name": "react-hook-form",
+              "weeklyDownloads": 32173754,
+              "stars": 44900
+            },
+            {
+              "name": "formik",
+              "weeklyDownloads": 2486438,
+              "stars": 34300
+            },
+            {
+              "name": "@tanstack/react-form",
+              "weeklyDownloads": 2270670,
+              "stars": 6700
+            },
+            {
+              "name": "final-form",
+              "weeklyDownloads": 361687,
+              "stars": 3000
+            }
+          ]
+        },
+        {
+          "slug": "email",
+          "name": "Email",
+          "existingPackages": [
+            {
+              "name": "nodemailer",
+              "weeklyDownloads": 15637035,
+              "stars": 17700
+            },
+            {
+              "name": "resend",
+              "weeklyDownloads": 8132768,
+              "stars": 966
+            },
+            {
+              "name": "@react-email/components",
+              "weeklyDownloads": 4390731,
+              "stars": 19900
+            },
+            {
+              "name": "@sendgrid/mail",
+              "weeklyDownloads": 2559309,
+              "stars": 3100
+            }
+          ]
+        },
+        {
+          "slug": "orm-database",
+          "name": "ORM & Database",
+          "existingPackages": [
+            {
+              "name": "prisma",
+              "weeklyDownloads": 11694602,
+              "stars": 23
+            },
+            {
+              "name": "drizzle-orm",
+              "weeklyDownloads": 18338838,
+              "stars": 36100
+            },
+            {
+              "name": "typeorm",
+              "weeklyDownloads": 2842581,
+              "stars": 36700
+            },
+            {
+              "name": "sequelize",
+              "weeklyDownloads": 1525333,
+              "stars": 30300
+            },
+            {
+              "name": "knex",
+              "weeklyDownloads": 2984553,
+              "stars": 20300
+            },
+            {
+              "name": "kysely",
+              "weeklyDownloads": 12784451,
+              "stars": 14300
+            },
+            {
+              "name": "mongoose",
+              "weeklyDownloads": 3761922,
+              "stars": 27500
+            }
+          ]
+        },
+        {
+          "slug": "search",
+          "name": "Search",
+          "existingPackages": [
+            {
+              "name": "algoliasearch",
+              "weeklyDownloads": 4655361,
+              "stars": 1400
+            },
+            {
+              "name": "fuse.js",
+              "weeklyDownloads": 8031038,
+              "stars": 20500
+            },
+            {
+              "name": "minisearch",
+              "weeklyDownloads": 2286082,
+              "stars": 6200
+            },
+            {
+              "name": "flexsearch",
+              "weeklyDownloads": 741386,
+              "stars": 13800
+            },
+            {
+              "name": "meilisearch",
+              "weeklyDownloads": 443756,
+              "stars": 869
+            }
+          ]
+        },
+        {
+          "slug": "logging",
+          "name": "Logging",
+          "existingPackages": [
+            {
+              "name": "winston",
+              "weeklyDownloads": 15135230,
+              "stars": 24500
+            },
+            {
+              "name": "pino",
+              "weeklyDownloads": 32672587,
+              "stars": 18300
+            },
+            {
+              "name": "consola",
+              "weeklyDownloads": 32513581,
+              "stars": 7300
+            }
+          ]
+        },
+        {
+          "slug": "i18n",
+          "name": "Internationalization",
+          "existingPackages": [
+            {
+              "name": "next-intl",
+              "weeklyDownloads": 4342560,
+              "stars": 4400
+            },
+            {
+              "name": "i18next",
+              "weeklyDownloads": 14054696,
+              "stars": 8600
+            },
+            {
+              "name": "@lingui/core",
+              "weeklyDownloads": 1061794,
+              "stars": 5900
+            },
+            {
+              "name": "@formatjs/intl",
+              "weeklyDownloads": 1896465,
+              "stars": 14700
+            }
+          ]
+        },
+        {
+          "slug": "toast-notification",
+          "name": "Toast & Notification",
+          "existingPackages": [
+            {
+              "name": "sonner",
+              "weeklyDownloads": 30030645,
+              "stars": 13100
+            },
+            {
+              "name": "react-hot-toast",
+              "weeklyDownloads": 2315155,
+              "stars": 11000
+            },
+            {
+              "name": "react-toastify",
+              "weeklyDownloads": 2060983,
+              "stars": 13400
+            },
+            {
+              "name": "notistack",
+              "weeklyDownloads": 962876,
+              "stars": 4100
+            }
+          ]
+        },
+        {
+          "slug": "file-upload",
+          "name": "File Upload",
+          "existingPackages": [
+            {
+              "name": "multer",
+              "weeklyDownloads": 12942758,
+              "stars": 12100
+            },
+            {
+              "name": "formidable",
+              "weeklyDownloads": 14033762,
+              "stars": 7200
+            },
+            {
+              "name": "busboy",
+              "weeklyDownloads": 18650103,
+              "stars": 3000
+            },
+            {
+              "name": "uploadthing",
+              "weeklyDownloads": 116430,
+              "stars": 5400
+            }
+          ]
+        },
+        {
+          "slug": "api",
+          "name": "API",
+          "existingPackages": [
+            {
+              "name": "@google/genai",
+              "weeklyDownloads": 14706880,
+              "stars": 1700
+            },
+            {
+              "name": "googleapis",
+              "weeklyDownloads": 6242041,
+              "stars": 12300
+            },
+            {
+              "name": "@trpc/server",
+              "weeklyDownloads": 3370521,
+              "stars": 40700
+            },
+            {
+              "name": "graphql",
+              "weeklyDownloads": 28101913,
+              "stars": 20300
+            },
+            {
+              "name": "msw",
+              "weeklyDownloads": 12942220,
+              "stars": 18300
+            },
+            {
+              "name": "openapi-typescript",
+              "weeklyDownloads": 5783396,
+              "stars": 8400
+            }
+          ]
+        },
+        {
+          "slug": "pdf",
+          "name": "PDF",
+          "existingPackages": [
+            {
+              "name": "@react-pdf/renderer",
+              "weeklyDownloads": 3776085,
+              "stars": 16800
+            },
+            {
+              "name": "jspdf",
+              "weeklyDownloads": 9412068,
+              "stars": 31300
+            },
+            {
+              "name": "pdfjs-dist",
+              "weeklyDownloads": 20450168,
+              "stars": 54000
+            },
+            {
+              "name": "pdfkit",
+              "weeklyDownloads": 6603086,
+              "stars": 10700
+            },
+            {
+              "name": "puppeteer",
+              "weeklyDownloads": 6668927,
+              "stars": 95700
+            }
+          ]
+        },
+        {
+          "slug": "ui-components",
+          "name": "UI Components",
+          "existingPackages": [
+            {
+              "name": "@ark-ui/react",
+              "weeklyDownloads": 537407,
+              "stars": 5400
+            },
+            {
+              "name": "@chakra-ui/react",
+              "weeklyDownloads": 822021,
+              "stars": 40700
+            },
+            {
+              "name": "@floating-ui/react",
+              "weeklyDownloads": 14585029,
+              "stars": 32800
+            },
+            {
+              "name": "@headlessui/react",
+              "weeklyDownloads": 4146314,
+              "stars": 28800
+            },
+            {
+              "name": "@mantine/core",
+              "weeklyDownloads": 1513947,
+              "stars": 31800
+            },
+            {
+              "name": "@mui/material",
+              "weeklyDownloads": 5470738,
+              "stars": 99300
+            },
+            {
+              "name": "@radix-ui/themes",
+              "weeklyDownloads": 550562,
+              "stars": 8800
+            },
+            {
+              "name": "antd",
+              "weeklyDownloads": 2096767,
+              "stars": 99800
+            },
+            {
+              "name": "jsuites",
+              "weeklyDownloads": 56078,
+              "stars": 513
+            }
+          ]
+        },
+        {
+          "slug": "websocket",
+          "name": "WebSocket",
+          "existingPackages": [
+            {
+              "name": "socket.io",
+              "weeklyDownloads": 11034879,
+              "stars": 63200
+            },
+            {
+              "name": "ws",
+              "weeklyDownloads": 173402500,
+              "stars": 22800
+            },
+            {
+              "name": "pusher",
+              "weeklyDownloads": 547047,
+              "stars": 291
+            },
+            {
+              "name": "ably",
+              "weeklyDownloads": 757454,
+              "stars": 368
+            },
+            {
+              "name": "engine.io",
+              "weeklyDownloads": 10788976,
+              "stars": 63200
+            },
+            {
+              "name": "faye-websocket",
+              "weeklyDownloads": 17778785,
+              "stars": 611
+            }
+          ]
+        },
+        {
+          "slug": "image",
+          "name": "Image Processing",
+          "existingPackages": [
+            {
+              "name": "bwip-js",
+              "weeklyDownloads": 730647,
+              "stars": 2400
+            },
+            {
+              "name": "cloudinary",
+              "weeklyDownloads": 558201,
+              "stars": 670
+            },
+            {
+              "name": "jimp",
+              "weeklyDownloads": 1907776,
+              "stars": 14700
+            },
+            {
+              "name": "sharp",
+              "weeklyDownloads": 71400664,
+              "stars": 32800
+            }
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "name": "@carbon/icons-react",
+          "description": "React components for icons in digital and software products using the Carbon Design System",
+          "suggestedCategory": "icons",
+          "weeklyDownloads": 185871,
+          "stars": 9563,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@remixicon/react",
+          "description": "Remix Icon is a set of open source neutral style system symbols elaborately crafted for designers and developers. All of the icons are free to use for both personal and commercial.",
+          "suggestedCategory": "icons",
+          "weeklyDownloads": 572852,
+          "stars": 8420,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "lucide-static",
+          "description": "Lucide is a community-run fork of Feather Icons, open for anyone to contribute icons.",
+          "suggestedCategory": "icons",
+          "weeklyDownloads": 750610,
+          "stars": 25150,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@typeform/embed-react",
+          "description": "Embed library for [React](https://reactjs.org/).",
+          "suggestedCategory": "form",
+          "weeklyDownloads": 189832,
+          "stars": null,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "form-data",
+          "description": "A library to create readable \"multipart/form-data\" streams. Can be used to submit forms and file uploads to other web applications.",
+          "suggestedCategory": "form",
+          "weeklyDownloads": 101139670,
+          "stars": 2356,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "rc-field-form",
+          "description": "React Form Component",
+          "suggestedCategory": "form",
+          "weeklyDownloads": 1249661,
+          "stars": 1028,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "survey-core",
+          "description": "Framework-independent core of SurveyJS Form Library. Provides the form model and logic used by survey-react-ui, survey-angular-ui, survey-vue3-ui, and survey-js-ui to render dynamic, JSON-based forms and collect responses.",
+          "suggestedCategory": "form",
+          "weeklyDownloads": 183753,
+          "stars": 4906,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "survey-react-ui",
+          "description": "React form library for rendering dynamic, JSON-based forms and surveys. Collect user responses and store them in your own database.",
+          "suggestedCategory": "form",
+          "weeklyDownloads": 122664,
+          "stars": 4906,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@lovable.dev/email-js",
+          "description": "Lovable Email JS",
+          "suggestedCategory": "email",
+          "weeklyDownloads": 202699,
+          "stars": null,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "email-addresses",
+          "description": "An email address parser based on rfc5322",
+          "suggestedCategory": "email",
+          "weeklyDownloads": 960807,
+          "stars": 272,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "isemail",
+          "description": "Validate an email address according to RFCs 5321, 5322, and others",
+          "suggestedCategory": "email",
+          "weeklyDownloads": 415023,
+          "stars": 259,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "mailgun",
+          "description": "Mailgun for Node.js",
+          "suggestedCategory": "email",
+          "weeklyDownloads": 13463,
+          "stars": 172,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "zeptomail",
+          "description": "Send mail via Node.js with ZeptoMail",
+          "suggestedCategory": "email",
+          "weeklyDownloads": 18782,
+          "stars": null,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@mikro-orm/core",
+          "description": "TypeScript ORM for Node.js based on Data Mapper, Unit of Work and Identity Map patterns. Supports MongoDB, MySQL, PostgreSQL and SQLite databases as well as usage with vanilla JavaScript.",
+          "suggestedCategory": "orm-database",
+          "weeklyDownloads": 540835,
+          "stars": null,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@mikro-orm/knex",
+          "description": "TypeScript ORM for Node.js based on Data Mapper, Unit of Work and Identity Map patterns. Supports MongoDB, MySQL, PostgreSQL and SQLite databases as well as usage with vanilla JavaScript.",
+          "suggestedCategory": "orm-database",
+          "weeklyDownloads": 349180,
+          "stars": null,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@mikro-orm/migrations",
+          "description": "TypeScript ORM for Node.js based on Data Mapper, Unit of Work and Identity Map patterns. Supports MongoDB, MySQL, PostgreSQL and SQLite databases as well as usage with vanilla JavaScript.",
+          "suggestedCategory": "orm-database",
+          "weeklyDownloads": 324632,
+          "stars": null,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@mikro-orm/postgresql",
+          "description": "TypeScript ORM for Node.js based on Data Mapper, Unit of Work and Identity Map patterns. Supports MongoDB, MySQL, PostgreSQL and SQLite databases as well as usage with vanilla JavaScript.",
+          "suggestedCategory": "orm-database",
+          "weeklyDownloads": 424856,
+          "stars": null,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "mikro-orm",
+          "description": "TypeScript ORM for Node.js based on Data Mapper, Unit of Work and Identity Map patterns. Supports MongoDB, MySQL, PostgreSQL and SQLite databases as well as usage with vanilla JavaScript.",
+          "suggestedCategory": "orm-database",
+          "weeklyDownloads": 416581,
+          "stars": null,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "pg",
+          "description": "PostgreSQL client - pure javascript & libpq with the same API",
+          "suggestedCategory": "orm-database",
+          "weeklyDownloads": 40099853,
+          "stars": 13224,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@stdlib/string-replace",
+          "description": "Replace search occurrences with a replacement string.",
+          "suggestedCategory": "search",
+          "weeklyDownloads": 377232,
+          "stars": 4,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "instantsearch.js",
+          "description": "InstantSearch.js is a JavaScript library for building performant and instant search experiences with Algolia.",
+          "suggestedCategory": "search",
+          "weeklyDownloads": 678074,
+          "stars": 4065,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@logtape/logtape",
+          "description": "Unobtrusive logging library with zero dependencies—library-first design for Deno/Node.js/Bun/browsers/edge",
+          "suggestedCategory": "logging",
+          "weeklyDownloads": 324696,
+          "stars": 2013,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@lingui/message-utils",
+          "description": "Low-level Lingui utilities to compile ICU MessageFormat messages and generate stable message IDs",
+          "suggestedCategory": "i18n",
+          "weeklyDownloads": 1078225,
+          "stars": 5918,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@lingui/react",
+          "description": "React bindings for Lingui i18n: I18nProvider, Trans and useLingui, with compile-time macros and React Server Components support",
+          "suggestedCategory": "i18n",
+          "weeklyDownloads": 788040,
+          "stars": 5918,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@progress/kendo-react-intl",
+          "description": "React Internationalization package provides services for parsing and formatting of dates and numbers. KendoReact Internationalization package",
+          "suggestedCategory": "i18n",
+          "weeklyDownloads": 79868,
+          "stars": 241,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "use-intl",
+          "description": "Internationalization (i18n) for React",
+          "suggestedCategory": "i18n",
+          "weeklyDownloads": 4499513,
+          "stars": 4384,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@rc-component/notification",
+          "description": "notification ui component for react",
+          "suggestedCategory": "toast-notification",
+          "weeklyDownloads": 755134,
+          "stars": 383,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "rc-notification",
+          "description": "notification ui component for react",
+          "suggestedCategory": "toast-notification",
+          "weeklyDownloads": 1206097,
+          "stars": null,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@mux/upchunk",
+          "description": "Dead simple chunked file uploads using Fetch",
+          "suggestedCategory": "file-upload",
+          "weeklyDownloads": 267906,
+          "stars": 430,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@zag-js/file-upload",
+          "description": "Core logic for the file-upload widget implemented as a state machine",
+          "suggestedCategory": "file-upload",
+          "weeklyDownloads": 630069,
+          "stars": null,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "apollo-upload-client",
+          "description": "A terminating Apollo Link for Apollo Client that fetches a GraphQL multipart request if the GraphQL variables contain files (by default FileList, File, or Blob instances), or else fetches a regular GraphQL POST or GET request (depending on the config and ",
+          "suggestedCategory": "file-upload",
+          "weeklyDownloads": 529029,
+          "stars": 1540,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "formstream",
+          "description": "A multipart/form-data encoded stream, helper for file upload.",
+          "suggestedCategory": "file-upload",
+          "weeklyDownloads": 330578,
+          "stars": 144,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@hey-api/codegen-core",
+          "description": "🧱 TypeScript framework for generating files.",
+          "suggestedCategory": "api",
+          "weeklyDownloads": 2665605,
+          "stars": 5508,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@protobuf-ts/plugin-framework",
+          "description": "framework to create protoc plugins",
+          "suggestedCategory": "api",
+          "weeklyDownloads": 98559,
+          "stars": 1344,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "bedrock-agentcore",
+          "description": "TypeScript SDK for AWS Bedrock AgentCore",
+          "suggestedCategory": "api",
+          "weeklyDownloads": 132752,
+          "stars": 99,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "grammy",
+          "description": "The Telegram Bot Framework.",
+          "suggestedCategory": "api",
+          "weeklyDownloads": 2466347,
+          "stars": 3779,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@deepseek-ai/dsh-office-to-pdf",
+          "description": "Shared Office-to-PDF conversion with bounded queues and caching",
+          "suggestedCategory": "pdf",
+          "weeklyDownloads": 235605,
+          "stars": 254411,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@medplum/react",
+          "description": "Medplum React Component Library",
+          "suggestedCategory": "ui-components",
+          "weeklyDownloads": 14959,
+          "stars": 2751,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "@httptoolkit/websocket-stream",
+          "description": "Use websockets with the node streams API. Works in browser and node, with all current WS versions",
+          "suggestedCategory": "websocket",
+          "weeklyDownloads": 598347,
+          "stars": null,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "websocket-driver",
+          "description": "WebSocket protocol handler with pluggable I/O",
+          "suggestedCategory": "websocket",
+          "weeklyDownloads": 17545561,
+          "stars": 111,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        },
+        {
+          "name": "pixelmatch",
+          "description": "The smallest and fastest pixel-level image comparison library.",
+          "suggestedCategory": "image",
+          "weeklyDownloads": 6244645,
+          "stars": 6994,
+          "npmPopularity": 100,
+          "npmQuality": 100
+        }
+      ],
+      "history": [
+        {
+          "name": "@logtape/logtape",
+          "score": 84,
+          "outcome": "approve"
+        },
+        {
+          "name": "pixelmatch",
+          "score": 84,
+          "outcome": "approve"
+        },
+        {
+          "name": "@carbon/icons-react",
+          "score": 82,
+          "outcome": "approve"
+        },
+        {
+          "name": "instantsearch.js",
+          "score": 80,
+          "outcome": "defer"
+        },
+        {
+          "name": "grammy",
+          "score": 79,
+          "outcome": "defer"
+        },
+        {
+          "name": "survey-react-ui",
+          "score": 77,
+          "outcome": "defer"
+        },
+        {
+          "name": "@mux/upchunk",
+          "score": 75,
+          "outcome": "defer"
+        },
+        {
+          "name": "@remixicon/react",
+          "score": 67,
+          "outcome": "reject"
+        },
+        {
+          "name": "lucide-static",
+          "score": 65,
+          "outcome": "reject"
+        },
+        {
+          "name": "form-data",
+          "score": 64,
+          "outcome": "reject"
+        },
+        {
+          "name": "apollo-upload-client",
+          "score": 64,
+          "outcome": "reject"
+        },
+        {
+          "name": "rc-field-form",
+          "score": 63,
+          "outcome": "reject"
+        },
+        {
+          "name": "formstream",
+          "score": 62,
+          "outcome": "reject"
+        },
+        {
+          "name": "@zag-js/file-upload",
+          "score": 61,
+          "outcome": "reject"
+        },
+        {
+          "name": "survey-core",
+          "score": 60,
+          "outcome": "reject"
+        },
+        {
+          "name": "@typeform/embed-react",
+          "score": 59,
+          "outcome": "reject"
+        },
+        {
+          "name": "pg",
+          "score": 58,
+          "outcome": "reject"
+        },
+        {
+          "name": "@rc-component/notification",
+          "score": 58,
+          "outcome": "reject"
+        },
+        {
+          "name": "@mikro-orm/core",
+          "score": 57,
+          "outcome": "reject"
+        },
+        {
+          "name": "rc-notification",
+          "score": 57,
+          "outcome": "reject"
+        },
+        {
+          "name": "mikro-orm",
+          "score": 56,
+          "outcome": "reject"
+        },
+        {
+          "name": "@deepseek-ai/dsh-office-to-pdf",
+          "score": 56,
+          "outcome": "reject"
+        },
+        {
+          "name": "@mikro-orm/postgresql",
+          "score": 55,
+          "outcome": "reject"
+        },
+        {
+          "name": "@mikro-orm/knex",
+          "score": 54,
+          "outcome": "reject"
+        },
+        {
+          "name": "@medplum/react",
+          "score": 54,
+          "outcome": "reject"
+        },
+        {
+          "name": "@mikro-orm/migrations",
+          "score": 53,
+          "outcome": "reject"
+        },
+        {
+          "name": "@protobuf-ts/plugin-framework",
+          "score": 53,
+          "outcome": "reject"
+        },
+        {
+          "name": "email-addresses",
+          "score": 52,
+          "outcome": "reject"
+        },
+        {
+          "name": "@lingui/react",
+          "score": 52,
+          "outcome": "reject"
+        },
+        {
+          "name": "isemail",
+          "score": 51,
+          "outcome": "reject"
+        },
+        {
+          "name": "@lovable.dev/email-js",
+          "score": 50,
+          "outcome": "reject"
+        },
+        {
+          "name": "use-intl",
+          "score": 50,
+          "outcome": "reject"
+        },
+        {
+          "name": "zeptomail",
+          "score": 49,
+          "outcome": "reject"
+        },
+        {
+          "name": "@lingui/message-utils",
+          "score": 49,
+          "outcome": "reject"
+        },
+        {
+          "name": "mailgun",
+          "score": 48,
+          "outcome": "reject"
+        },
+        {
+          "name": "@progress/kendo-react-intl",
+          "score": 48,
+          "outcome": "reject"
+        },
+        {
+          "name": "@httptoolkit/websocket-stream",
+          "score": 47,
+          "outcome": "reject"
+        },
+        {
+          "name": "websocket-driver",
+          "score": 45,
+          "outcome": "reject"
+        },
+        {
+          "name": "@hey-api/codegen-core",
+          "score": 42,
+          "outcome": "reject"
+        },
+        {
+          "name": "bedrock-agentcore",
+          "score": 41,
+          "outcome": "reject"
+        },
+        {
+          "name": "@stdlib/string-replace",
+          "score": 35,
+          "outcome": "reject"
+        }
+      ],
+      "human": {
+        "pixelmatch": "reject",
+        "@logtape/logtape": "approve",
+        "@carbon/icons-react": "approve"
+      }
+    }
+  ]
+}
