@@ -29,9 +29,10 @@ const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 const EMPTY: AiOverrides = {
   models: {
     default: {
-      model: "google/gemini-2.5-flash-lite",
+      model: "openai/gpt-6-luna",
       baseURL: OPENROUTER_BASE_URL,
       apiKeyEnv: "OPENROUTER_API_KEY",
+      reasoningEffort: "none",
     },
   },
   packages: {},

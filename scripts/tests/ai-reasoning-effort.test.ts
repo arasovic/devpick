@@ -8,8 +8,11 @@ process.env.OPENROUTER_API_KEY = "test-openrouter-key";
 const evaluate = resolveModel("evaluate");
 assert.equal(evaluate.model, "openai/gpt-6-sol");
 assert.equal(evaluate.reasoningEffort, "none");
-assert.equal("reasoningEffort" in resolveModel(), false);
-assert.equal("reasoningEffort" in resolveModel("tier1"), false);
+for (const tier of [undefined, "tier1"]) {
+  const generation = resolveModel(tier);
+  assert.equal(generation.model, "openai/gpt-6-luna");
+  assert.equal(generation.reasoningEffort, "none");
+}
 
 async function captureRequestBody(override: ResolvedModel): Promise<string> {
   const bodies: string[] = [];
