@@ -353,3 +353,10 @@ function generation<T>(data: T, promptTokens = 1, completionTokens = 2) {
   assert.equal(result.reason, "grounding_verification_failed");
   assert.equal(persisted, 0);
 }
+
+assert.match(
+  readFileSync("scripts/lib/openai.ts", "utf8"),
+  /finishReason: choice\?\.finish_reason \?\? null/
+);
+assert.match(legacyGeneratorSource, /content validation failed \(finish=\$\{first\.finishReason\}/);
+assert.match(legacyGeneratorSource, /retry failed validation \(finish=\$\{retry\.finishReason\}/);

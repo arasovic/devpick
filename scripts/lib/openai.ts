@@ -202,7 +202,12 @@ export async function callModel<T>(
   maxTokens: number,
   schema: z.ZodType<T>,
   override?: ResolvedModel
-): Promise<{ data: T; model: string; usage: { promptTokens: number; completionTokens: number } }> {
+): Promise<{
+  data: T;
+  model: string;
+  usage: { promptTokens: number; completionTokens: number };
+  finishReason: string | null;
+}> {
   const model = override?.model ?? AI_MODEL;
   const client = getClient(override);
   const maxRetries = 3;
@@ -229,7 +234,7 @@ export async function callModel<T>(
           response.usage ?? { prompt_tokens: 0, completion_tokens: 0 },
           schema
         );
-        return { data, model, usage };
+        return { data, model, usage, finishReason: choice?.finish_reason ?? null };
       } catch (parseError) {
         if (parseError instanceof BudgetExceededError || choice?.finish_reason !== "length") {
           throw parseError;
@@ -261,6 +266,7 @@ export async function generateJSON<T>(
   data: T;
   model: string;
   usage: { promptTokens: number; completionTokens: number };
+  finishReason: string | null;
 }> {
   try {
     return await callModel(systemPrompt, userPrompt, maxTokens, schema, override);

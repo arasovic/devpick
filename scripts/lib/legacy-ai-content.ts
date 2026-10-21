@@ -88,6 +88,7 @@ interface ValidatedGeneration<T> {
   data: T;
   model: string;
   usage: ModelUsage;
+  finishReason: string | null;
   validation: ContentValidationResult;
 }
 
@@ -385,7 +386,9 @@ async function generateWithContentValidation<T>(
     return { ...first, validation: firstValidation };
   }
 
-  console.warn(`  ${label} content validation failed, retrying...`);
+  console.warn(
+    `  ${label} content validation failed (finish=${first.finishReason}, out=${first.usage.completionTokens} tok), retrying...`
+  );
   for (const violation of firstValidation.violations) console.warn(`    ${violation}`);
 
   const corrected = buildShapeCorrectionPrompt(prompt, firstValidation.violations);
@@ -397,6 +400,11 @@ async function generateWithContentValidation<T>(
     modelConfig
   );
   const retryValidation = validate(retry.data);
+  if (!retryValidation.valid) {
+    console.warn(
+      `  ${label} retry failed validation (finish=${retry.finishReason}, out=${retry.usage.completionTokens} tok)`
+    );
+  }
 
   return {
     data: retry.data,
@@ -405,6 +413,7 @@ async function generateWithContentValidation<T>(
       promptTokens: first.usage.promptTokens + retry.usage.promptTokens,
       completionTokens: first.usage.completionTokens + retry.usage.completionTokens,
     },
+    finishReason: retry.finishReason,
     validation: retryValidation,
   };
 }
