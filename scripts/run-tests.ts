@@ -23,6 +23,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "ai-validate-model",
+    file: "scripts/tests/ai-validate-model.test.ts",
+    tags: ["ai", "safety"],
+    ci: true,
+  },
+  {
     name: "ai-bakeoff-safety",
     file: "scripts/tests/ai-model-bakeoff-safety.test.ts",
     tags: ["ai", "safety"],

@@ -117,22 +117,14 @@ export function assertRequestBudget(
 
 export async function validateModel(override?: ResolvedModel): Promise<boolean> {
   try {
-    const model = override?.model ?? AI_MODEL;
-    const client = getClient(override);
-    const validationPrompt = 'Respond with json: {"ok":true}';
-    assertRequestBudget(validationPrompt.length, 20, model);
-    const response = await client.chat.completions.create({
-      model,
-      messages: [{ role: "user", content: validationPrompt }],
-      response_format: { type: "json_object" },
-      max_tokens: 20,
-    });
-    return parseTrackedResponse(
-      model,
-      response.choices[0]?.message?.content,
-      response.usage ?? { prompt_tokens: 0, completion_tokens: 0 },
-      z.object({ ok: z.literal(true) })
-    ).data.ok;
+    const { data } = await callModel(
+      "Respond with json.",
+      'Respond with json: {"ok":true}',
+      20,
+      z.object({ ok: z.literal(true) }),
+      override
+    );
+    return data.ok;
   } catch (e) {
     console.error("Model validation failed:", (e as Error).message);
     return false;
