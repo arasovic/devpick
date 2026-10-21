@@ -65,14 +65,14 @@ assert.match(
 );
 assert.match(openAiSource, /if \(e instanceof BudgetExceededError\) throw e;/);
 assert.match(openAiSource, /return await callModel\([\s\S]*FALLBACK_MODEL\);/);
-assert.equal(modelConfig.models.evaluate.model, "openai/gpt-4.1");
+assert.equal(modelConfig.models.evaluate.model, "openai/gpt-6-sol");
 
 for (const guide of [englishGuide]) {
   for (const requiredText of [
     "Monday 06:00 UTC",
     "automation/weekly-discovery",
     "google/gemini-2.5-flash-lite",
-    "openai/gpt-4.1",
+    "openai/gpt-6-sol",
     "70/100",
     "MAX_AUTO_APPROVE=3",
     "12",

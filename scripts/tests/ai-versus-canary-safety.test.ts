@@ -71,8 +71,8 @@ assert.deepEqual(getModelPricing("openai/gpt-5.4-mini"), {
   output: 4.5 / 1_000_000,
 });
 assert.deepEqual(getModelPricing("openai/gpt-5.6-luna"), {
-  input: 0.1 / 1_000_000,
-  output: 0.6 / 1_000_000,
+  input: 0.2 / 1_000_000,
+  output: 1.2 / 1_000_000,
 });
 assert.deepEqual(getModelPricing("anthropic/claude-haiku-4.5"), {
   input: 1 / 1_000_000,

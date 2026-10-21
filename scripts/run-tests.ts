@@ -23,6 +23,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "ai-reasoning-effort",
+    file: "scripts/tests/ai-reasoning-effort.test.ts",
+    tags: ["ai", "ci"],
+    ci: true,
+  },
+  {
     name: "ai-validate-model",
     file: "scripts/tests/ai-validate-model.test.ts",
     tags: ["ai", "safety"],

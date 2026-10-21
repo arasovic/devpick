@@ -11,9 +11,10 @@
       "apiKeyEnv": "OPENROUTER_API_KEY"
     },
     "evaluate": {
-      "model": "openai/gpt-4.1",
+      "model": "openai/gpt-6-sol",
       "baseURL": "https://openrouter.ai/api/v1",
-      "apiKeyEnv": "OPENROUTER_API_KEY"
+      "apiKeyEnv": "OPENROUTER_API_KEY",
+      "reasoningEffort": "none"
     }
   },
   "packages": {

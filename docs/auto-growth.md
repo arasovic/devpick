@@ -47,13 +47,13 @@ Search results are interleaved by source category before the detail budget is ap
 
 ### 3. Evaluation
 
-`pnpm evaluate` sends pending candidates to the primary `openai/gpt-4.1` model configured in `data/ai-overrides.json`. Candidates go out in sequential chunks of at most 20 per call, because larger batches broke candidate name fidelity. Each chunk is validated against its own candidate names, and every chunk must succeed. Runtime validation accepts only known candidates, valid decisions, scores from 0 to 100, non-empty reasoning, and known category overrides.
+`pnpm evaluate` sends pending candidates to the primary `openai/gpt-6-sol` model configured in `data/ai-overrides.json`, with reasoning effort `none`. The effort must stay explicit: at the default effort the model spends output tokens on reasoning and truncates under the `n × 100 + 200` output budget. Candidates go out in sequential chunks of at most 20 per call, because larger batches broke candidate name fidelity. Each chunk is validated against its own candidate names, and every chunk must succeed. Runtime validation accepts only known candidates, valid decisions, scores from 0 to 100, non-empty reasoning, and known category overrides.
 
 Each successful evaluation assigns one immutable `eval:<uuid>` revision to every candidate in its report. Merge and close finalization require the Neon row to still carry that exact revision, so a stale closed-PR workflow cannot mutate candidates reevaluated by a newer PR.
 
 An AI `approve` decision must score at least 70/100. `MAX_AUTO_APPROVE=3` limits each run to three approvals. A valid approval beyond that budget remains pending for a later run instead of becoming permanently rejected. Evaluation reserves remaining category slots in score order and rejects out-of-target overrides or approvals that would exceed 12 packages. Missing decisions become score-zero rejects.
 
-Evaluation never falls back to another model. When `openai/gpt-4.1` fails, including on schema validation failure or budget exhaustion, evaluation fails closed: the run stops, nothing is approved, and every candidate stays pending for the next run. The weekly evaluation budget is `$0.50`; discovery uses its separate default `$1.50` process budget.
+Evaluation never falls back to another model. When `openai/gpt-6-sol` fails, including on schema validation failure or budget exhaustion, evaluation fails closed: the run stops, nothing is approved, and every candidate stays pending for the next run. The weekly evaluation budget is `$0.50`; discovery uses its separate default `$1.50` process budget.
 
 ### 4. PR preparation
 

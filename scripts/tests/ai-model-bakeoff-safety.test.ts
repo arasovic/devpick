@@ -20,7 +20,7 @@ assert.match(
 );
 assert.match(source, /google\/gemini-2\.5-flash-lite/);
 assert.match(source, /openai\/gpt-5\.6-luna/);
-assert.match(source, /"openai\/gpt-5\.6-luna": \{ input: 0\.1, output: 0\.6 \}/);
+assert.match(source, /"openai\/gpt-5\.6-luna": \{ input: 0\.2, output: 1\.2 \}/);
 assert.match(source, /@rslint\/core/);
 assert.match(source, /ultracite/);
 assert.match(source, /@vercel\/remote-rush/);
@@ -41,6 +41,6 @@ assert.match(packageJson, /"test": "tsx scripts\/run-tests\.ts"/);
 assert.doesNotMatch(packageJson, /"test:ai-bakeoff"/);
 assert.match(
   openaiSource,
-  /"openai\/gpt-5\.6-luna": \{ input: 0\.1 \/ 1_000_000, output: 0\.6 \/ 1_000_000 \}/
+  /"openai\/gpt-5\.6-luna": \{ input: 0\.2 \/ 1_000_000, output: 1\.2 \/ 1_000_000 \}/
 );
 assert.match(openaiSource, /maxRetries: 0/);

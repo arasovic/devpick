@@ -2,10 +2,14 @@ import { readFileSync, existsSync } from "fs";
 import { resolve } from "path";
 import { roleModelPolicySchema, type AiRole, type RoleModelPolicy } from "./ai-model-policy";
 
+export const REASONING_EFFORTS = ["none", "low", "medium", "high"] as const;
+export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
+
 interface ProviderConfig {
   model: string;
   baseURL: string;
   apiKeyEnv: string;
+  reasoningEffort?: ReasoningEffort;
 }
 
 type ModelRef = string | ProviderConfig;
@@ -92,6 +96,7 @@ export interface ResolvedModel {
   model: string;
   baseURL?: string;
   apiKey?: string;
+  reasoningEffort?: ReasoningEffort;
 }
 
 export function resolveModel(tier?: string): ResolvedModel {
@@ -111,7 +116,11 @@ export function resolveModel(tier?: string): ResolvedModel {
     return { model: fallbackModel, baseURL: OPENROUTER_BASE_URL, apiKey: fallbackKey };
   }
 
-  return { model: ref.model, baseURL: ref.baseURL, apiKey };
+  if (ref.reasoningEffort === undefined) return { model: ref.model, baseURL: ref.baseURL, apiKey };
+  if (!REASONING_EFFORTS.includes(ref.reasoningEffort)) {
+    throw new Error(`Unknown reasoning effort for ${tierKey}: ${ref.reasoningEffort}`);
+  }
+  return { model: ref.model, baseURL: ref.baseURL, apiKey, reasoningEffort: ref.reasoningEffort };
 }
 
 export function baseModelName(model: string): string {

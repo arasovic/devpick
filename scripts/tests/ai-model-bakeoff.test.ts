@@ -50,7 +50,7 @@ const DEFAULT_MODELS = ["google/gemini-2.5-flash-lite", "openai/gpt-5.6-luna"];
 
 const MODEL_PRICING: Record<string, { input: number; output: number }> = {
   "google/gemini-2.5-flash-lite": { input: 0.1, output: 0.4 },
-  "openai/gpt-5.6-luna": { input: 0.1, output: 0.6 },
+  "openai/gpt-5.6-luna": { input: 0.2, output: 1.2 },
 };
 
 const OUTPUT_CAP = {
