@@ -21,6 +21,16 @@ assert.match(
 assert.match(source, /google\/gemini-2\.5-flash-lite/);
 assert.match(source, /openai\/gpt-5\.6-luna/);
 assert.match(source, /"openai\/gpt-5\.6-luna": \{ input: 0\.2, output: 1\.2 \}/);
+assert.match(source, /"deepseek\/deepseek-v4\.1-flash": \{ input: 0\.6, output: 2\.4 \}/);
+assert.match(source, /\.\.\.\(effort \? \{ reasoning: \{ effort \} \} : \{\}\)/);
+assert.match(source, /reasoning_tokens/);
+assert.match(source, /--mode=/);
+assert.match(source, /violations=\$\{JSON\.stringify\(violations\)\}/);
+assert.match(source, /legacyComparisonContentSchema/);
+assert.match(
+  source,
+  /if \(promptMode === "legacy"\) return \{ validation: null, cost: accruedCost \}/
+);
 assert.match(source, /@rslint\/core/);
 assert.match(source, /ultracite/);
 assert.match(source, /@vercel\/remote-rush/);
