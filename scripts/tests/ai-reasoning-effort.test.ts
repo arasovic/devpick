@@ -71,4 +71,8 @@ const effortBody = await captureRequestBody({
 });
 assert.deepEqual(JSON.parse(effortBody), { ...baseRequest, reasoning: { effort: "none" } });
 
+const classificationBody = JSON.parse(await captureRequestBody(resolveModel()));
+assert.equal(classificationBody.model, "openai/gpt-6-luna");
+assert.deepEqual(classificationBody.reasoning, { effort: "none" });
+
 console.log("ai-reasoning-effort: ok");

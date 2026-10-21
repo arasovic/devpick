@@ -110,12 +110,7 @@ export function resolveModel(tier?: string): ResolvedModel {
   }
 
   const apiKey = process.env[ref.apiKeyEnv];
-  if (!apiKey) {
-    const fallbackKey = process.env.OPENROUTER_API_KEY;
-    const fallbackModel = process.env.AI_MODEL ?? "google/gemini-2.5-flash-lite";
-    console.warn(`Warning: ${ref.apiKeyEnv} not set, falling back to ${fallbackModel}`);
-    return { model: fallbackModel, baseURL: OPENROUTER_BASE_URL, apiKey: fallbackKey };
-  }
+  if (!apiKey) throw new Error(`${ref.apiKeyEnv} is required for ${tierKey} model ${ref.model}`);
 
   if (ref.reasoningEffort === undefined) return { model: ref.model, baseURL: ref.baseURL, apiKey };
   if (!REASONING_EFFORTS.includes(ref.reasoningEffort)) {

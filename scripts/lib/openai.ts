@@ -33,7 +33,6 @@ const MODEL_PRICING: Record<string, { input: number; output: number }> = {
 };
 
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
-export const AI_MODEL = process.env.AI_MODEL ?? "google/gemini-2.5-flash-lite";
 
 export function parseBudgetLimit(value: string | undefined): number {
   const raw = value ?? "1.50";
@@ -48,13 +47,13 @@ const BUDGET_LIMIT = parseBudgetLimit(process.env.AI_BUDGET_LIMIT);
 
 const clientCache = new Map<string, OpenAI>();
 
-function getClient(override?: ResolvedModel): OpenAI {
-  const baseURL = override?.baseURL ?? OPENROUTER_BASE_URL;
+function getClient(modelConfig: ResolvedModel): OpenAI {
+  const baseURL = modelConfig.baseURL ?? OPENROUTER_BASE_URL;
   const cacheKey = baseURL;
   let client = clientCache.get(cacheKey);
   if (!client) {
     client = new OpenAI({
-      apiKey: override?.apiKey ?? process.env.OPENROUTER_API_KEY,
+      apiKey: modelConfig.apiKey ?? process.env.OPENROUTER_API_KEY,
       baseURL,
       maxRetries: 0,
       timeout: 60_000,
@@ -100,8 +99,8 @@ export function getModelPricing(model: string): { input: number; output: number 
   return pricing;
 }
 
-export function estimateCost(promptChars: number, maxOutputTokens: number, model?: string): number {
-  const pricing = getModelPricing(model ?? AI_MODEL);
+export function estimateCost(promptChars: number, maxOutputTokens: number, model: string): number {
+  const pricing = getModelPricing(model);
   const inputTokens = Math.ceil(promptChars / 4);
   return inputTokens * pricing.input + maxOutputTokens * pricing.output;
 }
@@ -117,14 +116,14 @@ export function assertRequestBudget(
   }
 }
 
-export async function validateModel(override?: ResolvedModel): Promise<boolean> {
+export async function validateModel(modelConfig: ResolvedModel): Promise<boolean> {
   try {
     const { data } = await callModel(
       "Respond with json.",
       'Respond with json: {"ok":true}',
       20,
       z.object({ ok: z.literal(true) }),
-      override
+      modelConfig
     );
     return data.ok;
   } catch (e) {
@@ -178,12 +177,6 @@ export function parseTrackedResponse<T>(
   return { data: parseValidatedJson(content, schema), usage: trackedUsage };
 }
 
-const FALLBACK_MODEL: ResolvedModel = {
-  model: AI_MODEL,
-  baseURL: OPENROUTER_BASE_URL,
-  apiKey: process.env.OPENROUTER_API_KEY,
-};
-
 function isRateLimitError(e: unknown): boolean {
   if (e instanceof OpenAI.APIError && e.status === 429) return true;
   const msg = (e as Error).message ?? "";
@@ -201,15 +194,15 @@ export async function callModel<T>(
   userPrompt: string,
   maxTokens: number,
   schema: z.ZodType<T>,
-  override?: ResolvedModel
+  modelConfig: ResolvedModel
 ): Promise<{
   data: T;
   model: string;
   usage: { promptTokens: number; completionTokens: number };
   finishReason: string | null;
 }> {
-  const model = override?.model ?? AI_MODEL;
-  const client = getClient(override);
+  const model = modelConfig.model;
+  const client = getClient(modelConfig);
   const maxRetries = 3;
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -223,7 +216,7 @@ export async function callModel<T>(
         ],
         response_format: { type: "json_object" },
         max_tokens: maxTokens,
-        ...(override?.reasoningEffort ? { reasoning: { effort: override.reasoningEffort } } : {}),
+        ...(modelConfig.reasoningEffort ? { reasoning: { effort: modelConfig.reasoningEffort } } : {}),
       } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming);
 
       const choice = response.choices[0];
@@ -254,34 +247,6 @@ export async function callModel<T>(
   }
 
   throw new Error("unreachable");
-}
-
-export async function generateJSON<T>(
-  systemPrompt: string,
-  userPrompt: string,
-  maxTokens: number,
-  schema: z.ZodType<T>,
-  override?: ResolvedModel
-): Promise<{
-  data: T;
-  model: string;
-  usage: { promptTokens: number; completionTokens: number };
-  finishReason: string | null;
-}> {
-  try {
-    return await callModel(systemPrompt, userPrompt, maxTokens, schema, override);
-  } catch (e) {
-    if (e instanceof BudgetExceededError) throw e;
-
-    const primaryModel = override?.model ?? AI_MODEL;
-    const fallbackModel = FALLBACK_MODEL.model;
-    if (primaryModel === fallbackModel) throw e;
-
-    console.warn(
-      `    ↳ ${primaryModel} failed (${(e as Error).message.slice(0, 80)}), retrying with ${fallbackModel}...`
-    );
-    return await callModel(systemPrompt, userPrompt, maxTokens, schema, FALLBACK_MODEL);
-  }
 }
 
 export class BudgetExceededError extends Error {

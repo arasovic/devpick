@@ -27,6 +27,13 @@ assert.match(source, /reasoning_tokens/);
 assert.match(source, /--mode=/);
 assert.match(source, /violations=\$\{JSON\.stringify\(violations\)\}/);
 assert.match(source, /legacyComparisonContentSchema/);
+assert.match(source, /modeArg === "classification"/);
+assert.match(source, /categoryClassificationSchema\.safeParse/);
+assert.match(source, /const pass = finishReason === "stop" && correct;/);
+assert.match(source, /Mislabeled classification sample/);
+assert.match(source, /printClassificationBreakdown\(results\);/);
+assert.match(source, /row\.details\.includes\("finish=length"\)/);
+assert.match(source, /Invalid JSON response finish=\$\{finishReason\}/);
 assert.match(
   source,
   /if \(promptMode === "legacy"\) return \{ validation: null, cost: accruedCost \}/

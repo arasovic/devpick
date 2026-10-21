@@ -12,7 +12,7 @@ import {
 } from "../../src/lib/schema";
 import { eq, desc, inArray } from "drizzle-orm";
 import {
-  generateJSON,
+  callModel,
   validateModel,
   getUsageStats,
   estimateCost,
@@ -332,7 +332,7 @@ function estimateTokens(
   compCount: number,
   pkgCount: number,
   catCount: number,
-  model?: string
+  model: string
 ): { tokens: number; cost: number; minutes: number } {
   const compInput = compCount * 750;
   const compOutput = compCount * 2500;
@@ -373,7 +373,7 @@ async function generateWithContentValidation<T>(
   validate: (data: T) => ContentValidationResult,
   label: string
 ): Promise<ValidatedGeneration<T>> {
-  const first = await generateJSON(
+  const first = await callModel(
     prompt.system,
     prompt.user,
     prompt.maxTokens,
@@ -392,7 +392,7 @@ async function generateWithContentValidation<T>(
   for (const violation of firstValidation.violations) console.warn(`    ${violation}`);
 
   const corrected = buildShapeCorrectionPrompt(prompt, firstValidation.violations);
-  const retry = await generateJSON<T>(
+  const retry = await callModel<T>(
     corrected.system,
     corrected.user,
     corrected.maxTokens,

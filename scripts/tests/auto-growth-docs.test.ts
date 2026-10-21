@@ -56,22 +56,27 @@ assert.match(closeFinalizationSource, /persistCandidateStatusUpdates/);
 assert.match(evaluationSource, /const evaluationRevision = `eval:\$\{randomUUID\(\)\}`/);
 assert.match(evaluationSource, /batch_id = payload\.revision/);
 assert.match(evaluationSource, /await callModel\(/);
-assert.doesNotMatch(evaluationSource, /generateJSON/);
 assert.match(evaluationSelectionSource, /export const MAX_CANDIDATES_PER_CALL = 20;/);
 assert.match(evaluationSource, /createEvaluationResponseSchema\(new Set\(chunkNames\)/);
+assert.doesNotMatch(openAiSource, /AI_MODEL|FALLBACK_MODEL|generateJSON/);
+assert.match(discoverySource, /const classificationModel = resolveModel\(\);/);
+assert.match(discoverySource, /categoryClassificationSchema,\n\s+classificationModel\n/);
+assert.match(discoverySource, /\| AI errors \| \$\{aiErrors\} \|/);
 assert.match(
-  openAiSource,
-  /AI_MODEL = process\.env\.AI_MODEL \?\? "google\/gemini-2\.5-flash-lite"/
+  discoverySource,
+  /Discovery AI classification failed for \$\{aiErrors\} of \$\{aiProcessed\}/
 );
-assert.match(openAiSource, /if \(e instanceof BudgetExceededError\) throw e;/);
-assert.match(openAiSource, /return await callModel\([\s\S]*FALLBACK_MODEL\);/);
+assert.match(
+  discoverySource,
+  /if \(aiErrors > 0 && aiErrors === aiProcessed\) \{\n\s+throw new Error/
+);
 assert.equal(modelConfig.models.evaluate.model, "openai/gpt-6-sol");
 
 for (const guide of [englishGuide]) {
   for (const requiredText of [
     "Monday 06:00 UTC",
     "automation/weekly-discovery",
-    "google/gemini-2.5-flash-lite",
+    "openai/gpt-6-luna",
     "openai/gpt-6-sol",
     "70/100",
     "MAX_AUTO_APPROVE=3",

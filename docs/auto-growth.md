@@ -43,7 +43,7 @@ Before AI classification, discovery excludes:
 - deprecated packages and packages below 10,000 weekly downloads;
 - high-download packages with an implausibly low GitHub star ratio.
 
-Search results are interleaved by source category before the detail budget is applied, so one category cannot consume the global budget. `google/gemini-2.5-flash-lite` classifies the remaining candidates against their source category only. Only medium- or high-confidence matches are accepted.
+Search results are interleaved by source category before the detail budget is applied, so one category cannot consume the global budget. `openai/gpt-6-luna` at reasoning effort `none` classifies the remaining candidates against their source category only. Classification never falls back to another model; a failed call counts as an AI error and the candidate is skipped. AI errors raise a warning annotation and a Step Summary row, and the run fails when every classification fails. Only medium- or high-confidence matches are accepted.
 
 ### 3. Evaluation
 

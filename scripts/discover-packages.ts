@@ -10,7 +10,8 @@ import {
 import { sql } from "drizzle-orm";
 import { fetchWithRetry, delay, parseGithubUrl } from "./lib/api";
 import { buildCategoryClassificationPrompt } from "./lib/prompts";
-import { generateJSON, getUsageStats } from "./lib/openai";
+import { callModel, getUsageStats } from "./lib/openai";
+import { resolveModel } from "./lib/ai-overrides";
 import { categoryClassificationSchema } from "./lib/ai-response-schemas";
 import { buildCandidateExclusionSets } from "./lib/candidate-exclusions";
 import {
@@ -756,7 +757,8 @@ ${formatDiscoveryRequestSummary("npm downloads", downloadStats)}
     return;
   }
 
-  console.info("\nClassifying with AI...");
+  const classificationModel = resolveModel();
+  console.info(`\nClassifying with AI (${classificationModel.model})...`);
   const classifiedCandidates: CandidateEntry[] = [];
   const categoryDistribution = new Map<string, number>();
   let aiErrors = 0;
@@ -787,11 +789,12 @@ ${formatDiscoveryRequestSummary("npm downloads", downloadStats)}
           sourceCategories.map((category) => ({ slug: category.slug, name: category.name }))
         );
         try {
-          const { data } = await generateJSON(
+          const { data } = await callModel(
             prompt.system,
             prompt.user,
             prompt.maxTokens,
-            categoryClassificationSchema
+            categoryClassificationSchema,
+            classificationModel
           );
           return { candidate, data, error: null as Error | null };
         } catch (err) {
@@ -875,7 +878,12 @@ ${formatDiscoveryRequestSummary("npm downloads", downloadStats)}
 
   console.info(`\n=== Results ===`);
   console.info(`Classified: ${classifiedCandidates.length}`);
-  if (aiErrors > 0) console.info(`AI errors: ${aiErrors}`);
+  const aiProcessed = classifiedCandidates.length + aiErrors + aiSkippedNoCategory + aiSkippedFull;
+  if (aiErrors > 0) {
+    const warning = `Discovery AI classification failed for ${aiErrors} of ${aiProcessed} candidates`;
+    console.warn(`[WARN] ${warning}`);
+    emitWarningAnnotation(warning);
+  }
   if (aiSkippedNoCategory > 0) console.info(`AI no-category: ${aiSkippedNoCategory}`);
   if (aiSkippedFull > 0) console.info(`AI category-full: ${aiSkippedFull}`);
   console.info(
@@ -993,6 +1001,7 @@ ${formatDiscoveryRequestSummary("npm downloads", downloadStats)}
 | Candidate enrichments attempted | ${registryStats.total} |
 | Smart-filter passed | ${filterStats.passed} |
 | AI classified | ${classifiedCandidates.length} |
+| AI errors | ${aiErrors} |
 | AI no-category | ${aiSkippedNoCategory} |
 | AI category-full | ${aiSkippedFull} |
 | Candidate-pool coverage potential | ${growthProjection.additions} |
@@ -1006,6 +1015,10 @@ ${formatDiscoveryRequestSummary("npm downloads", downloadStats)}
 |----------|------------|---------|------------|
 ${distRows}
 `);
+
+  if (aiErrors > 0 && aiErrors === aiProcessed) {
+    throw new Error(`AI classification failed for all ${aiErrors} candidates`);
+  }
 
   if (dryRun) {
     console.info("\nDRY RUN complete — no DB changes made");

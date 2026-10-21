@@ -14,6 +14,7 @@ import {
   packages,
 } from "../../src/lib/schema";
 import {
+  buildCategoryClassificationPrompt,
   buildCategoryOverviewPrompt,
   buildComparisonPrompt,
   buildPackageSummaryPrompt,
@@ -25,6 +26,7 @@ import {
   legacyPackageSummarySchema,
 } from "../lib/legacy-ai-response-schemas";
 import {
+  categoryClassificationSchema,
   categoryOverviewSchema,
   comparisonContentSchema,
   groundingClaimSchema,
@@ -77,12 +79,45 @@ const OUTPUT_CAP = {
   comparison: 2400,
   package: 1200,
   category: 700,
+  classification: 50,
 } as const;
 
 const COMPARISON_SAMPLES = ["ava-vs-cypress", "got-vs-superagent", "jspdf-vs-pdfkit"];
 const PACKAGE_SAMPLES = ["winston"];
 const NOVELTY_PACKAGE_SAMPLES = ["@rslint/core", "ultracite", "@vercel/remote-rush"];
 const CATEGORY_SAMPLES = ["logging"];
+const CLASSIFICATION_SAMPLES: Array<{ packageName: string; category: string; fits: boolean }> = [
+  { packageName: "jotai", category: "state-management", fits: true },
+  { packageName: "cypress", category: "testing", fits: true },
+  { packageName: "ky", category: "http-client", fits: true },
+  { packageName: "drizzle-orm", category: "orm-database", fits: true },
+  { packageName: "ajv", category: "validation", fits: true },
+  { packageName: "esbuild", category: "bundler", fits: true },
+  { packageName: "dayjs", category: "date-time", fits: true },
+  { packageName: "gsap", category: "animation", fits: true },
+  { packageName: "react-hook-form", category: "form", fits: true },
+  { packageName: "wouter", category: "routing", fits: true },
+  { packageName: "@clerk/nextjs", category: "auth", fits: true },
+  { packageName: "pino", category: "logging", fits: true },
+  { packageName: "nx", category: "monorepo", fits: true },
+  { packageName: "sharp", category: "image", fits: true },
+  { packageName: "marked", category: "markdown", fits: true },
+  { packageName: "socket.io", category: "websocket", fits: true },
+  { packageName: "bullmq", category: "queue", fits: true },
+  { packageName: "sonner", category: "toast-notification", fits: true },
+  { packageName: "stripe", category: "payment", fits: true },
+  { packageName: "fuse.js", category: "search", fits: true },
+  { packageName: "winston", category: "http-client", fits: false },
+  { packageName: "dayjs", category: "charts", fits: false },
+  { packageName: "zustand", category: "pdf", fits: false },
+  { packageName: "nodemailer", category: "table", fits: false },
+  { packageName: "eslint", category: "payment", fits: false },
+  { packageName: "commander", category: "toast-notification", fits: false },
+  { packageName: "vite", category: "i18n", fits: false },
+  { packageName: "tailwindcss", category: "queue", fits: false },
+  { packageName: "multer", category: "image", fits: false },
+  { packageName: "ws", category: "http-client", fits: false },
+];
 
 type TaskKind = keyof typeof OUTPUT_CAP;
 
@@ -114,6 +149,7 @@ interface PromptTask {
   maxTokens: number;
   packageA?: GroundedPackageData;
   packageB?: GroundedPackageData;
+  expectedCategory?: string;
   sources: GroundingSource[];
 }
 
@@ -198,7 +234,7 @@ function estimateTaskMaxCost(model: string, task: PromptTask): number {
     estimateInputTokens(task.system, task.user),
     outputTokens(task)
   );
-  if (promptMode === "legacy") return generationCost;
+  if (promptMode === "legacy" || task.kind === "classification") return generationCost;
   const verifierInputChars =
     task.sources.reduce((total, source) => total + source.text.length, 0) +
     task.maxTokens * 4 +
@@ -402,7 +438,48 @@ async function buildCategoryTask(slug: string): Promise<PromptTask> {
   };
 }
 
+async function buildClassificationTask(
+  sample: (typeof CLASSIFICATION_SAMPLES)[number]
+): Promise<PromptTask> {
+  const [pkgRow] = await db
+    .select()
+    .from(packages)
+    .where(eq(packages.name, sample.packageName))
+    .limit(1);
+  if (!pkgRow) throw new Error(`Package not found: ${sample.packageName}`);
+  const [cat] = await db
+    .select()
+    .from(categories)
+    .where(eq(categories.slug, sample.category))
+    .limit(1);
+  if (!cat) throw new Error(`Category not found: ${sample.category}`);
+  const ownSlugs = await db
+    .select({ slug: categories.slug })
+    .from(packageCategories)
+    .innerJoin(categories, eq(packageCategories.categoryId, categories.id))
+    .where(eq(packageCategories.packageId, pkgRow.id));
+  if (ownSlugs.some((row) => row.slug === sample.category) !== sample.fits) {
+    throw new Error(`Mislabeled classification sample: ${sample.packageName} → ${sample.category}`);
+  }
+  const prompt = buildCategoryClassificationPrompt(
+    pkgRow.name,
+    pkgRow.description ?? "",
+    pkgRow.registryKeywords ?? [],
+    [{ slug: cat.slug, name: cat.name }]
+  );
+  return {
+    kind: "classification",
+    label: `${sample.packageName}:${sample.category}`,
+    ...prompt,
+    expectedCategory: sample.fits ? sample.category : "none",
+    sources: [],
+  };
+}
+
 async function buildTasks(): Promise<PromptTask[]> {
+  if (modeArg === "classification") {
+    return Promise.all(CLASSIFICATION_SAMPLES.map(buildClassificationTask));
+  }
   return [
     ...(await Promise.all(COMPARISON_SAMPLES.map(buildComparisonTask))),
     ...(await Promise.all(PACKAGE_SAMPLES.map(buildPackageTask))),
@@ -415,7 +492,7 @@ async function callModel<T>(
   client: OpenAI,
   model: string,
   task: PromptTask
-): Promise<{ data: T; cost: number }> {
+): Promise<{ data: T; cost: number; finishReason: string | null }> {
   const maxTokens = outputTokens(task);
   const effort = REASONING_EFFORT[model];
   const response = await client.chat.completions.create({
@@ -437,12 +514,16 @@ async function callModel<T>(
   const completionTokens = response.usage?.completion_tokens ?? maxTokens;
   const cost = costForTokens(model, promptTokens, completionTokens);
   const content = response.choices[0]?.message?.content;
-  if (!content) throw new ModelCallError("Empty model response", cost);
+  const finishReason = response.choices[0]?.finish_reason ?? null;
+  if (!content) throw new ModelCallError(`Empty model response finish=${finishReason}`, cost);
 
   try {
-    return { data: parseJson<T>(content), cost };
+    return { data: parseJson<T>(content), cost, finishReason };
   } catch (error) {
-    throw new ModelCallError(`Invalid JSON response: ${(error as Error).message}`, cost);
+    throw new ModelCallError(
+      `Invalid JSON response finish=${finishReason}: ${(error as Error).message}`,
+      cost
+    );
   }
 }
 
@@ -502,6 +583,26 @@ function resultDetails(
 
 async function runTask(client: OpenAI, model: string, task: PromptTask): Promise<TaskResult> {
   const start = Date.now();
+  if (task.kind === "classification") {
+    const { data, cost, finishReason } = await callModel<unknown>(client, model, task);
+    const parsed = categoryClassificationSchema.safeParse(data);
+    const answer = parsed.success ? parsed.data : null;
+    const accepted = answer !== null && answer.category !== "none" && answer.confidence !== "low";
+    const correct =
+      task.expectedCategory === "none"
+        ? answer !== null && !accepted
+        : accepted && answer.category === task.expectedCategory;
+    const pass = finishReason === "stop" && correct;
+    return {
+      model,
+      label: task.label,
+      kind: task.kind,
+      pass,
+      cost,
+      details: `${pass ? "PASS" : "FAIL"} schema=${answer ? "pass" : "fail"} finish=${finishReason} expected=${task.expectedCategory} got=${answer ? `${answer.category}/${answer.confidence}` : "-"}`,
+      timeMs: Date.now() - start,
+    };
+  }
   if (task.kind === "comparison") {
     const { data, cost } = await callModel<ComparisonResult>(client, model, task);
     const parsed = RESPONSE_SCHEMAS.comparison.safeParse(data);
@@ -591,26 +692,58 @@ async function runTask(client: OpenAI, model: string, task: PromptTask): Promise
 
 function printSummary(results: TaskResult[], spent: number) {
   out("\nSUMMARY");
-  out("Model                              Pass  Tasks  Cost");
-  out("-".repeat(58));
+  out("Model                              Pass  Tasks  Cost      Avg s");
+  out("-".repeat(68));
   for (const model of modelList) {
     const rows = results.filter((result) => result.model === model);
     if (!rows.length) continue;
     const pass = rows.filter((row) => row.pass).length;
     const cost = rows.reduce((sum, row) => sum + row.cost, 0);
+    const avgSeconds = rows.reduce((sum, row) => sum + row.timeMs, 0) / rows.length / 1000;
     out(
-      `${model.padEnd(34)} ${String(pass).padStart(2)}/${String(rows.length).padEnd(2)}  $${cost.toFixed(4)}`
+      `${model.padEnd(34)} ${String(pass).padStart(2)}/${String(rows.length).padEnd(2)}  $${cost.toFixed(4)}   ${avgSeconds.toFixed(1)}`
     );
   }
+  printClassificationBreakdown(results);
   out(`\nTotal spent: $${spent.toFixed(4)} / $${maxCostLimit.toFixed(4)}`);
+}
+
+function printClassificationBreakdown(results: TaskResult[]) {
+  const negativeLabels = new Set(
+    CLASSIFICATION_SAMPLES.filter((sample) => !sample.fits).map(
+      (sample) => `${sample.packageName}:${sample.category}`
+    )
+  );
+  const passed = (rows: TaskResult[]) => `${rows.filter((row) => row.pass).length}/${rows.length}`;
+  const header = "Model                              Positive  Negative  JSON fail  Truncated";
+  let printedHeader = false;
+  for (const model of modelList) {
+    const rows = results.filter((row) => row.model === model && row.kind === "classification");
+    if (!rows.length) continue;
+    if (!printedHeader) {
+      out("\nCLASSIFICATION");
+      out(header);
+      out("-".repeat(header.length));
+      printedHeader = true;
+    }
+    const negatives = rows.filter((row) => negativeLabels.has(row.label));
+    const positives = rows.filter((row) => !negativeLabels.has(row.label));
+    const jsonFailures = rows.filter((row) =>
+      /schema=fail|^Invalid JSON response|^Empty model response/.test(row.details)
+    ).length;
+    const truncated = rows.filter((row) => row.details.includes("finish=length")).length;
+    out(
+      `${model.padEnd(34)} ${passed(positives).padEnd(9)} ${passed(negatives).padEnd(9)} ${String(jsonFailures).padEnd(10)} ${truncated}`
+    );
+  }
 }
 
 async function main() {
   if (!Number.isFinite(maxCostLimit) || maxCostLimit <= 0 || maxCostLimit > MAX_ALLOWED_COST) {
     fail(`--max-cost must be >0 and <=${MAX_ALLOWED_COST.toFixed(2)}`);
   }
-  if (modeArg !== "grounded" && modeArg !== "legacy") {
-    fail("--mode must be grounded or legacy");
+  if (modeArg !== "grounded" && modeArg !== "legacy" && modeArg !== "classification") {
+    fail("--mode must be grounded, legacy or classification");
   }
   if (!yes) {
     out(`Dry guard: this script can spend up to $${maxCostLimit.toFixed(4)}.`);
@@ -636,7 +769,7 @@ async function main() {
   let spent = 0;
 
   out(
-    `AI model bake-off: ${modelList.length} models, ${tasks.length} tasks, mode=${promptMode}, max $${maxCostLimit.toFixed(4)}`
+    `AI model bake-off: ${modelList.length} models, ${tasks.length} tasks, mode=${modeArg}, max $${maxCostLimit.toFixed(4)}`
   );
 
   for (const model of modelList) {

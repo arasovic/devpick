@@ -843,7 +843,7 @@ function estimateGroundedItemCost(input: {
   basePromptChars: number;
   maxOutputTokens: number;
   sourceCount: number;
-  model?: string;
+  model: string;
 }): { tokens: number; cost: number } {
   const generationPromptChars =
     input.itemCount * (input.basePromptChars + CORRECTION_PROMPT_OVERHEAD_CHARS);
@@ -867,7 +867,7 @@ function estimateTokens(
   pkgCount: number,
   catCount: number,
   catSourceCount: number,
-  model?: string
+  model: string
 ): { tokens: number; cost: number; minutes: number } {
   const estimates = [
     estimateGroundedItemCost({

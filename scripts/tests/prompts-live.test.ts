@@ -9,7 +9,7 @@ import {
   dailyDownloads,
 } from "../../src/lib/schema";
 import { eq, desc } from "drizzle-orm";
-import { generateJSON, getUsageStats } from "../lib/openai";
+import { callModel, getUsageStats } from "../lib/openai";
 import {
   categoryOverviewSchema,
   comparisonContentSchema,
@@ -131,7 +131,7 @@ async function testComparison(slug: string, modelOverride?: string) {
 
   divider(`COMPARISON: ${slug} [${modelConfig.model}]`);
 
-  const { data, usage } = await generateJSON<ComparisonResult>(
+  const { data, usage } = await callModel<ComparisonResult>(
     prompt.system,
     prompt.user,
     prompt.maxTokens,
@@ -180,7 +180,7 @@ async function testPackage(name: string, modelOverride?: string) {
 
   divider(`PACKAGE: ${name} [${modelConfig.model}]`);
 
-  const { data, usage } = await generateJSON<PackageSummaryResult>(
+  const { data, usage } = await callModel<PackageSummaryResult>(
     prompt.system,
     prompt.user,
     prompt.maxTokens,
@@ -238,7 +238,7 @@ async function testCategory(slug: string, modelOverride?: string) {
 
   divider(`CATEGORY: ${slug} [${modelConfig.model}]`);
 
-  const { data, usage } = await generateJSON<CategoryOverviewResult>(
+  const { data, usage } = await callModel<CategoryOverviewResult>(
     prompt.system,
     prompt.user,
     prompt.maxTokens,
