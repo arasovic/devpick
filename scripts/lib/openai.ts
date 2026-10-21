@@ -188,6 +188,12 @@ function isRateLimitError(e: unknown): boolean {
   return msg.includes("429") || msg.includes("rate limit");
 }
 
+function describeRateLimitSource(e: unknown): string {
+  if (!(e instanceof OpenAI.APIError)) return "";
+  const metadata = (e.error as { metadata?: unknown } | undefined)?.metadata;
+  return metadata ? ` ${JSON.stringify(metadata).slice(0, 300)}` : "";
+}
+
 export async function callModel<T>(
   systemPrompt: string,
   userPrompt: string,
@@ -233,7 +239,7 @@ export async function callModel<T>(
       if (!isRateLimitError(e) || attempt === maxRetries) throw e;
       const waitSec = 10 * (attempt + 1);
       console.warn(
-        `    ↳ 429 rate limit, waiting ${waitSec}s (retry ${attempt + 1}/${maxRetries})...`
+        `    ↳ 429 rate limit${describeRateLimitSource(e)}, waiting ${waitSec}s (retry ${attempt + 1}/${maxRetries})...`
       );
       await new Promise((r) => setTimeout(r, waitSec * 1000));
     }
