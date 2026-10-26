@@ -158,10 +158,10 @@
       "slug": "form",
       "name": "Form",
       "packages": [
-        "react-hook-form",
-        "formik",
         "@tanstack/react-form",
-        "final-form"
+        "final-form",
+        "formik",
+        "react-hook-form"
       ]
     },
     {
@@ -236,9 +236,9 @@
       "slug": "file-upload",
       "name": "File Upload",
       "packages": [
-        "multer",
-        "formidable",
         "busboy",
+        "formidable",
+        "multer",
         "uploadthing"
       ]
     },
