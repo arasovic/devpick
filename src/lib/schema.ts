@@ -5,6 +5,7 @@ import {
   varchar,
   text,
   integer,
+  bigint,
   boolean,
   timestamp,
   date,
@@ -107,7 +108,7 @@ export const monthlyDownloads = pgTable(
     id: serial("id").primaryKey(),
     packageId: integer("package_id").references(() => packages.id),
     month: date("month").notNull(),
-    downloads: integer("downloads").notNull(),
+    downloads: bigint("downloads", { mode: "number" }).notNull(),
   },
   (table) => [uniqueIndex("uq_monthly_downloads_pkg_month").on(table.packageId, table.month)]
 );

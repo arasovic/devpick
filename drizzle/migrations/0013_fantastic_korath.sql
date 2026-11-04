@@ -1,0 +1,1 @@
+ALTER TABLE "monthly_downloads" ALTER COLUMN "downloads" SET DATA TYPE bigint;
