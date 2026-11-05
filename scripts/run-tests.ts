@@ -316,6 +316,12 @@ const tests: TestDefinition[] = [
     ci: true,
   },
   {
+    name: "bundle-local-targets",
+    file: "scripts/tests/bundle-local-targets.test.ts",
+    tags: ["data"],
+    ci: true,
+  },
+  {
     name: "command-search",
     file: "scripts/tests/command-search.test.ts",
     tags: ["ui", "search"],

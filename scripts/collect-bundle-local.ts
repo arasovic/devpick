@@ -14,6 +14,7 @@ import {
   getBundleInstallEnv,
   resolvePackageEntryPath,
 } from "./lib/bundle-local-hardening";
+import { needsLocalMeasurement } from "./lib/bundle-local-targets";
 
 const FAIL_CACHE_DAYS = 7;
 
@@ -87,16 +88,9 @@ async function getTargetPackages() {
 
   const statsMap = new Map(existingStats.map((s) => [s.packageId, s]));
 
-  return allPkgs.filter((pkg) => {
-    const stat = statsMap.get(pkg.id);
-    if (!stat) return true;
-    if (isForce) return true;
-    if (stat.source === "local-esbuild-failed") {
-      return stat.fetchedAt ? new Date(stat.fetchedAt) < failCutoff : true;
-    }
-    if (pkg.latestVersion && stat.version !== pkg.latestVersion) return true;
-    return false;
-  });
+  return allPkgs.filter((pkg) =>
+    needsLocalMeasurement(statsMap.get(pkg.id), pkg.latestVersion, failCutoff, isForce)
+  );
 }
 
 function createTempDir(): string {
