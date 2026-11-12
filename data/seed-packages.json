@@ -158,6 +158,7 @@
       "slug": "form",
       "name": "Form",
       "packages": [
+        "@rjsf/core",
         "@tanstack/react-form",
         "final-form",
         "formik",
