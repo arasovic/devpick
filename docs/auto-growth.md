@@ -118,6 +118,8 @@ gh run view <run-id> --log-failed
 
 Do not merge a PR whose diff contains unexpected files or seed removals. Closing it without merging prevents package/category and site promotion.
 
+The package-level review rules are in [auto-growth-review.md](auto-growth-review.md).
+
 ## Manual and diagnostic commands
 
 ```bash
