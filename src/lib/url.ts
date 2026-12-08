@@ -14,8 +14,8 @@ export function isSafeInternalPath(url: string): boolean {
   if (!url.startsWith("/") || url.startsWith("//")) return false;
 
   try {
-    const parsed = new URL(url, "https://devpick.co");
-    return parsed.origin === "https://devpick.co";
+    const parsed = new URL(url, "https://dp.arasmehmet.com");
+    return parsed.origin === "https://dp.arasmehmet.com";
   } catch {
     return false;
   }

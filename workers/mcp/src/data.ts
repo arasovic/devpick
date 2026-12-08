@@ -369,7 +369,7 @@ function rankTrending(packages: McpPackageSummary[], limit: number): McpPackageS
 }
 
 function absoluteUrl(path: string): string {
-  return `https://devpick.co${path}`;
+  return `https://dp.arasmehmet.com${path}`;
 }
 
 function toIsoString(value: Date | string | null | undefined): string | null {

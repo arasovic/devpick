@@ -4,7 +4,7 @@
     "version": "1.0.0"
   },
   "description": "Decision engine for npm packages. Side-by-side comparisons with live metrics, GitHub data, bundle measurements, and AI verdicts.",
-  "url": "https://mcp.devpick.co/mcp",
+  "url": "https://dp-mcp.arasmehmet.com/mcp",
   "transport": {
     "type": "streamable-http"
   },
@@ -13,6 +13,6 @@
   },
   "publisher": {
     "name": "devpick",
-    "url": "https://devpick.co"
+    "url": "https://dp.arasmehmet.com"
   }
 }

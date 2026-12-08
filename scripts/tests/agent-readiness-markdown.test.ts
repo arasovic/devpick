@@ -19,7 +19,7 @@ for (const bot of [
 ]) {
   assert.match(robots, new RegExp(`User-agent: ${escapeRegExp(bot)}`));
 }
-assert.match(robots, /Sitemap: https:\/\/devpick\.co\/sitemap-index\.xml/);
+assert.match(robots, /Sitemap: https:\/\/dp\.arasmehmet\.com\/sitemap-index\.xml/);
 
 const staticHeaders = readFileSync("public/_headers", "utf8");
 for (const link of [
@@ -31,13 +31,13 @@ for (const link of [
 }
 
 const runtimeResponse = await applySecurityHeaders(
-  new Request("https://devpick.co/redux-vs-zustand"),
+  new Request("https://dp.arasmehmet.com/redux-vs-zustand"),
   new Response("<html></html>", { headers: { "content-type": "text/html; charset=utf-8" } })
 );
 assert.equal(runtimeResponse.headers.get("link")?.includes("</llms.txt>"), true);
 
 assert.match(llmsSource, /## Agent surface \(MCP\)/);
-assert.match(llmsSource, /https:\/\/mcp\.devpick\.co\/mcp/);
+assert.match(llmsSource, /https:\/\/dp-mcp\.arasmehmet\.com\/mcp/);
 for (const toolName of [
   "search-packages",
   "compare-packages",
@@ -52,7 +52,7 @@ const originalFetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const request = new Request(input, init);
   const url = request.url;
-  if (url === "https://devpick.co/redux-vs-zustand.md") {
+  if (url === "https://dp.arasmehmet.com/redux-vs-zustand.md") {
     if (request.headers.get("if-none-match") === '"md-etag"') {
       return new Response(null, { status: 304, headers: { etag: '"md-etag"' } });
     }
@@ -60,7 +60,7 @@ globalThis.fetch = async (input, init) => {
       headers: { "content-type": "text/markdown; charset=utf-8" },
     });
   }
-  if (url === "https://devpick.co/pkg/fuse.js.md") {
+  if (url === "https://dp.arasmehmet.com/pkg/fuse.js.md") {
     return new Response("# fuse.js", {
       headers: { "content-type": "text/markdown; charset=utf-8" },
     });
@@ -71,7 +71,7 @@ globalThis.fetch = async (input, init) => {
 try {
   const negotiated = await onRequest(
     createMiddlewareContext(
-      new Request("https://devpick.co/redux-vs-zustand", {
+      new Request("https://dp.arasmehmet.com/redux-vs-zustand", {
         headers: { accept: "text/markdown" },
       }),
       new Response("html", { headers: { "content-type": "text/html" } })
@@ -83,7 +83,7 @@ try {
 
   const htmlOnly = await onRequest(
     createMiddlewareContext(
-      new Request("https://devpick.co/redux-vs-zustand", {
+      new Request("https://dp.arasmehmet.com/redux-vs-zustand", {
         headers: { accept: "text/markdown;q=0, text/html;q=1" },
       }),
       new Response("html", { headers: { "content-type": "text/html" } })
@@ -95,7 +95,7 @@ try {
 
   const htmlPreferred = await onRequest(
     createMiddlewareContext(
-      new Request("https://devpick.co/redux-vs-zustand", {
+      new Request("https://dp.arasmehmet.com/redux-vs-zustand", {
         headers: { accept: "text/html;q=1, text/markdown;q=0.1" },
       }),
       new Response("html", { headers: { "content-type": "text/html" } })
@@ -107,7 +107,7 @@ try {
 
   const wildcardPreferred = await onRequest(
     createMiddlewareContext(
-      new Request("https://devpick.co/redux-vs-zustand", {
+      new Request("https://dp.arasmehmet.com/redux-vs-zustand", {
         headers: { accept: "*/*;q=1, text/markdown;q=0.1" },
       }),
       new Response("html", { headers: { "content-type": "text/html" } })
@@ -120,7 +120,7 @@ try {
   const htmlWithInlineScript = "<html><script>window.__test = true;</script></html>";
   const getHtmlWithInlineScript = await onRequest(
     createStaticHtmlMiddlewareContext(
-      new Request("https://devpick.co/redux-vs-zustand", {
+      new Request("https://dp.arasmehmet.com/redux-vs-zustand", {
         headers: { accept: "text/html" },
       }),
       htmlWithInlineScript
@@ -128,7 +128,7 @@ try {
   );
   const headHtmlWithInlineScript = await onRequest(
     createStaticHtmlMiddlewareContext(
-      new Request("https://devpick.co/redux-vs-zustand", {
+      new Request("https://dp.arasmehmet.com/redux-vs-zustand", {
         headers: { accept: "text/html" },
         method: "HEAD",
       }),
@@ -142,7 +142,7 @@ try {
   assert.equal(headHtmlWithInlineScript.headers.get("vary"), "Accept");
   assert.equal(await headHtmlWithInlineScript.text(), "");
 
-  const apiHeadRequest = new Request("https://devpick.co/api/status", { method: "HEAD" });
+  const apiHeadRequest = new Request("https://dp.arasmehmet.com/api/status", { method: "HEAD" });
   let apiDownstreamMethod = "";
   const apiHeadResponse = await onRequest({
     request: apiHeadRequest,
@@ -155,7 +155,7 @@ try {
   assert.equal(apiDownstreamMethod, "HEAD");
   assert.equal(apiHeadResponse.headers.get("content-security-policy"), null);
 
-  const rangedHeadRequest = new Request("https://devpick.co/redux-vs-zustand", {
+  const rangedHeadRequest = new Request("https://dp.arasmehmet.com/redux-vs-zustand", {
     method: "HEAD",
     headers: {
       accept: "text/html",
@@ -187,7 +187,7 @@ try {
   );
 
   for (const method of ["GET", "HEAD"]) {
-    const conditionalHtmlRequest = new Request("https://devpick.co/redux-vs-zustand", {
+    const conditionalHtmlRequest = new Request("https://dp.arasmehmet.com/redux-vs-zustand", {
       method,
       headers: { accept: "text/html", "if-none-match": '"html-etag"' },
     });
@@ -208,7 +208,7 @@ try {
   for (const method of ["GET", "HEAD"]) {
     const conditionalMarkdownResponse = await onRequest(
       createMiddlewareContext(
-        new Request("https://devpick.co/redux-vs-zustand", {
+        new Request("https://dp.arasmehmet.com/redux-vs-zustand", {
           method,
           headers: { accept: "text/markdown", "if-none-match": '"md-etag"' },
         }),
@@ -226,7 +226,7 @@ try {
 
   const packageSlugWithJsExtension = await onRequest(
     createMiddlewareContext(
-      new Request("https://devpick.co/pkg/fuse.js", {
+      new Request("https://dp.arasmehmet.com/pkg/fuse.js", {
         headers: { accept: "text/markdown" },
       }),
       new Response("html", { headers: { "content-type": "text/html" } })
@@ -240,7 +240,7 @@ try {
 
   const apiResponse = await onRequest(
     createMiddlewareContext(
-      new Request("https://devpick.co/api/script.js", {
+      new Request("https://dp.arasmehmet.com/api/script.js", {
         headers: { accept: "text/markdown" },
       }),
       new Response("script", { headers: { "content-type": "application/javascript" } })
@@ -252,7 +252,7 @@ try {
 
   const apiRootResponse = await onRequest(
     createMiddlewareContext(
-      new Request("https://devpick.co/api", {
+      new Request("https://dp.arasmehmet.com/api", {
         headers: { accept: "text/markdown" },
       }),
       new Response("api", { headers: { "content-type": "application/json" } })
@@ -263,7 +263,7 @@ try {
 
   const astroAssetResponse = await onRequest(
     createMiddlewareContext(
-      new Request("https://devpick.co/_astro/client.js", {
+      new Request("https://dp.arasmehmet.com/_astro/client.js", {
         headers: { accept: "text/markdown" },
       }),
       new Response("asset", { headers: { "content-type": "application/javascript" } })

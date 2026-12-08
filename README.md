@@ -2,7 +2,7 @@
 
 SEO-driven, static-first npm package comparison platform. Answers "which one should I use?" in 30 seconds with real data.
 
-**Live:** [devpick.co](https://devpick.co)
+**Live:** [dp.arasmehmet.com](https://dp.arasmehmet.com)
 
 ## Tech Stack
 

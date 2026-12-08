@@ -1,6 +1,6 @@
 # devpick MCP Worker
 
-Phase 2 MCP Worker for `https://mcp.devpick.co/mcp`.
+Phase 2 MCP Worker for `https://dp-mcp.arasmehmet.com/mcp`.
 
 ## Tools
 
@@ -93,12 +93,12 @@ pnpm --filter @devpick/mcp run deploy
 
 The package deploy script runs `wrangler deploy`.
 
-`workers/mcp/wrangler.toml` binds the Worker to `mcp.devpick.co/*` in the `devpick.co` zone. If route binding is unavailable, configure Cloudflare DNS for `mcp` in the same zone and redeploy.
+`workers/mcp/wrangler.toml` attaches the Worker to the custom domain `dp-mcp.arasmehmet.com`. Cloudflare creates the DNS record and certificate on deploy.
 
 Production discovery smoke:
 
 ```sh
-curl -i https://mcp.devpick.co/mcp \
+curl -i https://dp-mcp.arasmehmet.com/mcp \
   -H "Content-Type: application/json" \
   -H "Accept: application/json, text/event-stream" \
   -H "MCP-Protocol-Version: 2026-07-28" \

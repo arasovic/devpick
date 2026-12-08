@@ -13,7 +13,7 @@ try {
   console.error("About page stats failed:", err);
 }
 
-const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
+const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://dp.arasmehmet.com";
 const pageUrl = `${siteUrl}/about`;
 
 const title = "About devpick · Data-Driven npm Package Comparisons";
@@ -47,8 +47,8 @@ const breadcrumbLd = safeJsonLd({
       <p class="type-body text-[16px] leading-[1.65] text-ink dark:text-bone">
         devpick is a data-driven platform that helps developers compare npm packages side by side.
         With {statsText}, devpick surfaces real metrics: downloads, bundle size, GitHub activity,
-        and dependency count, so you can make informed decisions about which packages to use in
-        your projects.
+        and dependency count, so you can make informed decisions about which packages to use in your
+        projects.
       </p>
     </section>
 
@@ -100,8 +100,8 @@ const breadcrumbLd = safeJsonLd({
       <p class="type-body text-[16px] leading-[1.65] text-ink dark:text-bone">
         Comparisons are organized alphabetically (e.g., "redux-vs-zustand," not "zustand-vs-redux")
         and reverse URL variants redirect to the canonical version. There are no paid rankings or
-        sponsored placements; package ordering within categories is based on weekly download
-        counts. Browse categories like <a
+        sponsored placements; package ordering within categories is based on weekly download counts.
+        Browse categories like <a
           href="/best/state-management"
           class="text-amber underline decoration-rule-strong/30 underline-offset-2 hover:decoration-amber"
           >State Management</a

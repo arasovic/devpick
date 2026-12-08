@@ -22,7 +22,7 @@ const redux: McpPackageSummary = {
   bundleGzipBytes: 12000,
   bundleRawBytes: 46000,
   status: "active",
-  url: "https://devpick.co/pkg/redux",
+  url: "https://dp.arasmehmet.com/pkg/redux",
 };
 
 const zustand: McpPackageSummary = {
@@ -36,7 +36,7 @@ const zustand: McpPackageSummary = {
   bundleGzipBytes: 3100,
   bundleRawBytes: 11200,
   status: "active",
-  url: "https://devpick.co/pkg/zustand",
+  url: "https://dp.arasmehmet.com/pkg/zustand",
 };
 
 const axios: McpPackageStats = {
@@ -73,7 +73,7 @@ const vitestDetails: McpPackageDetails = {
       slug: "jest-vs-vitest",
       packageAName: "jest",
       packageBName: "vitest",
-      url: "https://devpick.co/jest-vs-vitest",
+      url: "https://dp.arasmehmet.com/jest-vs-vitest",
     },
   ],
 };
@@ -91,7 +91,7 @@ const dataSource: McpDataSource = {
       return {
         comparisonAvailable: true,
         slug: "redux-vs-zustand",
-        url: "https://devpick.co/redux-vs-zustand",
+        url: "https://dp.arasmehmet.com/redux-vs-zustand",
         verdictText: "Redux is stricter; Zustand is smaller.",
         generatedAt: "2026-06-01T00:00:00.000Z",
         criteria: {

@@ -43,7 +43,7 @@ for (const tool of toolDefinitions) {
   assert.match(content, new RegExp(`name: ${escapeRegExp(tool.name)}`));
   assert.match(content, new RegExp(`description: ${escapeRegExp(tool.description)}`));
   assert.match(content, new RegExp(`# ${escapeRegExp(tool.name)}`));
-  assert.match(content, /https:\/\/mcp\.devpick\.co\/mcp/);
+  assert.match(content, /https:\/\/dp-mcp\.arasmehmet\.com\/mcp/);
   assert.match(content, new RegExp(`Tool name: \`${escapeRegExp(tool.name)}\``));
   assert.match(content, /## Input Schema/);
   assert.match(content, /## Example Invocation/);

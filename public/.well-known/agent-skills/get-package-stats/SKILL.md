@@ -11,7 +11,7 @@ Get npm, GitHub, bundle, status, and monthly download metrics for a package.
 
 ## MCP Transport
 
-- Endpoint: `https://mcp.devpick.co/mcp`
+- Endpoint: `https://dp-mcp.arasmehmet.com/mcp`
 - Transport: `streamable-http`
 - Tool name: `get-package-stats`
 

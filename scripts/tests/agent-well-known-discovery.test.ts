@@ -7,10 +7,10 @@ assert.equal(existsSync(serverCardPath), true);
 const serverCard = JSON.parse(readFileSync(serverCardPath, "utf8"));
 assert.equal(serverCard.serverInfo.name, "devpick");
 assert.equal(serverCard.serverInfo.version, "1.0.0");
-assert.equal(serverCard.url, "https://mcp.devpick.co/mcp");
+assert.equal(serverCard.url, "https://dp-mcp.arasmehmet.com/mcp");
 assert.equal(serverCard.transport.type, "streamable-http");
 assert.equal(serverCard.capabilities.tools, true);
-assert.equal(serverCard.publisher.url, "https://devpick.co");
+assert.equal(serverCard.publisher.url, "https://dp.arasmehmet.com");
 assert.equal(serverCard.$schema, undefined);
 assert.equal(JSON.stringify(serverCard).includes("OAuth"), false);
 
@@ -18,20 +18,22 @@ const apiCatalogPath = "public/.well-known/api-catalog";
 assert.equal(existsSync(apiCatalogPath), true);
 const apiCatalog = JSON.parse(readFileSync(apiCatalogPath, "utf8"));
 assert.equal(apiCatalog.linkset.length, 1);
-assert.equal(apiCatalog.linkset[0].anchor, "https://mcp.devpick.co/mcp");
+assert.equal(apiCatalog.linkset[0].anchor, "https://dp-mcp.arasmehmet.com/mcp");
 assert.equal(
   apiCatalog.linkset[0]["service-desc"].some(
-    (item: { href: string }) => item.href === "https://devpick.co/.well-known/mcp/server-card.json"
+    (item: { href: string }) =>
+      item.href === "https://dp.arasmehmet.com/.well-known/mcp/server-card.json"
   ),
   true
 );
 assert.equal(
   apiCatalog.linkset[0]["service-desc"].some(
-    (item: { href: string }) => item.href === "https://mcp.devpick.co/.well-known/openapi.json"
+    (item: { href: string }) =>
+      item.href === "https://dp-mcp.arasmehmet.com/.well-known/openapi.json"
   ),
   true
 );
-assert.equal(apiCatalog.linkset[0].status[0].href, "https://mcp.devpick.co/health");
+assert.equal(apiCatalog.linkset[0].status[0].href, "https://dp-mcp.arasmehmet.com/health");
 assert.doesNotMatch(JSON.stringify(apiCatalog), /oauth|protected|premium/i);
 
 const staticHeaders = readFileSync("public/_headers", "utf8");
@@ -47,7 +49,7 @@ for (const expected of [
 assert.doesNotMatch(staticHeaders, /oauth-authorization-server|oauth-protected-resource/);
 
 const htmlResponse = await applySecurityHeaders(
-  new Request("https://devpick.co/"),
+  new Request("https://dp.arasmehmet.com/"),
   new Response("<html></html>", { headers: { "content-type": "text/html; charset=utf-8" } })
 );
 const link = htmlResponse.headers.get("link") ?? "";
@@ -64,7 +66,7 @@ assert.equal(link.includes("oauth-authorization-server"), false);
 assert.equal(link.includes("oauth-protected-resource"), false);
 
 const apiCatalogResponse = await applySecurityHeaders(
-  new Request("https://devpick.co/.well-known/api-catalog"),
+  new Request("https://dp.arasmehmet.com/.well-known/api-catalog"),
   new Response(JSON.stringify(apiCatalog), { headers: { "content-type": "text/plain" } })
 );
 assert.equal(
@@ -74,4 +76,4 @@ assert.equal(
 assert.equal(apiCatalogResponse.headers.get("access-control-allow-origin"), "*");
 
 const csp = htmlResponse.headers.get("content-security-policy") ?? "";
-assert.match(csp, /connect-src 'self' https:\/\/mcp\.devpick\.co/);
+assert.match(csp, /connect-src 'self' https:\/\/dp-mcp\.arasmehmet\.com/);

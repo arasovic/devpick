@@ -226,7 +226,7 @@ function getSiteOrigin(env: Env, origin: string | null, mode: RuntimeMode): stri
     return new URL(origin).origin;
   }
 
-  return "https://devpick.co";
+  return "https://dp.arasmehmet.com";
 }
 
 function getErrorType(error: unknown): string {

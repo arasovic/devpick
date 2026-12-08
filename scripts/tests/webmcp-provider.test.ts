@@ -15,7 +15,7 @@ assert.match(source, /navigator\.modelContext/);
 assert.ok(source.indexOf("document.modelContext") < source.indexOf("navigator.modelContext"));
 assert.match(source, /registerTool/);
 assert.match(source, /provideContext/);
-assert.match(source, /https:\/\/mcp\.devpick\.co\/mcp/);
+assert.match(source, /https:\/\/dp-mcp\.arasmehmet\.com\/mcp/);
 assert.match(source, /"tools\/call"/);
 assert.match(source, /text\/event-stream/);
 assert.match(source, /application\/json/);

@@ -11,7 +11,7 @@ Compare two npm packages side-by-side with metrics and a devpick verdict when av
 
 ## MCP Transport
 
-- Endpoint: `https://mcp.devpick.co/mcp`
+- Endpoint: `https://dp-mcp.arasmehmet.com/mcp`
 - Transport: `streamable-http`
 - Tool name: `compare-packages`
 

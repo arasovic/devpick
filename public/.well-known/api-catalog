@@ -1,26 +1,26 @@
 {
   "linkset": [
     {
-      "anchor": "https://mcp.devpick.co/mcp",
+      "anchor": "https://dp-mcp.arasmehmet.com/mcp",
       "service-desc": [
         {
-          "href": "https://devpick.co/.well-known/mcp/server-card.json",
+          "href": "https://dp.arasmehmet.com/.well-known/mcp/server-card.json",
           "type": "application/json"
         },
         {
-          "href": "https://mcp.devpick.co/.well-known/openapi.json",
+          "href": "https://dp-mcp.arasmehmet.com/.well-known/openapi.json",
           "type": "application/json"
         }
       ],
       "service-doc": [
         {
-          "href": "https://devpick.co/llms.txt",
+          "href": "https://dp.arasmehmet.com/llms.txt",
           "type": "text/plain"
         }
       ],
       "status": [
         {
-          "href": "https://mcp.devpick.co/health",
+          "href": "https://dp-mcp.arasmehmet.com/health",
           "type": "application/json"
         }
       ]

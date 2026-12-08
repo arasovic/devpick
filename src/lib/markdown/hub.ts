@@ -1,4 +1,4 @@
-export const SITE_URL = "https://devpick.co";
+export const SITE_URL = "https://dp.arasmehmet.com";
 
 export interface MarkdownLink {
   label: string;

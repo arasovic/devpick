@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import worker from "../../workers/mcp/src/index";
 
 const protocolVersion = "2026-07-28";
-const endpoint = "https://mcp.devpick.co/mcp";
+const endpoint = "https://dp-mcp.arasmehmet.com/mcp";
 const env = {
   DATABASE_URL: "postgresql://user:pass@example.com:5432/devpick",
 };
@@ -104,7 +104,7 @@ const legacyInitialize = await worker.fetch(
   new Request(endpoint, {
     method: "POST",
     headers: {
-      Host: "mcp.devpick.co",
+      Host: "dp-mcp.arasmehmet.com",
       "Content-Type": "application/json",
       Accept: "application/json, text/event-stream",
     },
@@ -133,7 +133,7 @@ const legacyDirectCall = await worker.fetch(
   new Request(endpoint, {
     method: "POST",
     headers: {
-      Host: "mcp.devpick.co",
+      Host: "dp-mcp.arasmehmet.com",
       "Content-Type": "application/json",
       Accept: "application/json, text/event-stream",
     },
@@ -158,8 +158,8 @@ const allowedPreflight = await worker.fetch(
   new Request(endpoint, {
     method: "OPTIONS",
     headers: {
-      Origin: "https://devpick.co",
-      Host: "mcp.devpick.co",
+      Origin: "https://dp.arasmehmet.com",
+      Host: "dp-mcp.arasmehmet.com",
       "Access-Control-Request-Method": "POST",
       "Access-Control-Request-Headers":
         "content-type, accept, mcp-protocol-version, mcp-method, mcp-name",

@@ -7,7 +7,7 @@ const input: FeedbackInput = {
   pageSlug: "react-vs-vue",
   pageType: "comparison",
   feedbackType: "inaccuracy",
-  pageUrl: "https://devpick.co/react-vs-vue",
+  pageUrl: "https://dp.arasmehmet.com/react-vs-vue",
   message: "Bundle size looks outdated.",
 };
 
@@ -18,7 +18,7 @@ assert.notEqual(hash, await hashClientIp("203.0.113.10", "other-secret"));
 
 assert.equal(
   getClientIp(
-    new Request("https://devpick.co/api/feedback", {
+    new Request("https://dp.arasmehmet.com/api/feedback", {
       headers: { "cf-connecting-ip": "203.0.113.10" },
     }),
     "production"
@@ -27,20 +27,23 @@ assert.equal(
 );
 assert.equal(
   getClientIp(
-    new Request("https://devpick.co/api/feedback", {
+    new Request("https://dp.arasmehmet.com/api/feedback", {
       headers: { "x-forwarded-for": "203.0.113.11, 198.51.100.1" },
     }),
     "development"
   ),
   "203.0.113.11"
 );
-assert.equal(getClientIp(new Request("https://devpick.co/api/feedback"), "production"), null);
+assert.equal(
+  getClientIp(new Request("https://dp.arasmehmet.com/api/feedback"), "production"),
+  null
+);
 
 const message = buildTelegramMessage(input, 123, "fb_test");
 assert.match(message, /New devpick feedback/);
 assert.match(message, /Type: inaccuracy/);
 assert.match(message, /Page: comparison \/ react-vs-vue/);
-assert.match(message, /URL: https:\/\/devpick\.co\/react-vs-vue/);
+assert.match(message, /URL: https:\/\/dp\.arasmehmet\.com\/react-vs-vue/);
 assert.match(message, /Feedback ID: 123/);
 assert.match(message, /Request ID: fb_test/);
 

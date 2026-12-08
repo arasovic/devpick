@@ -21,7 +21,7 @@ const totalPackages = new Set(allCategories.flatMap((c) => c.packages.map((p) =>
 const totalComparisons = new Set(allCategories.flatMap((c) => c.comparisons.map((cm) => cm.slug)))
   .size;
 
-const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
+const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://dp.arasmehmet.com";
 const pageUrl = `${siteUrl}/best`;
 
 const title = `All Categories · npm Package Library Index | devpick`;

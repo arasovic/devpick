@@ -54,7 +54,7 @@ const checks: MarkdownBuildCheck[] = [
       "## Site structure",
       "## Markdown variant",
       "## Agent surface (MCP)",
-      "https://mcp.devpick.co/mcp",
+      "https://dp-mcp.arasmehmet.com/mcp",
       "search-packages",
       "compare-packages",
       "get-package-stats",

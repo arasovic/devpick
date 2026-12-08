@@ -238,7 +238,7 @@ export function comparisonOg({
           opacity: 0.45,
         }}
       >
-        <span>devpick.co</span>
+        <span>dp.arasmehmet.com</span>
         <span />
       </div>
     </div>
@@ -366,7 +366,7 @@ export function packageOg({ name, description, categoryName, stats }: PackageOgP
           opacity: 0.45,
         }}
       >
-        <span>devpick.co</span>
+        <span>dp.arasmehmet.com</span>
         <span />
       </div>
     </div>
@@ -484,7 +484,7 @@ export function categoryOg({ name, packageCount, comparisonCount, description }:
           opacity: 0.45,
         }}
       >
-        <span>devpick.co</span>
+        <span>dp.arasmehmet.com</span>
         <span />
       </div>
     </div>
@@ -598,7 +598,7 @@ export function staticPageOg({ section, title, description, stats }: StaticPageO
           opacity: 0.45,
         }}
       >
-        <span>devpick.co</span>
+        <span>dp.arasmehmet.com</span>
         <span />
       </div>
     </div>
@@ -690,7 +690,7 @@ export function defaultOg({
           opacity: 0.45,
         }}
       >
-        <span>devpick.co</span>
+        <span>dp.arasmehmet.com</span>
         <span />
       </div>
     </div>

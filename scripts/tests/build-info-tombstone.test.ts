@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { onRequest } from "../../functions/build-info.json.ts";
 
 const response = await onRequest({
-  request: new Request("https://devpick.co/build-info.json"),
+  request: new Request("https://dp.arasmehmet.com/build-info.json"),
   params: {},
   env: {},
 });

@@ -15,7 +15,7 @@ const totalComparisons = new Set(
   categoriesWithComps.flatMap((cat) => cat.comparisons.map((c) => c.slug))
 ).size;
 
-const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
+const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://dp.arasmehmet.com";
 const pageUrl = `${siteUrl}/comparisons`;
 
 const title = `All npm Package Comparisons (${new Date().getFullYear()}) | devpick`;

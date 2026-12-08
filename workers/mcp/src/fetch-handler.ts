@@ -38,10 +38,10 @@ export function createWorkerFetch<TContext>(createMcpHandler: McpHandlerFactory<
     const handler = createMcpHandler(serverFactory, {
       route: MCP_ROUTE,
       legacy: "stateless",
-      allowedHostnames: ["mcp.devpick.co", "localhost", "127.0.0.1"],
+      allowedHostnames: ["dp-mcp.arasmehmet.com", "localhost", "127.0.0.1"],
       allowedOriginHostnames: [
-        "devpick.co",
-        "mcp.devpick.co",
+        "dp.arasmehmet.com",
+        "dp-mcp.arasmehmet.com",
         "claude.ai",
         "claude.com",
         "localhost",

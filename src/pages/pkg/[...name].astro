@@ -46,7 +46,7 @@ const pkgStatus = getPackageStatus(pkg);
 const hasChart = downloads.length > 1;
 const chartSeries = hasChart ? [{ name: pkg.name, color: "#d97c2e", data: downloads }] : [];
 
-const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
+const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://dp.arasmehmet.com";
 const pageUrl = `${siteUrl}/pkg/${pkg.name}`;
 const safeRepositoryUrl = getSafeExternalUrl(pkg.repositoryUrl);
 const safeHomepageUrl = getSafeExternalUrl(pkg.homepage);

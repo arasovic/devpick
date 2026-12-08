@@ -56,13 +56,13 @@ if (hasBuiltInlineScript) {
   const runtimeScriptSrc = getScriptSrc(runtimeCsp);
   assert.doesNotMatch(runtimeScriptSrc, /'unsafe-inline'/);
   assert.match(runtimeScriptSrc, /'self'/);
-  assert.match(runtimeCsp, /connect-src 'self' https:\/\/mcp\.devpick\.co/);
+  assert.match(runtimeCsp, /connect-src 'self' https:\/\/dp-mcp\.arasmehmet\.com/);
   for (const hash of hashes) {
     assert.match(runtimeScriptSrc, new RegExp(`'${escapeRegExp(hash)}'`));
   }
 
   const htmlResponse = await applySecurityHeaders(
-    new Request("https://devpick.co/react-vs-vue"),
+    new Request("https://dp.arasmehmet.com/react-vs-vue"),
     new Response(sampleHtml, {
       headers: { "content-type": "text/html; charset=utf-8" },
     })
@@ -72,7 +72,7 @@ if (hasBuiltInlineScript) {
   assert.doesNotMatch(responseScriptSrc, /'unsafe-inline'/);
 
   const fontResponse = await applySecurityHeaders(
-    new Request("https://devpick.co/fonts/Recursive.woff2"),
+    new Request("https://dp.arasmehmet.com/fonts/Recursive.woff2"),
     new Response("font")
   );
   assert.equal(fontResponse.headers.get("cache-control"), "public, max-age=31536000, immutable");

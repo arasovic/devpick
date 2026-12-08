@@ -3,8 +3,8 @@ import { toolNames } from "./tool-definitions";
 export const mcpMetadata = {
   name: "devpick-mcp",
   version: "1.0.0",
-  endpoint: "https://mcp.devpick.co/mcp",
-  origin: "https://mcp.devpick.co",
+  endpoint: "https://dp-mcp.arasmehmet.com/mcp",
+  origin: "https://dp-mcp.arasmehmet.com",
   tools: toolNames,
 } as const;
 

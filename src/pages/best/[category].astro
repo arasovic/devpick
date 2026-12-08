@@ -34,7 +34,7 @@ const sortedPackages = [...category.packages].sort((a, b) => {
   return (b.weeklyDownloads ?? 0) - (a.weeklyDownloads ?? 0);
 });
 
-const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://devpick.co";
+const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://dp.arasmehmet.com";
 const pageUrl = `${siteUrl}/best/${category.slug}`;
 
 const title = `Best ${category.name} Libraries & Packages (${new Date().getFullYear()}) | devpick`;

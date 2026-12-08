@@ -11,7 +11,7 @@ const sitemapDates: Record<string, string> = existsSync(sitemapDatesPath)
   : {};
 
 export default defineConfig({
-  site: "https://devpick.co",
+  site: "https://dp.arasmehmet.com",
   output: "static",
   trailingSlash: "never",
   build: {

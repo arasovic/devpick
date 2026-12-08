@@ -11,7 +11,7 @@ const validPayload = {
   page_slug: "react-vs-vue",
   page_type: "comparison",
   feedback_type: "inaccuracy",
-  page_url: "https://devpick.co/react-vs-vue",
+  page_url: "https://dp.arasmehmet.com/react-vs-vue",
   message: "Bundle size looks outdated.",
   company: "",
 };
@@ -35,7 +35,7 @@ function createFeedbackRequest(
 ): Request {
   const headers = new Headers({
     "content-type": "application/json",
-    origin: "https://devpick.co",
+    origin: "https://dp.arasmehmet.com",
     "cf-connecting-ip": "203.0.113.10",
     ...init.headers,
   });
@@ -46,7 +46,7 @@ function createFeedbackRequest(
     requestInit.body = init.raw ? String(body) : JSON.stringify(body);
   }
 
-  return new Request("https://devpick.co/api/feedback", requestInit);
+  return new Request("https://dp.arasmehmet.com/api/feedback", requestInit);
 }
 
 function createDependencies(overrides: Partial<FeedbackDependencies<TestDb>> = {}): {
@@ -326,7 +326,7 @@ globalThis.fetch = (async (input) => {
   });
 }) as typeof fetch;
 const umamiResponse = await onRequest({
-  request: new Request("https://devpick.co/api/script.js", { method: "GET" }),
+  request: new Request("https://dp.arasmehmet.com/api/script.js", { method: "GET" }),
   params: { path: "script.js" },
   env: {},
 } as never);
@@ -344,7 +344,7 @@ globalThis.fetch = originalFetch;
   }) as typeof fetch;
 
   const response = await onRequest({
-    request: new Request("https://devpick.co/api/send", {
+    request: new Request("https://dp.arasmehmet.com/api/send", {
       method: "POST",
       headers: {
         "user-agent": "Googlebot/2.1",
@@ -374,7 +374,7 @@ globalThis.fetch = originalFetch;
 
   const body = JSON.stringify({ type: "event", payload: { name: "engaged_session" } });
   const response = await onRequest({
-    request: new Request("https://devpick.co/api/send", {
+    request: new Request("https://dp.arasmehmet.com/api/send", {
       method: "POST",
       headers: {
         "user-agent":

@@ -11,7 +11,7 @@ Search npm packages indexed by devpick by name or description.
 
 ## MCP Transport
 
-- Endpoint: `https://mcp.devpick.co/mcp`
+- Endpoint: `https://dp-mcp.arasmehmet.com/mcp`
 - Transport: `streamable-http`
 - Tool name: `search-packages`
 

@@ -217,9 +217,9 @@ jobs:
           (async () => {
             const urls = fs.readFileSync('/tmp/urls.txt', 'utf-8').trim().split('\n');
             const payload = {
-              host: 'devpick.co',
+              host: 'dp.arasmehmet.com',
               key: process.env.INDEXNOW_KEY,
-              keyLocation: 'https://devpick.co/' + process.env.INDEXNOW_KEY + '.txt',
+              keyLocation: 'https://dp.arasmehmet.com/' + process.env.INDEXNOW_KEY + '.txt',
               urlList: urls
             };
             const r = await fetch('https://api.indexnow.org/indexnow', {

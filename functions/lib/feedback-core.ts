@@ -141,7 +141,7 @@ export function isAllowedOrigin(
     return mode === "development";
   }
 
-  if (origin === "https://devpick.co") {
+  if (origin === "https://dp.arasmehmet.com") {
     return true;
   }
 

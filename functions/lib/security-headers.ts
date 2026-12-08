@@ -45,7 +45,7 @@ export async function buildContentSecurityPolicy(html: string): Promise<string> 
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",
-    "connect-src 'self' https://mcp.devpick.co",
+    "connect-src 'self' https://dp-mcp.arasmehmet.com",
     "base-uri 'self'",
     "object-src 'none'",
     "frame-ancestors 'none'",

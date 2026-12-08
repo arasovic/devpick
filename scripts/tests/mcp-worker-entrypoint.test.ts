@@ -27,11 +27,11 @@ assert.match(wranglerConfig, /name = "devpick-mcp"/);
 assert.match(wranglerConfig, /main = "src\/index\.ts"/);
 assert.match(wranglerConfig, /compatibility_date = "2026-06-07"/);
 assert.match(wranglerConfig, /nodejs_compat/);
-assert.match(wranglerConfig, /pattern = "mcp\.devpick\.co\/\*"/);
-assert.match(wranglerConfig, /zone_name = "devpick\.co"/);
+assert.match(wranglerConfig, /pattern = "dp-mcp\.arasmehmet\.com"/);
+assert.match(wranglerConfig, /custom_domain = true/);
 
 const readme = readFileSync("workers/mcp/README.md", "utf8");
-assert.match(readme, /https:\/\/mcp\.devpick\.co\/mcp/);
+assert.match(readme, /https:\/\/dp-mcp\.arasmehmet\.com\/mcp/);
 assert.match(readme, /wrangler secret put DATABASE_URL/);
 assert.match(readme, /wrangler deploy/);
 assert.doesNotMatch(readme, /agent-skills|server-card|api-catalog|OAuth|OIDC/);
@@ -79,7 +79,7 @@ const server = createServer({
 
 assert.equal(typeof server.registerTool, "function");
 
-const request = new Request("https://mcp.devpick.co/mcp", { method: "POST" });
+const request = new Request("https://dp-mcp.arasmehmet.com/mcp", { method: "POST" });
 const env = {
   DATABASE_URL: "postgresql://user:pass@example.com:5432/devpick",
 };
@@ -96,10 +96,10 @@ const fetch = createWorkerFetch((createdServer, options) => {
   assert.equal(typeof createdServer, "function");
   handlerRoute = options.route;
   assert.equal(options.legacy, "stateless");
-  assert.deepEqual(options.allowedHostnames, ["mcp.devpick.co", "localhost", "127.0.0.1"]);
+  assert.deepEqual(options.allowedHostnames, ["dp-mcp.arasmehmet.com", "localhost", "127.0.0.1"]);
   assert.deepEqual(options.allowedOriginHostnames, [
-    "devpick.co",
-    "mcp.devpick.co",
+    "dp.arasmehmet.com",
+    "dp-mcp.arasmehmet.com",
     "claude.ai",
     "claude.com",
     "localhost",

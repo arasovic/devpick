@@ -4,5 +4,5 @@ compatibility_date = "2026-06-07"
 compatibility_flags = ["nodejs_compat"]
 
 [[routes]]
-pattern = "mcp.devpick.co/*"
-zone_name = "devpick.co"
+pattern = "dp-mcp.arasmehmet.com"
+custom_domain = true

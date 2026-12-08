@@ -5,7 +5,7 @@ import { toInputJsonSchema } from "../workers/mcp/src/json-schema";
 import { toolDefinitions } from "../workers/mcp/src/tool-definitions";
 
 const outputRoot = "public/.well-known/agent-skills";
-const endpoint = "https://mcp.devpick.co/mcp";
+const endpoint = "https://dp-mcp.arasmehmet.com/mcp";
 
 const examples: Record<string, { input: unknown; output: unknown }> = {
   "search-packages": {

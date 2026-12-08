@@ -36,7 +36,11 @@ const ctx = {
   passThroughOnException() {},
 };
 
-const health = await fetch(new Request("https://mcp.devpick.co/health"), {} as never, ctx as never);
+const health = await fetch(
+  new Request("https://dp-mcp.arasmehmet.com/health"),
+  {} as never,
+  ctx as never
+);
 assert.equal(health.status, 200);
 assert.equal(health.headers.get("access-control-allow-origin"), "*");
 assert.equal(health.headers.get("content-type")?.includes("application/json"), true);
@@ -44,11 +48,11 @@ const healthJson = await health.json();
 assert.equal(healthJson.status, "ok");
 assert.equal(healthJson.name, "devpick-mcp");
 assert.equal(healthJson.version, "1.0.0");
-assert.equal(healthJson.mcpEndpoint, "https://mcp.devpick.co/mcp");
+assert.equal(healthJson.mcpEndpoint, "https://dp-mcp.arasmehmet.com/mcp");
 assert.deepEqual(healthJson.tools, expectedToolNames);
 
 const healthHead = await fetch(
-  new Request("https://mcp.devpick.co/health", { method: "HEAD" }),
+  new Request("https://dp-mcp.arasmehmet.com/health", { method: "HEAD" }),
   {} as never,
   ctx as never
 );
@@ -56,7 +60,7 @@ assert.equal(healthHead.status, 200);
 assert.equal(await healthHead.text(), "");
 
 const openapi = await fetch(
-  new Request("https://mcp.devpick.co/.well-known/openapi.json"),
+  new Request("https://dp-mcp.arasmehmet.com/.well-known/openapi.json"),
   {} as never,
   ctx as never
 );
@@ -66,7 +70,7 @@ const document = await openapi.json();
 assert.equal(document.openapi, "3.1.0");
 assert.equal(document.info.title, "devpick MCP API");
 assert.equal(document.paths["/mcp"].post.summary, "MCP Streamable HTTP endpoint");
-assert.equal(document["x-mcp"].endpoint, "https://mcp.devpick.co/mcp");
+assert.equal(document["x-mcp"].endpoint, "https://dp-mcp.arasmehmet.com/mcp");
 assert.deepEqual(
   document["x-mcp"].tools.map((tool: { name: string }) => tool.name),
   expectedToolNames
@@ -80,10 +84,10 @@ assert.equal(JSON.stringify(document).includes("/tools/"), false);
 assert.doesNotMatch(JSON.stringify(document), /oauth|protected|premium/i);
 
 const preflight = await fetch(
-  new Request("https://mcp.devpick.co/mcp", {
+  new Request("https://dp-mcp.arasmehmet.com/mcp", {
     method: "OPTIONS",
     headers: {
-      origin: "https://devpick.co",
+      origin: "https://dp.arasmehmet.com",
       "access-control-request-method": "POST",
       "access-control-request-headers": "content-type, accept",
     },
@@ -97,7 +101,7 @@ assert.match(preflight.headers.get("access-control-allow-methods") ?? "", /POST/
 assert.match(preflight.headers.get("access-control-allow-headers") ?? "", /Content-Type/);
 
 const mcp = await fetch(
-  new Request("https://mcp.devpick.co/mcp", { method: "POST" }),
+  new Request("https://dp-mcp.arasmehmet.com/mcp", { method: "POST" }),
   { DATABASE_URL: "postgresql://user:pass@example.com:5432/devpick" },
   ctx as never
 );

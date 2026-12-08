@@ -5,7 +5,7 @@ const pageviewBody = JSON.stringify({
   type: "event",
   payload: {
     name: "$pageview",
-    url: "https://devpick.co/react-vs-vue",
+    url: "https://dp.arasmehmet.com/react-vs-vue",
   },
 });
 
@@ -13,19 +13,19 @@ const engagedBody = JSON.stringify({
   type: "event",
   payload: {
     name: "engaged_session",
-    url: "https://devpick.co/react-vs-vue",
+    url: "https://dp.arasmehmet.com/react-vs-vue",
   },
 });
 
 const supportClickBody = JSON.stringify({
   type: "support_click",
   payload: {
-    url: "https://devpick.co/about",
+    url: "https://dp.arasmehmet.com/about",
   },
 });
 
 function request(headers: Record<string, string>) {
-  return new Request("https://devpick.co/api/send", {
+  return new Request("https://dp.arasmehmet.com/api/send", {
     method: "POST",
     headers,
     body: pageviewBody,

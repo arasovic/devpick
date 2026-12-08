@@ -6,7 +6,7 @@ const comparisonClosedHtml = renderToStaticMarkup(
   <FeedbackWidget
     pageSlug="react-vs-vue"
     pageType="comparison"
-    pageUrl="https://devpick.co/react-vs-vue"
+    pageUrl="https://dp.arasmehmet.com/react-vs-vue"
     defaultType="inaccuracy"
   />
 );
@@ -14,7 +14,7 @@ const comparisonOpenHtml = renderToStaticMarkup(
   <FeedbackWidget
     pageSlug="react-vs-vue"
     pageType="comparison"
-    pageUrl="https://devpick.co/react-vs-vue"
+    pageUrl="https://dp.arasmehmet.com/react-vs-vue"
     defaultType="inaccuracy"
     initialOpen
   />
@@ -23,7 +23,7 @@ const categoryHtml = renderToStaticMarkup(
   <FeedbackWidget
     pageSlug="frontend-framework"
     pageType="category"
-    pageUrl="https://devpick.co/best/frontend-framework"
+    pageUrl="https://dp.arasmehmet.com/best/frontend-framework"
     defaultType="suggestion"
   />
 );
@@ -31,7 +31,7 @@ const generalHtml = renderToStaticMarkup(
   <FeedbackWidget
     pageSlug="about"
     pageType="general"
-    pageUrl="https://devpick.co/about"
+    pageUrl="https://dp.arasmehmet.com/about"
     defaultType="suggestion"
   />
 );
@@ -39,7 +39,7 @@ const h3Html = renderToStaticMarkup(
   <FeedbackWidget
     pageSlug="react-vs-vue"
     pageType="comparison"
-    pageUrl="https://devpick.co/react-vs-vue"
+    pageUrl="https://dp.arasmehmet.com/react-vs-vue"
     defaultType="inaccuracy"
     headingLevel="h3"
   />
