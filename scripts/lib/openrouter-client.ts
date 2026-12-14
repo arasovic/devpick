@@ -2,13 +2,7 @@ import OpenAI from "openai";
 import { z } from "zod";
 import { catalogPreflightResultSchema, type CatalogPreflightResult } from "./openrouter-catalog";
 
-export const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
-
-export const VERIFIER_CANDIDATES = [
-  { model: "google/gemini-3.1-flash-lite", reasoningEffort: "medium" },
-  { model: "anthropic/claude-haiku-4.5", reasoningEffort: null },
-  { model: "qwen/qwen3.7-plus", reasoningEffort: null },
-] as const;
+const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 
 export interface StrictResponseFormat {
   type: "json_schema";

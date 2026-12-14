@@ -1,8 +1,10 @@
 {
   "name": "devpick",
+  "private": true,
   "type": "module",
   "packageManager": "pnpm@10.6.5",
   "version": "0.0.1",
+  "license": "MIT",
   "engines": {
     "node": "22.x"
   },
@@ -23,12 +25,9 @@
     "collect:bundle:local:dry-run": "tsx scripts/collect-bundle-local.ts --dry-run",
     "collect:bundle:local:force": "tsx scripts/collect-bundle-local.ts --force",
     "collect:all": "pnpm collect:npm && pnpm collect:github && pnpm collect:bundle",
-    "backfill:grounding": "tsx scripts/backfill-package-grounding.ts",
     "refresh:facts": "tsx scripts/refresh-package-facts.ts",
     "generate:ai": "tsx scripts/generate-ai-content.ts",
     "generate:ai:dry-run": "tsx scripts/generate-ai-content.ts --dry-run",
-    "canary:ai-versus": "tsx scripts/tests/ai-versus-canary.test.ts",
-    "canary:ai-facts": "tsx scripts/tests/facts-first-eval-live.test.ts",
     "canary:ai-facts-composite": "tsx scripts/run-facts-first-composite-canary.ts",
     "generate:redirects": "tsx scripts/generate-redirects.ts",
     "generate:redirects:dry-run": "tsx scripts/generate-redirects.ts --dry-run",
@@ -53,7 +52,6 @@
     "test:list": "tsx scripts/run-tests.ts --list",
     "test:ci": "tsx scripts/run-tests.ts --ci",
     "lint": "astro check",
-    "lint:fix": "prettier --write .",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
     "clean": "rm -rf dist/ .og-cache/ public/og/",

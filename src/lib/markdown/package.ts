@@ -1,15 +1,20 @@
-import { formatBytes, formatNumber, getBundleSizeDisplay } from "../format";
-import { getPackageStatus } from "../status";
+import { formatBytes, getBundleSizeDisplay } from "../format";
+import { getPackageStatusFromStats } from "../status";
 import type { PackagePageData } from "../types";
-import { absoluteUrl, finish, isoDate, tableCell, text } from "./hub";
+import {
+  absoluteUrl,
+  bulletList,
+  finish,
+  isoDate,
+  metricNumber,
+  prose,
+  tableCell,
+  text,
+} from "./hub";
 
 export function renderPackageMarkdown(pkg: PackagePageData): string {
   const bundle = getBundleSizeDisplay(pkg.bundle, pkg.unpackedSize);
-  const status = getPackageStatus({
-    deprecated: pkg.deprecated,
-    archived: pkg.github?.archived,
-    lastPublished: pkg.lastPublished,
-  }).toUpperCase();
+  const status = getPackageStatusFromStats(pkg).toUpperCase();
 
   const lines = [
     `# ${text(pkg.name)}`,
@@ -33,7 +38,7 @@ export function renderPackageMarkdown(pkg: PackagePageData): string {
     "",
     "## About",
     "",
-    text(
+    prose(
       pkg.ai?.summary ??
         pkg.description ??
         `${pkg.name} is tracked by devpick with npm, GitHub, and bundle metrics.`
@@ -41,11 +46,11 @@ export function renderPackageMarkdown(pkg: PackagePageData): string {
   ];
 
   if (pkg.ai?.whenToUse) {
-    lines.push("", "## When to use", "", text(pkg.ai.whenToUse));
+    lines.push("", "## When to use", "", bulletList(pkg.ai.whenToUse));
   }
 
   if (pkg.ai?.whenNotToUse) {
-    lines.push("", "## When not to use", "", text(pkg.ai.whenNotToUse));
+    lines.push("", "## When not to use", "", bulletList(pkg.ai.whenNotToUse));
   }
 
   if (pkg.categories.length > 0) {
@@ -65,8 +70,4 @@ export function renderPackageMarkdown(pkg: PackagePageData): string {
   }
 
   return finish(lines);
-}
-
-function metricNumber(value: number | null | undefined): string {
-  return value == null ? "Unknown" : formatNumber(value);
 }

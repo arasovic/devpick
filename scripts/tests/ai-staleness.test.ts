@@ -161,7 +161,6 @@ assert.notEqual(
 const factsFingerprintA = "fact-fingerprint-a";
 const factsFingerprintB = "fact-fingerprint-b";
 
-// Fingerprint matrix: a changed package-fact fingerprint makes content stale.
 assert.equal(
   isPackageContentStaleByFacts({
     hasContent: true,
@@ -199,8 +198,6 @@ assert.equal(
   true
 );
 
-// Comparison ordered-pair matrix: same pair in the same order is stable;
-// a changed fact fingerprint makes the comparison stale.
 assert.equal(
   isComparisonContentStaleByFacts({
     hasContent: true,
@@ -232,8 +229,6 @@ assert.equal(
   true
 );
 
-// Category membership matrix: adding or removing a member changes the
-// fingerprint and makes the category stale; the 30-day rule still applies.
 const twoMembers = [
   { packageId: 1, factFingerprint: factsFingerprintA },
   { packageId: 2, factFingerprint: factsFingerprintB },

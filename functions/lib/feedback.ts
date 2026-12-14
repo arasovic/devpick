@@ -4,8 +4,10 @@ import {
   validateFeedbackPayload,
   type FeedbackInput,
 } from "./feedback-core";
+import { SITE_URL } from "../../src/lib/url";
 import {
   assertRateLimit,
+  countRecentFeedback,
   createFeedbackDb,
   getClientIp,
   hashClientIp,
@@ -31,6 +33,7 @@ export interface FeedbackDependencies<TDb = FeedbackDb> {
   hashClientIp: (ip: string, secret: string) => Promise<string>;
   assertRateLimit: (db: TDb, ipHash: string) => Promise<"ok" | "limited">;
   insertFeedback: (db: TDb, input: FeedbackInput, ipHash: string) => Promise<number>;
+  countRecentFeedback: (db: TDb) => Promise<number>;
   markTelegramSent: (db: TDb, id: number) => Promise<void>;
   buildTelegramMessage: (input: FeedbackInput, id: number, requestId: string) => string;
   sendTelegramNotification: (env: Env, message: string) => Promise<"sent" | "skipped">;
@@ -38,6 +41,7 @@ export interface FeedbackDependencies<TDb = FeedbackDb> {
 }
 
 const maxBodyBytes = 8 * 1_024;
+const telegramDailyCap = 50;
 
 const defaultDependencies: FeedbackDependencies<FeedbackDb> = {
   generateRequestId: () => `fb_${crypto.randomUUID()}`,
@@ -46,6 +50,7 @@ const defaultDependencies: FeedbackDependencies<FeedbackDb> = {
   hashClientIp,
   assertRateLimit,
   insertFeedback,
+  countRecentFeedback,
   markTelegramSent,
   buildTelegramMessage,
   sendTelegramNotification,
@@ -163,27 +168,45 @@ export async function handleFeedbackRequest<TDb = FeedbackDb>(
     return buildJsonResponse(500, "server_error", requestId);
   }
 
+  await notifyTelegram(deps, env, db, validation.value, feedbackId, requestId);
+
+  return buildJsonResponse(200, null, requestId);
+}
+
+async function notifyTelegram<TDb>(
+  deps: FeedbackDependencies<TDb>,
+  env: Env,
+  db: TDb,
+  input: FeedbackInput,
+  feedbackId: number,
+  requestId: string
+): Promise<void> {
   try {
-    const telegramMessage = deps.buildTelegramMessage(validation.value, feedbackId, requestId);
-    const telegramStatus = await deps.sendTelegramNotification(env, telegramMessage);
-    if (telegramStatus === "sent") {
-      try {
-        await deps.markTelegramSent(db, feedbackId);
-      } catch (error) {
-        deps.logError("feedback_telegram_status_failed", {
-          request_id: requestId,
-          error_type: getErrorType(error),
-        });
-      }
+    if ((await deps.countRecentFeedback(db)) > telegramDailyCap) {
+      deps.logError("feedback_telegram_capped", { request_id: requestId });
+      return;
+    }
+
+    const telegramMessage = deps.buildTelegramMessage(input, feedbackId, requestId);
+    if ((await deps.sendTelegramNotification(env, telegramMessage)) !== "sent") {
+      return;
     }
   } catch (error) {
     deps.logError("feedback_telegram_failed", {
       request_id: requestId,
       error_type: getErrorType(error),
     });
+    return;
   }
 
-  return buildJsonResponse(200, null, requestId);
+  try {
+    await deps.markTelegramSent(db, feedbackId);
+  } catch (error) {
+    deps.logError("feedback_telegram_status_failed", {
+      request_id: requestId,
+      error_type: getErrorType(error),
+    });
+  }
 }
 
 function getRuntimeMode(env: Env): RuntimeMode {
@@ -226,7 +249,7 @@ function getSiteOrigin(env: Env, origin: string | null, mode: RuntimeMode): stri
     return new URL(origin).origin;
   }
 
-  return "https://dp.arasmehmet.com";
+  return SITE_URL;
 }
 
 function getErrorType(error: unknown): string {

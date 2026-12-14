@@ -1,6 +1,6 @@
 export type FactContentKind = "comparison" | "package" | "category";
 
-export function requiredPackageForPath(
+function requiredPackageForPath(
   kind: FactContentKind,
   path: string,
   packageKeys: string[]

@@ -1,4 +1,24 @@
-import { getRetryDelayMs } from "./discovery-search";
+export const MAX_RETRY_DELAY_MS = 60_000;
+
+export function getRetryDelayMs(response: Response, attempt: number): number {
+  return Math.min(getRequestedRetryDelayMs(response, attempt), MAX_RETRY_DELAY_MS);
+}
+
+function getRequestedRetryDelayMs(response: Response, attempt: number): number {
+  const retryAfter = response.headers.get("Retry-After");
+  if (retryAfter) {
+    const seconds = Number(retryAfter);
+    if (Number.isFinite(seconds) && seconds > 0) return seconds * 1000;
+
+    const retryDate = Date.parse(retryAfter);
+    if (Number.isFinite(retryDate)) {
+      const delayMs = retryDate - Date.now();
+      if (delayMs > 0) return delayMs;
+    }
+  }
+
+  return Math.pow(2, attempt) * 1000;
+}
 
 export function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -27,14 +47,22 @@ export async function runWithConcurrency<T>(
   run: (item: T, index: number) => Promise<void>
 ): Promise<void> {
   let nextIndex = 0;
-  await Promise.all(
+  let failed = false;
+  const workers = await Promise.allSettled(
     Array.from({ length: Math.min(limit, items.length) }, async () => {
-      while (nextIndex < items.length) {
+      while (!failed && nextIndex < items.length) {
         const index = nextIndex++;
-        await run(items[index], index);
+        try {
+          await run(items[index], index);
+        } catch (error) {
+          failed = true;
+          throw error;
+        }
       }
     })
   );
+  const rejected = workers.find((worker) => worker.status === "rejected");
+  if (rejected) throw rejected.reason;
 }
 
 export function encodePackageName(name: string): string {

@@ -141,7 +141,7 @@ pnpm approve -- --auto-collect
 gh workflow run nightly-update.yml --ref main
 ```
 
-`pnpm discover:dry-run` suppresses database writes but still rewrites `data/candidates.json`. `pnpm evaluate:dry-run` and `pnpm approve:dry-run` do not write their normal outputs. `--prepare-pr` and `--auto-collect` are mutually exclusive.
+`pnpm discover:dry-run` suppresses database writes and does not write `data/candidates.json`. `pnpm evaluate:dry-run` and `pnpm approve:dry-run` do not write their normal outputs. `--prepare-pr` and `--auto-collect` are mutually exclusive.
 
 Use `pnpm approve -- --prepare-pr` for automation-compatible PR preparation. Direct approval modes are diagnostic or recovery tools; their seed and collection failures propagate as nonzero exits. Manual nightly dispatch does not promote seed changes.
 

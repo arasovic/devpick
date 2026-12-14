@@ -48,7 +48,7 @@ for (const tool of toolDefinitions) {
   assert.match(content, /## Input Schema/);
   assert.match(content, /## Example Invocation/);
   assert.match(content, /## Example Output/);
-  assert.match(content, /No public rate limit is published in Phase 3/);
+  assert.match(content, /No public rate limit is published\./);
   assert.doesNotMatch(content, /OAuth|OIDC|Cloudflare Access|protected resource|premium/i);
 }
 

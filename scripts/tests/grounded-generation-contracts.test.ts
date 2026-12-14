@@ -64,8 +64,6 @@ assert.equal(legacyCategoryOverviewSchema.safeParse({ overview: "x" }).success, 
 
 const generatorSource = readFileSync("scripts/generate-ai-content.ts", "utf8");
 const legacyGeneratorSource = readFileSync("scripts/lib/legacy-ai-content.ts", "utf8");
-const backfillSource = readFileSync("scripts/backfill-package-grounding.ts", "utf8");
-const packageJson = readFileSync("package.json", "utf8");
 const nightlyWorkflow = readFileSync(".github/workflows/nightly-update.yml", "utf8");
 assert.match(generatorSource, /db\.select\(\)\.from\(packageGrounding\)/);
 assert.match(generatorSource, /groundingByPackageId/);
@@ -97,24 +95,16 @@ assert.match(
 assert.match(legacyGeneratorSource, /const estimateModels = TIER_FILTER/);
 assert.match(
   generatorSource,
-  /const pairsCreated = DRY_RUN \? 0 : await ensureComparisonPairs\(\)/
+  /const pairsCreated = DRY_RUN \? 0 : await ensureComparisonPairs\(db\)/
 );
 assert.match(generatorSource, /const MAX_GROUNDED_GENERATION_CALLS = 3/);
 assert.match(generatorSource, /const MAX_GROUNDING_VERIFICATION_CALLS = 2/);
 assert.match(generatorSource, /estimateGroundedItemCost/);
 assert.match(generatorSource, /maxOutputTokens: 3_500/);
 
-assert.match(packageJson, /"backfill:grounding": "tsx scripts\/backfill-package-grounding\.ts"/);
-assert.match(backfillSource, /--dry-run/);
-assert.match(backfillSource, /--yes/);
-assert.match(backfillSource, /--names=/);
-assert.match(backfillSource, /warmupDb\(\)/);
-assert.match(backfillSource, /prepareGroundingSnapshot/);
-assert.match(backfillSource, /\.onConflictDoUpdate\(/);
-assert.match(backfillSource, /npm.*github.*unchanged.*missing.*errors/is);
-assert.match(backfillSource, /GITHUB_STEP_SUMMARY/);
-assert.doesNotMatch(backfillSource, /\.delete\(/);
-assert.doesNotMatch(backfillSource, /console\.(?:log|info|warn|error)\([^\n]*sourceText/);
+assert.doesNotMatch(legacyGeneratorSource, /resolveModel\(\)\.model/);
+assert.match(legacyGeneratorSource, /resolveLegacyModel\(\[pkg\.name\]\)\.model/);
+assert.match(legacyGeneratorSource, /resolveLegacyModel\(memberNames\.get\(category\.id\)/);
 
 const refreshWorkflow = readFileSync(".github/workflows/facts-first-refresh.yml", "utf8");
 const generateWorkflow = readFileSync(".github/workflows/facts-first-generate.yml", "utf8");

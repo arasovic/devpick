@@ -21,6 +21,7 @@ const redux: McpPackageSummary = {
   githubStars: 61_000,
   bundleGzipBytes: 12000,
   bundleRawBytes: 46000,
+  size: { label: "Gzip Size", value: "12.0 kB", bytes: 12000 },
   status: "active",
   url: "https://dp.arasmehmet.com/pkg/redux",
 };
@@ -35,6 +36,7 @@ const zustand: McpPackageSummary = {
   githubStars: 49_000,
   bundleGzipBytes: 3100,
   bundleRawBytes: 11200,
+  size: { label: "Gzip Size", value: "3.1 kB", bytes: 3100 },
   status: "active",
   url: "https://dp.arasmehmet.com/pkg/zustand",
 };
@@ -49,6 +51,7 @@ const axios: McpPackageStats = {
   githubStars: 110_000,
   bundleGzipBytes: 14500,
   bundleRawBytes: 52000,
+  size: { label: "Gzip Size", value: "14.5 kB", bytes: 14500 },
   firstPublished: "2014-08-18T00:00:00.000Z",
   lastPublished: "2026-05-01T00:00:00.000Z",
   githubLastPush: "2026-04-20T00:00:00.000Z",

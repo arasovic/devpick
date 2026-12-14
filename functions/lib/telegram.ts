@@ -41,6 +41,7 @@ export async function sendTelegramNotification(
         text: message,
         disable_web_page_preview: true,
       }),
+      signal: AbortSignal.timeout(5_000),
     }
   );
 

@@ -2,6 +2,7 @@
 import SearchCommand from "../components/SearchCommand.tsx";
 import WebMCPProvider from "../components/WebMCPProvider.astro";
 import { getCachedFooterCategories } from "../lib/queries";
+import { SITE_URL } from "../lib/url";
 
 interface Props {
   title: string;
@@ -12,7 +13,7 @@ interface Props {
   publishedTime?: string;
   modifiedTime?: string;
   contentWidth?: "wide" | "detail" | "narrow" | "small";
-  pageType?: string;
+  pageType: string;
 }
 
 const {
@@ -35,12 +36,11 @@ const widthClass =
       : contentWidth === "narrow"
         ? "max-w-[640px]"
         : "max-w-[720px]";
-const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://dp.arasmehmet.com";
 const cleanPath = Astro.url.pathname.replace(/\.html$/, "");
 const showSearchCommandTrigger = cleanPath !== "/";
-const is404 = cleanPath === "/404" || cleanPath === "/404/";
-const canonical = is404 ? null : (canonicalUrl ?? new URL(cleanPath, siteUrl).toString());
-const ogImageUrl = ogImage ? `${siteUrl}${ogImage}` : `${siteUrl}/og/default.png`;
+const is404 = cleanPath === "/404";
+const canonical = is404 ? null : (canonicalUrl ?? new URL(cleanPath, SITE_URL).toString());
+const ogImageUrl = `${SITE_URL}${ogImage ?? "/og/default.png"}`;
 const umamiWebsiteId = import.meta.env.PUBLIC_UMAMI_WEBSITE_ID;
 const umamiEnabled = import.meta.env.PROD && Boolean(umamiWebsiteId);
 
@@ -105,7 +105,7 @@ try {
           defer
           src="/api/script.js"
           data-website-id={umamiWebsiteId}
-          data-host-url="https://dp.arasmehmet.com"
+          data-host-url={SITE_URL}
         />
       )
     }
@@ -117,9 +117,9 @@ try {
 
   <body
     class="min-h-screen bg-lab text-ink font-sans dark:bg-coal dark:text-bone"
-    data-page-type={pageType ?? undefined}
+    data-page-type={pageType}
   >
-    <nav class="border-b border-rule dark:border-rule-dark">
+    <nav aria-label="Site" class="border-b border-rule dark:border-rule-dark">
       <div class={`mx-auto flex h-12 ${widthClass} items-center justify-between px-6`}>
         <a href="/" class="type-display text-[15px]">
           devpick<span class="text-amber"> · </span><span class="type-mono text-[11px] opacity-65"
@@ -136,6 +136,7 @@ try {
             class="p-2 text-mute hover:bg-ink/5 dark:text-mute-dark dark:hover:bg-bone/5"
           >
             <svg
+              aria-hidden="true"
               class="hidden h-5 w-5 dark:block"
               fill="none"
               viewBox="0 0 24 24"
@@ -149,6 +150,7 @@ try {
               ></path>
             </svg>
             <svg
+              aria-hidden="true"
               class="block h-5 w-5 dark:hidden"
               fill="none"
               viewBox="0 0 24 24"
@@ -172,7 +174,10 @@ try {
 
     <footer class="border-t border-rule dark:border-rule-dark mt-16">
       <div class={`mx-auto ${widthClass} px-6 py-10`}>
-        <nav class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] type-body">
+        <nav
+          aria-label="Footer"
+          class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] type-body"
+        >
           {
             footerCategories.map((cat, i) => (
               <>

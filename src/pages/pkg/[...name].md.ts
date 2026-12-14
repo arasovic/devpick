@@ -1,4 +1,5 @@
 import type { APIRoute, GetStaticPaths } from "astro";
+import { markdownResponse } from "../../lib/markdown/hub";
 import { renderPackageMarkdown } from "../../lib/markdown/package";
 import { getAllPackagesWithData } from "../../lib/queries";
 import type { PackagePageData } from "../../lib/types";
@@ -12,7 +13,5 @@ export const getStaticPaths: GetStaticPaths = async () => {
 };
 
 export const GET: APIRoute = ({ props }) => {
-  return new Response(renderPackageMarkdown(props.pkg as PackagePageData), {
-    headers: { "Content-Type": "text/markdown; charset=utf-8" },
-  });
+  return markdownResponse(renderPackageMarkdown(props.pkg as PackagePageData));
 };

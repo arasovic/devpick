@@ -1,4 +1,5 @@
 import { MAX_PACKAGES_PER_CATEGORY } from "./discovery-targeting";
+import { parsePositiveInteger } from "./cli-args";
 
 export const MIN_SCORE = 70;
 export const DEFAULT_MAX_APPROVE = 3;
@@ -28,14 +29,6 @@ export interface EvaluationSelection {
 export interface EvaluationOptions {
   dryRun: boolean;
   maxApprove: number;
-}
-
-function parsePositiveInteger(value: string | undefined, source: string): number {
-  const parsed = value && /^\d+$/.test(value) ? Number(value) : Number.NaN;
-  if (!Number.isSafeInteger(parsed) || parsed < 1) {
-    throw new Error(`${source} must be a positive integer`);
-  }
-  return parsed;
 }
 
 export function parseEvaluationOptions(

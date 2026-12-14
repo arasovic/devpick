@@ -4,10 +4,11 @@ import {
   sanitizeGroundingText,
 } from "./package-grounding";
 import { buildSourceSpans } from "./source-spans";
+import type { packageGrounding } from "../../src/lib/schema";
 
-export const MAX_GROUNDING_RESPONSE_BYTES = 5_000_000;
-export const MIN_GROUNDING_TEXT_BYTES = 300;
-export const MIN_GROUNDING_NONTRIVIAL_SPANS = 3;
+const MAX_GROUNDING_RESPONSE_BYTES = 5_000_000;
+const MIN_GROUNDING_TEXT_BYTES = 300;
+const MIN_GROUNDING_NONTRIVIAL_SPANS = 3;
 
 export const KNOWN_GROUNDING_GAPS: ReadonlyMap<string, readonly string[]> = new Map([
   ["@adonisjs/core", ["insufficient_readme"]],
@@ -34,7 +35,7 @@ export function isKnownGroundingGap(packageName: string, failureClass: string): 
   return KNOWN_GROUNDING_GAPS.get(packageName)?.includes(failureClass) ?? false;
 }
 
-export class GroundingCollectionError extends Error {
+class GroundingCollectionError extends Error {
   constructor(readonly code: "response_too_large" | "response_invalid_utf8") {
     super(code);
     this.name = "GroundingCollectionError";
@@ -252,4 +253,29 @@ export function prepareGroundingSnapshot({
     sourceText: selected.text,
     sourceHash,
   };
+}
+
+export function toExistingGrounding(
+  row: typeof packageGrounding.$inferSelect | undefined
+): ExistingGroundingSnapshot | null {
+  if (!row || (row.sourceKind !== "npm_readme" && row.sourceKind !== "github_readme")) return null;
+  return {
+    packageVersion: row.packageVersion,
+    sourceKind: row.sourceKind,
+    sourceUrl: row.sourceUrl,
+    sourceText: row.sourceText,
+    sourceHash: row.sourceHash,
+  };
+}
+
+export function groundingFailureClass(error: unknown): string {
+  if (error instanceof Error) {
+    if (/^http_\d+$/u.test(error.message)) return error.message;
+    if (error.message === "response_too_large") return "response_too_large";
+    if (error.message === "invalid_repository_directory") return error.message;
+    if (error.message === "insufficient_readme") return error.message;
+    if (error instanceof SyntaxError) return "invalid_json";
+    if (error.message.includes("schema invalid")) return "invalid_schema";
+  }
+  return "collection_failed";
 }

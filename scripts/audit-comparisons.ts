@@ -1,4 +1,3 @@
-import "dotenv/config";
 import { sql, warmupDb } from "./lib/db";
 import { validateMetricClaims, type PackageData } from "./lib/prompts";
 

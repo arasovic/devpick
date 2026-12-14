@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { RoleCallError, type StructuredRoleCall } from "../lib/ai-model-policy";
-import { buildStrictResponseFormat } from "../lib/ai-canary-openrouter";
+import { buildStrictResponseFormat } from "../lib/openrouter-client";
 import * as responseSchemas from "../lib/ai-response-schemas";
 import { factExtractionResponseSchema } from "../lib/ai-response-schemas";
 import type { SourceSpan } from "../lib/source-spans";

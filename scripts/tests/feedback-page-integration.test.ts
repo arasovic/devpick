@@ -23,7 +23,6 @@ includes("src/pages/[comparison].astro", [
   "client:idle",
   "pageSlug={comparison.slug}",
   'pageType="comparison"',
-  "pageUrl={pageUrl}",
   'defaultType="inaccuracy"',
 ]);
 
@@ -33,7 +32,6 @@ includes("src/pages/pkg/[...name].astro", [
   "client:idle",
   "pageSlug={pkg.name}",
   'pageType="package"',
-  "pageUrl={pageUrl}",
   'defaultType="inaccuracy"',
 ]);
 
@@ -43,18 +41,14 @@ includes("src/pages/best/[category].astro", [
   "client:idle",
   "pageSlug={category.slug}",
   'pageType="category"',
-  "pageUrl={pageUrl}",
   'defaultType="suggestion"',
 ]);
 
 includes("src/pages/404.astro", [
   'import FeedbackWidget from "../components/FeedbackWidget.tsx";',
-  "const pageUrl = `${siteUrl}${Astro.url.pathname}`;",
   "<FeedbackWidget",
   "client:idle",
-  'pageSlug={Astro.url.pathname.replace(/^\\//, "") || "404"}',
   'pageType="not_found"',
-  "pageUrl={pageUrl}",
   'defaultType="package_request"',
 ]);
 
@@ -64,9 +58,23 @@ includes("src/pages/about.astro", [
   "client:idle",
   'pageSlug="about"',
   'pageType="general"',
-  "pageUrl={pageUrl}",
   'defaultType="suggestion"',
   "Anonymous feedback submissions are stored in Neon and may be forwarded to a private Telegram chat for review. Do not include personal information in feedback messages.",
+]);
+
+for (const path of [
+  "src/pages/[comparison].astro",
+  "src/pages/pkg/[...name].astro",
+  "src/pages/best/[category].astro",
+  "src/pages/404.astro",
+  "src/pages/about.astro",
+]) {
+  assert.doesNotMatch(read(path), /pageUrl=\{/, `${path} must not pass a build-time pageUrl`);
+}
+assert.doesNotMatch(read("src/pages/404.astro"), /pageSlug=/);
+includes("src/components/FeedbackWidget.tsx", [
+  "const { origin, pathname } = window.location;",
+  "page_slug: pageSlug ?? currentPageSlug(pathname)",
 ]);
 
 console.log("feedback page integration tests passed");

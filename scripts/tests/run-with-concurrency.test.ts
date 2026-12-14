@@ -25,3 +25,20 @@ await assert.rejects(
   }),
   /stop/
 );
+
+const started: number[] = [];
+let inFlightFinished = false;
+await assert.rejects(
+  runWithConcurrency([0, 1, 2, 3, 4], 2, async (value) => {
+    started.push(value);
+    if (value === 0) {
+      await delay(1);
+      throw new Error("budget");
+    }
+    await delay(20);
+    inFlightFinished = true;
+  }),
+  /budget/
+);
+assert.deepEqual(started, [0, 1]);
+assert.equal(inFlightFinished, true);

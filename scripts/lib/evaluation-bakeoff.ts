@@ -8,25 +8,31 @@ import {
   selectEvaluationDecisions,
   type EvaluationDecision,
 } from "./evaluation-selection";
-import { parseValidatedJson } from "./openai";
+import { getModelPricing, parseValidatedJson } from "./openai";
 import {
   buildCandidateEvaluationPrompt,
   type CandidateForEval,
   type CategoryContext,
 } from "./prompts";
 
-export const MAX_BAKEOFF_COST = 1;
+const MAX_BAKEOFF_COST = 1;
 export const REASONING_EFFORTS = ["none", "low", "medium", "high"] as const;
 export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
 
-export const EVALUATION_BAKEOFF_PRICES: Record<string, { prompt: number; completion: number }> = {
-  "openai/gpt-4.1": { prompt: 0.000002, completion: 0.000008 },
-  "openai/gpt-6-luna": { prompt: 0.0000001, completion: 0.0000005 },
-  "openai/gpt-5.6-luna": { prompt: 0.0000002, completion: 0.0000012 },
-  "openai/gpt-6-sol": { prompt: 0.000002, completion: 0.00001 },
-};
+export const DEFAULT_BAKEOFF_MODELS = [
+  "openai/gpt-4.1",
+  "openai/gpt-6-luna",
+  "openai/gpt-5.6-luna",
+  "openai/gpt-6-sol",
+];
 
-export const DEFAULT_BAKEOFF_MODELS = Object.keys(EVALUATION_BAKEOFF_PRICES);
+export function getBakeoffPrice(model: string): { prompt: number; completion: number } {
+  if (!DEFAULT_BAKEOFF_MODELS.includes(model)) {
+    throw new Error(`Model ${model} has no approved bake-off price`);
+  }
+  const pricing = getModelPricing(model);
+  return { prompt: pricing.input, completion: pricing.output };
+}
 
 const nameSchema = z.string().trim().min(1).max(214);
 const countSchema = z.number().int().nonnegative();
@@ -127,12 +133,10 @@ export interface BakeoffOptions {
   repeats: number;
 }
 
-export function parseModelVariant(spec: string): ModelVariant {
+function parseModelVariant(spec: string): ModelVariant {
   const [model, effort, extra] = spec.split("@");
   if (extra !== undefined || !model) throw new Error(`Invalid model spec: ${spec}`);
-  if (!EVALUATION_BAKEOFF_PRICES[model]) {
-    throw new Error(`Model ${model} has no approved bake-off price`);
-  }
+  getBakeoffPrice(model);
   if (effort !== undefined && !REASONING_EFFORTS.includes(effort as ReasoningEffort)) {
     throw new Error(`Unknown reasoning effort: ${effort}`);
   }
@@ -224,8 +228,7 @@ export function estimateInputTokens(system: string, user: string): number {
 }
 
 export function projectedChunkCost(chunk: EvaluationChunk, model: string): number {
-  const price = EVALUATION_BAKEOFF_PRICES[model];
-  if (!price) throw new Error(`Model ${model} has no approved bake-off price`);
+  const price = getBakeoffPrice(model);
   return (
     estimateInputTokens(chunk.system, chunk.user) * price.prompt +
     chunk.maxTokens * price.completion
@@ -292,7 +295,7 @@ export interface CandidateVerdict {
   selected: boolean;
 }
 
-export function selectBatchVerdicts(
+function selectBatchVerdicts(
   batch: FixtureBatch,
   chunks: Array<{ names: string[]; evaluation: ChunkEvaluation }>
 ): CandidateVerdict[] {
@@ -412,7 +415,7 @@ function agreement(left: CandidateVerdict[], right: CandidateVerdict[]): string 
   return `${matches.length}/${comparable.length}`;
 }
 
-export const WATCHED_CANDIDATES = ["pixelmatch", "flat-cache"] as const;
+const WATCHED_CANDIDATES = ["pixelmatch", "flat-cache"] as const;
 
 export function summarizeRun(input: {
   label: string;

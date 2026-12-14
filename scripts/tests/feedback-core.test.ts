@@ -237,6 +237,23 @@ expectInvalid(
   "website"
 );
 
+const codePointPayload = {
+  page_slug: "react-vs-vue",
+  page_type: "comparison",
+  feedback_type: "inaccuracy",
+  page_url: "https://dp.arasmehmet.com/react-vs-vue",
+  company: "",
+};
+assert.equal(
+  validateFeedbackPayload(
+    { ...codePointPayload, message: "😀".repeat(2_000) },
+    "https://dp.arasmehmet.com"
+  ).ok,
+  true
+);
+expectInvalid({ ...codePointPayload, message: "😀".repeat(2_001) }, "message");
+expectInvalid({ ...codePointPayload, message: "😀".repeat(9) }, "message");
+
 const response = buildJsonResponse(400, "invalid_request", "fb_test");
 assert.equal(response.status, 400);
 assert.equal(

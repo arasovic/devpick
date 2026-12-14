@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { z } from "zod";
 import * as responseSchemas from "../lib/ai-response-schemas";
-import { buildStrictResponseFormat } from "../lib/ai-canary-openrouter";
+import { buildStrictResponseFormat } from "../lib/openrouter-client";
 import { RoleCallError, type StructuredRoleCall } from "../lib/ai-model-policy";
 import type { VerifiedPackageFact } from "../lib/package-facts";
 import {

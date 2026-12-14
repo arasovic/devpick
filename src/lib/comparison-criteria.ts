@@ -4,7 +4,7 @@ function isCriterionWinner(value: unknown): value is ComparisonCriterion["winner
   return value === "a" || value === "b" || value === "tie";
 }
 
-export function isValidCriterion(value: unknown): value is ComparisonCriterion {
+function isValidCriterion(value: unknown): value is ComparisonCriterion {
   if (value == null || typeof value !== "object") return false;
   const criterion = value as Record<string, unknown>;
   return (

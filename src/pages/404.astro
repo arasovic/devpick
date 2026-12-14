@@ -3,28 +3,18 @@ import Base from "../layouts/Base.astro";
 import SearchBar from "../components/SearchBar.tsx";
 import FeedbackWidget from "../components/FeedbackWidget.tsx";
 import PackageCatcher from "../components/PackageCatcher.tsx";
-import { ErrorBoundary } from "../components/ErrorBoundary.tsx";
 import EyebrowLabel from "../components/primitives/EyebrowLabel.astro";
 import ComparisonRow from "../components/primitives/ComparisonRow.astro";
 import { getHomePageData } from "../lib/queries";
-import { formatNumber } from "../lib/format";
+import type { TopComparisonData } from "../lib/types";
 
-let topComparisons: {
-  slug: string;
-  packageAName: string;
-  packageBName: string;
-  totalStars: number;
-  totalDownloads: number;
-}[] = [];
+let topComparisons: TopComparisonData[] = [];
 try {
   const data = await getHomePageData();
   topComparisons = data.popularComparisons.slice(0, 6);
-} catch {
-  // empty
+} catch (err) {
+  console.error("404 popular comparisons failed:", err);
 }
-
-const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://dp.arasmehmet.com";
-const pageUrl = `${siteUrl}${Astro.url.pathname}`;
 ---
 
 <Base
@@ -53,25 +43,15 @@ const pageUrl = `${siteUrl}${Astro.url.pathname}`;
   </section>
 
   <section class="mb-10">
-    <ErrorBoundary client:load>
-      <SearchBar client:load />
-    </ErrorBoundary>
+    <SearchBar client:load />
   </section>
 
   <section class="mb-10">
-    <ErrorBoundary client:idle>
-      <PackageCatcher client:idle />
-    </ErrorBoundary>
+    <PackageCatcher client:idle />
   </section>
 
   <section class="mb-10">
-    <FeedbackWidget
-      client:idle
-      pageSlug={Astro.url.pathname.replace(/^\//, "") || "404"}
-      pageType="not_found"
-      pageUrl={pageUrl}
-      defaultType="package_request"
-    />
+    <FeedbackWidget client:idle pageType="not_found" defaultType="package_request" />
   </section>
 
   {
@@ -84,7 +64,6 @@ const pageUrl = `${siteUrl}${Astro.url.pathname}`;
               href={`/${comp.slug}`}
               packageA={comp.packageAName}
               packageB={comp.packageBName}
-              meta={`★ ${formatNumber(comp.totalStars)} · ${formatNumber(comp.totalDownloads)}/wk`}
             />
           ))}
         </div>

@@ -62,4 +62,4 @@ Get npm, GitHub, bundle, status, and monthly download metrics for a package.
 
 ## Rate Limits
 
-No public rate limit is published in Phase 3.
+No public rate limit is published.

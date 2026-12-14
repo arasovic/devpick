@@ -9,6 +9,7 @@ import { runApprovalProduction } from "./lib/approval-production";
 import { buildCandidateStatusUpdates } from "./lib/candidate-status-updates";
 import { persistCandidateStatusUpdates } from "./lib/candidate-status-persistence";
 import { MAX_PACKAGES_PER_CATEGORY } from "./lib/discovery-targeting";
+import { loadBlocklist } from "./lib/candidate-exclusions";
 
 interface CandidateEntry {
   name: string;
@@ -46,54 +47,6 @@ interface SeedData {
   categories: SeedCategory[];
 }
 
-const CATEGORY_NAME_MAP: Record<string, string> = {
-  "state-management": "State Management",
-  "css-framework": "CSS Framework",
-  testing: "Testing",
-  "http-client": "HTTP Client",
-  "orm-database": "ORM & Database",
-  validation: "Validation",
-  "ui-components": "UI Components",
-  "meta-framework": "Meta Framework",
-  bundler: "Bundler",
-  "date-time": "Date & Time",
-  animation: "Animation",
-  form: "Form",
-  routing: "Routing",
-  auth: "Authentication",
-  "package-manager": "Package Manager",
-  linting: "Linting & Formatting",
-  monorepo: "Monorepo",
-  api: "API",
-  "file-upload": "File Upload",
-  email: "Email",
-  pdf: "PDF",
-  icons: "Icons",
-  markdown: "Markdown",
-  websocket: "WebSocket",
-  image: "Image Processing",
-  logging: "Logging",
-  cli: "CLI",
-  i18n: "Internationalization",
-  charts: "Charts",
-  table: "Table",
-  "rich-text-editor": "Rich Text Editor",
-  "drag-drop": "Drag & Drop",
-  "toast-notification": "Toast & Notification",
-  "modal-dialog": "Modal & Dialog",
-  search: "Search",
-  caching: "Caching",
-  queue: "Queue",
-  "data-fetching": "Data Fetching",
-  "frontend-framework": "Frontend Framework",
-  "backend-framework": "Backend Framework",
-  runtime: "JavaScript Runtime",
-  baas: "Backend as a Service",
-  payment: "Payment",
-  "serverless-db": "Serverless Database",
-  "auth-management": "Auth Management",
-};
-
 function loadCandidates(): CandidatesReport | null {
   const path = resolve("data/candidates.json");
   if (!existsSync(path)) {
@@ -123,20 +76,6 @@ function loadSeedPackages(): SeedData | null {
   }
 }
 
-function loadBlocklist(): { packages: string[] } {
-  const path = resolve("data/blocklist.json");
-  if (!existsSync(path)) {
-    console.warn("[WARN] data/blocklist.json not found, creating empty blocklist");
-    return { packages: [] };
-  }
-  try {
-    return JSON.parse(readFileSync(path, "utf-8"));
-  } catch (err) {
-    console.error(`[ERROR] Failed to parse data/blocklist.json: ${(err as Error).message}`);
-    return { packages: [] };
-  }
-}
-
 async function main() {
   const options = parseApprovalOptions(process.argv.slice(2));
   const { dryRun, autoCollect, preparePr } = options;
@@ -153,6 +92,8 @@ async function main() {
   }
 
   console.log(`Batch: ${report.batch} (generated ${report.generatedAt})`);
+  const blocklistPath = resolve("data/blocklist.json");
+  const blocklist = new Set(loadBlocklist(blocklistPath));
 
   if (!report.candidates || report.candidates.length === 0) {
     console.log("No candidates to process. Run 'pnpm discover' first.");
@@ -234,19 +175,9 @@ async function main() {
 
     for (const c of actualApproved) {
       const categorySlug = c.categoryOverride ?? c.suggestedCategory;
-      let category = seedData.categories.find((cat) => cat.slug === categorySlug);
-
+      const category = seedData.categories.find((cat) => cat.slug === categorySlug);
       if (!category) {
-        const categoryName =
-          CATEGORY_NAME_MAP[categorySlug] ??
-          categorySlug
-            .split("-")
-            .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-            .join(" ");
-
-        category = { slug: categorySlug, name: categoryName, packages: [] };
-        seedData.categories.push(category);
-        console.log(`  [NEW CATEGORY] ${categorySlug} ("${categoryName}")`);
+        throw new Error(`Unknown category ${categorySlug} for ${c.name}`);
       }
 
       if (!category.packages.includes(c.name)) {
@@ -311,17 +242,11 @@ async function main() {
       console.info("Updated: data/seed-packages.json");
     }
 
-    const blocklist = loadBlocklist();
-    for (const c of blocklisted) {
-      if (!blocklist.packages.includes(c.name)) {
-        blocklist.packages.push(c.name);
-      }
-    }
-    blocklist.packages.sort();
-    const blocklistPath = resolve("data/blocklist.json");
-    writeFileSync(blocklistPath, JSON.stringify(blocklist, null, 2) + "\n");
+    for (const c of blocklisted) blocklist.add(c.name);
+    const blocklistPackages = [...blocklist].sort();
+    writeFileSync(blocklistPath, JSON.stringify({ packages: blocklistPackages }, null, 2) + "\n");
     if (blocklisted.length > 0) {
-      console.log(`Blocklist: ${blocklist.packages.length} total entries`);
+      console.log(`Blocklist: ${blocklistPackages.length} total entries`);
     }
 
     runApprovalProduction(
@@ -444,11 +369,9 @@ async function main() {
   } else if (preparePr && actualApproved.length > 0) {
     console.info("\nNext step: review and merge the automation PR to start production promotion");
   } else if (actualApproved.length > 0) {
-    console.log("\nNext steps:");
-    console.log("  1. git add data/");
-    console.log('  2. git commit -m "approve: add new packages"');
-    console.log("  3. git push");
-    console.log("  4. Nightly build will generate AI content + deploy");
+    console.info(
+      "\nNext step: merge the data/ changes into main; the next scheduled nightly run generates AI content and deploys"
+    );
   }
 }
 

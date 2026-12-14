@@ -6,35 +6,35 @@
       "type": "skill-md",
       "description": "Search npm packages indexed by devpick by name or description.",
       "url": "/.well-known/agent-skills/search-packages/SKILL.md",
-      "digest": "sha256:ff1efcc26b1bddee523dc7b1dfc30787a7967f6cf167f555465f02d2d29044fa"
+      "digest": "sha256:e0b69e2b1993cda554bdc7764868dfdf705fac4dd40e91fcb214bcea5874a984"
     },
     {
       "name": "compare-packages",
       "type": "skill-md",
       "description": "Compare two npm packages side-by-side with metrics and a devpick verdict when available.",
       "url": "/.well-known/agent-skills/compare-packages/SKILL.md",
-      "digest": "sha256:9df6ea6507d3238f6bf6034eaa6b8c68eb7c52ffa2dd38a8943afaf40893b95c"
+      "digest": "sha256:b97cfe487bf0bceea8dfaff724964a90ec1572c300e880da453f8ddd70266491"
     },
     {
       "name": "get-package-stats",
       "type": "skill-md",
       "description": "Get npm, GitHub, bundle, status, and monthly download metrics for a package.",
       "url": "/.well-known/agent-skills/get-package-stats/SKILL.md",
-      "digest": "sha256:911789067b06de9cc3d6dde99c336276518db4e2bd6e1482b49109837b86fcb4"
+      "digest": "sha256:ed17ee6ee99180d5fe5454cf9e1385a3b5fc723418f3035308836a2b52e761d0"
     },
     {
       "name": "get-trending",
       "type": "skill-md",
       "description": "List trending packages globally or within a devpick category.",
       "url": "/.well-known/agent-skills/get-trending/SKILL.md",
-      "digest": "sha256:0d96139ee37e6b0bdd57e3a861a1b116b1175fc386816fecaff3b76c72ef66d2"
+      "digest": "sha256:e08db1459233fed3798951a4e485581b775891e757da7ddad1f3bd89e1447544"
     },
     {
       "name": "get-package-details",
       "type": "skill-md",
       "description": "Get a full package profile with metrics, AI guidance, categories, and related comparisons.",
       "url": "/.well-known/agent-skills/get-package-details/SKILL.md",
-      "digest": "sha256:46d561c8482333006dccd623649c1eeb4399bfeaa557e2229e3a50d50764e8ba"
+      "digest": "sha256:a8f12904ac2d5835e630ce6ec7a0773f36b815f05ed87a1b15b649e41ff559ea"
     }
   ]
 }

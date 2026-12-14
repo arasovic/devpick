@@ -53,13 +53,7 @@ export function loadOverrides(): AiOverrides {
   try {
     cached = JSON.parse(readFileSync(OVERRIDES_PATH, "utf-8")) as AiOverrides;
   } catch (err) {
-    const msg = `Failed to parse ai-overrides.json: ${(err as Error).message}`;
-    if (process.argv.includes("--dry-run")) {
-      console.warn(`Warning: ${msg}, using defaults for dry-run`);
-      cached = EMPTY;
-    } else {
-      throw new Error(msg);
-    }
+    throw new Error(`Failed to parse ai-overrides.json: ${(err as Error).message}`);
   }
 
   return cached;

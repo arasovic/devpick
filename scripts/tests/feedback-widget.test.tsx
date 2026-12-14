@@ -3,43 +3,26 @@ import { renderToStaticMarkup } from "react-dom/server";
 import FeedbackWidget, { feedbackStatusMessages } from "../../src/components/FeedbackWidget";
 
 const comparisonClosedHtml = renderToStaticMarkup(
-  <FeedbackWidget
-    pageSlug="react-vs-vue"
-    pageType="comparison"
-    pageUrl="https://dp.arasmehmet.com/react-vs-vue"
-    defaultType="inaccuracy"
-  />
+  <FeedbackWidget pageSlug="react-vs-vue" pageType="comparison" defaultType="inaccuracy" />
 );
 const comparisonOpenHtml = renderToStaticMarkup(
   <FeedbackWidget
     pageSlug="react-vs-vue"
     pageType="comparison"
-    pageUrl="https://dp.arasmehmet.com/react-vs-vue"
     defaultType="inaccuracy"
     initialOpen
   />
 );
 const categoryHtml = renderToStaticMarkup(
-  <FeedbackWidget
-    pageSlug="frontend-framework"
-    pageType="category"
-    pageUrl="https://dp.arasmehmet.com/best/frontend-framework"
-    defaultType="suggestion"
-  />
+  <FeedbackWidget pageSlug="frontend-framework" pageType="category" defaultType="suggestion" />
 );
 const generalHtml = renderToStaticMarkup(
-  <FeedbackWidget
-    pageSlug="about"
-    pageType="general"
-    pageUrl="https://dp.arasmehmet.com/about"
-    defaultType="suggestion"
-  />
+  <FeedbackWidget pageSlug="about" pageType="general" defaultType="suggestion" />
 );
 const h3Html = renderToStaticMarkup(
   <FeedbackWidget
     pageSlug="react-vs-vue"
     pageType="comparison"
-    pageUrl="https://dp.arasmehmet.com/react-vs-vue"
     defaultType="inaccuracy"
     headingLevel="h3"
   />

@@ -62,4 +62,4 @@ Get a full package profile with metrics, AI guidance, categories, and related co
 
 ## Rate Limits
 
-No public rate limit is published in Phase 3.
+No public rate limit is published.

@@ -1,4 +1,3 @@
-import "dotenv/config";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { inArray } from "drizzle-orm";

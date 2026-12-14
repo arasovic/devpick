@@ -2,11 +2,10 @@ import assert from "node:assert/strict";
 import { z } from "zod";
 import { groundingVerificationSchema } from "../lib/ai-response-schemas";
 import {
-  VERIFIER_CANDIDATES,
   buildOpenRouterRequest,
   buildStrictResponseFormat,
   createOpenRouterClient,
-} from "../lib/ai-canary-openrouter";
+} from "../lib/openrouter-client";
 
 const generatedSchema = z.toJSONSchema(groundingVerificationSchema);
 assert.equal(generatedSchema.type, "object");
@@ -96,15 +95,9 @@ assert.equal(client.maxRetries, 0);
 assert.equal(client.timeout, 60_000);
 assert.equal(client.baseURL, "https://openrouter.ai/api/v1");
 
-assert.deepEqual(VERIFIER_CANDIDATES, [
-  { model: "google/gemini-3.1-flash-lite", reasoningEffort: "medium" },
-  { model: "anthropic/claude-haiku-4.5", reasoningEffort: null },
-  { model: "qwen/qwen3.7-plus", reasoningEffort: null },
-]);
-
 assert.throws(
   () => buildStrictResponseFormat("invalid name", z.object({ ok: z.boolean() })),
   /schema name/i
 );
 
-process.stdout.write("AI canary OpenRouter tests passed\n");
+process.stdout.write("OpenRouter client tests passed\n");

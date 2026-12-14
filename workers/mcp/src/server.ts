@@ -1,12 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import type { McpDataSource } from "./data-source";
-import {
-  comparePackagesInputSchema,
-  getPackageDetailsInputSchema,
-  getPackageStatsInputSchema,
-  getTrendingInputSchema,
-  searchPackagesInputSchema,
-} from "./schemas";
 import { comparePackagesTool } from "./tools/compare-packages";
 import { getPackageDetailsTool } from "./tools/get-package-details";
 import { getPackageStatsTool } from "./tools/get-package-stats";
@@ -25,7 +18,7 @@ export function createServer(dataSource: McpDataSource): McpServer {
     searchPackagesTool.name,
     {
       description: searchPackagesTool.description,
-      inputSchema: searchPackagesInputSchema,
+      inputSchema: searchPackagesTool.inputSchema,
     },
     async (input) => searchPackagesTool.handler(input, dataSource)
   );
@@ -34,7 +27,7 @@ export function createServer(dataSource: McpDataSource): McpServer {
     comparePackagesTool.name,
     {
       description: comparePackagesTool.description,
-      inputSchema: comparePackagesInputSchema,
+      inputSchema: comparePackagesTool.inputSchema,
     },
     async (input) => comparePackagesTool.handler(input, dataSource)
   );
@@ -43,7 +36,7 @@ export function createServer(dataSource: McpDataSource): McpServer {
     getPackageStatsTool.name,
     {
       description: getPackageStatsTool.description,
-      inputSchema: getPackageStatsInputSchema,
+      inputSchema: getPackageStatsTool.inputSchema,
     },
     async (input) => getPackageStatsTool.handler(input, dataSource)
   );
@@ -52,7 +45,7 @@ export function createServer(dataSource: McpDataSource): McpServer {
     getTrendingTool.name,
     {
       description: getTrendingTool.description,
-      inputSchema: getTrendingInputSchema,
+      inputSchema: getTrendingTool.inputSchema,
     },
     async (input) => getTrendingTool.handler(input, dataSource)
   );
@@ -61,7 +54,7 @@ export function createServer(dataSource: McpDataSource): McpServer {
     getPackageDetailsTool.name,
     {
       description: getPackageDetailsTool.description,
-      inputSchema: getPackageDetailsInputSchema,
+      inputSchema: getPackageDetailsTool.inputSchema,
     },
     async (input) => getPackageDetailsTool.handler(input, dataSource)
   );

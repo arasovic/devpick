@@ -35,7 +35,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          OPEN_PR=$(gh pr list --base main --head "$AUTOMATION_BRANCH" --state open --json number --jq '.[0].number // empty')
+          OPEN_PR=$(gh pr list --base main --head "$AUTOMATION_BRANCH" --state open --json number,isCrossRepository --jq '[.[] | select(.isCrossRepository | not)][0].number // empty')
           if [ -n "$OPEN_PR" ]; then
             echo "run_pipeline=false" >> "$GITHUB_OUTPUT"
             echo "::error title=Weekly discovery blocked::Open automation PR #$OPEN_PR already exists; merge or close it so discovery can run."
@@ -96,7 +96,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           WEEK=$(date -u +%G-W%V)
-          OPEN_PR=$(gh pr list --base main --head "$AUTOMATION_BRANCH" --state open --json number --jq '.[0].number // empty')
+          OPEN_PR=$(gh pr list --base main --head "$AUTOMATION_BRANCH" --state open --json number,isCrossRepository --jq '[.[] | select(.isCrossRepository | not)][0].number // empty')
           if [ -n "$OPEN_PR" ]; then
             echo "Open automation PR #$OPEN_PR appeared during this run; leaving it unchanged."
             exit 0
@@ -117,7 +117,7 @@ jobs:
               --head "$AUTOMATION_BRANCH" \
               --title "Auto-grow: weekly discovery $WEEK" \
               --body "Automated weekly package discovery results. Review the data changes before merging."; then
-            OPEN_PR=$(gh pr list --base main --head "$AUTOMATION_BRANCH" --state open --json number --jq '.[0].number // empty')
+            OPEN_PR=$(gh pr list --base main --head "$AUTOMATION_BRANCH" --state open --json number,isCrossRepository --jq '[.[] | select(.isCrossRepository | not)][0].number // empty')
             if [ -z "$OPEN_PR" ]; then
               exit 1
             fi

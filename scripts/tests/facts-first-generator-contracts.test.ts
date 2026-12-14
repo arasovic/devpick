@@ -14,6 +14,7 @@ import {
   buildPackageGenerationTask,
   buildPackagePersistValues,
   createContentAdapters,
+  currentFactFingerprint,
   resolveGenerationMode,
   type TaskPolicies,
   type TaskFactRow,
@@ -139,6 +140,26 @@ function buildPackageInput(overrides?: Partial<Parameters<typeof buildPackageGen
     })
   );
   assert.deepEqual(task, { ok: false, code: "stale_facts" });
+}
+
+{
+  const v2FactRow = { ...factRow, extractionPromptVersion: "v2", verificationPromptVersion: "v2" };
+  const v2Policies = { ...policies, extractorPromptVersion: "v2", verifierPromptVersion: "v2" };
+  const fingerprintInput = {
+    latestVersion: "1.0.0",
+    grounding,
+    editorialHash: hashGroundingText(""),
+  };
+  assert.equal(
+    currentFactFingerprint({ ...fingerprintInput, factRow: v2FactRow, policies: v2Policies }),
+    buildFactFingerprintFromRow(v2FactRow, hashGroundingText("")),
+    "staleness must accept facts written with the configured prompt versions"
+  );
+  assert.equal(
+    currentFactFingerprint({ ...fingerprintInput, factRow, policies: v2Policies }),
+    null,
+    "staleness must reject facts written with an older prompt version"
+  );
 }
 
 {

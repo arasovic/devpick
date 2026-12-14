@@ -1,6 +1,5 @@
-import "dotenv/config";
 import { randomUUID } from "node:crypto";
-import { db } from "./lib/db";
+import { db, warmupDb } from "./lib/db";
 import {
   candidates,
   packages,
@@ -9,7 +8,7 @@ import {
   githubStats,
   dailyDownloads,
 } from "../src/lib/schema";
-import { eq, sql, and, gte } from "drizzle-orm";
+import { eq, sql, gte } from "drizzle-orm";
 import { callModel, getUsageStats } from "./lib/openai";
 import {
   buildCandidateEvaluationPrompt,
@@ -54,6 +53,7 @@ async function main() {
   console.log(`Min score: ${MIN_SCORE}`);
   console.log();
 
+  await warmupDb();
   const pendingCandidates = await db
     .select()
     .from(candidates)
@@ -93,6 +93,13 @@ async function main() {
 
   const sevenDaysAgo = new Date();
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+  const weeklyDownloadRows = await db
+    .select({ name: packages.name, total: sql<number>`sum(${dailyDownloads.downloads})` })
+    .from(dailyDownloads)
+    .innerJoin(packages, eq(packages.id, dailyDownloads.packageId))
+    .where(gte(dailyDownloads.day, sevenDaysAgo.toISOString().split("T")[0]))
+    .groupBy(packages.name);
+  const weeklyDownloadsByName = new Map(weeklyDownloadRows.map((row) => [row.name, row.total]));
 
   for (const catSlug of candidatesByCategory.keys()) {
     const cat = allCategories.find((c) => c.slug === catSlug);
@@ -111,25 +118,11 @@ async function main() {
       .leftJoin(githubStats, eq(githubStats.packageId, packages.id))
       .where(eq(packageCategories.categoryId, cat.id));
 
-    const pkgsWithDownloads = await Promise.all(
-      pkgsInCat.map(async (p) => {
-        const dlRows = await db
-          .select({ total: sql<number>`sum(${dailyDownloads.downloads})` })
-          .from(dailyDownloads)
-          .innerJoin(packages, eq(packages.id, dailyDownloads.packageId))
-          .where(
-            and(
-              eq(packages.name, p.name),
-              gte(dailyDownloads.day, sevenDaysAgo.toISOString().split("T")[0])
-            )
-          );
-        return {
-          name: p.name,
-          weeklyDownloads: dlRows[0]?.total ?? null,
-          stars: p.stars ?? null,
-        };
-      })
-    );
+    const pkgsWithDownloads = pkgsInCat.map((p) => ({
+      name: p.name,
+      weeklyDownloads: weeklyDownloadsByName.get(p.name) ?? null,
+      stars: p.stars ?? null,
+    }));
 
     categoryContexts.set(catSlug, {
       slug: catSlug,
@@ -284,6 +277,27 @@ async function main() {
     throw new Error("candidate evaluation DB updates did not match every pending candidate");
   }
 
+  const pendingByName = new Map(pendingCandidates.map((candidate) => [candidate.name, candidate]));
+  const toReportCandidate = (d: EvalDecision, decision: string) => {
+    const c = pendingByName.get(d.name);
+    if (!c) throw new Error(`Decision for unknown candidate ${d.name}`);
+    return {
+      name: d.name,
+      description: c.description ?? "",
+      suggestedCategory: c.suggestedCategory ?? "",
+      weeklyDownloads: c.weeklyDownloads ?? 0,
+      stars: c.stars ?? null,
+      npmPopularity: c.npmPopularity ?? 0,
+      npmQuality: c.npmQuality ?? 0,
+      discoverySource: c.discoverySource,
+      repositoryUrl: c.repositoryUrl ?? null,
+      decision,
+      ...(decision === "approve" && d.categoryOverride
+        ? { categoryOverride: d.categoryOverride }
+        : {}),
+    };
+  };
+
   const report = {
     generatedAt: new Date().toISOString(),
     batch: evaluationRevision,
@@ -293,67 +307,10 @@ async function main() {
       projectedNewComparisons: 0,
     },
     candidates: [
-      ...approved.map((d) => {
-        const c = pendingCandidates.find((p) => p.name === d.name)!;
-        return {
-          name: d.name,
-          description: c.description ?? "",
-          suggestedCategory: c.suggestedCategory ?? "",
-          weeklyDownloads: c.weeklyDownloads ?? 0,
-          stars: c.stars ?? null,
-          npmPopularity: c.npmPopularity ?? 0,
-          npmQuality: c.npmQuality ?? 0,
-          discoverySource: c.discoverySource,
-          repositoryUrl: c.repositoryUrl ?? null,
-          decision: "approve",
-          ...(d.categoryOverride ? { categoryOverride: d.categoryOverride } : {}),
-        };
-      }),
-      ...rejected.map((d) => {
-        const c = pendingCandidates.find((p) => p.name === d.name)!;
-        return {
-          name: d.name,
-          description: c.description ?? "",
-          suggestedCategory: c.suggestedCategory ?? "",
-          weeklyDownloads: c.weeklyDownloads ?? 0,
-          stars: c.stars ?? null,
-          npmPopularity: c.npmPopularity ?? 0,
-          npmQuality: c.npmQuality ?? 0,
-          discoverySource: c.discoverySource,
-          repositoryUrl: c.repositoryUrl ?? null,
-          decision: "reject",
-        };
-      }),
-      ...blocklisted.map((d) => {
-        const c = pendingCandidates.find((p) => p.name === d.name)!;
-        return {
-          name: d.name,
-          description: c.description ?? "",
-          suggestedCategory: c.suggestedCategory ?? "",
-          weeklyDownloads: c.weeklyDownloads ?? 0,
-          stars: c.stars ?? null,
-          npmPopularity: c.npmPopularity ?? 0,
-          npmQuality: c.npmQuality ?? 0,
-          discoverySource: c.discoverySource,
-          repositoryUrl: c.repositoryUrl ?? null,
-          decision: "blocklist",
-        };
-      }),
-      ...deferred.map((d) => {
-        const c = pendingCandidates.find((p) => p.name === d.name)!;
-        return {
-          name: d.name,
-          description: c.description ?? "",
-          suggestedCategory: c.suggestedCategory ?? "",
-          weeklyDownloads: c.weeklyDownloads ?? 0,
-          stars: c.stars ?? null,
-          npmPopularity: c.npmPopularity ?? 0,
-          npmQuality: c.npmQuality ?? 0,
-          discoverySource: c.discoverySource,
-          repositoryUrl: c.repositoryUrl ?? null,
-          decision: "pending",
-        };
-      }),
+      ...approved.map((d) => toReportCandidate(d, "approve")),
+      ...rejected.map((d) => toReportCandidate(d, "reject")),
+      ...blocklisted.map((d) => toReportCandidate(d, "blocklist")),
+      ...deferred.map((d) => toReportCandidate(d, "pending")),
     ],
   };
 

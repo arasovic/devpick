@@ -76,18 +76,20 @@ function shouldRegenerate(
 }
 
 type StatEntry = { label: string; value: string };
+type RawStatEntry = StatEntry & { raw: number };
 
 function buildComparisonStats(
   weeklyDownloads: number | null,
   stars: number | null,
   gzipSizeBytes: number | null
-): StatEntry[] {
-  const out: StatEntry[] = [];
+): RawStatEntry[] {
+  const out: RawStatEntry[] = [];
   if (weeklyDownloads != null)
-    out.push({ label: "Downloads/wk", value: formatNumber(weeklyDownloads) });
-  if (stars != null) out.push({ label: "Stars", value: formatNumber(stars) });
-  if (gzipSizeBytes != null) out.push({ label: "Gzip", value: formatBytes(gzipSizeBytes) });
-  return out.slice(0, 3);
+    out.push({ label: "Downloads/wk", value: formatNumber(weeklyDownloads), raw: weeklyDownloads });
+  if (stars != null) out.push({ label: "Stars", value: formatNumber(stars), raw: stars });
+  if (gzipSizeBytes != null)
+    out.push({ label: "Gzip", value: formatBytes(gzipSizeBytes), raw: gzipSizeBytes });
+  return out;
 }
 
 function buildPackageStats(
@@ -129,7 +131,7 @@ async function fetchOgData() {
       db
         .select({
           packageId: s.dailyDownloads.packageId,
-          total: sql<number>`cast(sum(${s.dailyDownloads.downloads}) as integer)`,
+          total: sql`cast(sum(${s.dailyDownloads.downloads}) as bigint)`.mapWith(Number),
         })
         .from(s.dailyDownloads)
         .where(sql`${s.dailyDownloads.day} >= current_date - 7`)
@@ -326,6 +328,7 @@ async function main() {
     const props = {
       totalPackages: data.packages.length,
       totalComparisons: data.comparisons.length,
+      totalCategories: data.cats.length,
     };
     tasks.push({
       path: "og/default.png",
@@ -397,9 +400,8 @@ async function main() {
     const task = tasks[i];
     const needsRegen = shouldRegenerate(manifest, templateHash, task.path, task.dataHash);
 
-    newManifest.entries[task.path] = task.dataHash;
-
     if (!needsRegen) {
+      newManifest.entries[task.path] = task.dataHash;
       hits++;
       if (isDryRun) process.stdout.write(`  [${i + 1}/${tasks.length}] ${task.path} ⚡cached\n`);
       continue;
@@ -417,6 +419,7 @@ async function main() {
       const fullPath = join(ROOT, "public", task.path);
       mkdirSync(dirname(fullPath), { recursive: true });
       writeFileSync(fullPath, new Uint8Array(png));
+      newManifest.entries[task.path] = task.dataHash;
       process.stdout.write(`  [${i + 1}/${tasks.length}] ${task.path} ✓\n`);
     } catch (err) {
       errors++;

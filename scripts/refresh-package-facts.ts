@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { packages, packageFacts, packageGrounding } from "../src/lib/schema";
-import { createOpenRouterClient } from "./lib/ai-canary-openrouter";
+import { createOpenRouterClient } from "./lib/openrouter-client";
+import { parseBudgetLimit } from "./lib/openai";
 import {
   callStructuredRole,
   MAX_ROLE_INPUT_BYTES,
@@ -15,7 +16,7 @@ import {
   factExtractionResponseSchema,
   factVerificationResponseSchema,
 } from "./lib/ai-response-schemas";
-import { buildStrictResponseFormat } from "./lib/ai-canary-openrouter";
+import { buildStrictResponseFormat } from "./lib/openrouter-client";
 import { loadOverrides, resolveRolePolicy } from "./lib/ai-overrides";
 import {
   buildExpectedPackageFactsFields,
@@ -464,7 +465,11 @@ async function main(): Promise<void> {
       ? { extractor: extractorDiscovery.policy, verifier: verifierDiscovery.policy }
       : null;
 
-  const budgetLimit = parseFloat(process.env.AI_FACT_BUDGET_LIMIT ?? "0.50");
+  const budgetLimit = parseBudgetLimit(
+    process.env.AI_FACT_BUDGET_LIMIT,
+    "AI_FACT_BUDGET_LIMIT",
+    "0.50"
+  );
 
   let dbModule: Awaited<typeof import("./lib/db")> | null = null;
   try {

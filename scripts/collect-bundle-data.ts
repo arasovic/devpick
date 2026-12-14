@@ -1,19 +1,10 @@
 import { db, warmupDb } from "./lib/db";
 import { packages, bundleStats } from "../src/lib/schema";
-import { eq, desc, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
+import { parsePositiveInteger } from "./lib/cli-args";
 import { delay, encodePackageName, fetchWithRetry, parseSize } from "./lib/api";
 import { parseBundlejsResponse, parseBundlephobiaResponse } from "./lib/external-schemas";
 import { runProviderFallback } from "./lib/provider-fallback";
-
-async function getLatestBundleStat(packageId: number) {
-  const rows = await db
-    .select()
-    .from(bundleStats)
-    .where(eq(bundleStats.packageId, packageId))
-    .orderBy(desc(bundleStats.fetchedAt))
-    .limit(1);
-  return rows[0] ?? null;
-}
 
 type BundleResult = {
   minSizeBytes: number | null;
@@ -62,15 +53,19 @@ async function tryBundlephobia(name: string, version: string | null): Promise<Bu
 
 function parseTimeBudget(): number {
   const arg = process.argv.find((a) => a.startsWith("--time-budget="));
-  if (arg) return parseInt(arg.split("=")[1], 10);
-  return 250_000;
+  if (!arg) return 250_000;
+  return parsePositiveInteger(arg.slice("--time-budget=".length), "--time-budget");
 }
 
 async function main() {
   const timeBudget = parseTimeBudget();
   const startTime = Date.now();
   await warmupDb();
-  const allPackages = await db.select().from(packages);
+  const [allPackages, storedBundleStats] = await Promise.all([
+    db.select().from(packages),
+    db.select().from(bundleStats),
+  ]);
+  const bundleStatByPackage = new Map(storedBundleStats.map((stat) => [stat.packageId, stat]));
   console.log(
     `Collecting bundle data for ${allPackages.length} packages (time budget: ${(timeBudget / 1000).toFixed(0)}s)...`
   );
@@ -89,7 +84,7 @@ async function main() {
       break;
     }
     try {
-      const existing = await getLatestBundleStat(pkg.id);
+      const existing = bundleStatByPackage.get(pkg.id);
       if (existing && existing.version === pkg.latestVersion) {
         skipped++;
         console.log(

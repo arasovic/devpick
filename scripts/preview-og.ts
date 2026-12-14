@@ -1,4 +1,3 @@
-import "dotenv/config";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderOgImage } from "../src/lib/og";
@@ -10,7 +9,7 @@ import {
   staticPageOg,
 } from "../src/lib/og-templates";
 
-const OUT = join(process.cwd(), "public/og-preview");
+const OUT = join(process.cwd(), ".og-preview");
 
 async function render(name: string, element: React.ReactNode) {
   const png = await renderOgImage(element);
@@ -23,7 +22,10 @@ async function main() {
   mkdirSync(OUT, { recursive: true });
   console.log("Rendering OG previews...");
 
-  await render("default", defaultOg({ totalPackages: 205, totalComparisons: 478 }));
+  await render(
+    "default",
+    defaultOg({ totalPackages: 205, totalComparisons: 478, totalCategories: 45 })
+  );
 
   await render(
     "static-comparisons",
@@ -75,14 +77,14 @@ async function main() {
       pkgBName: "zustand",
       categoryName: "State management",
       statsA: [
-        { label: "Downloads/wk", value: "11.2M" },
-        { label: "Stars", value: "61.0K" },
-        { label: "Gzip", value: "1.6 KB" },
+        { label: "Downloads/wk", value: "11.2M", raw: 11_200_000 },
+        { label: "Stars", value: "61.0K", raw: 61_000 },
+        { label: "Gzip", value: "1.6 KB", raw: 1_600 },
       ],
       statsB: [
-        { label: "Downloads/wk", value: "5.4M" },
-        { label: "Stars", value: "49.5K" },
-        { label: "Gzip", value: "1.1 KB" },
+        { label: "Downloads/wk", value: "5.4M", raw: 5_400_000 },
+        { label: "Stars", value: "49.5K", raw: 49_500 },
+        { label: "Gzip", value: "1.1 KB", raw: 1_100 },
       ],
     })
   );

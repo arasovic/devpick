@@ -1,13 +1,13 @@
 import { z } from "zod";
-import type { OpenRouterChatRequest } from "./ai-canary-openrouter";
+import type { OpenRouterChatRequest } from "./openrouter-client";
 import {
   assertCatalogPreflight,
   openRouterEndpointsResponseSchema,
   openRouterModelsResponseSchema,
 } from "./openrouter-catalog";
 
-export const OPENROUTER_CATALOG_BASE_URL = "https://openrouter.ai/api/v1";
-export const CATALOG_REQUIRED_PARAMETERS = [
+const OPENROUTER_CATALOG_BASE_URL = "https://openrouter.ai/api/v1";
+const CATALOG_REQUIRED_PARAMETERS = [
   "max_tokens",
   "response_format",
   "structured_outputs",
@@ -56,14 +56,14 @@ export const MAX_ROLE_INPUT_BYTES = 100_000;
 
 export type AiRole = "fact_extractor" | "fact_verifier" | "content_writer" | "content_auditor";
 
-export const AI_ROLES: readonly AiRole[] = [
+const AI_ROLES: readonly AiRole[] = [
   "fact_extractor",
   "fact_verifier",
   "content_writer",
   "content_auditor",
 ];
 
-export const aiRoleSchema = z.enum(AI_ROLES);
+const aiRoleSchema = z.enum(AI_ROLES);
 
 export const roleModelPolicySchema = z
   .object({

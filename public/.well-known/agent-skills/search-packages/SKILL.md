@@ -73,4 +73,4 @@ Search npm packages indexed by devpick by name or description.
 
 ## Rate Limits
 
-No public rate limit is published in Phase 3.
+No public rate limit is published.

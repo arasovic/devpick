@@ -16,7 +16,7 @@ const fetch = createWorkerFetch(() => {
     const response =
       request.method === "OPTIONS"
         ? new Response(null, { status: 204 })
-        : Response.json({ mcp: true });
+        : Response.json({ mcp: true, body: await request.text() });
     const headers = new Headers(response.headers);
     headers.set("Access-Control-Allow-Origin", "*");
     headers.set(
@@ -58,6 +58,25 @@ const healthHead = await fetch(
 );
 assert.equal(healthHead.status, 200);
 assert.equal(await healthHead.text(), "");
+
+for (const path of ["/health", "/.well-known/openapi.json"]) {
+  const rejected = await fetch(
+    new Request(`https://dp-mcp.arasmehmet.com${path}`, { method: "POST", body: "{}" }),
+    {} as never,
+    ctx as never
+  );
+  assert.equal(rejected.status, 405);
+  assert.equal(rejected.headers.get("allow"), "GET, HEAD, OPTIONS");
+  assert.equal(rejected.headers.get("access-control-allow-origin"), "*");
+
+  const documentPreflight = await fetch(
+    new Request(`https://dp-mcp.arasmehmet.com${path}`, { method: "OPTIONS" }),
+    {} as never,
+    ctx as never
+  );
+  assert.equal(documentPreflight.status, 204);
+  assert.equal(documentPreflight.headers.get("access-control-allow-methods"), "GET, HEAD, OPTIONS");
+}
 
 const openapi = await fetch(
   new Request("https://dp-mcp.arasmehmet.com/.well-known/openapi.json"),
@@ -107,5 +126,45 @@ const mcp = await fetch(
 );
 assert.equal(mcp.status, 200);
 assert.equal(mcp.headers.get("access-control-allow-origin"), "*");
-assert.deepEqual(await mcp.json(), { mcp: true });
-assert.equal(handlerCalls, 2);
+assert.deepEqual(await mcp.json(), { mcp: true, body: "" });
+
+const rpcBody = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" });
+const mcpWithBody = await fetch(
+  new Request("https://dp-mcp.arasmehmet.com/mcp", { method: "POST", body: rpcBody }),
+  { DATABASE_URL: "postgresql://user:pass@example.com:5432/devpick" },
+  ctx as never
+);
+assert.deepEqual(await mcpWithBody.json(), { mcp: true, body: rpcBody });
+assert.equal(handlerCalls, 3);
+
+const oversizedChunk = new Uint8Array(16 * 1024).fill(32);
+const streamedRequest = new Request("https://dp-mcp.arasmehmet.com/mcp", {
+  method: "POST",
+  body: new ReadableStream({
+    start(controller) {
+      for (let index = 0; index < 5; index++) controller.enqueue(oversizedChunk);
+      controller.close();
+    },
+  }),
+  duplex: "half",
+} as RequestInit);
+assert.equal(streamedRequest.headers.get("content-length"), null);
+const streamedOversized = await fetch(
+  streamedRequest,
+  { DATABASE_URL: "postgresql://user:pass@example.com:5432/devpick" },
+  ctx as never
+);
+assert.equal(streamedOversized.status, 413);
+assert.equal(streamedOversized.headers.get("access-control-allow-origin"), "*");
+
+const declaredOversized = await fetch(
+  new Request("https://dp-mcp.arasmehmet.com/mcp", {
+    method: "POST",
+    headers: { "Content-Length": String(1024 * 1024) },
+    body: "{}",
+  }),
+  { DATABASE_URL: "postgresql://user:pass@example.com:5432/devpick" },
+  ctx as never
+);
+assert.equal(declaredOversized.status, 413);
+assert.equal(handlerCalls, 3);

@@ -1,35 +1,17 @@
 ---
-import DeltaIndicator from "./DeltaIndicator.astro";
-
 interface Props {
   label: string;
   value: string;
-  /** Optional inline delta (numeric, percent format) */
-  deltaValue?: number;
-  /** Optional explicit delta text (e.g. "min+gz", "−9.1×") */
-  deltaText?: string;
-  /** When deltaText is set, force its color sign. */
-  deltaForceSign?: "pos" | "neg";
-  /** Last row in a stack — suppresses the bottom dotted rule. */
   isLast?: boolean;
 }
 
-const { label, value, deltaValue, deltaText, deltaForceSign, isLast = false } = Astro.props;
+const { label, value, isLast = false } = Astro.props;
 const borderCls = isLast ? "" : "border-b border-dotted border-rule dark:border-rule-dark";
-const hasDelta = typeof deltaValue === "number" || !!deltaText;
-const gridCls = hasDelta
-  ? "grid-cols-[80px_1fr_auto] sm:grid-cols-[140px_1fr_auto]"
-  : "grid-cols-[80px_1fr] sm:grid-cols-[140px_1fr]";
 ---
 
-<div class={`grid ${gridCls} items-baseline gap-3 sm:gap-4 py-1.5 ${borderCls}`}>
+<div
+  class={`grid grid-cols-[80px_1fr] sm:grid-cols-[140px_1fr] items-baseline gap-3 sm:gap-4 py-1.5 ${borderCls}`}
+>
   <span class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">{label}</span>
   <span class="type-mono-strong text-[14px] text-right">{value}</span>
-  {
-    hasDelta && (
-      <span class="min-w-[70px] text-right">
-        <DeltaIndicator value={deltaValue} text={deltaText} forceSign={deltaForceSign} />
-      </span>
-    )
-  }
 </div>

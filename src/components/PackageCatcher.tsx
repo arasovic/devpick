@@ -78,231 +78,84 @@ const KONAMI_SEQ = [
   "a",
 ];
 
-function sfxCatch(getAudioContext: GetAudioContext) {
-  try {
-    const c = getAudioContext();
-    const t = c.currentTime;
-    const o = c.createOscillator();
-    const g = c.createGain();
-    o.type = "square";
-    o.frequency.setValueAtTime(587, t);
-    o.frequency.linearRampToValueAtTime(880, t + 0.05);
-    g.gain.setValueAtTime(0.08, t);
-    g.gain.linearRampToValueAtTime(0, t + 0.07);
-    o.connect(g);
-    g.connect(c.destination);
-    o.start(t);
-    o.stop(t + 0.07);
-  } catch {
-    /* */
-  }
+interface Tone {
+  frequency: number;
+  volume: number;
+  duration: number;
+  wave?: OscillatorType;
+  delay?: number;
+  sweep?: { to: number; at: number };
 }
 
-function sfxMiss(getAudioContext: GetAudioContext) {
-  try {
-    const c = getAudioContext();
-    const t = c.currentTime;
-    const o = c.createOscillator();
-    const g = c.createGain();
-    o.type = "square";
-    o.frequency.setValueAtTime(440, t);
-    o.frequency.linearRampToValueAtTime(110, t + 0.3);
-    g.gain.setValueAtTime(0.07, t);
-    g.gain.linearRampToValueAtTime(0, t + 0.35);
-    o.connect(g);
-    g.connect(c.destination);
-    o.start(t);
-    o.stop(t + 0.35);
-  } catch {
-    /* */
-  }
+function arpeggio(
+  frequencies: number[],
+  step: number,
+  duration: number,
+  lastDuration: number
+): Tone[] {
+  return frequencies.map((frequency, index) => ({
+    frequency,
+    volume: 0.06,
+    delay: index * step,
+    duration: index === frequencies.length - 1 ? lastDuration : duration,
+  }));
 }
 
-function sfxLevelUp(getAudioContext: GetAudioContext) {
+const SOUNDS = {
+  catch: [{ frequency: 587, sweep: { to: 880, at: 0.05 }, volume: 0.08, duration: 0.07 }],
+  miss: [{ frequency: 440, sweep: { to: 110, at: 0.3 }, volume: 0.07, duration: 0.35 }],
+  danger: [{ frequency: 480, sweep: { to: 320, at: 0.15 }, volume: 0.08, duration: 0.2 }],
+  golden: [
+    { wave: "sine", frequency: 1047, sweep: { to: 2093, at: 0.15 }, volume: 0.07, duration: 0.2 },
+  ],
+  nodeModules: [
+    { wave: "sine", frequency: 120, sweep: { to: 60, at: 0.3 }, volume: 0.1, duration: 0.35 },
+  ],
+  leftpad: [
+    { wave: "sawtooth", frequency: 800, sweep: { to: 200, at: 0.15 }, volume: 0.06, duration: 0.2 },
+  ],
+  levelUp: arpeggio([659, 784, 988, 1319, 1568], 0.055, 0.05, 0.12),
+  gameOver: arpeggio([523, 440, 349, 262], 0.18, 0.16, 0.4),
+  dodge: arpeggio([784, 1047], 0.08, 0.06, 0.06),
+  konami: arpeggio([1047, 1175, 1319, 1397, 1568, 1760, 1319], 0.08, 0.07, 0.16),
+} satisfies Record<string, Tone[]>;
+
+function playSoundIfAvailable(getAudioContext: GetAudioContext, tones: Tone[]) {
   try {
-    const c = getAudioContext();
-    const t = c.currentTime;
-    [659, 784, 988, 1319, 1568].forEach((freq, i) => {
-      const o = c.createOscillator();
-      const g = c.createGain();
-      o.type = "square";
-      o.frequency.value = freq;
-      const start = t + i * 0.055;
-      const dur = i === 4 ? 0.12 : 0.05;
-      g.gain.setValueAtTime(0.06, start);
-      g.gain.linearRampToValueAtTime(0, start + dur);
-      o.connect(g);
-      g.connect(c.destination);
-      o.start(start);
-      o.stop(start + dur);
-    });
-  } catch {
-    /* */
-  }
+    const context = getAudioContext();
+    const now = context.currentTime;
+    for (const tone of tones) {
+      const start = now + (tone.delay ?? 0);
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = tone.wave ?? "square";
+      oscillator.frequency.setValueAtTime(tone.frequency, start);
+      if (tone.sweep)
+        oscillator.frequency.linearRampToValueAtTime(tone.sweep.to, start + tone.sweep.at);
+      gain.gain.setValueAtTime(tone.volume, start);
+      gain.gain.linearRampToValueAtTime(0, start + tone.duration);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(start);
+      oscillator.stop(start + tone.duration);
+    }
+  } catch {}
 }
 
-function sfxGameOver(getAudioContext: GetAudioContext) {
-  try {
-    const c = getAudioContext();
-    const t = c.currentTime;
-    [523, 440, 349, 262].forEach((freq, i) => {
-      const o = c.createOscillator();
-      const g = c.createGain();
-      o.type = "square";
-      o.frequency.value = freq;
-      const start = t + i * 0.18;
-      const dur = i === 3 ? 0.4 : 0.16;
-      g.gain.setValueAtTime(0.06, start);
-      g.gain.linearRampToValueAtTime(0, start + dur);
-      o.connect(g);
-      g.connect(c.destination);
-      o.start(start);
-      o.stop(start + dur);
-    });
-  } catch {
-    /* */
-  }
-}
+const HIGH_SCORE_KEY = "devpick-404-hs";
 
-function sfxDanger(getAudioContext: GetAudioContext) {
+function loadHighScore(): number {
   try {
-    const c = getAudioContext();
-    const t = c.currentTime;
-    const o = c.createOscillator();
-    const g = c.createGain();
-    o.type = "square";
-    o.frequency.setValueAtTime(480, t);
-    o.frequency.linearRampToValueAtTime(320, t + 0.15);
-    g.gain.setValueAtTime(0.08, t);
-    g.gain.linearRampToValueAtTime(0, t + 0.2);
-    o.connect(g);
-    g.connect(c.destination);
-    o.start(t);
-    o.stop(t + 0.2);
-  } catch {
-    /* */
-  }
-}
-
-function sfxGolden(getAudioContext: GetAudioContext) {
-  try {
-    const c = getAudioContext();
-    const t = c.currentTime;
-    const o = c.createOscillator();
-    const g = c.createGain();
-    o.type = "sine";
-    o.frequency.setValueAtTime(1047, t);
-    o.frequency.linearRampToValueAtTime(2093, t + 0.15);
-    g.gain.setValueAtTime(0.07, t);
-    g.gain.linearRampToValueAtTime(0, t + 0.2);
-    o.connect(g);
-    g.connect(c.destination);
-    o.start(t);
-    o.stop(t + 0.2);
-  } catch {
-    /* */
-  }
-}
-
-function sfxNodeModules(getAudioContext: GetAudioContext) {
-  try {
-    const c = getAudioContext();
-    const t = c.currentTime;
-    const o = c.createOscillator();
-    const g = c.createGain();
-    o.type = "sine";
-    o.frequency.setValueAtTime(120, t);
-    o.frequency.linearRampToValueAtTime(60, t + 0.3);
-    g.gain.setValueAtTime(0.1, t);
-    g.gain.linearRampToValueAtTime(0, t + 0.35);
-    o.connect(g);
-    g.connect(c.destination);
-    o.start(t);
-    o.stop(t + 0.35);
-  } catch {
-    /* */
-  }
-}
-
-function sfxLeftpad(getAudioContext: GetAudioContext) {
-  try {
-    const c = getAudioContext();
-    const t = c.currentTime;
-    const o = c.createOscillator();
-    const g = c.createGain();
-    o.type = "sawtooth";
-    o.frequency.setValueAtTime(800, t);
-    o.frequency.linearRampToValueAtTime(200, t + 0.15);
-    g.gain.setValueAtTime(0.06, t);
-    g.gain.linearRampToValueAtTime(0, t + 0.2);
-    o.connect(g);
-    g.connect(c.destination);
-    o.start(t);
-    o.stop(t + 0.2);
-  } catch {
-    /* */
-  }
-}
-
-function sfxDodge(getAudioContext: GetAudioContext) {
-  try {
-    const c = getAudioContext();
-    const t = c.currentTime;
-    [784, 1047].forEach((freq, i) => {
-      const o = c.createOscillator();
-      const g = c.createGain();
-      o.type = "square";
-      o.frequency.value = freq;
-      const start = t + i * 0.08;
-      g.gain.setValueAtTime(0.06, start);
-      g.gain.linearRampToValueAtTime(0, start + 0.06);
-      o.connect(g);
-      g.connect(c.destination);
-      o.start(start);
-      o.stop(start + 0.06);
-    });
-  } catch {
-    /* */
-  }
-}
-
-function sfxKonami(getAudioContext: GetAudioContext) {
-  try {
-    const c = getAudioContext();
-    const t = c.currentTime;
-    [1047, 1175, 1319, 1397, 1568, 1760, 1319].forEach((freq, i) => {
-      const o = c.createOscillator();
-      const g = c.createGain();
-      o.type = "square";
-      o.frequency.value = freq;
-      const start = t + i * 0.08;
-      const dur = i === 6 ? 0.16 : 0.07;
-      g.gain.setValueAtTime(0.06, start);
-      g.gain.linearRampToValueAtTime(0, start + dur);
-      o.connect(g);
-      g.connect(c.destination);
-      o.start(start);
-      o.stop(start + dur);
-    });
-  } catch {
-    /* */
-  }
-}
-
-const HS_KEY = "devpick-404-hs";
-function getHS(): number {
-  try {
-    return parseInt(localStorage.getItem(HS_KEY) || "0", 10) || 0;
+    return parseInt(localStorage.getItem(HIGH_SCORE_KEY) || "0", 10) || 0;
   } catch {
     return 0;
   }
 }
-function saveHS(s: number) {
+
+function saveHighScore(score: number) {
   try {
-    if (s > getHS()) localStorage.setItem(HS_KEY, String(s));
-  } catch {
-    /* */
-  }
+    if (score > loadHighScore()) localStorage.setItem(HIGH_SCORE_KEY, String(score));
+  } catch {}
 }
 
 function rollPkgType(level: number): PkgType {
@@ -382,29 +235,18 @@ function pkgStyle(type: PkgType): {
   }
 }
 
-function bannerBg(color: string): string {
-  switch (color) {
-    case "violet":
-      return "bg-amber text-coal";
-    case "amber":
-      return "bg-amber text-coal";
-    case "green":
-      return "bg-go text-coal";
-    case "red":
-      return "bg-scarlet text-lab";
-    case "blue":
-      return "bg-amber text-coal";
-    case "yellow":
-      return "bg-amber text-coal";
-    default:
-      return "bg-bone text-coal";
-  }
-}
+type BannerTone = "amber" | "go" | "scarlet";
 
-function setBanner(s: GS, text: string, color: string, t: number) {
-  s.bannerAt = t;
-  s.bannerText = text;
-  s.bannerColor = color;
+const BANNER_CLASSES: Record<BannerTone, string> = {
+  amber: "bg-amber text-coal",
+  go: "bg-go text-coal",
+  scarlet: "bg-scarlet text-lab",
+};
+
+function setBanner(state: GameState, text: string, tone: BannerTone, now: number) {
+  state.bannerAt = now;
+  state.bannerText = text;
+  state.bannerTone = tone;
 }
 
 function getLevelTitle(level: number): string | null {
@@ -412,29 +254,47 @@ function getLevelTitle(level: number): string | null {
   const levels = Object.keys(LEVEL_TITLES)
     .map(Number)
     .sort((a, b) => a - b);
-  for (const lv of levels) {
-    if (level >= lv) title = LEVEL_TITLES[lv];
+  for (const minLevel of levels) {
+    if (level >= minLevel) title = LEVEL_TITLES[minLevel];
   }
   return title;
 }
 
-function checkScoreEvents(s: GS, t: number, getAudioContext: GetAudioContext) {
-  const newLv = Math.floor(s.score / LEVEL_EVERY) + 1;
-  if (newLv > s.level) {
-    s.level = newLv;
-    sfxLevelUp(getAudioContext);
-    if (LEVEL_TITLES[s.level]) {
-      setBanner(s, LEVEL_TITLES[s.level], "violet", t);
-    } else {
-      setBanner(s, `Level ${s.level}!`, "violet", t);
-    }
+function checkScoreEvents(state: GameState, now: number, getAudioContext: GetAudioContext) {
+  const nextLevel = Math.floor(state.score / LEVEL_EVERY) + 1;
+  if (nextLevel > state.level) {
+    state.level = nextLevel;
+    playSoundIfAvailable(getAudioContext, SOUNDS.levelUp);
+    setBanner(state, LEVEL_TITLES[state.level] ?? `Level ${state.level}!`, "amber", now);
   }
-  if (SCORE_MILESTONES[s.score]) {
-    setBanner(s, SCORE_MILESTONES[s.score], "amber", t);
+  if (SCORE_MILESTONES[state.score]) {
+    setBanner(state, SCORE_MILESTONES[state.score], "amber", now);
   }
 }
 
-interface Pkg {
+function endGame(state: GameState, getAudioContext: GetAudioContext) {
+  if (state.phase !== "playing") return;
+  state.phase = "over";
+  state.isNewHighScore = state.score > state.highScore;
+  saveHighScore(state.score);
+  state.highScore = Math.max(state.highScore, state.score);
+  playSoundIfAvailable(getAudioContext, SOUNDS.gameOver);
+  track("catcher_over", { score: state.score, level: state.level });
+}
+
+function catcherWidth(state: GameState, now: number): number {
+  const isShrunk = now < state.shrinkUntil;
+  if (state.mobile) return isShrunk ? MOBILE_CATCHER_W_SHRINK : MOBILE_CATCHER_W;
+  return isShrunk ? CATCHER_W_SHRINK : CATCHER_W;
+}
+
+function catchRadius(state: GameState, now: number): number {
+  const isShrunk = now < state.shrinkUntil;
+  if (state.mobile) return isShrunk ? MOBILE_CATCH_RADIUS_SHRINK : MOBILE_CATCH_RADIUS;
+  return isShrunk ? CATCH_RADIUS_SHRINK : CATCH_RADIUS;
+}
+
+interface FallingPackage {
   id: number;
   name: string;
   x: number;
@@ -443,61 +303,62 @@ interface Pkg {
   type: PkgType;
 }
 
-interface GS {
+interface GameState {
   phase: "ready" | "playing" | "over";
   score: number;
   lives: number;
   level: number;
-  cx: number;
-  pkgs: Pkg[];
-  lt: number;
-  ls: number;
-  nid: number;
+  catcherX: number;
+  packages: FallingPackage[];
+  lastFrameAt: number;
+  lastSpawnAt: number;
+  nextPackageId: number;
   keys: Set<string>;
   lastCatch: number;
   highScore: number;
+  isNewHighScore: boolean;
   shrinkUntil: number;
   konamiBuffer: string[];
   konamiActive: boolean;
   bannerAt: number;
   bannerText: string;
-  bannerColor: string;
+  bannerTone: BannerTone;
   mobile: boolean;
 }
 
-function fresh(): GS {
+function createGameState(): GameState {
   return {
     phase: "ready",
     score: 0,
     lives: 3,
     level: 1,
-    cx: 50,
-    pkgs: [],
-    lt: 0,
-    ls: 0,
-    nid: 0,
+    catcherX: 50,
+    packages: [],
+    lastFrameAt: 0,
+    lastSpawnAt: 0,
+    nextPackageId: 0,
     keys: new Set(),
     lastCatch: 0,
     highScore: 0,
+    isNewHighScore: false,
     shrinkUntil: 0,
     konamiBuffer: [],
     konamiActive: false,
     bannerAt: 0,
     bannerText: "",
-    bannerColor: "",
+    bannerTone: "amber",
     mobile: false,
   };
 }
 
 export default function PackageCatcher() {
-  const g = useRef(fresh());
-  const [, rerender] = useState(0);
+  const game = useRef(createGameState());
+  const [, setRenderTick] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const area = useRef<HTMLDivElement>(null);
-  const raf = useRef(0);
+  const animationFrame = useRef(0);
   const audioContext = useRef<AudioContext | null>(null);
-
-  const kick = useCallback(() => rerender((n) => n + 1), []);
+  const rerender = useCallback(() => setRenderTick((tick) => tick + 1), []);
   const getAudioContext = useCallback(() => {
     if (!audioContext.current) audioContext.current = new AudioContext();
     return audioContext.current;
@@ -505,16 +366,16 @@ export default function PackageCatcher() {
 
   useEffect(() => {
     return () => {
-      const ctx = audioContext.current;
+      const context = audioContext.current;
       audioContext.current = null;
-      if (ctx && ctx.state !== "closed") void ctx.close().catch(() => {});
+      if (context && context.state !== "closed") void context.close().catch(() => {});
     };
   }, []);
 
   useEffect(() => {
-    g.current.highScore = getHS();
-    kick();
-  }, [kick]);
+    game.current.highScore = loadHighScore();
+    rerender();
+  }, [rerender]);
 
   useEffect(() => {
     if (expanded) {
@@ -526,242 +387,231 @@ export default function PackageCatcher() {
   }, [expanded]);
 
   const loop = useCallback(
-    (t: number) => {
-      const s = g.current;
-      if (s.phase !== "playing") return;
+    (now: number) => {
+      const state = game.current;
+      if (state.phase !== "playing") return;
 
-      const dt = s.lt ? t - s.lt : 16;
-      s.lt = t;
+      const elapsed = state.lastFrameAt ? now - state.lastFrameAt : 16;
+      state.lastFrameAt = now;
 
-      const isShrunk = t < s.shrinkUntil;
-      const cW = s.mobile ? MOBILE_CATCHER_W : CATCHER_W;
-      const cWS = s.mobile ? MOBILE_CATCHER_W_SHRINK : CATCHER_W_SHRINK;
-      const curW = isShrunk ? cWS : cW;
+      const width = catcherWidth(state, now);
+      const minX = width / 2;
+      const maxX = 100 - width / 2;
+      state.catcherX = Math.max(minX, Math.min(maxX, state.catcherX));
 
-      s.cx = Math.max(curW / 2, Math.min(100 - curW / 2, s.cx));
-
-      const mv = 0.08 * dt;
-      if (s.keys.has("ArrowLeft") || s.keys.has("a")) s.cx = Math.max(curW / 2, s.cx - mv);
-      if (s.keys.has("ArrowRight") || s.keys.has("d")) s.cx = Math.min(100 - curW / 2, s.cx + mv);
-
-      const interval = Math.max(450, 1400 - s.level * 120);
-      if (t - s.ls > interval) {
-        s.ls = t;
-        const type = rollPkgType(s.level);
-        const name = pkgName(type);
-        const x = 4 + Math.random() * 78;
-        const baseSpeed = 0.016 + s.level * 0.004;
-        const speed = baseSpeed * speedMult(type);
-        s.pkgs.push({ id: s.nid++, name, x, y: -8, speed, type });
+      const step = 0.08 * elapsed;
+      if (state.keys.has("ArrowLeft") || state.keys.has("a")) {
+        state.catcherX = Math.max(minX, state.catcherX - step);
+      }
+      if (state.keys.has("ArrowRight") || state.keys.has("d")) {
+        state.catcherX = Math.min(maxX, state.catcherX + step);
       }
 
-      const cR = s.mobile ? MOBILE_CATCH_RADIUS : CATCH_RADIUS;
-      const cRS = s.mobile ? MOBILE_CATCH_RADIUS_SHRINK : CATCH_RADIUS_SHRINK;
-      const catchR = isShrunk ? cRS : cR;
-      const next: Pkg[] = [];
-      for (const p of s.pkgs) {
-        p.y += p.speed * dt;
+      const spawnInterval = Math.max(450, 1400 - state.level * 120);
+      if (now - state.lastSpawnAt > spawnInterval) {
+        state.lastSpawnAt = now;
+        const type = rollPkgType(state.level);
+        const baseSpeed = 0.016 + state.level * 0.004;
+        state.packages.push({
+          id: state.nextPackageId++,
+          name: pkgName(type),
+          x: 4 + Math.random() * 78,
+          y: -8,
+          speed: baseSpeed * speedMult(type),
+          type,
+        });
+      }
 
-        if (p.y >= CATCH_Y - 6 && p.y <= CATCH_Y + 5) {
-          const center = p.x + 5;
-          if (Math.abs(center - s.cx) < catchR) {
-            s.lastCatch = t;
-            switch (p.type) {
+      const radius = catchRadius(state, now);
+      const remaining: FallingPackage[] = [];
+      for (const pkg of state.packages) {
+        pkg.y += pkg.speed * elapsed;
+
+        if (pkg.y >= CATCH_Y - 6 && pkg.y <= CATCH_Y + 5) {
+          const center = pkg.x + 5;
+          if (Math.abs(center - state.catcherX) < radius) {
+            state.lastCatch = now;
+            switch (pkg.type) {
               case "normal":
-                s.score++;
-                sfxCatch(getAudioContext);
+                state.score++;
+                playSoundIfAvailable(getAudioContext, SOUNDS.catch);
                 break;
               case "danger":
-                s.lives--;
-                sfxDanger(getAudioContext);
-                setBanner(s, "MALWARE!", "red", t);
-                if (s.lives <= 0) {
-                  s.phase = "over";
-                  saveHS(s.score);
-                  s.highScore = Math.max(s.highScore, s.score);
-                  sfxGameOver(getAudioContext);
-                  track("catcher_over", { score: s.score, level: s.level });
-                }
+                state.lives--;
+                playSoundIfAvailable(getAudioContext, SOUNDS.danger);
+                setBanner(state, "MALWARE!", "scarlet", now);
+                if (state.lives <= 0) endGame(state, getAudioContext);
                 break;
               case "node_modules":
-                s.score += 5;
-                sfxNodeModules(getAudioContext);
-                setBanner(s, "+5 node_modules", "blue", t);
+                state.score += 5;
+                playSoundIfAvailable(getAudioContext, SOUNDS.nodeModules);
+                setBanner(state, "+5 node_modules", "amber", now);
                 break;
               case "leftpad":
-                s.score++;
-                s.shrinkUntil = t + SHRINK_DURATION;
-                sfxLeftpad(getAudioContext);
-                setBanner(s, "LEFT-PAD!", "yellow", t);
+                state.score++;
+                state.shrinkUntil = now + SHRINK_DURATION;
+                playSoundIfAvailable(getAudioContext, SOUNDS.leftpad);
+                setBanner(state, "LEFT-PAD!", "amber", now);
                 break;
               case "golden": {
-                const maxLives = s.konamiActive ? 9 : 5;
-                if (s.lives < maxLives) s.lives++;
-                sfxGolden(getAudioContext);
-                setBanner(s, "+1 ♥", "green", t);
+                const maxLives = state.konamiActive ? 9 : 5;
+                if (state.lives < maxLives) state.lives++;
+                playSoundIfAvailable(getAudioContext, SOUNDS.golden);
+                setBanner(state, "+1 ♥", "go", now);
                 break;
               }
             }
-            checkScoreEvents(s, t, getAudioContext);
+            checkScoreEvents(state, now, getAudioContext);
             continue;
           }
         }
 
-        if (p.y > 105) {
-          switch (p.type) {
+        if (pkg.y > 105) {
+          switch (pkg.type) {
             case "danger":
-              s.score += 2;
-              sfxDodge(getAudioContext);
-              setBanner(s, "Dodged! +2", "green", t);
-              checkScoreEvents(s, t, getAudioContext);
+              state.score += 2;
+              playSoundIfAvailable(getAudioContext, SOUNDS.dodge);
+              setBanner(state, "Dodged! +2", "go", now);
+              checkScoreEvents(state, now, getAudioContext);
               break;
             case "golden":
               break;
             default:
-              s.lives--;
-              sfxMiss(getAudioContext);
-              if (s.lives <= 0) {
-                s.phase = "over";
-                saveHS(s.score);
-                s.highScore = Math.max(s.highScore, s.score);
-                sfxGameOver(getAudioContext);
-                track("catcher_over", { score: s.score, level: s.level });
-              }
+              state.lives--;
+              playSoundIfAvailable(getAudioContext, SOUNDS.miss);
+              if (state.lives <= 0) endGame(state, getAudioContext);
               break;
           }
           continue;
         }
 
-        next.push(p);
+        remaining.push(pkg);
       }
-      s.pkgs = next;
+      state.packages = remaining;
 
-      kick();
-      if (s.phase === "playing") raf.current = requestAnimationFrame(loop);
+      rerender();
+      if (state.phase === "playing") animationFrame.current = requestAnimationFrame(loop);
     },
-    [kick, getAudioContext]
+    [rerender, getAudioContext]
   );
 
   const start = useCallback(() => {
-    const hs = Math.max(getHS(), g.current.highScore);
-    const wasKonami = g.current.konamiActive;
-    const isMobile = (area.current?.clientWidth || 600) < 500;
-    Object.assign(g.current, fresh(), {
+    const highScore = Math.max(loadHighScore(), game.current.highScore);
+    const konamiActive = game.current.konamiActive;
+    const mobile = (area.current?.clientWidth || 600) < 500;
+    Object.assign(game.current, createGameState(), {
       phase: "playing" as const,
-      highScore: hs,
-      konamiActive: wasKonami,
-      lives: wasKonami ? 9 : 3,
-      mobile: isMobile,
+      highScore,
+      konamiActive,
+      lives: konamiActive ? 9 : 3,
+      mobile,
     });
-    if (isMobile) setExpanded(true);
-    kick();
+    if (mobile) setExpanded(true);
+    rerender();
     track("catcher_start");
-    raf.current = requestAnimationFrame(loop);
-  }, [loop, kick]);
+    animationFrame.current = requestAnimationFrame(loop);
+  }, [loop, rerender]);
 
   const collapse = useCallback(() => {
     setExpanded(false);
-    g.current.phase = "ready";
-    cancelAnimationFrame(raf.current);
-    kick();
-  }, [kick]);
+    game.current.phase = "ready";
+    cancelAnimationFrame(animationFrame.current);
+    rerender();
+  }, [rerender]);
 
   useEffect(() => {
-    const down = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA") return;
+    const isGameTarget = (target: EventTarget | null) =>
+      target === document.body || target === area.current;
 
-      const s = g.current;
-      s.konamiBuffer.push(e.key);
-      if (s.konamiBuffer.length > 10) s.konamiBuffer.shift();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!isGameTarget(e.target)) return;
+
+      const state = game.current;
+      state.konamiBuffer.push(e.key);
+      if (state.konamiBuffer.length > KONAMI_SEQ.length) state.konamiBuffer.shift();
       if (
-        s.konamiBuffer.length === 10 &&
-        s.konamiBuffer.every((k, i) => k === KONAMI_SEQ[i]) &&
-        !s.konamiActive
+        !state.konamiActive &&
+        state.konamiBuffer.length === KONAMI_SEQ.length &&
+        state.konamiBuffer.every((key, index) => key === KONAMI_SEQ[index])
       ) {
-        s.konamiActive = true;
-        if (s.phase === "playing") s.lives = 9;
-        setBanner(s, "CHEAT ACTIVATED", "violet", performance.now());
-        sfxKonami(getAudioContext);
-        kick();
-        if (s.phase !== "playing") setTimeout(() => kick(), BANNER_DURATION);
+        state.konamiActive = true;
+        if (state.phase === "playing") state.lives = 9;
+        setBanner(state, "CHEAT ACTIVATED", "amber", performance.now());
+        playSoundIfAvailable(getAudioContext, SOUNDS.konami);
+        rerender();
+        if (state.phase !== "playing") setTimeout(rerender, BANNER_DURATION);
       }
 
-      if ((e.key === " " || e.key === "Enter") && s.phase !== "playing") {
+      if ((e.key === " " || e.key === "Enter") && state.phase !== "playing") {
         e.preventDefault();
         start();
         return;
       }
-      s.keys.add(e.key);
+      state.keys.add(e.key);
     };
-    const up = (e: KeyboardEvent) => g.current.keys.delete(e.key);
-    window.addEventListener("keydown", down);
-    window.addEventListener("keyup", up);
+    const onKeyUp = (e: KeyboardEvent) => game.current.keys.delete(e.key);
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
     return () => {
-      window.removeEventListener("keydown", down);
-      window.removeEventListener("keyup", up);
-      cancelAnimationFrame(raf.current);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      cancelAnimationFrame(animationFrame.current);
     };
-  }, [start, kick, getAudioContext]);
+  }, [start, rerender, getAudioContext]);
 
-  const getCurW = useCallback(() => {
-    const s = g.current;
-    const isShrunk = performance.now() < s.shrinkUntil;
-    const base = s.mobile ? MOBILE_CATCHER_W : CATCHER_W;
-    const shrunk = s.mobile ? MOBILE_CATCHER_W_SHRINK : CATCHER_W_SHRINK;
-    return isShrunk ? shrunk : base;
+  const moveCatcherTo = useCallback((clientX: number) => {
+    const state = game.current;
+    if (state.phase !== "playing" || !area.current) return false;
+    const rect = area.current.getBoundingClientRect();
+    const percent = ((clientX - rect.left) / rect.width) * 100;
+    const width = catcherWidth(state, performance.now());
+    state.catcherX = Math.max(width / 2, Math.min(100 - width / 2, percent));
+    return true;
   }, []);
 
-  const onPtr = useCallback(
+  const onPointerMove = useCallback(
     (e: React.PointerEvent) => {
-      if (g.current.phase !== "playing" || !area.current) return;
-      const r = area.current.getBoundingClientRect();
-      const pct = ((e.clientX - r.left) / r.width) * 100;
-      const curW = getCurW();
-      g.current.cx = Math.max(curW / 2, Math.min(100 - curW / 2, pct));
-      kick();
+      if (moveCatcherTo(e.clientX)) rerender();
     },
-    [kick, getCurW]
+    [moveCatcherTo, rerender]
   );
 
-  const onPtrDown = useCallback(
+  const onPointerDown = useCallback(
     (e: React.PointerEvent) => {
-      if (!area.current) return;
-      area.current.setPointerCapture(e.pointerId);
-      if (g.current.phase === "playing") {
-        const r = area.current.getBoundingClientRect();
-        const pct = ((e.clientX - r.left) / r.width) * 100;
-        const curW = getCurW();
-        g.current.cx = Math.max(curW / 2, Math.min(100 - curW / 2, pct));
-      }
+      area.current?.setPointerCapture(e.pointerId);
+      moveCatcherTo(e.clientX);
     },
-    [getCurW]
+    [moveCatcherTo]
   );
 
-  const s = g.current;
+  const state = game.current;
   const now = performance.now();
-  const catchGlow = s.lt - s.lastCatch < 150;
-  const isShrunk = s.phase === "playing" && now < s.shrinkUntil;
-  const baseW = s.mobile ? MOBILE_CATCHER_W : CATCHER_W;
-  const shrunkW = s.mobile ? MOBILE_CATCHER_W_SHRINK : CATCHER_W_SHRINK;
-  const catcherW = isShrunk ? shrunkW : baseW;
-  const bannerVisible = s.bannerAt > 0 && now - s.bannerAt < BANNER_DURATION;
-  const levelTitle = getLevelTitle(s.level);
+  const catchGlow = state.lastFrameAt - state.lastCatch < 150;
+  const isShrunk = state.phase === "playing" && now < state.shrinkUntil;
+  const width = catcherWidth(state, now);
+  const bannerVisible = state.bannerAt > 0 && now - state.bannerAt < BANNER_DURATION;
+  const bannerClass = BANNER_CLASSES[state.bannerTone];
+  const levelTitle = getLevelTitle(state.level);
 
   return (
     <div className={expanded ? "fixed inset-0 z-50" : "mx-auto w-full max-w-3xl"}>
       <div
         ref={area}
-        className={`relative select-none overflow-hidden bg-coal border border-rule-dark ${
+        tabIndex={0}
+        role="group"
+        aria-label="Package catcher game. Press Enter or Space to start, arrow keys to move."
+        className={`relative select-none overflow-hidden bg-coal border border-rule-dark outline-none focus-visible:border-amber ${
           expanded ? "h-full w-full" : "aspect-[16/9] sm:aspect-[8/5]"
         }`}
         style={{ touchAction: "none" }}
-        onPointerMove={onPtr}
-        onPointerDown={onPtrDown}
-        onClick={() => s.phase !== "playing" && start()}
+        onPointerMove={onPointerMove}
+        onPointerDown={onPointerDown}
+        onClick={() => state.phase !== "playing" && start()}
       >
         {expanded && (
           <button
+            type="button"
+            aria-label="Exit game"
             className="absolute right-3 top-3 z-30 border border-bone bg-coal px-2.5 py-1 type-mono text-[11px] text-mute-dark hover:bg-bone hover:text-coal"
             onClick={(e) => {
               e.stopPropagation();
@@ -772,38 +622,38 @@ export default function PackageCatcher() {
           </button>
         )}
 
-        {s.phase === "playing" && (
+        {state.phase === "playing" && (
           <div className="absolute left-3 top-3 z-10 flex gap-2">
             <span className="border border-amber bg-coal px-2.5 py-1 type-mono-strong text-[11px] text-amber sm:py-0.5">
               {"⭐ "}
-              {s.score}
+              {state.score}
             </span>
             <span className="border border-bone bg-coal px-2.5 py-1 type-mono-strong text-[11px] text-bone sm:py-0.5">
-              Lv {s.level}
+              Lv {state.level}
             </span>
             <span className="border border-scarlet bg-coal px-2.5 py-1 type-mono-strong text-[11px] text-scarlet sm:py-0.5">
-              {s.lives > 5
-                ? `♥ ${s.lives}`
-                : `${"♥".repeat(Math.max(0, s.lives))}${"♡".repeat(Math.max(0, 3 - s.lives))}`}
+              {state.lives > 5
+                ? `♥ ${state.lives}`
+                : `${"♥".repeat(Math.max(0, state.lives))}${"♡".repeat(Math.max(0, 3 - state.lives))}`}
             </span>
           </div>
         )}
 
-        {s.phase === "playing" &&
-          s.pkgs.map((p) => {
-            const st = pkgStyle(p.type);
+        {state.phase === "playing" &&
+          state.packages.map((pkg) => {
+            const style = pkgStyle(pkg.type);
             return (
               <div
-                key={p.id}
-                className={`absolute whitespace-nowrap border ${st.border} ${st.bg} px-2 py-1 type-mono text-[11px] text-bone`}
-                style={{ left: `${p.x}%`, top: `${p.y}%` }}
+                key={pkg.id}
+                className={`absolute whitespace-nowrap border ${style.border} ${style.bg} px-2 py-1 type-mono text-[11px] text-bone`}
+                style={{ left: `${pkg.x}%`, top: `${pkg.y}%` }}
               >
-                {st.icon} {p.name}
+                {style.icon} {pkg.name}
               </div>
             );
           })}
 
-        {s.phase === "playing" && (
+        {state.phase === "playing" && (
           <div
             className={`absolute flex h-10 items-center justify-center border-2 bg-amber/10 sm:h-8 ${
               isShrunk
@@ -813,55 +663,59 @@ export default function PackageCatcher() {
                   : "border-amber"
             }`}
             style={{
-              left: `${s.cx - catcherW / 2}%`,
+              left: `${state.catcherX - width / 2}%`,
               top: `${CATCH_Y}%`,
-              width: `${catcherW}%`,
+              width: `${width}%`,
             }}
           >
             <span className="type-mono-strong text-[12px] text-go sm:text-[11px]">{"> _"}</span>
           </div>
         )}
 
-        {bannerVisible && s.phase === "playing" && (
+        {bannerVisible && state.phase === "playing" && (
           <div className="absolute left-1/2 top-1/3 z-20 -translate-x-1/2 animate-bounce">
             <span
-              className={`${bannerBg(s.bannerColor)} px-4 py-1.5 type-mono-strong text-[12px] shadow-[0_4px_18px_rgba(19,22,26,0.55)]`}
+              className={`${bannerClass} px-4 py-1.5 type-mono-strong text-[12px] shadow-[0_4px_18px_rgba(19,22,26,0.55)]`}
             >
-              {s.bannerText}
+              {state.bannerText}
             </span>
           </div>
         )}
 
-        {s.phase === "ready" && (
+        {state.phase === "ready" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 sm:gap-4">
             {bannerVisible && (
               <div className="animate-bounce">
                 <span
-                  className={`${bannerBg(s.bannerColor)} px-3 py-1 type-mono-strong text-[11px] sm:px-4 sm:py-1.5 sm:text-[12px] shadow-[0_4px_16px_rgba(19,22,26,0.5)]`}
+                  className={`${bannerClass} px-3 py-1 type-mono-strong text-[11px] sm:px-4 sm:py-1.5 sm:text-[12px] shadow-[0_4px_16px_rgba(19,22,26,0.5)]`}
                 >
-                  {s.bannerText}
+                  {state.bannerText}
                 </span>
               </div>
             )}
-            <div className="text-2xl sm:text-6xl">📦</div>
+            <div className="text-2xl sm:text-6xl" aria-hidden="true">
+              📦
+            </div>
             <p className="type-mono text-[11px] text-mute-dark sm:text-[12px]">Tap to start</p>
             <p className="hidden type-mono text-[11px] text-mute-dark sm:block">
               Drag or ← → to move
             </p>
-            {s.highScore > 0 && (
-              <p className="type-mono text-[10px] text-amber sm:text-[11px]">Best: {s.highScore}</p>
+            {state.highScore > 0 && (
+              <p className="type-mono text-[10px] text-amber sm:text-[11px]">
+                Best: {state.highScore}
+              </p>
             )}
           </div>
         )}
 
-        {s.phase === "over" && (
+        {state.phase === "over" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-coal">
             {bannerVisible && (
               <div className="animate-bounce">
                 <span
-                  className={`${bannerBg(s.bannerColor)} px-4 py-1.5 type-mono-strong text-[12px] shadow-[0_4px_18px_rgba(19,22,26,0.55)]`}
+                  className={`${bannerClass} px-4 py-1.5 type-mono-strong text-[12px] shadow-[0_4px_18px_rgba(19,22,26,0.55)]`}
                 >
-                  {s.bannerText}
+                  {state.bannerText}
                 </span>
               </div>
             )}
@@ -869,20 +723,22 @@ export default function PackageCatcher() {
               npm ERR! build failed
             </p>
             <p className="type-body text-[13px] text-mute-dark">
-              Level {s.level}
+              Level {state.level}
               {levelTitle ? ` · ${levelTitle}` : ""} · Caught{" "}
-              <span className="type-mono-strong text-amber">{s.score}</span> package
-              {s.score !== 1 ? "s" : ""}
+              <span className="type-mono-strong text-amber">{state.score}</span> package
+              {state.score !== 1 ? "s" : ""}
             </p>
-            {s.konamiActive && <p className="type-mono text-[11px] text-amber">konami mode</p>}
-            {s.highScore > s.score && (
-              <p className="type-mono text-[11px] text-mute-dark">Best: {s.highScore}</p>
-            )}
-            {s.score >= s.highScore && s.score > 0 && (
+            {state.konamiActive && <p className="type-mono text-[11px] text-amber">konami mode</p>}
+            {state.isNewHighScore ? (
               <p className="type-mono text-[11px] text-amber">New high score!</p>
+            ) : (
+              state.highScore > 0 && (
+                <p className="type-mono text-[11px] text-mute-dark">Best: {state.highScore}</p>
+              )
             )}
             <div className="mt-2 flex gap-3">
               <button
+                type="button"
                 className="border border-bone bg-coal px-6 py-3 type-mono-strong text-[12px] text-bone hover:bg-bone hover:text-coal sm:px-5 sm:py-2.5"
                 onClick={(e) => {
                   e.stopPropagation();
@@ -893,6 +749,7 @@ export default function PackageCatcher() {
               </button>
               {expanded && (
                 <button
+                  type="button"
                   className="border border-rule-dark bg-coal px-5 py-3 type-mono text-[12px] text-mute-dark hover:border-bone hover:text-bone sm:py-2.5"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -906,7 +763,7 @@ export default function PackageCatcher() {
           </div>
         )}
 
-        {s.phase === "playing" && (
+        {state.phase === "playing" && (
           <p className="absolute bottom-1.5 w-full text-center type-mono text-[11px] text-mute-dark sm:text-[10px]">
             Catch the falling packages!
           </p>

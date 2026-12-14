@@ -1,7 +1,7 @@
-import { formatNumber, getBundleSizeDisplay } from "../format";
-import { getPackageStatus } from "../status";
+import { getBundleSizeDisplay } from "../format";
+import { getPackageStatusFromStats } from "../status";
 import type { CategoryPageData } from "../types";
-import { absoluteUrl, finish, tableCell, text } from "./hub";
+import { absoluteUrl, finish, metricNumber, tableCell, text } from "./hub";
 
 export function renderCategoryMarkdown(category: CategoryPageData): string {
   const packages = [...category.packages].sort(
@@ -25,11 +25,7 @@ export function renderCategoryMarkdown(category: CategoryPageData): string {
 
   for (const pkg of packages) {
     const bundle = getBundleSizeDisplay(pkg.bundle, pkg.unpackedSize);
-    const status = getPackageStatus({
-      deprecated: pkg.deprecated,
-      archived: pkg.github?.archived,
-      lastPublished: pkg.lastPublished,
-    }).toUpperCase();
+    const status = getPackageStatusFromStats(pkg).toUpperCase();
     lines.push(
       `| [${tableCell(pkg.name)}](${absoluteUrl(`/pkg/${pkg.name}`)}) | ${metricNumber(pkg.weeklyDownloads)} | ${tableCell(bundle?.value)} | ${metricNumber(pkg.github?.stars)} | ${status} |`
     );
@@ -45,8 +41,4 @@ export function renderCategoryMarkdown(category: CategoryPageData): string {
   }
 
   return finish(lines);
-}
-
-function metricNumber(value: number | null | undefined): string {
-  return value == null ? "Unknown" : formatNumber(value);
 }

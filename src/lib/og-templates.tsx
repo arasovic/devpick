@@ -125,12 +125,18 @@ function Band({
   );
 }
 
+interface ComparisonOgStat {
+  label: string;
+  value: string;
+  raw: number;
+}
+
 interface ComparisonOgProps {
   pkgAName: string;
   pkgBName: string;
   categoryName: string;
-  statsA: { label: string; value: string }[];
-  statsB: { label: string; value: string }[];
+  statsA: ComparisonOgStat[];
+  statsB: ComparisonOgStat[];
 }
 
 export function comparisonOg({
@@ -141,23 +147,19 @@ export function comparisonOg({
   statsB,
 }: ComparisonOgProps) {
   const labelOrder = ["Downloads/wk", "Stars", "Gzip"];
-  const sortedA = labelOrder
-    .map((l) => statsA.find((s) => s.label === l) ?? { label: l, value: "—" })
-    .filter((s) => s.value !== "—");
-  const sortedB = labelOrder
-    .map((l) => statsB.find((s) => s.label === l) ?? { label: l, value: "—" })
-    .filter((s) => s.value !== "—");
+  const sortByLabel = (stats: ComparisonOgStat[]) =>
+    labelOrder
+      .map((label) => stats.find((s) => s.label === label))
+      .filter((s): s is ComparisonOgStat => s !== undefined);
+  const sortedA = sortByLabel(statsA);
+  const sortedB = sortByLabel(statsB);
 
   const winnerFor = (label: string, side: "a" | "b"): boolean => {
-    const a = statsA.find((s) => s.label === label)?.value;
-    const b = statsB.find((s) => s.label === label)?.value;
-    if (!a || !b || a === "—" || b === "—") return false;
-    const numA = parseFloat(a.replace(/[^\d.]/g, ""));
-    const numB = parseFloat(b.replace(/[^\d.]/g, ""));
-    if (isNaN(numA) || isNaN(numB)) return false;
-    const smallerIsBetter = label === "Gzip";
-    if (side === "a") return smallerIsBetter ? numA < numB : numA > numB;
-    return smallerIsBetter ? numB < numA : numB > numA;
+    const a = statsA.find((s) => s.label === label)?.raw;
+    const b = statsB.find((s) => s.label === label)?.raw;
+    if (a == null || b == null || a === b) return false;
+    const aWins = label === "Gzip" ? a < b : a > b;
+    return side === "a" ? aWins : !aWins;
   };
 
   return (
@@ -257,7 +259,7 @@ export function packageOg({ name, description, categoryName, stats }: PackageOgP
   const labelOrder = ["Downloads/wk", "Stars", "Gzip", "Version"];
   const sortedStats = labelOrder
     .map((l) => stats.find((s) => s.label === l))
-    .filter((s): s is { label: string; value: string } => s !== undefined && s.value !== "—");
+    .filter((s): s is { label: string; value: string } => s !== undefined);
 
   return (
     <div
@@ -494,7 +496,7 @@ export function categoryOg({ name, packageCount, comparisonCount, description }:
 interface DefaultOgProps {
   totalPackages: number;
   totalComparisons: number;
-  totalCategories?: number;
+  totalCategories: number;
 }
 
 interface StaticPageOgProps {
@@ -605,11 +607,7 @@ export function staticPageOg({ section, title, description, stats }: StaticPageO
   );
 }
 
-export function defaultOg({
-  totalPackages,
-  totalComparisons,
-  totalCategories = 45,
-}: DefaultOgProps) {
+export function defaultOg({ totalPackages, totalComparisons, totalCategories }: DefaultOgProps) {
   return (
     <div
       style={{

@@ -1,3 +1,4 @@
+import type { getBundleSizeDisplay } from "../../../src/lib/format";
 import type { ComparisonCriterion } from "../../../src/lib/types";
 import type { PackageStatus } from "../../../src/lib/status";
 import type {
@@ -18,6 +19,7 @@ export interface McpPackageSummary {
   githubStars: number | null;
   bundleGzipBytes: number | null;
   bundleRawBytes: number | null;
+  size: ReturnType<typeof getBundleSizeDisplay>;
   status: PackageStatus;
   url: string;
 }

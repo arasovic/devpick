@@ -1,6 +1,6 @@
 # devpick MCP Worker
 
-Phase 2 MCP Worker for `https://dp-mcp.arasmehmet.com/mcp`.
+Cloudflare Worker that serves the devpick MCP server (Streamable HTTP) at `https://dp-mcp.arasmehmet.com/mcp`. It reads package data from the same Neon database as the site.
 
 ## Tools
 

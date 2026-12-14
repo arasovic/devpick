@@ -117,7 +117,7 @@ function buildSkillMarkdown(tool: (typeof toolDefinitions)[number]): string {
     "",
     "## Rate Limits",
     "",
-    "No public rate limit is published in Phase 3.",
+    "No public rate limit is published.",
     "",
   ].join("\n");
 }

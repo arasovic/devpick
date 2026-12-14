@@ -1,6 +1,6 @@
-export type AnalyticsDropReason = "bot-user-agent" | "sparse-pageview-headers";
+type AnalyticsDropReason = "bot-user-agent" | "sparse-pageview-headers";
 
-export interface AnalyticsForwardingDecision {
+interface AnalyticsForwardingDecision {
   forward: boolean;
   reason?: AnalyticsDropReason;
 }

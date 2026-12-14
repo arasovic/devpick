@@ -26,6 +26,12 @@ assert.ok(prStateStart < discoverStart);
 
 assert.match(workflow, /id: pr_state/);
 assert.match(workflow, /gh pr list --base main --head "\$AUTOMATION_BRANCH" --state open/);
+assert.equal(
+  workflow
+    .match(/gh pr list [^\n]*/g)
+    ?.every((call) => call.includes("select(.isCrossRepository | not)")),
+  true
+);
 assert.match(workflow, /run_pipeline=false/);
 assert.match(workflow, /run_pipeline=true/);
 

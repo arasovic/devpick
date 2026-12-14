@@ -1,4 +1,5 @@
 export const MAX_PACKAGES_PER_CATEGORY = 12;
+import { parsePositiveInteger } from "./cli-args";
 export const DEFAULT_DISCOVERY_CATEGORY_BUDGET = 12;
 export const DEFAULT_DISCOVERY_DETAIL_BUDGET = 60;
 export const MAX_DISCOVERY_SEARCH_TERMS_PER_CATEGORY = 2;
@@ -35,14 +36,6 @@ export interface DiscoveryOptions {
   categoryBudget: number;
   detailBudget: number;
   singleCategory: string | null;
-}
-
-function parsePositiveInteger(value: string | undefined, flag: string): number {
-  const parsed = value && /^\d+$/.test(value) ? Number(value) : Number.NaN;
-  if (!Number.isSafeInteger(parsed) || parsed < 1) {
-    throw new Error(`${flag} must be a positive integer`);
-  }
-  return parsed;
 }
 
 export function parseDiscoveryOptions(args: string[]): DiscoveryOptions {

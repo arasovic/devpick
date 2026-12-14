@@ -1,16 +1,10 @@
+import { parseNamesArgument } from "./cli-args";
+
 export function selectSeedPackageNames(allPackageNames: string[], args: string[]): string[] {
-  const namesArgument = args.find((argument) => argument.startsWith("--names="));
+  const namesArgument = parseNamesArgument(args);
   if (!namesArgument) return allPackageNames;
 
-  const requestedNames = Array.from(
-    new Set(
-      namesArgument
-        .slice("--names=".length)
-        .split(",")
-        .map((name) => name.trim())
-        .filter(Boolean)
-    )
-  );
+  const requestedNames = Array.from(new Set(namesArgument));
   if (requestedNames.length === 0) throw new Error("--names must include at least one package");
 
   const availableNames = new Set(allPackageNames);

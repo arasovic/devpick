@@ -5,6 +5,7 @@ import FeedbackWidget from "../components/FeedbackWidget.tsx";
 import EyebrowLabel from "../components/primitives/EyebrowLabel.astro";
 import VerdictBlock from "../components/primitives/VerdictBlock.astro";
 import ComparisonRow from "../components/primitives/ComparisonRow.astro";
+import StatusBadge from "../components/primitives/StatusBadge.astro";
 import { getAllComparisonsWithData, getCachedMonthlyDownloads } from "../lib/queries";
 import {
   formatBytes,
@@ -15,7 +16,15 @@ import {
   safeJsonLd,
   getBundleSizeDisplay,
 } from "../lib/format";
+import { getPackageStatusFromStats } from "../lib/status";
 import type { ComparisonPageData, MonthlyDownloadPoint } from "../lib/types";
+import { SITE_URL } from "../lib/url";
+
+interface RelatedComparison {
+  slug: string;
+  aName: string;
+  bName: string;
+}
 
 export async function getStaticPaths() {
   const [allComparisons, allDownloads] = await Promise.all([
@@ -23,21 +32,9 @@ export async function getStaticPaths() {
     getCachedMonthlyDownloads(),
   ]);
 
-  const compsByPkg = new Map<
-    string,
-    { slug: string; aName: string; bName: string; totalStars: number; totalDownloads: number }[]
-  >();
+  const compsByPkg = new Map<string, RelatedComparison[]>();
   for (const comp of allComparisons) {
-    const totalStars = (comp.packageA.github?.stars ?? 0) + (comp.packageB.github?.stars ?? 0);
-    const totalDownloads =
-      (comp.packageA.weeklyDownloads ?? 0) + (comp.packageB.weeklyDownloads ?? 0);
-    const item = {
-      slug: comp.slug,
-      aName: comp.packageA.name,
-      bName: comp.packageB.name,
-      totalStars,
-      totalDownloads,
-    };
+    const item = { slug: comp.slug, aName: comp.packageA.name, bName: comp.packageB.name };
     for (const name of [comp.packageA.name, comp.packageB.name]) {
       const list = compsByPkg.get(name) ?? [];
       list.push(item);
@@ -46,10 +43,7 @@ export async function getStaticPaths() {
   }
 
   return allComparisons.map((comp) => {
-    const related = new Map<
-      string,
-      { slug: string; aName: string; bName: string; totalStars: number; totalDownloads: number }
-    >();
+    const related = new Map<string, RelatedComparison>();
     for (const name of [comp.packageA.name, comp.packageB.name]) {
       for (const c of compsByPkg.get(name) ?? []) {
         if (c.slug !== comp.slug) related.set(c.slug, c);
@@ -72,13 +66,7 @@ interface Props {
   comparison: ComparisonPageData;
   downloadsA: MonthlyDownloadPoint[];
   downloadsB: MonthlyDownloadPoint[];
-  relatedComparisons: {
-    slug: string;
-    aName: string;
-    bName: string;
-    totalStars: number;
-    totalDownloads: number;
-  }[];
+  relatedComparisons: RelatedComparison[];
 }
 
 const { comparison, downloadsA, downloadsB, relatedComparisons } = Astro.props;
@@ -202,15 +190,18 @@ if (pkgA.bundle?.dependencyCount != null || pkgB.bundle?.dependencyCount != null
 }
 
 const criteriaEntries = criteria ? Object.entries(criteria) : [];
+const columns = [
+  { pkg: pkgA, side: "a" as const, status: getPackageStatusFromStats(pkgA) },
+  { pkg: pkgB, side: "b" as const, status: getPackageStatusFromStats(pkgB) },
+];
 
-const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://dp.arasmehmet.com";
-const pageUrl = `${siteUrl}/${comparison.slug}`;
+const pageUrl = `${SITE_URL}/${comparison.slug}`;
 
 const breadcrumbLd = safeJsonLd({
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
   itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
+    { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
     { "@type": "ListItem", position: 2, name: `${pkgA.name} vs ${pkgB.name}`, item: pageUrl },
   ],
 });
@@ -223,12 +214,12 @@ const articleLd = safeJsonLd({
   url: pageUrl,
   datePublished: comparison.createdAt ?? undefined,
   dateModified: comparison.generatedAt ?? comparison.createdAt ?? undefined,
-  author: { "@type": "Organization", name: "devpick", url: siteUrl },
+  author: { "@type": "Organization", name: "devpick", url: SITE_URL },
   publisher: {
     "@type": "Organization",
     name: "devpick",
-    url: siteUrl,
-    logo: { "@type": "ImageObject", url: `${siteUrl}/favicon.svg` },
+    url: SITE_URL,
+    logo: { "@type": "ImageObject", url: `${SITE_URL}/favicon.svg` },
   },
   mainEntityOfPage: { "@type": "WebPage", "@id": pageUrl },
 });
@@ -248,6 +239,7 @@ const description = truncateAtSentence(
   publishedTime={comparison.createdAt ?? undefined}
   modifiedTime={comparison.generatedAt ?? comparison.createdAt ?? undefined}
   contentWidth="wide"
+  pageType="comparison"
 >
   <Fragment slot="head" set:html={`<script type="application/ld+json">${breadcrumbLd}</script>`} />
   <Fragment slot="head" set:html={`<script type="application/ld+json">${articleLd}</script>`} />
@@ -282,92 +274,54 @@ const description = truncateAtSentence(
     <div
       class="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1px_1fr] border-y border-rule dark:border-rule-dark py-4"
     >
-      <div>
-        <div class="flex flex-wrap items-baseline gap-2 mb-3">
-          <a href={`/pkg/${pkgA.name}`} class="type-display text-[20px] hover:text-amber"
-            >{pkgA.name}</a
-          >
-          {
-            pkgA.latestVersion && (
-              <span class="type-mono text-[10.5px] text-mute dark:text-mute-dark">
-                v{pkgA.latestVersion}
-              </span>
-            )
-          }
-          {
-            pkgA.license && (
-              <span class="type-mono text-[10.5px] text-mute dark:text-mute-dark">
-                · {pkgA.license}
-              </span>
-            )
-          }
-          {
-            (pkgA.deprecated || pkgA.github?.archived) && (
-              <span class="type-mono-strong text-[10px] tracking-[0.12em] text-scarlet">
-                · {pkgA.deprecated ? "DEPRECATED" : "ARCHIVED"}
-              </span>
-            )
-          }
-        </div>
-        <dl class="space-y-2" aria-label={`${pkgA.name} statistics`}>
-          {
-            stats.map((row) => (
-              <div class="flex items-center justify-between border-b border-dotted border-rule dark:border-rule-dark pb-1.5">
-                <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">
-                  {row.label}
-                </dt>
-                <dd class={`type-mono-strong text-[13px] ${row.winner === "a" ? "text-go" : ""}`}>
-                  {row.a ?? "N/A"}
-                </dd>
+      {
+        columns.map(({ pkg, side, status }, index) => (
+          <>
+            {index > 0 && (
+              <>
+                <div class="border-b border-rule dark:border-rule-dark lg:hidden" />
+                <div class="hidden lg:block bg-rule dark:bg-rule-dark" />
+              </>
+            )}
+            <div>
+              <div class="flex flex-wrap items-baseline gap-2 mb-3">
+                <a href={`/pkg/${pkg.name}`} class="type-display text-[20px] hover:text-amber">
+                  {pkg.name}
+                </a>
+                {pkg.latestVersion && (
+                  <span class="type-mono text-[10.5px] text-mute dark:text-mute-dark">
+                    v{pkg.latestVersion}
+                  </span>
+                )}
+                {pkg.license && (
+                  <span class="type-mono text-[10.5px] text-mute dark:text-mute-dark">
+                    · {pkg.license}
+                  </span>
+                )}
+                {status === "deprecated" && (
+                  <span class="type-mono text-[10.5px] text-scarlet">
+                    · <StatusBadge status={status} />
+                  </span>
+                )}
               </div>
-            ))
-          }
-        </dl>
-      </div>
-      <div class="border-b border-rule dark:border-rule-dark lg:hidden"></div>
-      <div class="hidden lg:block bg-rule dark:bg-rule-dark"></div>
-      <div>
-        <div class="flex flex-wrap items-baseline gap-2 mb-3">
-          <a href={`/pkg/${pkgB.name}`} class="type-display text-[20px] hover:text-amber"
-            >{pkgB.name}</a
-          >
-          {
-            pkgB.latestVersion && (
-              <span class="type-mono text-[10.5px] text-mute dark:text-mute-dark">
-                v{pkgB.latestVersion}
-              </span>
-            )
-          }
-          {
-            pkgB.license && (
-              <span class="type-mono text-[10.5px] text-mute dark:text-mute-dark">
-                · {pkgB.license}
-              </span>
-            )
-          }
-          {
-            (pkgB.deprecated || pkgB.github?.archived) && (
-              <span class="type-mono-strong text-[10px] tracking-[0.12em] text-scarlet">
-                · {pkgB.deprecated ? "DEPRECATED" : "ARCHIVED"}
-              </span>
-            )
-          }
-        </div>
-        <dl class="space-y-2" aria-label={`${pkgB.name} statistics`}>
-          {
-            stats.map((row) => (
-              <div class="flex items-center justify-between border-b border-dotted border-rule dark:border-rule-dark pb-1.5">
-                <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">
-                  {row.label}
-                </dt>
-                <dd class={`type-mono-strong text-[13px] ${row.winner === "b" ? "text-go" : ""}`}>
-                  {row.b ?? "N/A"}
-                </dd>
-              </div>
-            ))
-          }
-        </dl>
-      </div>
+              <dl class="space-y-2" aria-label={`${pkg.name} statistics`}>
+                {stats.map((row) => (
+                  <div class="flex items-center justify-between border-b border-dotted border-rule dark:border-rule-dark pb-1.5">
+                    <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">
+                      {row.label}
+                    </dt>
+                    <dd
+                      class={`type-mono-strong text-[13px] ${row.winner === side ? "text-go" : ""}`}
+                    >
+                      {row[side] ?? "N/A"}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </>
+        ))
+      }
     </div>
   </section>
 
@@ -479,7 +433,6 @@ const description = truncateAtSentence(
       client:idle
       pageSlug={comparison.slug}
       pageType="comparison"
-      pageUrl={pageUrl}
       defaultType="inaccuracy"
     />
   </div>
@@ -497,12 +450,7 @@ const description = truncateAtSentence(
         </div>
         <div>
           {relatedComparisons.map((rc) => (
-            <ComparisonRow
-              href={`/${rc.slug}`}
-              packageA={rc.aName}
-              packageB={rc.bName}
-              meta={`★ ${formatNumber(rc.totalStars)} · ${formatNumber(rc.totalDownloads)}/wk`}
-            />
+            <ComparisonRow href={`/${rc.slug}`} packageA={rc.aName} packageB={rc.bName} />
           ))}
         </div>
       </section>

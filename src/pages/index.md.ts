@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { getHomePageData } from "../lib/queries";
-import { renderHubMarkdown } from "../lib/markdown/hub";
+import { markdownResponse, renderHubMarkdown } from "../lib/markdown/hub";
 
 export const GET: APIRoute = async () => {
   const data = await getHomePageData();
@@ -14,7 +14,6 @@ export const GET: APIRoute = async () => {
         links: data.popularComparisons.slice(0, 12).map((comparison) => ({
           label: `${comparison.packageAName} vs ${comparison.packageBName}`,
           path: `/${comparison.slug}`,
-          description: `${comparison.totalDownloads} downloads/week`,
         })),
       },
       {
@@ -38,9 +37,3 @@ export const GET: APIRoute = async () => {
 
   return markdownResponse(markdown);
 };
-
-function markdownResponse(markdown: string): Response {
-  return new Response(markdown, {
-    headers: { "Content-Type": "text/markdown; charset=utf-8" },
-  });
-}

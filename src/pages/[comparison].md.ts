@@ -1,4 +1,5 @@
 import type { APIRoute, GetStaticPaths } from "astro";
+import { markdownResponse } from "../lib/markdown/hub";
 import { renderComparisonMarkdown } from "../lib/markdown/comparison";
 import { getAllComparisonsWithData } from "../lib/queries";
 import type { ComparisonPageData } from "../lib/types";
@@ -12,7 +13,5 @@ export const getStaticPaths: GetStaticPaths = async () => {
 };
 
 export const GET: APIRoute = ({ props }) => {
-  return new Response(renderComparisonMarkdown(props.comparison as ComparisonPageData), {
-    headers: { "Content-Type": "text/markdown; charset=utf-8" },
-  });
+  return markdownResponse(renderComparisonMarkdown(props.comparison as ComparisonPageData));
 };

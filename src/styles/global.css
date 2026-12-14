@@ -11,8 +11,6 @@
   src: url("/fonts/Recursive.woff2") format("woff2-variations");
 }
 
-/* Fallback @font-face — system fonts loaded with Recursive's metric overrides
-   so the swap from system → Recursive happens with zero layout shift / FOUT. */
 @font-face {
   font-family: "Recursive Fallback";
   src: local("Helvetica Neue"), local("Arial"), local("Segoe UI"), local("system-ui");
@@ -39,26 +37,22 @@
   --font-sans: "Recursive", "Recursive Fallback", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Recursive", "Recursive Mono Fallback", ui-monospace, monospace;
 
-  /* Light mode — "lab" */
   --color-lab: #f4f1ea;
   --color-ink: #13161a;
   --color-rule: rgba(19, 22, 26, 0.18);
   --color-rule-strong: rgba(19, 22, 26, 0.85);
   --color-mute: #6e6657;
 
-  /* Dark mode — "orbit" */
   --color-coal: #13161a;
   --color-bone: #e6dfcd;
   --color-rule-dark: #4a4438;
   --color-mute-dark: #857c66;
 
-  /* Semantic accents (identical in both modes) */
   --color-amber: #d97c2e;
   --color-scarlet: #c4322c;
   --color-go: #7faf6b;
 }
 
-/* Type style utility classes — used by primitives to enforce semantic typography */
 @layer utilities {
   .type-display {
     font-family: var(--font-sans);

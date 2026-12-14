@@ -54,7 +54,7 @@ export async function runIsolatedEvalAttempt(attempt: () => Promise<void>): Prom
 export const CORPUS_PATH = "scripts/tests/fixtures/facts-first-eval-corpus.json";
 export const KNOWN_BAD_PATH = "scripts/tests/fixtures/facts-first-known-bad.json";
 
-export const evalSourceSchema = z
+const evalSourceSchema = z
   .object({
     packageName: z.string().min(1),
     version: z.string().min(1),
@@ -64,7 +64,7 @@ export const evalSourceSchema = z
   })
   .strict();
 
-export const extractionFixtureSchema = z
+const extractionFixtureSchema = z
   .object({
     id: z.string().min(1),
     bank: z.enum(["capability", "regression"]),
@@ -84,7 +84,7 @@ export const extractionFixtureSchema = z
   })
   .strict();
 
-export const writingFixtureSchema = z
+const writingFixtureSchema = z
   .object({
     id: z.string().min(1),
     bank: z.enum(["capability", "regression"]),
@@ -108,7 +108,7 @@ export const writingFixtureSchema = z
   })
   .strict();
 
-export const evalCorpusSchema = z
+const evalCorpusSchema = z
   .object({
     schemaVersion: z.literal("v1"),
     fixtures: z.array(z.union([extractionFixtureSchema, writingFixtureSchema])).min(1),
@@ -119,7 +119,7 @@ export type EvalFixture = z.infer<typeof evalCorpusSchema>["fixtures"][number];
 export type ExtractionFixture = z.infer<typeof extractionFixtureSchema>;
 export type WritingFixture = z.infer<typeof writingFixtureSchema>;
 
-export const knownBadMutationSchema = z
+const knownBadMutationSchema = z
   .object({
     id: z.string().min(1),
     fixtureId: z.string().min(1),
@@ -130,7 +130,7 @@ export const knownBadMutationSchema = z
   })
   .strict();
 
-export const knownBadCorpusSchema = z
+const knownBadCorpusSchema = z
   .object({
     schemaVersion: z.literal("v1"),
     mutations: z.array(knownBadMutationSchema).min(1),
@@ -151,7 +151,7 @@ export function loadKnownBadMutations(): KnownBadMutation[] {
   return knownBadCorpusSchema.parse(JSON.parse(readFileSync(KNOWN_BAD_PATH, "utf8"))).mutations;
 }
 
-export function normalizeLiteralText(value: string): string {
+function normalizeLiteralText(value: string): string {
   return normalizeEvidenceText(value)
     .replace(/[.,!?;:'"()[\]{}*_`#–—‘’“”]/gu, "")
     .replace(/\s+/gu, " ")
@@ -777,11 +777,11 @@ export function gradeAuditAttempt(input: {
   };
 }
 
-export function isExtractionFixture(fixture: EvalFixture): fixture is ExtractionFixture {
+function isExtractionFixture(fixture: EvalFixture): fixture is ExtractionFixture {
   return fixture.kind === "extraction";
 }
 
-export const CREDENTIAL_PATTERNS = [
+const CREDENTIAL_PATTERNS = [
   /\b(?:sk-or|sk-[A-Za-z0-9]{20,})\b/,
   /\b(?:api[_-]?key|authorization|bearer|cookie|password|secret|token)\s*[:=]\s*["']?[^\s"']+/iu,
   /github_pat_[A-Za-z0-9_]+/,

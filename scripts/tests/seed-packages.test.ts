@@ -9,8 +9,6 @@ interface SeedData {
 }
 
 const seedData = JSON.parse(readFileSync("data/seed-packages.json", "utf8")) as SeedData;
-// sitemap-dates.json is a DB-generated artifact (gitignored); skip the
-// cross-check when it is absent (e.g. fresh CI checkout).
 const sitemapDates = (
   existsSync("sitemap-dates.json") ? JSON.parse(readFileSync("sitemap-dates.json", "utf8")) : {}
 ) as Record<string, string>;

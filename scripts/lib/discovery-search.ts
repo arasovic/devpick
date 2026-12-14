@@ -1,6 +1,4 @@
-export const DISCOVERY_SEARCH_BATCH_SIZE = 1;
 export const DISCOVERY_SEARCH_DELAY_MS = 2500;
-export const DISCOVERY_DETAILS_BATCH_SIZE = 1;
 export const DISCOVERY_DETAILS_DELAY_MS = 2500;
 
 export interface DiscoverySearchStats {
@@ -156,28 +154,6 @@ export async function parseDiscoveryPackageResponses<Registry, Downloads>(
     parseDiscoverySettledResponse(downloadsResult, downloadsParser),
   ]);
   return { registry, downloads };
-}
-
-export const MAX_RETRY_DELAY_MS = 60_000;
-
-export function getRetryDelayMs(response: Response, attempt: number): number {
-  return Math.min(getRequestedRetryDelayMs(response, attempt), MAX_RETRY_DELAY_MS);
-}
-
-function getRequestedRetryDelayMs(response: Response, attempt: number): number {
-  const retryAfter = response.headers.get("Retry-After");
-  if (retryAfter) {
-    const seconds = Number(retryAfter);
-    if (Number.isFinite(seconds) && seconds > 0) return seconds * 1000;
-
-    const retryDate = Date.parse(retryAfter);
-    if (Number.isFinite(retryDate)) {
-      const delayMs = retryDate - Date.now();
-      if (delayMs > 0) return delayMs;
-    }
-  }
-
-  return Math.pow(2, attempt) * 1000;
 }
 
 export function shouldWarnAboutDiscoverySearch(stats: DiscoverySearchStats): boolean {

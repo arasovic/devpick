@@ -56,8 +56,5 @@ assert.doesNotMatch(source, /\.update\(/);
 assert.doesNotMatch(source, /\.delete\(/);
 assert.match(packageJson, /"test": "tsx scripts\/run-tests\.ts"/);
 assert.doesNotMatch(packageJson, /"test:ai-bakeoff"/);
-assert.match(
-  openaiSource,
-  /"openai\/gpt-5\.6-luna": \{ input: 0\.2 \/ 1_000_000, output: 1\.2 \/ 1_000_000 \}/
-);
+assert.match(openaiSource, /"openai\/gpt-5\.6-luna": \{ input: 0\.2, output: 1\.2 \}/);
 assert.match(openaiSource, /maxRetries: 0/);

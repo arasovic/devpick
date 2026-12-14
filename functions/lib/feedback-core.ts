@@ -1,6 +1,8 @@
-export type PageType = "comparison" | "package" | "category" | "general" | "not_found";
-export type FeedbackType = "inaccuracy" | "bug" | "suggestion" | "package_request" | "other";
-export type ErrorCode =
+import { SITE_URL } from "../../src/lib/url";
+
+type PageType = "comparison" | "package" | "category" | "general" | "not_found";
+type FeedbackType = "inaccuracy" | "bug" | "suggestion" | "package_request" | "other";
+type ErrorCode =
   | "method_not_allowed"
   | "unsupported_media_type"
   | "payload_too_large"
@@ -42,17 +44,6 @@ const allowedFields = new Set([
   "company",
 ]);
 
-const piiFields = new Set([
-  "email",
-  "phone",
-  "name",
-  "full_name",
-  "first_name",
-  "last_name",
-  "reporter_email",
-  "contact",
-]);
-
 export function normalizeMessage(value: string): string {
   const normalized = value.replace(/\r\n/g, "\n");
 
@@ -72,7 +63,7 @@ export function validateFeedbackPayload(payload: unknown, siteOrigin: string): V
   }
 
   for (const field of Object.keys(payload)) {
-    if (piiFields.has(field) || !allowedFields.has(field)) {
+    if (!allowedFields.has(field)) {
       return invalid(field);
     }
   }
@@ -117,7 +108,8 @@ export function validateFeedbackPayload(payload: unknown, siteOrigin: string): V
     return invalid("message");
   }
 
-  if (message.length < 10 || message.length > 2_000) {
+  const messageLength = [...message].length;
+  if (messageLength < 10 || messageLength > 2_000) {
     return invalid("message");
   }
 
@@ -141,7 +133,7 @@ export function isAllowedOrigin(
     return mode === "development";
   }
 
-  if (origin === "https://dp.arasmehmet.com") {
+  if (origin === SITE_URL) {
     return true;
   }
 

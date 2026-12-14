@@ -24,9 +24,36 @@ export async function hashClientIp(ip: string, secret: string): Promise<string> 
     false,
     ["sign"]
   );
-  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(`feedback:v1:${ip}`));
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    encoder.encode(`feedback:v1:${rateLimitKey(ip)}`)
+  );
 
   return [...new Uint8Array(signature)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export function rateLimitKey(ip: string): string {
+  const mappedIpv4 = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip);
+  if (mappedIpv4) {
+    return mappedIpv4[1];
+  }
+
+  if (!ip.includes(":")) {
+    return ip;
+  }
+
+  const [head = "", tail] = ip.split("::");
+  const headHextets = head ? head.split(":") : [];
+  const tailHextets = tail ? tail.split(":") : [];
+  const zeroFill = Array<string>(Math.max(0, 8 - headHextets.length - tailHextets.length)).fill(
+    "0"
+  );
+  const network = [...headHextets, ...zeroFill, ...tailHextets]
+    .slice(0, 4)
+    .map((hextet) => parseInt(hextet, 16).toString(16));
+
+  return `${network.join(":")}::/64`;
 }
 
 export function getClientIp(request: Request, mode: "production" | "development"): string | null {
@@ -62,6 +89,16 @@ export async function assertRateLimit(db: FeedbackDb, ipHash: string): Promise<"
     .where(and(eq(feedback.ipHash, ipHash), gte(feedback.createdAt, dayAgo)));
 
   return (daily?.total ?? 0) >= 20 ? "limited" : "ok";
+}
+
+export async function countRecentFeedback(db: FeedbackDb): Promise<number> {
+  const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1_000);
+  const [recent] = await db
+    .select({ total: count() })
+    .from(feedback)
+    .where(gte(feedback.createdAt, dayAgo));
+
+  return recent?.total ?? 0;
 }
 
 export async function insertFeedback(

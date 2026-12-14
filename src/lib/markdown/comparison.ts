@@ -1,14 +1,12 @@
-import { formatNumber, getBundleSizeDisplay } from "../format";
-import { getPackageStatus } from "../status";
+import { getBundleSizeDisplay } from "../format";
+import { getPackageStatusFromStats } from "../status";
 import type { ComparisonPageData, PackageWithStats } from "../types";
-import { absoluteUrl, finish, isoDate, tableCell, text } from "./hub";
+import { absoluteUrl, finish, isoDate, metricNumber, prose, tableCell, text } from "./hub";
 
 export function renderComparisonMarkdown(comparison: ComparisonPageData): string {
   const { packageA, packageB } = comparison;
   const title = `${packageA.name} vs ${packageB.name}`;
-  const summary =
-    comparison.verdictText ??
-    `${packageA.name} and ${packageB.name} compared with npm, GitHub, bundle, and generated verdict data.`;
+  const summary = `${packageA.name} and ${packageB.name} compared with npm, GitHub, bundle, and generated verdict data.`;
   const criteriaEntries = comparison.criteria ? Object.entries(comparison.criteria) : [];
 
   const lines = [
@@ -56,7 +54,7 @@ export function renderComparisonMarkdown(comparison: ComparisonPageData): string
     "",
     "## Verdict",
     "",
-    text(comparison.verdictText ?? summary),
+    prose(comparison.verdictText ?? "No generated verdict yet."),
     "",
     "## Related",
     "",
@@ -72,21 +70,13 @@ export function renderComparisonMarkdown(comparison: ComparisonPageData): string
   return finish(lines);
 }
 
-function metricNumber(value: number | null | undefined): string {
-  return value == null ? "Unknown" : formatNumber(value);
-}
-
 function bundleSize(pkg: PackageWithStats): string {
   const bundle = getBundleSizeDisplay(pkg.bundle, pkg.unpackedSize);
   return tableCell(bundle?.value);
 }
 
 function status(pkg: PackageWithStats): string {
-  return getPackageStatus({
-    deprecated: pkg.deprecated,
-    archived: pkg.github?.archived,
-    lastPublished: pkg.lastPublished,
-  }).toUpperCase();
+  return getPackageStatusFromStats(pkg).toUpperCase();
 }
 
 function winnerLabel(winner: "a" | "b" | "tie", packageA: string, packageB: string): string {

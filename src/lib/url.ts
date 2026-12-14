@@ -1,3 +1,5 @@
+export const SITE_URL = "https://dp.arasmehmet.com";
+
 export function getSafeExternalUrl(url: string | null | undefined): string | null {
   if (!url) return null;
 
@@ -14,8 +16,7 @@ export function isSafeInternalPath(url: string): boolean {
   if (!url.startsWith("/") || url.startsWith("//")) return false;
 
   try {
-    const parsed = new URL(url, "https://dp.arasmehmet.com");
-    return parsed.origin === "https://dp.arasmehmet.com";
+    return new URL(url, SITE_URL).origin === SITE_URL;
   } catch {
     return false;
   }

@@ -1,5 +1,6 @@
-import "dotenv/config";
-import { execFileSync } from "child_process";
+import { execFile } from "node:child_process";
+import { builtinModules } from "node:module";
+import { promisify } from "node:util";
 import { mkdtempSync, rmSync, readFileSync, readdirSync, statSync, existsSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
@@ -18,50 +19,11 @@ import { needsLocalMeasurement } from "./lib/bundle-local-targets";
 
 const FAIL_CACHE_DAYS = 7;
 
-const NODE_BUILTINS = [
-  "assert",
-  "async_hooks",
-  "buffer",
-  "child_process",
-  "cluster",
-  "console",
-  "constants",
-  "crypto",
-  "dgram",
-  "diagnostics_channel",
-  "dns",
-  "domain",
-  "events",
-  "fs",
-  "http",
-  "http2",
-  "https",
-  "inspector",
-  "module",
-  "net",
-  "os",
-  "path",
-  "perf_hooks",
-  "process",
-  "punycode",
-  "querystring",
-  "readline",
-  "repl",
-  "stream",
-  "string_decoder",
-  "sys",
-  "timers",
-  "tls",
-  "trace_events",
-  "tty",
-  "url",
-  "util",
-  "v8",
-  "vm",
-  "wasi",
-  "worker_threads",
-  "zlib",
-];
+const NODE_BUILTINS = builtinModules.flatMap((name) =>
+  name.startsWith("node:") ? [name] : [name, `node:${name}`]
+);
+
+const execFileAsync = promisify(execFile);
 
 const isDryRun = process.argv.includes("--dry-run");
 const isForce = process.argv.includes("--force");
@@ -103,12 +65,11 @@ function cleanupTempDir(dir: string) {
   } catch {}
 }
 
-function npmInstall(name: string, dir: string): boolean {
+async function npmInstall(name: string, dir: string): Promise<boolean> {
   try {
-    execFileSync("npm", getBundleInstallArgs(name), {
+    await execFileAsync("npm", getBundleInstallArgs(name), {
       cwd: dir,
       timeout: 60_000,
-      stdio: "pipe",
       env: getBundleInstallEnv(process.env),
     });
     return true;
@@ -160,8 +121,6 @@ async function tryEsbuildNode(
   dir: string
 ): Promise<{ minBytes: number; gzipBytes: number } | null> {
   try {
-    const external = [...NODE_BUILTINS, ...NODE_BUILTINS.map((b) => `node:${b}`)];
-
     const result = await esbuild.build({
       entryPoints: [entry],
       bundle: true,
@@ -169,7 +128,7 @@ async function tryEsbuildNode(
       platform: "node",
       write: false,
       outdir: join(dir, "out"),
-      external,
+      external: NODE_BUILTINS,
       logLevel: "silent",
     });
 
@@ -218,7 +177,7 @@ async function processPackage(pkg: {
   const dir = createTempDir();
 
   try {
-    if (!npmInstall(pkg.name, dir)) {
+    if (!(await npmInstall(pkg.name, dir))) {
       return {
         minSizeBytes: null,
         gzipSizeBytes: null,

@@ -1,4 +1,4 @@
-import { and, eq, inArray, asc, sql } from "drizzle-orm";
+import { eq, asc, sql } from "drizzle-orm";
 import { extractCriteria } from "./comparison-criteria";
 import { db, warmupDb } from "./db";
 import * as s from "./schema";
@@ -18,6 +18,8 @@ type GithubRow = typeof s.githubStats.$inferSelect;
 type BundleRow = typeof s.bundleStats.$inferSelect;
 type AiRow = typeof s.packageAiContent.$inferSelect;
 type PackageRow = typeof s.packages.$inferSelect;
+type ComparisonRow = typeof s.comparisons.$inferSelect;
+type PairedComparisonRow = ComparisonRow & { packageAId: number; packageBId: number };
 
 interface EnrichmentMaps {
   github: Map<number, GithubRow>;
@@ -58,7 +60,7 @@ const getCachedEnrichments = once(async (): Promise<EnrichmentMaps> => {
     db
       .select({
         packageId: s.dailyDownloads.packageId,
-        total: sql<number>`cast(sum(${s.dailyDownloads.downloads}) as integer)`,
+        total: sql`cast(sum(${s.dailyDownloads.downloads}) as bigint)`.mapWith(Number),
       })
       .from(s.dailyDownloads)
       .where(sql`${s.dailyDownloads.day} >= current_date - 7`)
@@ -115,6 +117,21 @@ export const getCachedFooterCategories = once(async () => {
     .sort((a, b) => b.count - a.count)
     .slice(0, 10);
 });
+
+function isPairedComparison(comparison: ComparisonRow): comparison is PairedComparisonRow {
+  return comparison.packageAId != null && comparison.packageBId != null;
+}
+
+function combinedPopularity(comparison: PairedComparisonRow, maps: EnrichmentMaps) {
+  return {
+    totalDownloads:
+      (maps.weeklyDownloads.get(comparison.packageAId) ?? 0) +
+      (maps.weeklyDownloads.get(comparison.packageBId) ?? 0),
+    totalStars:
+      (maps.github.get(comparison.packageAId)?.stars ?? 0) +
+      (maps.github.get(comparison.packageBId)?.stars ?? 0),
+  };
+}
 
 function assemblePackage(pkg: PackageRow, maps: EnrichmentMaps): PackageWithStats {
   const gh = maps.github.get(pkg.id);
@@ -267,28 +284,14 @@ export async function getAllCategoriesWithData(): Promise<CategoryPageData[]> {
       .map((p) => assemblePackage(p, maps));
 
     const comparisons = allComparisons
-      .filter(
-        (c) =>
-          c.packageAId != null &&
-          c.packageBId != null &&
-          pkgIds.has(c.packageAId) &&
-          pkgIds.has(c.packageBId)
-      )
-      .map((c) => {
-        const totalDownloads =
-          (maps.weeklyDownloads.get(c.packageAId!) ?? 0) +
-          (maps.weeklyDownloads.get(c.packageBId!) ?? 0);
-        const totalStars =
-          (maps.github.get(c.packageAId!)?.stars ?? 0) +
-          (maps.github.get(c.packageBId!)?.stars ?? 0);
-        return {
-          slug: c.slug,
-          packageAName: pkgMap.get(c.packageAId!)?.name ?? "",
-          packageBName: pkgMap.get(c.packageBId!)?.name ?? "",
-          totalStars,
-          totalDownloads,
-        };
-      });
+      .filter(isPairedComparison)
+      .filter((c) => pkgIds.has(c.packageAId) && pkgIds.has(c.packageBId))
+      .map((c) => ({
+        slug: c.slug,
+        packageAName: pkgMap.get(c.packageAId)?.name ?? "",
+        packageBName: pkgMap.get(c.packageBId)?.name ?? "",
+        totalDownloads: combinedPopularity(c, maps).totalDownloads,
+      }));
 
     return {
       slug: cat.slug,
@@ -310,22 +313,12 @@ export async function getTopComparisons(limit: number): Promise<TopComparisonDat
   const pkgNameMap = new Map<number, string>();
   for (const pkg of allPackages) pkgNameMap.set(pkg.id, pkg.name);
 
-  const comparisonsWithMetrics = allComparisons
-    .filter((c) => c.packageAId != null && c.packageBId != null)
-    .map((c) => {
-      const totalDownloads =
-        (maps.weeklyDownloads.get(c.packageAId!) ?? 0) +
-        (maps.weeklyDownloads.get(c.packageBId!) ?? 0);
-      const totalStars =
-        (maps.github.get(c.packageAId!)?.stars ?? 0) + (maps.github.get(c.packageBId!)?.stars ?? 0);
-      return {
-        slug: c.slug,
-        packageAName: pkgNameMap.get(c.packageAId!) ?? "",
-        packageBName: pkgNameMap.get(c.packageBId!) ?? "",
-        totalDownloads,
-        totalStars,
-      };
-    });
+  const comparisonsWithMetrics = allComparisons.filter(isPairedComparison).map((c) => ({
+    slug: c.slug,
+    packageAName: pkgNameMap.get(c.packageAId) ?? "",
+    packageBName: pkgNameMap.get(c.packageBId) ?? "",
+    ...combinedPopularity(c, maps),
+  }));
 
   const maxDl = Math.max(...comparisonsWithMetrics.map((c) => c.totalDownloads), 1);
   const maxStars = Math.max(...comparisonsWithMetrics.map((c) => c.totalStars), 1);
@@ -339,7 +332,7 @@ export async function getTopComparisons(limit: number): Promise<TopComparisonDat
     }))
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
-    .map(({ score: _score, ...comparison }) => comparison);
+    .map(({ slug, packageAName, packageBName }) => ({ slug, packageAName, packageBName }));
 }
 
 export async function getTopPackages(limit: number): Promise<TopPackageData[]> {
@@ -373,7 +366,7 @@ export async function getHomePageData(): Promise<HomePageData> {
     getCachedPackages(),
     getCachedCategories(),
     getCachedPkgCats(),
-    getTopComparisons(20),
+    getTopComparisons(16),
     getTopPackages(16),
   ]);
 
@@ -447,23 +440,15 @@ export async function getSearchIndexData(): Promise<SearchIndexItem[]> {
   return items;
 }
 
-export async function getMonthlyDownloads(
-  packageIds?: number[]
-): Promise<Map<number, MonthlyDownloadPoint[]>> {
+export async function getMonthlyDownloads(): Promise<Map<number, MonthlyDownloadPoint[]>> {
   await warmupDb();
-  const completedMonthlyWindow = sql`${s.monthlyDownloads.month} >= (date_trunc('month', current_date)::date - interval '12 months') and ${s.monthlyDownloads.month} < date_trunc('month', current_date)::date`;
-  const rows =
-    packageIds && packageIds.length > 0
-      ? await db
-          .select()
-          .from(s.monthlyDownloads)
-          .where(and(inArray(s.monthlyDownloads.packageId, packageIds), completedMonthlyWindow))
-          .orderBy(asc(s.monthlyDownloads.month))
-      : await db
-          .select()
-          .from(s.monthlyDownloads)
-          .where(completedMonthlyWindow)
-          .orderBy(asc(s.monthlyDownloads.month));
+  const rows = await db
+    .select()
+    .from(s.monthlyDownloads)
+    .where(
+      sql`${s.monthlyDownloads.month} >= (date_trunc('month', current_date)::date - interval '12 months') and ${s.monthlyDownloads.month} < date_trunc('month', current_date)::date`
+    )
+    .orderBy(asc(s.monthlyDownloads.month));
 
   const result = new Map<number, MonthlyDownloadPoint[]>();
   for (const row of rows) {

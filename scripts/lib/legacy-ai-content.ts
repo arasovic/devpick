@@ -1,16 +1,12 @@
-type DbModule = Awaited<typeof import("./db")>;
-let db: DbModule["db"];
+import { eq } from "drizzle-orm";
+import type { z } from "zod";
 import {
   packages,
   comparisons,
   packageAiContent,
   categories,
   packageCategories,
-  githubStats,
-  bundleStats,
-  dailyDownloads,
 } from "../../src/lib/schema";
-import { eq, desc, inArray } from "drizzle-orm";
 import {
   callModel,
   validateModel,
@@ -41,36 +37,40 @@ import {
   legacyPackageSummaryInputSchema,
   legacyPackageSummarySchema,
 } from "./legacy-ai-response-schemas";
-import type { z } from "zod";
 import {
   loadOverrides,
+  buildComparisonContext,
   getPackageOverride,
-  getComparisonOverride,
   getCategoryOverride,
   resolveModel,
   getEffectiveTier,
-  mergeContext,
   sameModel,
   type ResolvedModel,
 } from "./ai-overrides";
 import { delay, runWithConcurrency } from "./api";
-import * as readline from "readline";
+import {
+  confirm,
+  elapsed,
+  ensureComparisonPairs,
+  filterStaleByTier,
+  getPackageData,
+  getWeeklyDownloadMap,
+  parseGenerationArgs,
+  type GenerationDb,
+} from "./ai-generation-support";
 
-const args = process.argv.slice(2);
-const DRY_RUN = args.includes("--dry-run");
-const FORCE = args.includes("--force-regenerate");
-const YES = args.includes("--yes");
-const TIER_FILTER = args.find((a) => a.startsWith("--tier="))?.split("=")[1] ?? null;
-const ONLY = new Set(
-  args
-    .find((a) => a.startsWith("--only="))
-    ?.split("=")[1]
-    ?.split(",") ?? []
-);
+let db: GenerationDb;
 
-function matchesTier(tier: string | undefined, filter: string): boolean {
-  if (filter === "default") return !tier || tier === "default";
-  return tier === filter;
+const {
+  dryRun: DRY_RUN,
+  force: FORCE,
+  yes: YES,
+  tierFilter: TIER_FILTER,
+  only: ONLY,
+} = parseGenerationArgs(process.argv.slice(2));
+
+function resolveLegacyModel(packageNames: string[]): ResolvedModel {
+  return resolveModel(getEffectiveTier(packageNames));
 }
 
 interface PromptConfig {
@@ -92,153 +92,6 @@ interface ValidatedGeneration<T> {
   validation: ContentValidationResult;
 }
 
-function elapsed(start: number): string {
-  const ms = Date.now() - start;
-  return ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`;
-}
-
-function makeComparisonSlug(nameA: string, nameB: string): string {
-  const clean = (n: string) => n.replace(/^@/, "").replace(/\//g, "-");
-  const [a, b] = [clean(nameA), clean(nameB)].sort();
-  return `${a}-vs-${b}`;
-}
-
-async function dbRetry<T>(fn: () => Promise<T>, retries = 2): Promise<T> {
-  for (let i = 0; i <= retries; i++) {
-    try {
-      return await fn();
-    } catch (e) {
-      if (i === retries) throw e;
-      console.warn(`    ↳ DB query failed, retrying (${i + 1}/${retries})...`);
-      await delay(1000 * (i + 1));
-    }
-  }
-  throw new Error("unreachable");
-}
-
-async function getWeeklyDownloads(packageId: number): Promise<number | null> {
-  const rows = await db
-    .select({ downloads: dailyDownloads.downloads })
-    .from(dailyDownloads)
-    .where(eq(dailyDownloads.packageId, packageId))
-    .orderBy(desc(dailyDownloads.day))
-    .limit(7);
-
-  if (rows.length === 0) return null;
-  return rows.reduce((sum, r) => sum + r.downloads, 0);
-}
-
-async function getWeeklyDownloadMap(packageIds: number[]): Promise<Map<number, number>> {
-  if (packageIds.length === 0) return new Map();
-
-  const rows = await db
-    .select({
-      packageId: dailyDownloads.packageId,
-      downloads: dailyDownloads.downloads,
-    })
-    .from(dailyDownloads)
-    .where(inArray(dailyDownloads.packageId, packageIds))
-    .orderBy(dailyDownloads.packageId, desc(dailyDownloads.day));
-
-  const totals = new Map<number, number>();
-  const counts = new Map<number, number>();
-  for (const row of rows) {
-    if (row.packageId === null) continue;
-    const count = counts.get(row.packageId) ?? 0;
-    if (count >= 7) continue;
-    counts.set(row.packageId, count + 1);
-    totals.set(row.packageId, (totals.get(row.packageId) ?? 0) + row.downloads);
-  }
-  return totals;
-}
-
-async function getPackageData(
-  pkgRow: typeof packages.$inferSelect,
-  weeklyDownloadsByPackage?: Map<number, number>
-) {
-  const [gh, bundle, weekly, cats] = await dbRetry(() =>
-    Promise.all([
-      db.select().from(githubStats).where(eq(githubStats.packageId, pkgRow.id)).limit(1),
-      db.select().from(bundleStats).where(eq(bundleStats.packageId, pkgRow.id)).limit(1),
-      weeklyDownloadsByPackage
-        ? Promise.resolve(weeklyDownloadsByPackage.get(pkgRow.id) ?? null)
-        : getWeeklyDownloads(pkgRow.id),
-      db
-        .select({ name: categories.name })
-        .from(packageCategories)
-        .innerJoin(categories, eq(packageCategories.categoryId, categories.id))
-        .where(eq(packageCategories.packageId, pkgRow.id)),
-    ])
-  );
-
-  return {
-    name: pkgRow.name,
-    description: pkgRow.description,
-    latestVersion: pkgRow.latestVersion,
-    license: pkgRow.license,
-    weeklyDownloads: weekly,
-    stars: gh[0]?.stars ?? null,
-    forks: gh[0]?.forks ?? null,
-    openIssues: gh[0]?.openIssues ?? null,
-    lastPush: gh[0]?.lastPush ?? null,
-    unpackedSize: pkgRow.unpackedSize,
-    gzipSizeBytes: bundle[0]?.gzipSizeBytes ?? null,
-    topics: gh[0]?.topics ?? null,
-    categoryNames: cats.map((c) => c.name),
-  };
-}
-
-async function ensureComparisonPairs() {
-  let t = Date.now();
-  console.info("  Fetching categories...");
-  const catRows = await db.select().from(categories);
-  console.info(`  ${catRows.length} categories fetched (${elapsed(t)})`);
-
-  const pairMap = new Map<string, { aId: number; bId: number; slug: string }>();
-
-  console.info("  Building pairs per category...");
-  for (const cat of catRows) {
-    const pkgRows = await db
-      .select({ id: packages.id, name: packages.name })
-      .from(packageCategories)
-      .innerJoin(packages, eq(packageCategories.packageId, packages.id))
-      .where(eq(packageCategories.categoryId, cat.id));
-
-    let catPairs = 0;
-    for (let i = 0; i < pkgRows.length; i++) {
-      for (let j = i + 1; j < pkgRows.length; j++) {
-        const [a, b] =
-          pkgRows[i].name < pkgRows[j].name ? [pkgRows[i], pkgRows[j]] : [pkgRows[j], pkgRows[i]];
-
-        const key = `${a.id}:${b.id}`;
-        if (!pairMap.has(key)) {
-          pairMap.set(key, { aId: a.id, bId: b.id, slug: makeComparisonSlug(a.name, b.name) });
-          catPairs++;
-        }
-      }
-    }
-    console.info(`    ${cat.slug}: ${pkgRows.length} pkgs → ${catPairs} new pairs`);
-  }
-
-  const allPairs = Array.from(pairMap.values());
-  console.info(`  Total unique pairs: ${allPairs.length}`);
-
-  t = Date.now();
-  const BATCH = 50;
-  for (let i = 0; i < allPairs.length; i += BATCH) {
-    const batch = allPairs.slice(i, i + BATCH);
-    await db
-      .insert(comparisons)
-      .values(batch.map((p) => ({ packageAId: p.aId, packageBId: p.bId, slug: p.slug })))
-      .onConflictDoNothing({ target: [comparisons.packageAId, comparisons.packageBId] });
-    console.info(
-      `  Inserted batch ${Math.floor(i / BATCH) + 1}/${Math.ceil(allPairs.length / BATCH)} (${elapsed(t)})`
-    );
-  }
-
-  return allPairs.length;
-}
-
 async function findStaleComparisons() {
   const t = Date.now();
   console.info("  Fetching comparisons + package versions...");
@@ -255,25 +108,29 @@ async function findStaleComparisons() {
         aiModel: comparisons.aiModel,
       })
       .from(comparisons),
-    db.select({ id: packages.id, latestVersion: packages.latestVersion }).from(packages),
+    db
+      .select({ id: packages.id, name: packages.name, latestVersion: packages.latestVersion })
+      .from(packages),
   ]);
   console.info(`  ${rows.length} comparisons, ${allPkgs.length} packages fetched (${elapsed(t)})`);
 
-  const pkgVersionMap = new Map(allPkgs.map((p) => [p.id, p.latestVersion]));
+  const pkgMap = new Map(allPkgs.map((p) => [p.id, p]));
+  const packageFor = (id: number | null) => (id === null ? undefined : pkgMap.get(id));
+  const isModelStale = (row: (typeof rows)[number]) => {
+    const names = [packageFor(row.packageAId)?.name, packageFor(row.packageBId)?.name];
+    const expectedModel = resolveLegacyModel(names.filter((name) => name !== undefined)).model;
+    return !sameModel(row.aiModel, expectedModel);
+  };
 
-  const expectedModel = resolveModel().model;
-  const stale = rows.filter((row) => {
-    if (FORCE || !row.verdictText) return true;
-    if (!sameModel(row.aiModel, expectedModel)) return true;
-    return (
-      pkgVersionMap.get(row.packageAId!) !== row.versionA ||
-      pkgVersionMap.get(row.packageBId!) !== row.versionB
-    );
-  });
-
-  const modelStale = stale.filter(
-    (r) => !sameModel(r.aiModel, expectedModel) && r.verdictText
-  ).length;
+  const stale = rows.filter(
+    (row) =>
+      FORCE ||
+      !row.verdictText ||
+      isModelStale(row) ||
+      packageFor(row.packageAId)?.latestVersion !== row.versionA ||
+      packageFor(row.packageBId)?.latestVersion !== row.versionB
+  );
+  const modelStale = stale.filter((row) => row.verdictText && isModelStale(row)).length;
   console.info(
     `  Stale comparisons: ${stale.length}/${rows.length}${modelStale > 0 ? ` (${modelStale} model upgrade)` : ""}`
   );
@@ -284,20 +141,21 @@ async function findStalePackages() {
   const t = Date.now();
   console.info("  Fetching packages + AI content...");
   const [allPkgs, existing] = await Promise.all([
-    db.select({ id: packages.id, latestVersion: packages.latestVersion }).from(packages),
+    db
+      .select({ id: packages.id, name: packages.name, latestVersion: packages.latestVersion })
+      .from(packages),
     db.select().from(packageAiContent),
   ]);
   console.info(`  ${allPkgs.length} packages, ${existing.length} existing AI rows (${elapsed(t)})`);
 
   const existingMap = new Map(existing.map((e) => [e.packageId, e]));
-  const expectedModel = resolveModel().model;
 
   let modelStale = 0;
   const stale = allPkgs
     .filter((pkg) => {
       const ai = existingMap.get(pkg.id);
       if (FORCE || !ai) return true;
-      if (!sameModel(ai.aiModel, expectedModel)) {
+      if (!sameModel(ai.aiModel, resolveLegacyModel([pkg.name]).model)) {
         modelStale++;
         return true;
       }
@@ -314,14 +172,21 @@ async function findStalePackages() {
 async function findStaleCategories() {
   const t = Date.now();
   console.info("  Fetching categories...");
-  const allCats = await db.select().from(categories);
-  const expectedModel = resolveModel().model;
-  const stale = FORCE
-    ? allCats
-    : allCats.filter((c) => !c.description || !sameModel(c.aiModel, expectedModel));
-  const modelStale = stale.filter(
-    (c) => c.description && !sameModel(c.aiModel, expectedModel)
-  ).length;
+  const [allCats, memberships] = await Promise.all([
+    db.select().from(categories),
+    db
+      .select({ categoryId: packageCategories.categoryId, name: packages.name })
+      .from(packageCategories)
+      .innerJoin(packages, eq(packageCategories.packageId, packages.id)),
+  ]);
+  const memberNames = new Map<number, string[]>();
+  for (const { categoryId, name } of memberships) {
+    memberNames.set(categoryId, [...(memberNames.get(categoryId) ?? []), name]);
+  }
+  const isModelStale = (category: (typeof allCats)[number]) =>
+    !sameModel(category.aiModel, resolveLegacyModel(memberNames.get(category.id) ?? []).model);
+  const stale = FORCE ? allCats : allCats.filter((c) => !c.description || isModelStale(c));
+  const modelStale = stale.filter((c) => c.description && isModelStale(c)).length;
   console.info(
     `  Stale categories: ${stale.length}/${allCats.length}${modelStale > 0 ? ` (${modelStale} model upgrade)` : ""} (${elapsed(t)})`
   );
@@ -354,18 +219,6 @@ function estimateTokens(
   return { tokens: totalTokens, cost, minutes };
 }
 
-async function confirm(message: string): Promise<boolean> {
-  if (YES) return true;
-
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  return new Promise((resolve) => {
-    rl.question(`${message} [y/N] `, (answer) => {
-      rl.close();
-      resolve(answer.toLowerCase() === "y");
-    });
-  });
-}
-
 async function generateWithContentValidation<T>(
   prompt: PromptConfig,
   modelConfig: ResolvedModel,
@@ -373,13 +226,7 @@ async function generateWithContentValidation<T>(
   validate: (data: T) => ContentValidationResult,
   label: string
 ): Promise<ValidatedGeneration<T>> {
-  const first = await callModel(
-    prompt.system,
-    prompt.user,
-    prompt.maxTokens,
-    schema,
-    modelConfig
-  );
+  const first = await callModel(prompt.system, prompt.user, prompt.maxTokens, schema, modelConfig);
   const firstValidation = validate(first.data);
 
   if (firstValidation.valid) {
@@ -428,6 +275,7 @@ async function generateComparisons(
   const stepStart = Date.now();
   let pendingRows = [...staleRows];
   const weeklyDownloadsByPackage = await getWeeklyDownloadMap(
+    db,
     Array.from(new Set(staleRows.flatMap((row) => [row.packageAId!, row.packageBId!])))
   );
 
@@ -446,30 +294,16 @@ async function generateComparisons(
         const [pkgARow] = await db.select().from(packages).where(eq(packages.id, row.packageAId!));
         const [pkgBRow] = await db.select().from(packages).where(eq(packages.id, row.packageBId!));
 
-        const tier = getEffectiveTier([pkgARow.name, pkgBRow.name]);
-        const modelConfig = resolveModel(tier);
-        const hasContext = !!(
-          getComparisonOverride(row.slug)?.context ||
-          getPackageOverride(pkgARow.name)?.context ||
-          getPackageOverride(pkgBRow.name)?.context
-        );
+        const modelConfig = resolveLegacyModel([pkgARow.name, pkgBRow.name]);
+        const context = buildComparisonContext(row.slug, pkgARow.name, pkgBRow.name);
         console.info(
-          `  [${i + 1}/${totalThisRound}] ${row.slug} — ${modelConfig.model}${hasContext ? " +context" : ""}`
+          `  [${i + 1}/${totalThisRound}] ${row.slug} — ${modelConfig.model}${context ? " +context" : ""}`
         );
 
         const [pkgAData, pkgBData] = await Promise.all([
-          getPackageData(pkgARow, weeklyDownloadsByPackage),
-          getPackageData(pkgBRow, weeklyDownloadsByPackage),
+          getPackageData(db, pkgARow, weeklyDownloadsByPackage),
+          getPackageData(db, pkgBRow, weeklyDownloadsByPackage),
         ]);
-
-        const compOverride = getComparisonOverride(row.slug);
-        const pkgACtx = getPackageOverride(pkgARow.name)?.context;
-        const pkgBCtx = getPackageOverride(pkgBRow.name)?.context;
-        const context = mergeContext(
-          pkgACtx ? `About ${pkgARow.name}: ${pkgACtx}` : undefined,
-          pkgBCtx ? `About ${pkgBRow.name}: ${pkgBCtx}` : undefined,
-          compOverride?.context
-        );
 
         const prompt = buildComparisonPrompt(pkgAData, pkgBData, context, "legacy");
         const generated = await generateWithContentValidation<ComparisonContent>(
@@ -543,7 +377,7 @@ async function generatePackageSummaries(staleIds: number[]) {
   let success = 0;
   let errors = 0;
   const stepStart = Date.now();
-  const weeklyDownloadsByPackage = await getWeeklyDownloadMap(staleIds);
+  const weeklyDownloadsByPackage = await getWeeklyDownloadMap(db, staleIds);
 
   for (let i = 0; i < staleIds.length; i++) {
     const pkgId = staleIds[i];
@@ -552,14 +386,12 @@ async function generatePackageSummaries(staleIds: number[]) {
       const [pkgRow] = await db.select().from(packages).where(eq(packages.id, pkgId));
 
       const override = getPackageOverride(pkgRow.name);
-      const tier = override?.tier;
-
-      const modelConfig = resolveModel(tier);
+      const modelConfig = resolveLegacyModel([pkgRow.name]);
       console.info(
         `  [${i + 1}/${staleIds.length}] ${pkgRow.name} — ${modelConfig.model}${override?.context ? " +context" : ""}`
       );
 
-      const pkgData = await getPackageData(pkgRow, weeklyDownloadsByPackage);
+      const pkgData = await getPackageData(db, pkgRow, weeklyDownloadsByPackage);
       const prompt = buildPackageSummaryPrompt(pkgData, override?.context, "legacy");
       const generated = await generateWithContentValidation<PackageSummaryContent>(
         prompt,
@@ -641,16 +473,17 @@ async function generateCategoryOverviews(
         .innerJoin(packages, eq(packageCategories.packageId, packages.id))
         .where(eq(packageCategories.categoryId, cat.id));
 
-      const weeklyDownloadsByPackage = await getWeeklyDownloadMap(pkgRows.map((p) => p.id));
+      const weeklyDownloadsByPackage = await getWeeklyDownloadMap(
+        db,
+        pkgRows.map((p) => p.id)
+      );
       const packageList = pkgRows.map((p) => ({
         name: p.name,
         weeklyDownloads: weeklyDownloadsByPackage.get(p.id) ?? null,
       }));
 
-      const catTier = getEffectiveTier(pkgRows.map((p) => p.name));
-
       const catOverride = getCategoryOverride(cat.slug);
-      const modelConfig = resolveModel(catTier);
+      const modelConfig = resolveLegacyModel(pkgRows.map((p) => p.name));
       console.info(
         `  [${i + 1}/${staleCats.length}] ${cat.slug} — ${pkgRows.length} pkgs, ${modelConfig.model}${catOverride?.context ? " +context" : ""}`
       );
@@ -728,7 +561,7 @@ export async function runLegacyAiGeneration() {
     `Tier 1 model:  ${tier1Model.model}${tier1Model.baseURL ? ` (${new URL(tier1Model.baseURL).hostname})` : ""}`
   );
   console.info(`Tier 1 packages: ${tier1PkgCount}`);
-  console.info(`Budget limit: $${parseFloat(process.env.AI_BUDGET_LIMIT ?? "1.50").toFixed(2)}`);
+  console.info(`Budget limit: $${getUsageStats().budgetLimit.toFixed(2)}`);
   if (TIER_FILTER) console.info(`Tier filter: ${TIER_FILTER}`);
   console.info();
 
@@ -754,7 +587,7 @@ export async function runLegacyAiGeneration() {
   }
 
   console.info("Step 1: Ensuring comparison pairs...");
-  const pairsCreated = DRY_RUN ? 0 : await ensureComparisonPairs();
+  const pairsCreated = DRY_RUN ? 0 : await ensureComparisonPairs(db);
   process.stdout.write(
     DRY_RUN ? "  Skipped in dry-run mode\n\n" : `  Done — ${pairsCreated} unique pairs\n\n`
   );
@@ -764,57 +597,16 @@ export async function runLegacyAiGeneration() {
   const pkgResult = await findStalePackages();
   const catResult = await findStaleCategories();
 
-  let filteredComps = compResult.stale;
-  let filteredPkgIds = pkgResult.stale;
-  let filteredCats = catResult.stale;
-
-  if (TIER_FILTER) {
-    const t = Date.now();
-    console.info(`\n  Filtering by tier: ${TIER_FILTER}`);
-    const allPkgRows = await db.select({ id: packages.id, name: packages.name }).from(packages);
-    const nameById = new Map(allPkgRows.map((p) => [p.id, p.name]));
-
-    filteredComps = compResult.stale.filter((row) => {
-      const nameA = nameById.get(row.packageAId!);
-      const nameB = nameById.get(row.packageBId!);
-      if (!nameA || !nameB) return false;
-      return matchesTier(getEffectiveTier([nameA, nameB]), TIER_FILTER);
-    });
-
-    filteredPkgIds = pkgResult.stale.filter((id) => {
-      const name = nameById.get(id);
-      if (!name) return false;
-      return matchesTier(getPackageOverride(name)?.tier, TIER_FILTER);
-    });
-
-    const catPkgs = await db
-      .select({ categoryId: packageCategories.categoryId, name: packages.name })
-      .from(packageCategories)
-      .innerJoin(packages, eq(packageCategories.packageId, packages.id));
-    const catPkgNames = new Map<number, string[]>();
-    for (const row of catPkgs) {
-      const arr = catPkgNames.get(row.categoryId) ?? [];
-      arr.push(row.name);
-      catPkgNames.set(row.categoryId, arr);
-    }
-
-    filteredCats = catResult.stale.filter((cat) => {
-      const names = catPkgNames.get(cat.id) ?? [];
-      if (names.length === 0) return false;
-      return matchesTier(getEffectiveTier(names), TIER_FILTER);
-    });
-
-    console.info(
-      `  Comparisons:  ${compResult.stale.length} stale → ${filteredComps.length} matching`
-    );
-    console.info(
-      `  Packages:     ${pkgResult.stale.length} stale → ${filteredPkgIds.length} matching`
-    );
-    console.info(
-      `  Categories:   ${catResult.stale.length} stale → ${filteredCats.length} matching`
-    );
-    console.info(`  (${elapsed(t)})`);
-  }
+  const filtered = TIER_FILTER
+    ? await filterStaleByTier(db, TIER_FILTER, {
+        comparisons: compResult.stale,
+        packageIds: pkgResult.stale,
+        categories: catResult.stale,
+      })
+    : { comparisons: compResult.stale, packageIds: pkgResult.stale, categories: catResult.stale };
+  const filteredComps = filtered.comparisons;
+  const filteredPkgIds = filtered.packageIds;
+  const filteredCats = filtered.categories;
 
   const runAll = ONLY.size === 0;
   const estCompCount = runAll || ONLY.has("comparisons") ? filteredComps.length : 0;
@@ -866,7 +658,7 @@ export async function runLegacyAiGeneration() {
     process.exit(0);
   }
 
-  const proceed = await confirm("Proceed?");
+  const proceed = await confirm("Proceed?", YES);
   if (!proceed) {
     console.info("Aborted.");
     process.exit(0);

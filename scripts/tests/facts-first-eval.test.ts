@@ -20,7 +20,7 @@ import {
 } from "../lib/facts-first-eval";
 import { factReferenceOwnershipViolations } from "../lib/fact-reference-validation";
 import { buildRoleRequest } from "../lib/ai-model-policy";
-import { buildStrictResponseFormat } from "../lib/ai-canary-openrouter";
+import { buildStrictResponseFormat } from "../lib/openrouter-client";
 import {
   contentAuditResponseSchema,
   factExtractionResponseSchema,

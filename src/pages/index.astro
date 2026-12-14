@@ -1,31 +1,29 @@
 ---
 import Base from "../layouts/Base.astro";
 import SearchBar from "../components/SearchBar.tsx";
-import { ErrorBoundary } from "../components/ErrorBoundary.tsx";
 import EyebrowLabel from "../components/primitives/EyebrowLabel.astro";
 import ComparisonRow from "../components/primitives/ComparisonRow.astro";
 import PackageRow from "../components/primitives/PackageRow.astro";
 import { getHomePageData } from "../lib/queries";
 import { getPackageStatus } from "../lib/status";
 import { formatNumber, safeJsonLd } from "../lib/format";
+import { SITE_URL } from "../lib/url";
 
 const data = await getHomePageData();
 const topComparisons = data.popularComparisons.slice(0, 12);
 const alsoPopular = data.popularComparisons.slice(12, 16);
 const topPackages = data.popularPackages;
 
-const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://dp.arasmehmet.com";
-
 const jsonLd = safeJsonLd({
   "@context": "https://schema.org",
   "@type": "WebSite",
   name: "devpick",
-  url: siteUrl,
+  url: SITE_URL,
   description: "Data-driven npm package comparisons. Real stats, no guesswork.",
-  publisher: { "@type": "Organization", name: "devpick", url: siteUrl },
+  publisher: { "@type": "Organization", name: "devpick", url: SITE_URL },
   potentialAction: {
     "@type": "SearchAction",
-    target: { "@type": "EntryPoint", urlTemplate: `${siteUrl}/?q={search_term_string}` },
+    target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/?q={search_term_string}` },
     "query-input": "required name=search_term_string",
   },
 });
@@ -35,7 +33,7 @@ const description =
   "Compare npm packages side by side with real data: downloads, bundle size, GitHub stars, and verdicts. Find the right package for your project.";
 ---
 
-<Base title={title} description={description} contentWidth="wide">
+<Base title={title} description={description} contentWidth="wide" pageType="home">
   <Fragment slot="head" set:html={`<script type="application/ld+json">${jsonLd}</script>`} />
 
   <section class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-10 pt-12 pb-14">
@@ -49,9 +47,7 @@ const description =
         } comparisons · {formatNumber(data.stats.categoryCount)} categories
       </p>
       <div class="mt-6">
-        <ErrorBoundary client:idle>
-          <SearchBar client:idle />
-        </ErrorBoundary>
+        <SearchBar client:idle />
       </div>
     </div>
 
@@ -114,7 +110,6 @@ const description =
           href={`/${comp.slug}`}
           packageA={comp.packageAName}
           packageB={comp.packageBName}
-          meta={`★ ${formatNumber(comp.totalStars)} · ${formatNumber(comp.totalDownloads)}/wk`}
         />
       ))
     }

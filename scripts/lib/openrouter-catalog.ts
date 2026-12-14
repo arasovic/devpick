@@ -137,7 +137,7 @@ function normalizeEndpoint(endpoint: z.infer<typeof endpointSchema>): EligibleEn
   };
 }
 
-export function selectEligibleEndpoints(input: CatalogPreflightInput): EligibleEndpoint[] {
+function selectEligibleEndpoints(input: CatalogPreflightInput): EligibleEndpoint[] {
   const models = openRouterModelsResponseSchema.parse(input.models);
   const endpoints = openRouterEndpointsResponseSchema.parse(input.endpoints);
   const model = models.data.find((candidate) => candidate.id === input.model);
@@ -225,7 +225,7 @@ export function assertCatalogPreflight(input: CatalogPreflightInput): CatalogPre
 }
 
 const sha256Schema = z.string().regex(/^[a-f0-9]{64}$/u);
-export const boundedCatalogSnapshotSchema = z
+const boundedCatalogSnapshotSchema = z
   .object({
     checkedAt: z.iso.datetime(),
     modelsUrl: z.url(),

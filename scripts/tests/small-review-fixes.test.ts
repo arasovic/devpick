@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { getPackageStatusFromStats } from "../../src/lib/status";
 
 const packagePage = readFileSync("src/pages/pkg/[...name].astro", "utf8");
 const searchBar = readFileSync("src/components/SearchBar.tsx", "utf8");
@@ -44,3 +45,17 @@ assert.match(baseLayout, />Patreon Shop<\/a/);
 assert.match(aboutPage, /href="https:\/\/www\.patreon\.com\/c\/aras_\/shop"/);
 assert.match(aboutPage, /data-support-source="about"/);
 assert.match(aboutPage, /One-time support via Patreon/);
+
+const recentlyPublished = new Date();
+assert.equal(
+  getPackageStatusFromStats({
+    deprecated: null,
+    lastPublished: recentlyPublished,
+    github: { archived: true } as never,
+  }),
+  "deprecated"
+);
+assert.equal(
+  getPackageStatusFromStats({ deprecated: null, lastPublished: recentlyPublished, github: null }),
+  "active"
+);

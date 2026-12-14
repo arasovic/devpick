@@ -1,5 +1,4 @@
-import "dotenv/config";
-import { db } from "./lib/db";
+import { db, warmupDb } from "./lib/db";
 import {
   packages,
   categories,
@@ -8,12 +7,12 @@ import {
   dailyDownloads,
 } from "../src/lib/schema";
 import { sql } from "drizzle-orm";
-import { fetchWithRetry, delay, parseGithubUrl } from "./lib/api";
+import { fetchWithRetry, delay, encodePackageName, parseGithubUrl } from "./lib/api";
 import { buildCategoryClassificationPrompt } from "./lib/prompts";
 import { callModel, getUsageStats } from "./lib/openai";
 import { resolveModel } from "./lib/ai-overrides";
 import { categoryClassificationSchema } from "./lib/ai-response-schemas";
-import { buildCandidateExclusionSets } from "./lib/candidate-exclusions";
+import { buildCandidateExclusionSets, loadBlocklist } from "./lib/candidate-exclusions";
 import {
   parseGitHubRepository,
   parseNpmPointDownload,
@@ -21,13 +20,11 @@ import {
   parseNpmSearchResponse,
 } from "./lib/external-schemas";
 import { filterCandidate } from "./lib/package-filter";
-import { readFileSync, writeFileSync, existsSync } from "fs";
+import { writeFileSync } from "fs";
 import { resolve } from "path";
 import { emitWarningAnnotation, writeStepSummary } from "./lib/step-summary";
 import {
-  DISCOVERY_DETAILS_BATCH_SIZE,
   DISCOVERY_DETAILS_DELAY_MS,
-  DISCOVERY_SEARCH_BATCH_SIZE,
   DISCOVERY_SEARCH_DELAY_MS,
   type DiscoveryRequestOutcome,
   type DiscoverySearchOutcome,
@@ -165,7 +162,7 @@ interface FilterStats {
 
 function getWeekId(): string {
   const now = new Date();
-  const target = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  const target = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   target.setUTCDate(target.getUTCDate() + 4 - (target.getUTCDay() || 7));
   const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
   const weekNum = Math.ceil(((target.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
@@ -195,7 +192,7 @@ async function fetchPackageDetails(name: string): Promise<{
   registryOutcome: DiscoveryRequestOutcome;
   downloadOutcome: DiscoveryRequestOutcome;
 }> {
-  const encodedName = name.replaceAll("/", "%2f");
+  const encodedName = encodePackageName(name);
 
   const [registryFetch, downloadsFetch] = await Promise.allSettled([
     fetchWithRetry(`https://registry.npmjs.org/${encodedName}/latest`),
@@ -267,23 +264,6 @@ async function fetchGithubStars(repoUrl: string): Promise<number | null> {
   }
 }
 
-function loadBlocklist(): Set<string> {
-  const blocklistPath = resolve("data/blocklist.json");
-  if (!existsSync(blocklistPath)) {
-    console.warn("[WARN] data/blocklist.json not found, using empty blocklist");
-    return new Set();
-  }
-  try {
-    const data = JSON.parse(readFileSync(blocklistPath, "utf-8"));
-    const set = new Set<string>(data.packages ?? []);
-    if (set.size > 0) console.info(`Blocklist: ${set.size} packages loaded`);
-    return set;
-  } catch (err) {
-    console.error(`[ERROR] Failed to parse blocklist.json: ${(err as Error).message}`);
-    return new Set();
-  }
-}
-
 function printFilterStats(stats: FilterStats) {
   console.info("\nFilter breakdown:");
   if (stats.typesPackage > 0) console.info(`  @types/* package:        ${stats.typesPackage}`);
@@ -323,6 +303,7 @@ async function main() {
   console.info("Connecting to database...");
   let allPackages, allCategories, existingCandidates, categoryPackageCounts, downloadDayCoverage;
   try {
+    await warmupDb();
     [allPackages, allCategories, existingCandidates, categoryPackageCounts, downloadDayCoverage] =
       await Promise.all([
         db.select({ name: packages.name }).from(packages),
@@ -360,7 +341,8 @@ async function main() {
   );
 
   const existingNames = new Set(allPackages.map((p) => p.name));
-  const fileBlocklist = loadBlocklist();
+  const fileBlocklist = loadBlocklist(resolve("data/blocklist.json"));
+  if (fileBlocklist.length > 0) console.info(`Blocklist: ${fileBlocklist.length} packages loaded`);
   const { candidateNames, blockedNames } = buildCandidateExclusionSets(
     existingCandidates,
     fileBlocklist
@@ -487,26 +469,20 @@ ${targetingRows || "| — | — | — | — | — |"}
   const categorizedResults = new Map<string, CategorizedSearchResult[]>(
     targetCategories.map((category) => [category.slug, []])
   );
-  for (let i = 0; i < searchTasks.length; i += DISCOVERY_SEARCH_BATCH_SIZE) {
-    const batch = searchTasks.slice(i, i + DISCOVERY_SEARCH_BATCH_SIZE);
-    const batchResults = await Promise.all(batch.map(({ term }) => searchNpm(term)));
-    for (let index = 0; index < batchResults.length; index++) {
-      const output = batchResults[index];
-      const task = batch[index];
-      recordDiscoverySearchOutcome(searchStats, output.outcome);
-      rawCount += output.results.length;
-      const queue = categorizedResults.get(task.categorySlug) ?? [];
-      queue.push(
-        ...output.results.map((result) => ({
-          ...result,
-          name: result.package.name,
-          sourceCategory: task.categorySlug,
-        }))
-      );
-      categorizedResults.set(task.categorySlug, queue);
-    }
-    if (i + DISCOVERY_SEARCH_BATCH_SIZE < searchTasks.length)
-      await delay(DISCOVERY_SEARCH_DELAY_MS);
+  for (const [index, task] of searchTasks.entries()) {
+    if (index > 0) await delay(DISCOVERY_SEARCH_DELAY_MS);
+    const output = await searchNpm(task.term);
+    recordDiscoverySearchOutcome(searchStats, output.outcome);
+    rawCount += output.results.length;
+    const queue = categorizedResults.get(task.categorySlug) ?? [];
+    queue.push(
+      ...output.results.map((result) => ({
+        ...result,
+        name: result.package.name,
+        sourceCategory: task.categorySlug,
+      }))
+    );
+    categorizedResults.set(task.categorySlug, queue);
   }
 
   const orderedSearchResults = roundRobinByCategory(
@@ -598,90 +574,60 @@ ${targetingRows || "| — | — | — | — | — |"}
   console.info("\nFetching package details...");
   const detailsBudget = filteredCandidates.slice(0, detailBudget);
 
-  for (let i = 0; i < detailsBudget.length; i += DISCOVERY_DETAILS_BATCH_SIZE) {
+  for (const [index, candidate] of detailsBudget.entries()) {
     if (detailedCandidates.length >= maxCandidates * 2) break;
-    const batch = detailsBudget.slice(i, i + DISCOVERY_DETAILS_BATCH_SIZE);
+    if (index > 0) await delay(DISCOVERY_DETAILS_DELAY_MS);
 
-    const enriched = await Promise.all(
-      batch.map(async (candidate) => {
-        const { details, registryOutcome, downloadOutcome } = await fetchPackageDetails(
-          candidate.name
-        );
-        if (!details)
-          return {
-            candidate,
-            details: null,
-            repoUrl: null,
-            stars: null,
-            registryOutcome,
-            downloadOutcome,
-          };
-        const repoUrl = details.repositoryUrl || candidate.repositoryUrl;
-        const stars = repoUrl ? await fetchGithubStars(repoUrl) : null;
-        return { candidate, details, repoUrl, stars, registryOutcome, downloadOutcome };
-      })
-    );
+    const { details, registryOutcome, downloadOutcome } = await fetchPackageDetails(candidate.name);
+    recordDiscoveryRequestOutcome(registryStats, registryOutcome);
+    recordDiscoveryRequestOutcome(downloadStats, downloadOutcome);
+    if (!details) {
+      filterStats.registryFailed++;
+      continue;
+    }
+    const repoUrl = details.repositoryUrl || candidate.repositoryUrl;
+    const stars = repoUrl ? await fetchGithubStars(repoUrl) : null;
 
-    for (const {
-      candidate,
-      details,
-      repoUrl,
-      stars,
-      registryOutcome,
-      downloadOutcome,
-    } of enriched) {
-      recordDiscoveryRequestOutcome(registryStats, registryOutcome);
-      recordDiscoveryRequestOutcome(downloadStats, downloadOutcome);
-      if (detailedCandidates.length >= maxCandidates * 2) break;
-
-      if (!details) {
-        filterStats.registryFailed++;
-        continue;
-      }
-      if (details.deprecated) {
-        filterStats.deprecated++;
-        console.info(`  ✗ ${candidate.name} → deprecated`);
-        continue;
-      }
-      if (details.weeklyDownloads < 10_000) {
-        filterStats.lowDownloads++;
-        console.info(
-          `  ✗ ${candidate.name} → ${details.weeklyDownloads.toLocaleString()}/wk (below 10K threshold)`
-        );
-        continue;
-      }
-
-      const starCheck = filterCandidate(
-        candidate.name,
-        candidate.description,
-        existingNames,
-        details.weeklyDownloads,
-        stars
-      );
-      if (starCheck === "low_star_ratio") {
-        filterStats.lowStarRatio++;
-        console.info(
-          `  ✗ ${candidate.name} → ${details.weeklyDownloads.toLocaleString()}/wk but only ${stars?.toLocaleString() ?? 0} stars (inflated downloads)`
-        );
-        continue;
-      }
-
-      filterStats.passed++;
-
-      detailedCandidates.push({
-        ...candidate,
-        weeklyDownloads: details.weeklyDownloads,
-        stars,
-        repositoryUrl: repoUrl,
-      });
-
+    if (details.deprecated) {
+      filterStats.deprecated++;
+      console.info(`  ✗ ${candidate.name} → deprecated`);
+      continue;
+    }
+    if (details.weeklyDownloads < 10_000) {
+      filterStats.lowDownloads++;
       console.info(
-        `  ✓ ${candidate.name} (${details.weeklyDownloads.toLocaleString()}/wk${stars != null ? `, ${stars.toLocaleString()} stars` : ""})`
+        `  ✗ ${candidate.name} → ${details.weeklyDownloads.toLocaleString()}/wk (below 10K threshold)`
       );
+      continue;
     }
 
-    if (i + DISCOVERY_DETAILS_BATCH_SIZE < detailsBudget.length)
-      await delay(DISCOVERY_DETAILS_DELAY_MS);
+    const starCheck = filterCandidate(
+      candidate.name,
+      candidate.description,
+      existingNames,
+      details.weeklyDownloads,
+      stars
+    );
+    if (starCheck === "low_star_ratio") {
+      filterStats.lowStarRatio++;
+      console.info(
+        `  ✗ ${candidate.name} → ${details.weeklyDownloads.toLocaleString()}/wk but only ${stars?.toLocaleString() ?? 0} stars (inflated downloads)`
+      );
+      continue;
+    }
+
+    filterStats.passed++;
+
+    detailedCandidates.push({
+      ...candidate,
+      weeklyDownloads: details.weeklyDownloads,
+      stars,
+      repositoryUrl: repoUrl,
+    });
+
+    console.info(
+      `  ✓ ${candidate.name} (${details.weeklyDownloads.toLocaleString()}/wk${stars != null ? `, ${stars.toLocaleString()} stars` : ""})`
+    );
   }
 
   if (shouldWarnAboutDiscoveryRequests(registryStats)) {
@@ -698,165 +644,110 @@ ${targetingRows || "| — | — | — | — | — |"}
   printFilterStats(filterStats);
   console.info(`\nDetailed candidates: ${detailedCandidates.length}`);
 
-  if (detailedCandidates.length === 0) {
-    console.info("\nNo candidates passed all filters. Nothing to classify.");
-    const report = {
-      generatedAt: new Date().toISOString(),
-      batch: batchId,
-      stats: {
-        totalCandidates: 0,
-        existingPackages: existingNames.size,
-        candidatePoolComparisonPotential: 0,
-        candidatePoolCoveragePotential: 0,
-        rawResults: rawCount,
-        deduplicatedResults: dedupCount,
-        preFilteredCandidates: filteredCandidates.length,
-        detailCandidatesAttempted: registryStats.total,
-      },
-      targeting: {
-        mode: adoptionEndDate ? "coverage_adoption_proxy" : "coverage_only",
-        adoptionStartDate,
-        adoptionEndDate,
-        categoryBudget: targetCategories.length,
-        searchBudget: targetPlan.searchTasks.length,
-        detailCandidateBudget: detailBudget,
-        categories: targetCategories.map((target) => target.slug),
-      },
-      candidates: [],
-    };
-    writeFileSync(resolve("data/candidates.json"), JSON.stringify(report, null, 2) + "\n");
-    const earlyDuration = ((Date.now() - startTime) / 1000).toFixed(1);
-    console.info(`\nDuration: ${earlyDuration}s`);
-    writeStepSummary(`## Discovery — ${batchId}
-
-⚠ No candidates passed smart filter. Nothing to classify.
-
-${targetingSummary}
-
-| Stage | Count |
-|-------|-------|
-| Raw results | ${rawCount} |
-| Deduplicated results | ${dedupCount} |
-| Pre-filter candidates | ${filteredCandidates.length} |
-| Candidate enrichments attempted | ${registryStats.total} |
-| Smart-filter passed | 0 |
-| AI classified | 0 |
-
-**npm search:**
-
-${formatDiscoverySearchSummary(searchStats)}
-
-**npm registry and downloads:**
-
-${formatDiscoveryRequestSummary("npm registry", registryStats)}
-
-${formatDiscoveryRequestSummary("npm downloads", downloadStats)}
-
-⏱ ${earlyDuration}s
-`);
-    return;
-  }
-
-  const classificationModel = resolveModel();
-  console.info(`\nClassifying with AI (${classificationModel.model})...`);
   const classifiedCandidates: CandidateEntry[] = [];
   const categoryDistribution = new Map<string, number>();
   let aiErrors = 0;
   let aiSkippedNoCategory = 0;
   let aiSkippedFull = 0;
 
-  const AI_BATCH = 5;
-  for (let i = 0; i < detailedCandidates.length; i += AI_BATCH) {
-    if (classifiedCandidates.length >= maxCandidates) break;
-    const batch = detailedCandidates.slice(i, i + AI_BATCH);
-
-    const aiResults = await Promise.all(
-      batch.map(async (candidate) => {
-        const sourceCategories = targetCategories.filter((category) =>
-          candidate.sourceCategories.includes(category.slug)
-        );
-        if (sourceCategories.length === 0) {
-          return {
-            candidate,
-            data: null,
-            error: new Error("Candidate target categories are unavailable"),
-          };
-        }
-        const prompt = buildCategoryClassificationPrompt(
-          candidate.name,
-          candidate.description,
-          candidate.keywords,
-          sourceCategories.map((category) => ({ slug: category.slug, name: category.name }))
-        );
-        try {
-          const { data } = await callModel(
-            prompt.system,
-            prompt.user,
-            prompt.maxTokens,
-            categoryClassificationSchema,
-            classificationModel
-          );
-          return { candidate, data, error: null as Error | null };
-        } catch (err) {
-          return { candidate, data: null, error: err as Error };
-        }
-      })
-    );
-
-    for (const { candidate, data, error } of aiResults) {
+  if (detailedCandidates.length === 0) {
+    console.info("\nNo candidates passed all filters. Nothing to classify.");
+  } else {
+    const classificationModel = resolveModel();
+    console.info(`\nClassifying with AI (${classificationModel.model})...`);
+    const AI_BATCH = 5;
+    for (let i = 0; i < detailedCandidates.length; i += AI_BATCH) {
       if (classifiedCandidates.length >= maxCandidates) break;
+      const batch = detailedCandidates.slice(i, i + AI_BATCH);
 
-      if (error || !data) {
-        aiErrors++;
-        console.error(
-          `  [ERROR] AI classification ${candidate.name} → ${error?.message ?? "no data"}`
-        );
-        continue;
+      const aiResults = await Promise.all(
+        batch.map(async (candidate) => {
+          const sourceCategories = targetCategories.filter((category) =>
+            candidate.sourceCategories.includes(category.slug)
+          );
+          if (sourceCategories.length === 0) {
+            return {
+              candidate,
+              data: null,
+              error: new Error("Candidate target categories are unavailable"),
+            };
+          }
+          const prompt = buildCategoryClassificationPrompt(
+            candidate.name,
+            candidate.description,
+            candidate.keywords,
+            sourceCategories.map((category) => ({ slug: category.slug, name: category.name }))
+          );
+          try {
+            const { data } = await callModel(
+              prompt.system,
+              prompt.user,
+              prompt.maxTokens,
+              categoryClassificationSchema,
+              classificationModel
+            );
+            return { candidate, data, error: null as Error | null };
+          } catch (err) {
+            return { candidate, data: null, error: err as Error };
+          }
+        })
+      );
+
+      for (const { candidate, data, error } of aiResults) {
+        if (classifiedCandidates.length >= maxCandidates) break;
+
+        if (error || !data) {
+          aiErrors++;
+          console.error(
+            `  [ERROR] AI classification ${candidate.name} → ${error?.message ?? "no data"}`
+          );
+          continue;
+        }
+
+        if (data.category === "none" || data.confidence === "low") {
+          aiSkippedNoCategory++;
+          console.info(
+            `  ✗ ${candidate.name} → no matching category (confidence: ${data.confidence})`
+          );
+          continue;
+        }
+
+        const matchedCat = targetCategories.find((c) => c.slug === data.category);
+        if (!matchedCat || !candidate.sourceCategories.includes(data.category)) {
+          aiErrors++;
+          console.info(
+            `  ✗ ${candidate.name} → AI returned out-of-target category "${data.category}"`
+          );
+          continue;
+        }
+
+        const currentCount = categoryCountMap.get(matchedCat.id) ?? 0;
+        if (currentCount >= MAX_PACKAGES_PER_CATEGORY) {
+          aiSkippedFull++;
+          console.info(
+            `  ✗ ${candidate.name} → ${data.category} FULL (${currentCount}/${MAX_PACKAGES_PER_CATEGORY})`
+          );
+          continue;
+        }
+
+        const pendingCount = categoryDistribution.get(data.category) ?? 0;
+        categoryDistribution.set(data.category, pendingCount + 1);
+
+        classifiedCandidates.push({
+          name: candidate.name,
+          description: candidate.description,
+          suggestedCategory: data.category,
+          weeklyDownloads: candidate.weeklyDownloads,
+          stars: candidate.stars,
+          npmPopularity: candidate.npmPopularity,
+          npmQuality: candidate.npmQuality,
+          discoverySource: "npm_search",
+          repositoryUrl: candidate.repositoryUrl,
+          decision: "pending",
+        });
+
+        console.info(`  ✓ ${candidate.name} → ${data.category} (${data.confidence})`);
       }
-
-      if (data.category === "none" || data.confidence === "low") {
-        aiSkippedNoCategory++;
-        console.info(
-          `  ✗ ${candidate.name} → no matching category (confidence: ${data.confidence})`
-        );
-        continue;
-      }
-
-      const matchedCat = targetCategories.find((c) => c.slug === data.category);
-      if (!matchedCat || !candidate.sourceCategories.includes(data.category)) {
-        aiErrors++;
-        console.info(
-          `  ✗ ${candidate.name} → AI returned out-of-target category "${data.category}"`
-        );
-        continue;
-      }
-
-      const currentCount = categoryCountMap.get(matchedCat.id) ?? 0;
-      if (currentCount >= MAX_PACKAGES_PER_CATEGORY) {
-        aiSkippedFull++;
-        console.info(
-          `  ✗ ${candidate.name} → ${data.category} FULL (${currentCount}/${MAX_PACKAGES_PER_CATEGORY})`
-        );
-        continue;
-      }
-
-      const pendingCount = categoryDistribution.get(data.category) ?? 0;
-      categoryDistribution.set(data.category, pendingCount + 1);
-
-      classifiedCandidates.push({
-        name: candidate.name,
-        description: candidate.description,
-        suggestedCategory: data.category,
-        weeklyDownloads: candidate.weeklyDownloads,
-        stars: candidate.stars,
-        npmPopularity: candidate.npmPopularity,
-        npmQuality: candidate.npmQuality,
-        discoverySource: "npm_search",
-        repositoryUrl: candidate.repositoryUrl,
-        decision: "pending",
-      });
-
-      console.info(`  ✓ ${candidate.name} → ${data.category} (${data.confidence})`);
     }
   }
 
@@ -964,9 +855,14 @@ ${formatDiscoveryRequestSummary("npm downloads", downloadStats)}
     candidates: classifiedCandidates,
   };
 
-  const reportPath = resolve("data/candidates.json");
-  writeFileSync(reportPath, JSON.stringify(report, null, 2) + "\n");
-  console.info(`\nReport: data/candidates.json (${classifiedCandidates.length} candidates)`);
+  if (dryRun) {
+    console.info(
+      `\nDry run: data/candidates.json not written (${classifiedCandidates.length} candidates)`
+    );
+  } else {
+    writeFileSync(resolve("data/candidates.json"), JSON.stringify(report, null, 2) + "\n");
+    console.info(`\nReport: data/candidates.json (${classifiedCandidates.length} candidates)`);
+  }
 
   const duration = ((Date.now() - startTime) / 1000).toFixed(1);
   console.info(`Duration: ${duration}s`);
@@ -980,7 +876,7 @@ ${formatDiscoveryRequestSummary("npm downloads", downloadStats)}
     .join("\n");
 
   writeStepSummary(`## Discovery — ${batchId}
-
+${detailedCandidates.length === 0 ? "\n⚠ No candidates passed smart filter. Nothing to classify.\n" : ""}
 ${targetingSummary}
 
 **npm search:**
@@ -1013,7 +909,7 @@ ${formatDiscoveryRequestSummary("npm downloads", downloadStats)}
 
 | Category | Candidates | Current | Open slots |
 |----------|------------|---------|------------|
-${distRows}
+${distRows || "| — | — | — | — |"}
 `);
 
   if (aiErrors > 0 && aiErrors === aiProcessed) {

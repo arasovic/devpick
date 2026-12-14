@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const source = readFileSync("scripts/generate-ai-content.ts", "utf8");
+const support = readFileSync("scripts/lib/ai-generation-support.ts", "utf8");
+assert.match(support, /export async function getWeeklyDownloadMap/);
+assert.match(support, /where\(inArray\(dailyDownloads\.packageId, packageIds\)\)/);
 
-assert.match(source, /function getWeeklyDownloadMap/);
-assert.match(source, /where\(inArray\(dailyDownloads\.packageId, packageIds\)\)/);
-assert.doesNotMatch(source, /weeklyDownloads: await getWeeklyDownloads\(p\.id\)/);
-assert.match(source, /const weeklyDownloadsByPackage = await getWeeklyDownloadMap/);
+for (const file of ["scripts/lib/legacy-ai-content.ts", "scripts/generate-ai-content.ts"]) {
+  const source = readFileSync(file, "utf8");
+  assert.match(source, /const weeklyDownloadsByPackage = await getWeeklyDownloadMap\(/, file);
+  assert.doesNotMatch(source, /getWeeklyDownloads\(/, file);
+  assert.doesNotMatch(source, /function getWeeklyDownloadMap/, file);
+}

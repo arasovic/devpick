@@ -1,27 +1,24 @@
 ---
 interface Props {
-  /** Pre-rendered HTML for the verdict body (e.g. from formatProse). */
-  html?: string;
-  /** Custom eyebrow label (default: "VERDICT") */
+  html: string;
   eyebrow?: string;
+  tone?: "verdict" | "use" | "avoid";
 }
 
-const { html, eyebrow = "VERDICT" } = Astro.props;
+const { html, eyebrow = "VERDICT", tone = "verdict" } = Astro.props;
+const isCallout = tone !== "verdict";
+const ruleClass = tone === "use" ? "bg-go" : "bg-scarlet";
+const eyebrowClass =
+  tone === "use"
+    ? "type-mono-strong text-[10.5px] tracking-[0.18em] uppercase text-go"
+    : "type-eyebrow-scarlet";
+const bodyClass = isCallout
+  ? "mt-3 type-body text-[14px] leading-[1.6] text-ink dark:text-bone [&>ul]:list-disc [&>ul]:space-y-1.5 [&>ul]:pl-5"
+  : "type-body text-[16.5px] leading-[1.65] mt-2 [&>p]:my-0 [&>p+p]:mt-3";
 ---
 
-<section class="my-10">
-  <div class="h-px bg-scarlet"></div>
-  <div class="type-eyebrow-scarlet mt-2.5">{eyebrow}</div>
-  {
-    html ? (
-      <div
-        class="type-body text-[16.5px] leading-[1.65] mt-2 [&>p]:my-0 [&>p+p]:mt-3"
-        set:html={html}
-      />
-    ) : (
-      <div class="type-body text-[16.5px] leading-[1.65] mt-2">
-        <slot />
-      </div>
-    )
-  }
+<section class:list={[!isCallout && "my-10"]}>
+  <div class={`h-px ${ruleClass}`}></div>
+  <div class={`${eyebrowClass} mt-2.5`}>{eyebrow}</div>
+  <div class={bodyClass} set:html={html} />
 </section>

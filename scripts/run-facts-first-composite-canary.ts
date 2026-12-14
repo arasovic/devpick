@@ -14,7 +14,7 @@ import {
   planCompositeCanary,
 } from "./lib/facts-first-composite-canary";
 import { createContentAdapters } from "./generate-ai-content";
-import { createOpenRouterClient } from "./lib/ai-canary-openrouter";
+import { createOpenRouterClient } from "./lib/openrouter-client";
 import { preflightRoleModel, RoleCallError, type RoleTransportClient } from "./lib/ai-model-policy";
 import { generateGroundedContent, type GroundedContentResult } from "./lib/grounded-content";
 import {

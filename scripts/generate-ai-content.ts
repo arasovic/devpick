@@ -6,14 +6,11 @@ import {
   packageAiContent,
   categories,
   packageCategories,
-  githubStats,
-  bundleStats,
-  dailyDownloads,
   packageGrounding,
   packageFacts,
 } from "../src/lib/schema";
-import { eq, desc, inArray } from "drizzle-orm";
-import { estimateCost } from "./lib/openai";
+import { eq } from "drizzle-orm";
+import { estimateCost, getUsageStats } from "./lib/openai";
 import {
   buildContentAuditPrompt,
   buildFactsCategoryOverviewPrompt,
@@ -48,13 +45,21 @@ import {
 import {
   getPackageOverride,
   getCategoryOverride,
-  getEffectiveTier,
   buildComparisonContext,
   resolveRolePolicy,
   sameModel,
 } from "./lib/ai-overrides";
 import { delay } from "./lib/api";
-import * as readline from "readline";
+import {
+  confirm,
+  elapsed,
+  ensureComparisonPairs,
+  filterStaleByTier,
+  getPackageData,
+  getWeeklyDownloadMap,
+  parseGenerationArgs,
+  type GenerationDb,
+} from "./lib/ai-generation-support";
 import { hashGroundingText } from "./lib/package-grounding";
 import {
   buildFactsBasedCategoryFingerprint,
@@ -80,7 +85,7 @@ import {
   type RoleTransportClient,
   type StructuredRoleCall,
 } from "./lib/ai-model-policy";
-import { createOpenRouterClient, buildStrictResponseFormat } from "./lib/ai-canary-openrouter";
+import { createOpenRouterClient, buildStrictResponseFormat } from "./lib/openrouter-client";
 import {
   generateGroundedContent,
   type ContentAuditAdapter,
@@ -89,8 +94,7 @@ import {
 } from "./lib/grounded-content";
 import { runLegacyAiGeneration } from "./lib/legacy-ai-content";
 
-type DbModule = Awaited<typeof import("./lib/db")>;
-let db: DbModule["db"];
+let db: GenerationDb;
 
 const args = process.argv.slice(2);
 export type GenerationMode = "legacy" | "facts-first";
@@ -105,16 +109,13 @@ export function resolveGenerationMode(args: string[]): GenerationMode {
 }
 
 const GENERATION_MODE = resolveGenerationMode(args);
-const DRY_RUN = args.includes("--dry-run");
-const FORCE = args.includes("--force-regenerate");
-const YES = args.includes("--yes");
-const TIER_FILTER = args.find((a) => a.startsWith("--tier="))?.split("=")[1] ?? null;
-const ONLY = new Set(
-  args
-    .find((a) => a.startsWith("--only="))
-    ?.split("=")[1]
-    ?.split(",") ?? []
-);
+const {
+  dryRun: DRY_RUN,
+  force: FORCE,
+  yes: YES,
+  tierFilter: TIER_FILTER,
+  only: ONLY,
+} = parseGenerationArgs(args);
 
 export interface TaskGroundingRow {
   packageVersion: string;
@@ -192,24 +193,54 @@ export type ResolvedMemberFacts =
   | { ok: true; facts: VerifiedPackageFact[]; factFingerprint: string }
   | { ok: false; code: GenerationSkipCode };
 
-export function resolveMemberFacts(input: MemberFactsInput): ResolvedMemberFacts {
+function isFactRowCurrent(input: {
+  latestVersion: string | null;
+  grounding: TaskGroundingRow;
+  factRow: TaskFactRow;
+  editorialHash: string;
+  policies: TaskPolicies;
+}): boolean {
+  const expected = buildExpectedPackageFactsFields({
+    packageVersion: input.grounding.packageVersion,
+    sourceHash: input.grounding.sourceHash,
+    latestVersion: input.latestVersion,
+    editorialHash: input.editorialHash,
+    extractionModel: input.policies.extractorModel,
+    verificationModel: input.policies.verifierModel,
+    extractionPromptVersion: input.policies.extractorPromptVersion,
+    verificationPromptVersion: input.policies.verifierPromptVersion,
+  });
+  return !!expected && isPackageFactsCurrent({ stored: storedFactFields(input.factRow), expected });
+}
+
+export function currentFactFingerprint(input: {
+  latestVersion: string | null;
+  grounding?: TaskGroundingRow;
+  factRow?: TaskFactRow;
+  editorialHash: string;
+  policies: TaskPolicies;
+}): string | null {
+  const { grounding, factRow } = input;
+  if (!grounding || !factRow || !isFactRowCurrent({ ...input, grounding, factRow })) return null;
+  return buildFactFingerprintFromRow(factRow, input.editorialHash);
+}
+
+function resolveMemberFacts(input: MemberFactsInput): ResolvedMemberFacts {
   if (!input.grounding) return { ok: false, code: "missing_grounding" };
   if (!input.latestVersion || input.grounding.packageVersion !== input.latestVersion) {
     return { ok: false, code: "stale_grounding" };
   }
   if (!input.factRow) return { ok: false, code: "missing_facts" };
   const editorialHash = hashGroundingText(input.editorialContext ?? "");
-  const expected = buildExpectedPackageFactsFields({
-    packageVersion: input.grounding.packageVersion,
-    sourceHash: input.grounding.sourceHash,
-    latestVersion: input.latestVersion,
-    editorialHash,
-    extractionModel: input.policies.extractorModel,
-    verificationModel: input.policies.verifierModel,
-    extractionPromptVersion: input.policies.extractorPromptVersion,
-    verificationPromptVersion: input.policies.verifierPromptVersion,
-  });
-  if (!expected || !isPackageFactsCurrent({ stored: storedFactFields(input.factRow), expected })) {
+  if (
+    !isFactRowCurrent({
+      latestVersion: input.latestVersion,
+      grounding: input.grounding,
+      factRow: input.factRow,
+      editorialHash,
+      policies: input.policies,
+    })
+  ) {
     return { ok: false, code: "stale_facts" };
   }
   const parsedFacts = verifiedPackageFactSchema.array().min(1).safeParse(input.factRow.facts);
@@ -451,7 +482,7 @@ export function buildPackagePersistValues(input: {
   };
 }
 
-export function buildComparisonPersistValues(input: {
+function buildComparisonPersistValues(input: {
   content: FactsFirstComparisonContent;
   versionA: string | null;
   versionB: string | null;
@@ -470,7 +501,7 @@ export function buildComparisonPersistValues(input: {
   };
 }
 
-export function buildCategoryPersistValues(input: {
+function buildCategoryPersistValues(input: {
   content: FactsFirstCategoryOverview;
   model: string;
   fingerprint: string;
@@ -481,11 +512,6 @@ export function buildCategoryPersistValues(input: {
     groundingFingerprint: input.fingerprint,
     generatedAt: new Date(),
   };
-}
-
-function matchesTier(tier: string | undefined, filter: string): boolean {
-  if (filter === "default") return !tier || tier === "default";
-  return tier === filter;
 }
 
 type PackageGroundingRow = typeof packageGrounding.$inferSelect;
@@ -507,160 +533,8 @@ function warnGenerationSkip(contentType: string, identifier: string, reason: str
   console.warn(`::warning title=AI facts unavailable::${contentType} ${identifier} ${reason}`);
 }
 
-function elapsed(start: number): string {
-  const ms = Date.now() - start;
-  return ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`;
-}
-
-function makeComparisonSlug(nameA: string, nameB: string): string {
-  const clean = (n: string) => n.replace(/^@/, "").replace(/\//g, "-");
-  const [a, b] = [clean(nameA), clean(nameB)].sort();
-  return `${a}-vs-${b}`;
-}
-
-async function dbRetry<T>(fn: () => Promise<T>, retries = 2): Promise<T> {
-  for (let i = 0; i <= retries; i++) {
-    try {
-      return await fn();
-    } catch (e) {
-      if (i === retries) throw e;
-      console.warn(`    ↳ DB query failed, retrying (${i + 1}/${retries})...`);
-      await delay(1000 * (i + 1));
-    }
-  }
-  throw new Error("unreachable");
-}
-
-async function getWeeklyDownloads(packageId: number): Promise<number | null> {
-  const rows = await db
-    .select({ downloads: dailyDownloads.downloads })
-    .from(dailyDownloads)
-    .where(eq(dailyDownloads.packageId, packageId))
-    .orderBy(desc(dailyDownloads.day))
-    .limit(7);
-
-  if (rows.length === 0) return null;
-  return rows.reduce((sum, r) => sum + r.downloads, 0);
-}
-
-async function getWeeklyDownloadMap(packageIds: number[]): Promise<Map<number, number>> {
-  if (packageIds.length === 0) return new Map();
-
-  const rows = await db
-    .select({
-      packageId: dailyDownloads.packageId,
-      downloads: dailyDownloads.downloads,
-    })
-    .from(dailyDownloads)
-    .where(inArray(dailyDownloads.packageId, packageIds))
-    .orderBy(dailyDownloads.packageId, desc(dailyDownloads.day));
-
-  const totals = new Map<number, number>();
-  const counts = new Map<number, number>();
-  for (const row of rows) {
-    if (row.packageId === null) continue;
-    const count = counts.get(row.packageId) ?? 0;
-    if (count >= 7) continue;
-    counts.set(row.packageId, count + 1);
-    totals.set(row.packageId, (totals.get(row.packageId) ?? 0) + row.downloads);
-  }
-  return totals;
-}
-
-type PackageRowForData = Pick<
-  typeof packages.$inferSelect,
-  "id" | "name" | "description" | "latestVersion" | "license" | "unpackedSize"
->;
-
-async function getPackageData(
-  pkgRow: PackageRowForData,
-  weeklyDownloadsByPackage?: Map<number, number>
-): Promise<PackageData> {
-  const [gh, bundle, weekly, cats] = await dbRetry(() =>
-    Promise.all([
-      db.select().from(githubStats).where(eq(githubStats.packageId, pkgRow.id)).limit(1),
-      db.select().from(bundleStats).where(eq(bundleStats.packageId, pkgRow.id)).limit(1),
-      weeklyDownloadsByPackage
-        ? Promise.resolve(weeklyDownloadsByPackage.get(pkgRow.id) ?? null)
-        : getWeeklyDownloads(pkgRow.id),
-      db
-        .select({ name: categories.name })
-        .from(packageCategories)
-        .innerJoin(categories, eq(packageCategories.categoryId, categories.id))
-        .where(eq(packageCategories.packageId, pkgRow.id)),
-    ])
-  );
-
-  return {
-    name: pkgRow.name,
-    description: pkgRow.description,
-    latestVersion: pkgRow.latestVersion,
-    license: pkgRow.license,
-    weeklyDownloads: weekly,
-    stars: gh[0]?.stars ?? null,
-    forks: gh[0]?.forks ?? null,
-    openIssues: gh[0]?.openIssues ?? null,
-    lastPush: gh[0]?.lastPush ?? null,
-    unpackedSize: pkgRow.unpackedSize,
-    gzipSizeBytes: bundle[0]?.gzipSizeBytes ?? null,
-    topics: gh[0]?.topics ?? null,
-    categoryNames: cats.map((c) => c.name),
-  };
-}
-
 function editorialHashFor(packageName: string): string {
   return hashGroundingText(getPackageOverride(packageName)?.context ?? "");
-}
-
-async function ensureComparisonPairs() {
-  let t = Date.now();
-  console.log("  Fetching categories...");
-  const catRows = await db.select().from(categories);
-  console.log(`  ${catRows.length} categories fetched (${elapsed(t)})`);
-
-  const pairMap = new Map<string, { aId: number; bId: number; slug: string }>();
-
-  console.log("  Building pairs per category...");
-  for (const cat of catRows) {
-    const pkgRows = await db
-      .select({ id: packages.id, name: packages.name })
-      .from(packageCategories)
-      .innerJoin(packages, eq(packageCategories.packageId, packages.id))
-      .where(eq(packageCategories.categoryId, cat.id));
-
-    let catPairs = 0;
-    for (let i = 0; i < pkgRows.length; i++) {
-      for (let j = i + 1; j < pkgRows.length; j++) {
-        const [a, b] =
-          pkgRows[i].name < pkgRows[j].name ? [pkgRows[i], pkgRows[j]] : [pkgRows[j], pkgRows[i]];
-
-        const key = `${a.id}:${b.id}`;
-        if (!pairMap.has(key)) {
-          pairMap.set(key, { aId: a.id, bId: b.id, slug: makeComparisonSlug(a.name, b.name) });
-          catPairs++;
-        }
-      }
-    }
-    console.log(`    ${cat.slug}: ${pkgRows.length} pkgs → ${catPairs} new pairs`);
-  }
-
-  const allPairs = Array.from(pairMap.values());
-  console.log(`  Total unique pairs: ${allPairs.length}`);
-
-  t = Date.now();
-  const BATCH = 50;
-  for (let i = 0; i < allPairs.length; i += BATCH) {
-    const batch = allPairs.slice(i, i + BATCH);
-    await db
-      .insert(comparisons)
-      .values(batch.map((p) => ({ packageAId: p.aId, packageBId: p.bId, slug: p.slug })))
-      .onConflictDoNothing({ target: [comparisons.packageAId, comparisons.packageBId] });
-    console.log(
-      `  Inserted batch ${Math.floor(i / BATCH) + 1}/${Math.ceil(allPairs.length / BATCH)} (${elapsed(t)})`
-    );
-  }
-
-  return allPairs.length;
 }
 
 async function findStaleComparisons(writerModel: string, taskPolicies: TaskPolicies) {
@@ -692,8 +566,8 @@ async function findStaleComparisons(writerModel: string, taskPolicies: TaskPolic
     const pkgA = pkgMap.get(row.packageAId!);
     const pkgB = pkgMap.get(row.packageBId!);
     if (!pkgA || !pkgB) return true;
-    const factsA = currentFactFingerprint(pkgA, taskPolicies);
-    const factsB = currentFactFingerprint(pkgB, taskPolicies);
+    const factsA = storedFactFingerprint(pkgA, taskPolicies);
+    const factsB = storedFactFingerprint(pkgB, taskPolicies);
     const context = buildComparisonContext(row.slug, pkgA.name, pkgB.name) ?? "";
     return isComparisonContentStaleByFacts({
       hasContent: !!row.verdictText && !!row.comparisonData,
@@ -718,26 +592,17 @@ async function findStaleComparisons(writerModel: string, taskPolicies: TaskPolic
   return { stale, total: rows.length };
 }
 
-function currentFactFingerprint(
+function storedFactFingerprint(
   pkg: { id: number; name: string; latestVersion: string | null },
   taskPolicies: TaskPolicies
 ): string | null {
-  const grounding = groundingByPackageId.get(pkg.id);
-  const factRow = factsByPackageId.get(pkg.id);
-  if (!grounding || !factRow) return null;
-  const editorialHash = editorialHashFor(pkg.name);
-  const expected = buildExpectedPackageFactsFields({
-    packageVersion: grounding.packageVersion,
-    sourceHash: grounding.sourceHash,
+  return currentFactFingerprint({
     latestVersion: pkg.latestVersion,
-    editorialHash,
-    extractionModel: taskPolicies.extractorModel,
-    verificationModel: taskPolicies.verifierModel,
+    grounding: groundingByPackageId.get(pkg.id),
+    factRow: factsByPackageId.get(pkg.id),
+    editorialHash: editorialHashFor(pkg.name),
+    policies: taskPolicies,
   });
-  if (!expected || !isPackageFactsCurrent({ stored: storedFactFields(factRow), expected })) {
-    return null;
-  }
-  return buildFactFingerprintFromRow(factRow, editorialHash);
 }
 
 async function findStalePackages(writerModel: string, taskPolicies: TaskPolicies) {
@@ -763,7 +628,7 @@ async function findStalePackages(writerModel: string, taskPolicies: TaskPolicies
         sameModel: sameModel(ai?.aiModel, writerModel),
         sameVersion: pkg.latestVersion === ai?.versionWhenGenerated,
         storedFingerprint: ai?.groundingFingerprint ?? null,
-        factFingerprint: currentFactFingerprint(pkg, taskPolicies),
+        factFingerprint: storedFactFingerprint(pkg, taskPolicies),
         editorialHash,
         force: FORCE,
       });
@@ -801,7 +666,7 @@ async function findStaleCategories(writerModel: string, taskPolicies: TaskPolici
     const members = membersByCategory.get(category.id) ?? [];
     const factFingerprints = members
       .map((member) => {
-        const fingerprint = currentFactFingerprint(
+        const fingerprint = storedFactFingerprint(
           { id: member.packageId, name: member.name, latestVersion: member.latestVersion },
           taskPolicies
         );
@@ -903,18 +768,6 @@ function estimateTokens(
   const minutes = Math.ceil(totalCalls / callsPerMinute);
 
   return { tokens: totalTokens, cost, minutes };
-}
-
-async function confirm(message: string): Promise<boolean> {
-  if (YES) return true;
-
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  return new Promise((resolve) => {
-    rl.question(`${message} [y/N] `, (answer) => {
-      rl.close();
-      resolve(answer.toLowerCase() === "y");
-    });
-  });
 }
 
 interface ContentRoleAdapters {
@@ -1030,131 +883,105 @@ async function generateComparisons(
   adapters: ContentRoleAdapters,
   taskPolicies: TaskPolicies
 ) {
-  const MAX_ATTEMPTS = 1;
   let success = 0;
+  const failedRows: typeof staleRows = [];
   const stepStart = Date.now();
-  let pendingRows = [...staleRows];
   const weeklyDownloadsByPackage = await getWeeklyDownloadMap(
+    db,
     Array.from(new Set(staleRows.flatMap((row) => [row.packageAId!, row.packageBId!])))
   );
 
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS && pendingRows.length > 0; attempt++) {
-    if (attempt > 1) {
-      console.info(
-        `  Retry round ${attempt - 1}/${MAX_ATTEMPTS - 1}: ${pendingRows.length} comparison(s) still failing`
-      );
-    }
-    const failedThisRound: typeof pendingRows = [];
-    const totalThisRound = pendingRows.length;
+  for (let i = 0; i < staleRows.length; i++) {
+    const row = staleRows[i];
+    const t = Date.now();
+    try {
+      const [pkgARow] = await db.select().from(packages).where(eq(packages.id, row.packageAId!));
+      const [pkgBRow] = await db.select().from(packages).where(eq(packages.id, row.packageBId!));
 
-    for (let i = 0; i < pendingRows.length; i++) {
-      const row = pendingRows[i];
-      const t = Date.now();
-      try {
-        const [pkgARow] = await db.select().from(packages).where(eq(packages.id, row.packageAId!));
-        const [pkgBRow] = await db.select().from(packages).where(eq(packages.id, row.packageBId!));
+      console.info(`  [${i + 1}/${staleRows.length}] ${row.slug}`);
 
-        console.info(`  [${i + 1}/${totalThisRound}] ${row.slug}`);
+      const [pkgAData, pkgBData] = await Promise.all([
+        getPackageData(db, pkgARow, weeklyDownloadsByPackage),
+        getPackageData(db, pkgBRow, weeklyDownloadsByPackage),
+      ]);
 
-        const [pkgAData, pkgBData] = await Promise.all([
-          getPackageData(pkgARow, weeklyDownloadsByPackage),
-          getPackageData(pkgBRow, weeklyDownloadsByPackage),
-        ]);
-
-        const context = buildComparisonContext(row.slug, pkgARow.name, pkgBRow.name) ?? "";
-        const task = buildComparisonGenerationTask({
-          slug: row.slug,
-          packageA: {
-            packageId: pkgARow.id,
-            name: pkgARow.name,
-            latestVersion: pkgARow.latestVersion,
-            grounding: groundingByPackageId.get(pkgARow.id)
-              ? {
-                  packageVersion: groundingByPackageId.get(pkgARow.id)!.packageVersion,
-                  sourceHash: groundingByPackageId.get(pkgARow.id)!.sourceHash,
-                }
-              : undefined,
-            factRow: factsByPackageId.get(pkgARow.id),
-            editorialContext: getPackageOverride(pkgARow.name)?.context,
-            data: pkgAData,
-          },
-          packageB: {
-            packageId: pkgBRow.id,
-            name: pkgBRow.name,
-            latestVersion: pkgBRow.latestVersion,
-            grounding: groundingByPackageId.get(pkgBRow.id)
-              ? {
-                  packageVersion: groundingByPackageId.get(pkgBRow.id)!.packageVersion,
-                  sourceHash: groundingByPackageId.get(pkgBRow.id)!.sourceHash,
-                }
-              : undefined,
-            factRow: factsByPackageId.get(pkgBRow.id),
-            editorialContext: getPackageOverride(pkgBRow.name)?.context,
-            data: pkgBData,
-          },
-          context,
-          policies: taskPolicies,
-        });
-        if (!task.ok) {
-          warnGenerationSkip("comparison", row.slug, `${task.code}:${task.member ?? ""}`);
-          failedThisRound.push(row);
-          continue;
-        }
-
-        const generated = await generateGroundedContent({
-          ...task,
-          write: adapters.writeFor("comparison"),
-          audit: adapters.audit,
-          persist: async (data, model) => {
-            await db
-              .update(comparisons)
-              .set(
-                buildComparisonPersistValues({
-                  content: data,
-                  versionA: pkgARow.latestVersion,
-                  versionB: pkgBRow.latestVersion,
-                  model,
-                  fingerprint: task.fingerprint,
-                })
-              )
-              .where(eq(comparisons.id, row.id));
-          },
-        });
-
-        generationRunStats.writerCorrections += generated.usage.corrections;
-        if (!generated.ok) {
-          generationRunStats.finalFailures++;
-          console.warn(`  [${i + 1}/${totalThisRound}] SKIP ${row.slug} — ${generated.code}`);
-          failedThisRound.push(row);
-          continue;
-        }
-
-        success++;
-        const criteriaCount = Object.keys(generated.content.criteria).length;
-        console.info(
-          `  [${i + 1}/${totalThisRound}] ✓ ${row.slug} — ${criteriaCount} criteria, ${generated.usage.tokens} tok, $${generated.usage.cost.toFixed(4)} (${elapsed(t)})`
-        );
-
-        if (i < pendingRows.length - 1) await delay(500);
-      } catch (e) {
-        console.warn(
-          `  [${i + 1}/${totalThisRound}] ERR ${row.slug}: ${(e as Error).message} (${elapsed(t)})`
-        );
-        failedThisRound.push(row);
+      const context = buildComparisonContext(row.slug, pkgARow.name, pkgBRow.name) ?? "";
+      const task = buildComparisonGenerationTask({
+        slug: row.slug,
+        packageA: {
+          packageId: pkgARow.id,
+          name: pkgARow.name,
+          latestVersion: pkgARow.latestVersion,
+          grounding: groundingByPackageId.get(pkgARow.id),
+          factRow: factsByPackageId.get(pkgARow.id),
+          editorialContext: getPackageOverride(pkgARow.name)?.context,
+          data: pkgAData,
+        },
+        packageB: {
+          packageId: pkgBRow.id,
+          name: pkgBRow.name,
+          latestVersion: pkgBRow.latestVersion,
+          grounding: groundingByPackageId.get(pkgBRow.id),
+          factRow: factsByPackageId.get(pkgBRow.id),
+          editorialContext: getPackageOverride(pkgBRow.name)?.context,
+          data: pkgBData,
+        },
+        context,
+        policies: taskPolicies,
+      });
+      if (!task.ok) {
+        warnGenerationSkip("comparison", row.slug, `${task.code}:${task.member ?? ""}`);
+        failedRows.push(row);
+        continue;
       }
-    }
 
-    pendingRows = failedThisRound;
-  }
+      const generated = await generateGroundedContent({
+        ...task,
+        write: adapters.writeFor("comparison"),
+        audit: adapters.audit,
+        persist: async (data, model) => {
+          await db
+            .update(comparisons)
+            .set(
+              buildComparisonPersistValues({
+                content: data,
+                versionA: pkgARow.latestVersion,
+                versionB: pkgBRow.latestVersion,
+                model,
+                fingerprint: task.fingerprint,
+              })
+            )
+            .where(eq(comparisons.id, row.id));
+        },
+      });
 
-  const errors = pendingRows.length;
-  if (errors > 0) {
-    for (const row of pendingRows) {
-      console.warn(
-        `::warning title=AI generation failed::comparison ${row.slug} skipped after ${MAX_ATTEMPTS} attempts`
+      generationRunStats.writerCorrections += generated.usage.corrections;
+      if (!generated.ok) {
+        generationRunStats.finalFailures++;
+        console.warn(`  [${i + 1}/${staleRows.length}] SKIP ${row.slug} — ${generated.code}`);
+        failedRows.push(row);
+        continue;
+      }
+
+      success++;
+      const criteriaCount = Object.keys(generated.content.criteria).length;
+      console.info(
+        `  [${i + 1}/${staleRows.length}] ✓ ${row.slug} — ${criteriaCount} criteria, ${generated.usage.tokens} tok, $${generated.usage.cost.toFixed(4)} (${elapsed(t)})`
       );
+
+      if (i < staleRows.length - 1) await delay(500);
+    } catch (e) {
+      console.warn(
+        `  [${i + 1}/${staleRows.length}] ERR ${row.slug}: ${(e as Error).message} (${elapsed(t)})`
+      );
+      failedRows.push(row);
     }
   }
+
+  for (const row of failedRows) {
+    console.warn(`::warning title=AI generation failed::comparison ${row.slug} skipped`);
+  }
+  const errors = failedRows.length;
   console.info(`  Comparisons done: ${success} OK, ${errors} errors (${elapsed(stepStart)})`);
   return { success, errors };
 }
@@ -1167,7 +994,7 @@ async function generatePackageSummaries(
   let success = 0;
   let errors = 0;
   const stepStart = Date.now();
-  const weeklyDownloadsByPackage = await getWeeklyDownloadMap(staleIds);
+  const weeklyDownloadsByPackage = await getWeeklyDownloadMap(db, staleIds);
 
   for (let i = 0; i < staleIds.length; i++) {
     const pkgId = staleIds[i];
@@ -1180,16 +1007,11 @@ async function generatePackageSummaries(
         packageId: pkgId,
         packageName: pkgRow.name,
         latestVersion: pkgRow.latestVersion,
-        grounding: groundingByPackageId.get(pkgId)
-          ? {
-              packageVersion: groundingByPackageId.get(pkgId)!.packageVersion,
-              sourceHash: groundingByPackageId.get(pkgId)!.sourceHash,
-            }
-          : undefined,
+        grounding: groundingByPackageId.get(pkgId),
         factRow: factsByPackageId.get(pkgId),
         editorialContext: getPackageOverride(pkgRow.name)?.context,
         policies: taskPolicies,
-        packageData: await getPackageData(pkgRow, weeklyDownloadsByPackage),
+        packageData: await getPackageData(db, pkgRow, weeklyDownloadsByPackage),
       });
       if (!task.ok) {
         warnGenerationSkip("package", pkgRow.name, task.code);
@@ -1280,7 +1102,10 @@ async function generateCategoryOverviews(
         .innerJoin(packages, eq(packageCategories.packageId, packages.id))
         .where(eq(packageCategories.categoryId, cat.id));
 
-      const weeklyDownloadsByPackage = await getWeeklyDownloadMap(pkgRows.map((p) => p.id));
+      const weeklyDownloadsByPackage = await getWeeklyDownloadMap(
+        db,
+        pkgRows.map((p) => p.id)
+      );
       console.log(`  [${i + 1}/${staleCats.length}] ${cat.slug} — ${pkgRows.length} pkgs`);
 
       const members: CategoryMemberTaskInput[] = [];
@@ -1289,15 +1114,10 @@ async function generateCategoryOverviews(
           packageId: pkgRow.id,
           name: pkgRow.name,
           latestVersion: pkgRow.latestVersion,
-          grounding: groundingByPackageId.get(pkgRow.id)
-            ? {
-                packageVersion: groundingByPackageId.get(pkgRow.id)!.packageVersion,
-                sourceHash: groundingByPackageId.get(pkgRow.id)!.sourceHash,
-              }
-            : undefined,
+          grounding: groundingByPackageId.get(pkgRow.id),
           factRow: factsByPackageId.get(pkgRow.id),
           editorialContext: getPackageOverride(pkgRow.name)?.context,
-          data: await getPackageData(pkgRow, weeklyDownloadsByPackage),
+          data: await getPackageData(db, pkgRow, weeklyDownloadsByPackage),
         });
       }
 
@@ -1426,12 +1246,13 @@ async function main() {
 
   console.log(`Writer model: ${writerModel}`);
   console.log(`Auditor model: ${auditorPolicy?.model}`);
-  console.log(`Budget limit: $${parseFloat(process.env.AI_BUDGET_LIMIT ?? "1.50").toFixed(2)}`);
+  const budgetLimit = getUsageStats().budgetLimit;
+  console.log(`Budget limit: $${budgetLimit.toFixed(2)}`);
   if (TIER_FILTER) console.log(`Tier filter: ${TIER_FILTER}`);
   console.log();
 
   console.log("Step 1: Ensuring comparison pairs...");
-  const pairsCreated = DRY_RUN ? 0 : await ensureComparisonPairs();
+  const pairsCreated = DRY_RUN ? 0 : await ensureComparisonPairs(db);
   process.stdout.write(
     DRY_RUN ? "  Skipped in dry-run mode\n\n" : `  Done — ${pairsCreated} unique pairs\n\n`
   );
@@ -1441,57 +1262,16 @@ async function main() {
   const pkgResult = await findStalePackages(writerModel, taskPolicies);
   const catResult = await findStaleCategories(writerModel, taskPolicies);
 
-  let filteredComps = compResult.stale;
-  let filteredPkgIds = pkgResult.stale;
-  let filteredCats = catResult.stale;
-
-  if (TIER_FILTER) {
-    const t = Date.now();
-    console.log(`\n  Filtering by tier: ${TIER_FILTER}`);
-    const allPkgRows = await db.select({ id: packages.id, name: packages.name }).from(packages);
-    const nameById = new Map(allPkgRows.map((p) => [p.id, p.name]));
-
-    filteredComps = compResult.stale.filter((row) => {
-      const nameA = nameById.get(row.packageAId!);
-      const nameB = nameById.get(row.packageBId!);
-      if (!nameA || !nameB) return false;
-      return matchesTier(getEffectiveTier([nameA, nameB]), TIER_FILTER);
-    });
-
-    filteredPkgIds = pkgResult.stale.filter((id) => {
-      const name = nameById.get(id);
-      if (!name) return false;
-      return matchesTier(getPackageOverride(name)?.tier, TIER_FILTER);
-    });
-
-    const catPkgs = await db
-      .select({ categoryId: packageCategories.categoryId, name: packages.name })
-      .from(packageCategories)
-      .innerJoin(packages, eq(packageCategories.packageId, packages.id));
-    const catPkgNames = new Map<number, string[]>();
-    for (const row of catPkgs) {
-      const arr = catPkgNames.get(row.categoryId) ?? [];
-      arr.push(row.name);
-      catPkgNames.set(row.categoryId, arr);
-    }
-
-    filteredCats = catResult.stale.filter((cat) => {
-      const names = catPkgNames.get(cat.id) ?? [];
-      if (names.length === 0) return false;
-      return matchesTier(getEffectiveTier(names), TIER_FILTER);
-    });
-
-    console.log(
-      `  Comparisons:  ${compResult.stale.length} stale → ${filteredComps.length} matching`
-    );
-    console.log(
-      `  Packages:     ${pkgResult.stale.length} stale → ${filteredPkgIds.length} matching`
-    );
-    console.log(
-      `  Categories:   ${catResult.stale.length} stale → ${filteredCats.length} matching`
-    );
-    console.log(`  (${elapsed(t)})`);
-  }
+  const filtered = TIER_FILTER
+    ? await filterStaleByTier(db, TIER_FILTER, {
+        comparisons: compResult.stale,
+        packageIds: pkgResult.stale,
+        categories: catResult.stale,
+      })
+    : { comparisons: compResult.stale, packageIds: pkgResult.stale, categories: catResult.stale };
+  const filteredComps = filtered.comparisons;
+  const filteredPkgIds = filtered.packageIds;
+  const filteredCats = filtered.categories;
 
   const runAll = ONLY.size === 0;
   const estCompCount = runAll || ONLY.has("comparisons") ? filteredComps.length : 0;
@@ -1540,7 +1320,7 @@ async function main() {
     process.exit(0);
   }
 
-  const proceed = await confirm("Proceed?");
+  const proceed = await confirm("Proceed?", YES);
   if (!proceed) {
     console.log("Aborted.");
     process.exit(0);
@@ -1560,7 +1340,6 @@ async function main() {
   const client = createOpenRouterClient(
     process.env.OPENROUTER_API_KEY ?? ""
   ) as unknown as RoleTransportClient;
-  const budgetLimit = parseFloat(process.env.AI_BUDGET_LIMIT ?? "1.50");
   let reserved = 0;
   const adapters = createContentAdapters({
     writerPolicy: writerPolicyResolved.policy,

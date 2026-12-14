@@ -1,5 +1,5 @@
-import "dotenv/config";
 import { db, warmupDb } from "./lib/db";
+import { parseNamesFilter } from "./lib/cli-args";
 import { packages, githubStats, packageGrounding } from "../src/lib/schema";
 import { and, isNotNull, sql } from "drizzle-orm";
 import { delay, fetchWithRetry } from "./lib/api";
@@ -7,6 +7,8 @@ import { parseGitHubReadme, parseGitHubRepository } from "./lib/external-schemas
 import { writeStepSummary } from "./lib/step-summary";
 import {
   type ExistingGroundingSnapshot,
+  groundingFailureClass,
+  toExistingGrounding,
   isKnownGroundingGap,
   prepareGroundingSnapshot,
   readBoundedResponse,
@@ -27,19 +29,6 @@ const headers: HeadersInit = {
   Authorization: `Bearer ${GITHUB_TOKEN}`,
 };
 
-function toExistingGrounding(
-  row: typeof packageGrounding.$inferSelect | undefined
-): ExistingGroundingSnapshot | null {
-  if (!row || (row.sourceKind !== "npm_readme" && row.sourceKind !== "github_readme")) return null;
-  return {
-    packageVersion: row.packageVersion,
-    sourceKind: row.sourceKind,
-    sourceUrl: row.sourceUrl,
-    sourceText: row.sourceText,
-    sourceHash: row.sourceHash,
-  };
-}
-
 function buildReadmeApiUrl(owner: string, repo: string, directory: string | null): string {
   const base = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/readme`;
   if (!directory) return base;
@@ -57,18 +46,6 @@ function buildReadmeApiUrl(owner: string, repo: string, directory: string | null
     throw new Error("invalid_repository_directory");
   }
   return `${base}/${segments.map(encodeURIComponent).join("/")}`;
-}
-
-function groundingFailureClass(error: unknown): string {
-  if (error instanceof Error) {
-    if (/^http_\d+$/u.test(error.message)) return error.message;
-    if (error.message === "response_too_large") return "response_too_large";
-    if (error.message === "invalid_repository_directory") return error.message;
-    if (error.message === "insufficient_readme") return error.message;
-    if (error instanceof SyntaxError) return "invalid_json";
-    if (error.message.includes("schema invalid")) return "invalid_schema";
-  }
-  return "collection_failed";
 }
 
 const knownGroundingGaps = new Set<string>();
@@ -89,19 +66,8 @@ function warnIfGroundingUnavailable(
   console.warn(`::warning title=Grounding source unavailable::${packageName} ${failureClass}`);
 }
 
-function parseNamesFilter(): Set<string> | null {
-  const arg = process.argv.find((a) => a.startsWith("--names="));
-  if (!arg) return null;
-  const names = arg
-    .slice("--names=".length)
-    .split(",")
-    .map((n) => n.trim())
-    .filter(Boolean);
-  return names.length > 0 ? new Set(names) : null;
-}
-
 async function main() {
-  const namesFilter = parseNamesFilter();
+  const namesFilter = parseNamesFilter(process.argv.slice(2));
   await warmupDb();
   const allRows = await db
     .select()

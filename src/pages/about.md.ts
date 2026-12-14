@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { renderHubMarkdown } from "../lib/markdown/hub";
+import { markdownResponse, renderHubMarkdown } from "../lib/markdown/hub";
 import { getHomePageData } from "../lib/queries";
 
 export const GET: APIRoute = async () => {
@@ -33,7 +33,5 @@ export const GET: APIRoute = async () => {
     ],
   });
 
-  return new Response(markdown, {
-    headers: { "Content-Type": "text/markdown; charset=utf-8" },
-  });
+  return markdownResponse(markdown);
 };

@@ -36,6 +36,7 @@ assert.equal(comparison.packageA, "zustand");
 assert.equal(comparison.packageB, "redux");
 assert.throws(() => comparePackagesInputSchema.parse({ packageA: "redux" }));
 assert.throws(() => comparePackagesInputSchema.parse({ packageB: "zustand" }));
+assert.throws(() => comparePackagesInputSchema.parse({ packageA: "redux", packageB: " redux " }));
 
 assert.equal(getPackageStatsInputSchema.parse({ name: "axios" }).name, "axios");
 assert.throws(() => getPackageStatsInputSchema.parse({}));

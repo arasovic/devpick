@@ -20,15 +20,15 @@ assert.match(packageRow, /hidden sm:inline type-body/);
 assert.equal(packageRow.match(/hidden sm:inline-block type-mono-strong/g)?.length, 2);
 assert.match(packageRow, /<StatusBadge status=\{status\} popular=\{popular\} \/>/);
 
-assert.match(telemetryLine, /grid-cols-\[80px_1fr_auto\] sm:grid-cols-\[140px_1fr_auto\]/);
 assert.match(telemetryLine, /grid-cols-\[80px_1fr\] sm:grid-cols-\[140px_1fr\]/);
 assert.match(telemetryLine, /gap-3 sm:gap-4/);
 
 assert.match(comparisonPage, /grid grid-cols-1 gap-6 lg:grid-cols-\[1fr_1px_1fr\]/);
 assert.match(
   comparisonPage,
-  /aria-label=\{`\$\{pkgA\.name\} statistics`\}[\s\S]*?<\/dl>\s*<\/div>\s*<div class="border-b border-rule dark:border-rule-dark lg:hidden"><\/div>\s*<div class="hidden lg:block bg-rule dark:bg-rule-dark"><\/div>\s*<div>\s*<div class="flex flex-wrap items-baseline gap-2 mb-3">\s*<a href=\{`\/pkg\/\$\{pkgB\.name\}`\}/
+  /columns\.map\(\(\{ pkg, side, status \}, index\) => \(\s*<>\s*\{index > 0 && \(\s*<>\s*<div class="border-b border-rule dark:border-rule-dark lg:hidden" \/>\s*<div class="hidden lg:block bg-rule dark:bg-rule-dark" \/>\s*<\/>\s*\)\}\s*<div>\s*<div class="flex flex-wrap items-baseline gap-2 mb-3">\s*<a href=\{`\/pkg\/\$\{pkg\.name\}`\}/
 );
+assert.match(comparisonPage, /aria-label=\{`\$\{pkg\.name\} statistics`\}/);
 assert.match(comparisonPage, /<dl class="sm:hidden border-y border-rule-strong dark:border-bone">/);
 assert.match(comparisonPage, /<div class="hidden sm:block overflow-x-auto">/);
 

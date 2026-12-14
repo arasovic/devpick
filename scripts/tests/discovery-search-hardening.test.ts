@@ -1,15 +1,11 @@
 import assert from "node:assert/strict";
 import {
-  DISCOVERY_DETAILS_BATCH_SIZE,
   DISCOVERY_DETAILS_DELAY_MS,
-  DISCOVERY_SEARCH_BATCH_SIZE,
   DISCOVERY_SEARCH_DELAY_MS,
-  MAX_RETRY_DELAY_MS,
   createDiscoveryRequestStats,
   createDiscoverySearchStats,
   formatDiscoveryRequestSummary,
   formatDiscoverySearchSummary,
-  getRetryDelayMs,
   parseDiscoveryPackageResponses,
   parseDiscoverySettledResponse,
   recordDiscoveryRequestOutcome,
@@ -18,11 +14,9 @@ import {
   shouldWarnAboutDiscoveryRequests,
   shouldWarnAboutDiscoverySearch,
 } from "../lib/discovery-search";
-import { fetchWithRetry } from "../lib/api";
+import { MAX_RETRY_DELAY_MS, fetchWithRetry, getRetryDelayMs } from "../lib/api";
 
-assert.equal(DISCOVERY_DETAILS_BATCH_SIZE, 1);
 assert.equal(DISCOVERY_DETAILS_DELAY_MS, 2500);
-assert.equal(DISCOVERY_SEARCH_BATCH_SIZE, 1);
 assert.equal(DISCOVERY_SEARCH_DELAY_MS, 2500);
 
 const retryAfterResponse = new Response(null, {

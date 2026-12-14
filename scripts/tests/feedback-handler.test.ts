@@ -81,6 +81,10 @@ function createDependencies(overrides: Partial<FeedbackDependencies<TestDb>> = {
       inserted.push(input);
       return 123;
     },
+    countRecentFeedback: async () => {
+      calls.push("countRecent");
+      return 1;
+    },
     markTelegramSent: async (_db, id) => {
       calls.push(`markTelegram:${id}`);
     },
@@ -258,6 +262,7 @@ await expectJson(
     "createDb",
     "rate:hashed-ip",
     "insert:hashed-ip",
+    "countRecent",
     "buildTelegram:123:fb_test:inaccuracy",
     "sendTelegram:telegram message",
     "markTelegram:123",
@@ -283,6 +288,55 @@ await expectJson(
       event: "feedback_telegram_failed",
       details: { request_id: "fb_test", error_type: "Error" },
     },
+  ]);
+}
+
+{
+  const { deps, calls, logs, inserted } = createDependencies({
+    countRecentFeedback: async () => 51,
+  });
+  await expectJson(
+    await handleFeedbackRequest(createFeedbackRequest(validPayload), validEnv, deps),
+    200,
+    { ok: true, request_id: "fb_test" }
+  );
+  assert.equal(inserted.length, 1);
+  assert.equal(
+    calls.some((call) => call.startsWith("sendTelegram")),
+    false
+  );
+  assert.deepEqual(logs, [
+    { event: "feedback_telegram_capped", details: { request_id: "fb_test" } },
+  ]);
+}
+
+{
+  const { deps, calls, logs } = createDependencies({
+    countRecentFeedback: async () => 50,
+  });
+  await handleFeedbackRequest(createFeedbackRequest(validPayload), validEnv, deps);
+  assert.equal(calls.includes("sendTelegram:telegram message"), true);
+  assert.deepEqual(logs, []);
+}
+
+{
+  const { deps, calls, logs, inserted } = createDependencies({
+    countRecentFeedback: async () => {
+      throw new Error("count failed");
+    },
+  });
+  await expectJson(
+    await handleFeedbackRequest(createFeedbackRequest(validPayload), validEnv, deps),
+    200,
+    { ok: true, request_id: "fb_test" }
+  );
+  assert.equal(inserted.length, 1);
+  assert.equal(
+    calls.some((call) => call.startsWith("sendTelegram")),
+    false
+  );
+  assert.deepEqual(logs, [
+    { event: "feedback_telegram_failed", details: { request_id: "fb_test", error_type: "Error" } },
   ]);
 }
 

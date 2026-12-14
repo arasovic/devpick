@@ -5,8 +5,11 @@ import FeedbackWidget from "../../components/FeedbackWidget.tsx";
 import EyebrowLabel from "../../components/primitives/EyebrowLabel.astro";
 import TelemetryLine from "../../components/primitives/TelemetryLine.astro";
 import ComparisonRow from "../../components/primitives/ComparisonRow.astro";
+import StatusBadge from "../../components/primitives/StatusBadge.astro";
+import VerdictBlock from "../../components/primitives/VerdictBlock.astro";
 import { getAllPackagesWithData, getCachedMonthlyDownloads } from "../../lib/queries";
 import {
+  escapeHtml,
   formatBytes,
   formatNumber,
   timeAgo,
@@ -17,8 +20,8 @@ import {
   getBundleSizeDisplay,
 } from "../../lib/format";
 import type { PackagePageData, MonthlyDownloadPoint } from "../../lib/types";
-import { getPackageStatus } from "../../lib/status";
-import { getSafeExternalUrl } from "../../lib/url";
+import { getPackageStatusFromStats } from "../../lib/status";
+import { getSafeExternalUrl, SITE_URL } from "../../lib/url";
 
 export async function getStaticPaths() {
   const [allPackages, allDownloads] = await Promise.all([
@@ -41,13 +44,12 @@ interface Props {
 }
 
 const { pkg, downloads } = Astro.props;
-const pkgStatus = getPackageStatus(pkg);
+const pkgStatus = getPackageStatusFromStats(pkg);
 
 const hasChart = downloads.length > 1;
 const chartSeries = hasChart ? [{ name: pkg.name, color: "#d97c2e", data: downloads }] : [];
 
-const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://dp.arasmehmet.com";
-const pageUrl = `${siteUrl}/pkg/${pkg.name}`;
+const pageUrl = `${SITE_URL}/pkg/${pkg.name}`;
 const safeRepositoryUrl = getSafeExternalUrl(pkg.repositoryUrl);
 const safeHomepageUrl = getSafeExternalUrl(pkg.homepage);
 
@@ -89,21 +91,19 @@ const breadcrumbLd = safeJsonLd({
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
   itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
-    { "@type": "ListItem", position: 2, name: "All Packages", item: `${siteUrl}/packages` },
+    { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+    { "@type": "ListItem", position: 2, name: "All Packages", item: `${SITE_URL}/packages` },
     { "@type": "ListItem", position: 3, name: pkg.name, item: pageUrl },
   ],
 });
 
 function linkifyUrls(text: string): string {
-  const esc = (s: string) =>
-    s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const parts = text.split(/(https?:\/\/[^\s<>]*[^\s<>.,;:!?'")\]])/g);
   return parts
     .map((part, i) =>
       i % 2 === 1
-        ? `<a href="${esc(part)}" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-70">${esc(part)}</a>`
-        : esc(part)
+        ? `<a href="${escapeHtml(part)}" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-70">${escapeHtml(part)}</a>`
+        : escapeHtml(part)
     )
     .join("");
 }
@@ -121,12 +121,12 @@ const articleLd = safeJsonLd({
   url: pageUrl,
   datePublished: pkg.firstPublished ? new Date(pkg.firstPublished).toISOString() : undefined,
   dateModified: pkg.lastPublished ? new Date(pkg.lastPublished).toISOString() : undefined,
-  author: { "@type": "Organization", name: "devpick", url: siteUrl },
+  author: { "@type": "Organization", name: "devpick", url: SITE_URL },
   publisher: {
     "@type": "Organization",
     name: "devpick",
-    url: siteUrl,
-    logo: { "@type": "ImageObject", url: `${siteUrl}/favicon.svg` },
+    url: SITE_URL,
+    logo: { "@type": "ImageObject", url: `${SITE_URL}/favicon.svg` },
   },
   mainEntityOfPage: { "@type": "WebPage", "@id": pageUrl },
 });
@@ -140,6 +140,7 @@ const articleLd = safeJsonLd({
   publishedTime={pkg.firstPublished ? new Date(pkg.firstPublished).toISOString() : undefined}
   modifiedTime={pkg.lastPublished ? new Date(pkg.lastPublished).toISOString() : undefined}
   contentWidth="wide"
+  pageType="package"
 >
   <Fragment slot="head" set:html={`<script type="application/ld+json">${breadcrumbLd}</script>`} />
   <Fragment slot="head" set:html={`<script type="application/ld+json">${jsonLd}</script>`} />
@@ -255,17 +256,7 @@ const articleLd = safeJsonLd({
           <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">
             Status
           </dt>
-          <dd
-            class={`type-mono-strong text-[10.5px] tracking-[0.12em] ${pkgStatus === "deprecated" ? "text-scarlet" : pkgStatus === "stale" ? "text-amber" : "text-go"}`}
-          >
-            {
-              pkg.deprecated
-                ? "DEPRECATED"
-                : pkg.github?.archived
-                  ? "ARCHIVED"
-                  : pkgStatus.toUpperCase()
-            }
-          </dd>
+          <dd><StatusBadge status={pkgStatus} /></dd>
         </div>
       </dl>
       {
@@ -328,28 +319,18 @@ const articleLd = safeJsonLd({
         )}
         <div class="grid gap-8 md:grid-cols-2 mt-8">
           {pkg.ai?.whenToUse && (
-            <div>
-              <div class="h-px bg-go" />
-              <div class="type-mono-strong text-[10.5px] tracking-[0.18em] uppercase text-go mt-2.5">
-                WHEN TO USE
-              </div>
-              <div
-                class="mt-3 type-body text-[14px] leading-[1.6] text-ink dark:text-bone [&>ul]:list-disc [&>ul]:space-y-1.5 [&>ul]:pl-5"
-                set:html={formatBulletList(pkg.ai.whenToUse)}
-              />
-            </div>
+            <VerdictBlock
+              tone="use"
+              eyebrow="WHEN TO USE"
+              html={formatBulletList(pkg.ai.whenToUse)}
+            />
           )}
           {pkg.ai?.whenNotToUse && (
-            <div>
-              <div class="h-px bg-scarlet" />
-              <div class="type-mono-strong text-[10.5px] tracking-[0.18em] uppercase text-scarlet mt-2.5">
-                WHEN NOT TO USE
-              </div>
-              <div
-                class="mt-3 type-body text-[14px] leading-[1.6] text-ink dark:text-bone [&>ul]:list-disc [&>ul]:space-y-1.5 [&>ul]:pl-5"
-                set:html={formatBulletList(pkg.ai.whenNotToUse)}
-              />
-            </div>
+            <VerdictBlock
+              tone="avoid"
+              eyebrow="WHEN NOT TO USE"
+              html={formatBulletList(pkg.ai.whenNotToUse)}
+            />
           )}
         </div>
       </section>
@@ -357,13 +338,7 @@ const articleLd = safeJsonLd({
   }
 
   <div class="mb-10">
-    <FeedbackWidget
-      client:idle
-      pageSlug={pkg.name}
-      pageType="package"
-      pageUrl={pageUrl}
-      defaultType="inaccuracy"
-    />
+    <FeedbackWidget client:idle pageSlug={pkg.name} pageType="package" defaultType="inaccuracy" />
   </div>
 
   {

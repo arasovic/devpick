@@ -26,7 +26,7 @@ import {
   type RoleTransportClient,
   type StructuredRoleCall,
 } from "../lib/ai-model-policy";
-import { createOpenRouterClient, buildStrictResponseFormat } from "../lib/ai-canary-openrouter";
+import { createOpenRouterClient, buildStrictResponseFormat } from "../lib/openrouter-client";
 import {
   buildContentAuditPrompt,
   buildFactExtractionPrompt,

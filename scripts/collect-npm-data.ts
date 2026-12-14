@@ -1,4 +1,5 @@
 import { db, warmupDb } from "./lib/db";
+import { parseNamesFilter } from "./lib/cli-args";
 import { packages, dailyDownloads, monthlyDownloads, packageGrounding } from "../src/lib/schema";
 import { eq, sql } from "drizzle-orm";
 import {
@@ -31,7 +32,8 @@ import {
   parseNpmRegistryPackage,
 } from "./lib/external-schemas";
 import {
-  type ExistingGroundingSnapshot,
+  groundingFailureClass,
+  toExistingGrounding,
   isKnownGroundingGap,
   prepareGroundingSnapshot,
   readBoundedResponse,
@@ -60,29 +62,6 @@ async function fetchRegistryDocument(name: string) {
   const res = await fetchWithRetry(url, {}, 3, 30_000);
   if (!res.ok) throw new Error(`http_${res.status}`);
   return parseNpmRegistryDocument(JSON.parse(await readBoundedResponse(res)));
-}
-
-function toExistingGrounding(
-  row: typeof packageGrounding.$inferSelect | undefined
-): ExistingGroundingSnapshot | null {
-  if (!row || (row.sourceKind !== "npm_readme" && row.sourceKind !== "github_readme")) return null;
-  return {
-    packageVersion: row.packageVersion,
-    sourceKind: row.sourceKind,
-    sourceUrl: row.sourceUrl,
-    sourceText: row.sourceText,
-    sourceHash: row.sourceHash,
-  };
-}
-
-function groundingFailureClass(error: unknown): string {
-  if (error instanceof Error) {
-    if (/^http_\d+$/u.test(error.message)) return error.message;
-    if (error.message === "response_too_large") return "response_too_large";
-    if (error instanceof SyntaxError) return "invalid_json";
-    if (error.message.includes("schema invalid")) return "invalid_schema";
-  }
-  return "collection_failed";
 }
 
 function requireCompleteDownloads(
@@ -147,19 +126,8 @@ function takeBulkDownloads(
   return requireCompleteDownloads(name, result, range);
 }
 
-function parseNamesFilter(): Set<string> | null {
-  const arg = process.argv.find((a) => a.startsWith("--names="));
-  if (!arg) return null;
-  const names = arg
-    .slice("--names=".length)
-    .split(",")
-    .map((n) => n.trim())
-    .filter(Boolean);
-  return names.length > 0 ? new Set(names) : null;
-}
-
 async function main() {
-  const namesFilter = parseNamesFilter();
+  const namesFilter = parseNamesFilter(process.argv.slice(2));
   const dailyRange = getLastYearDownloadRange();
   const monthlyRange = getLastCompletedMonthlyDownloadRange();
   const downloadRange = getCombinedDownloadRange(dailyRange, monthlyRange);
@@ -363,11 +331,6 @@ async function main() {
   });
   if (coverageFailure) {
     console.error(coverageFailure);
-    process.exit(1);
-  }
-
-  if (errorRate > 0.2) {
-    console.error("Error rate exceeded 20%, exiting with failure");
     process.exit(1);
   }
 }

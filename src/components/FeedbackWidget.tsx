@@ -5,10 +5,9 @@ type FeedbackType = "inaccuracy" | "bug" | "suggestion" | "package_request" | "o
 type SubmitStatus = "idle" | "submitting" | "success" | "error" | "rate_limited";
 type HeadingLevel = "h2" | "h3";
 
-export interface FeedbackWidgetProps {
-  pageSlug: string;
+interface FeedbackWidgetProps {
+  pageSlug?: string;
   pageType: PageType;
-  pageUrl: string;
   defaultType?: FeedbackType;
   initialOpen?: boolean;
   headingLevel?: HeadingLevel;
@@ -64,10 +63,13 @@ function getCorrectionCopy(pageType: PageType): CorrectionCopy {
 
 const headingClassName = "type-display text-[20px] md:text-[26px] leading-[1.05] mt-2 mb-3";
 
+function currentPageSlug(pathname: string): string {
+  return (pathname.replace(/^\//, "") || "404").slice(0, 500);
+}
+
 export default function FeedbackWidget({
   pageSlug,
   pageType,
-  pageUrl,
   defaultType = "inaccuracy",
   initialOpen = false,
   headingLevel = "h2",
@@ -88,6 +90,7 @@ export default function FeedbackWidget({
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setStatus("submitting");
+    const { origin, pathname } = window.location;
 
     try {
       const response = await fetch("/api/feedback", {
@@ -96,10 +99,10 @@ export default function FeedbackWidget({
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          page_slug: pageSlug,
+          page_slug: pageSlug ?? currentPageSlug(pathname),
           page_type: pageType,
           feedback_type: feedbackType,
-          page_url: pageUrl,
+          page_url: `${origin}${pathname}`.slice(0, 2048),
           message,
           company,
         }),
@@ -142,10 +145,7 @@ export default function FeedbackWidget({
     );
 
   const trustPanel = (
-    <aside
-      aria-hidden="true"
-      className="hidden md:block md:border-l md:border-dotted md:border-rule md:pl-6 dark:md:border-rule-dark space-y-5"
-    >
+    <aside className="hidden md:block md:border-l md:border-dotted md:border-rule md:pl-6 dark:md:border-rule-dark space-y-5">
       <div>
         <p className="type-mono-strong text-[10px] uppercase tracking-[0.14em] text-amber mb-2">
           ANONYMOUS
@@ -197,7 +197,6 @@ export default function FeedbackWidget({
           {!open ? (
             <button
               type="button"
-              aria-expanded={open}
               onClick={() => {
                 setOpen(true);
                 setStatus("idle");
@@ -221,7 +220,7 @@ export default function FeedbackWidget({
                   {feedbackTypes.map((type) => (
                     <label
                       key={type.value}
-                      className={`cursor-pointer type-mono text-[12.5px] leading-5 border-b ${
+                      className={`cursor-pointer type-mono text-[12.5px] leading-5 border-b has-focus-visible:outline has-focus-visible:outline-offset-2 has-focus-visible:outline-amber ${
                         feedbackType === type.value
                           ? "border-amber text-amber"
                           : "border-dotted border-rule-strong text-mute hover:text-ink dark:border-bone dark:text-mute-dark dark:hover:text-bone"
@@ -253,6 +252,7 @@ export default function FeedbackWidget({
                 minLength={10}
                 maxLength={2000}
                 required
+                autoFocus
                 value={message}
                 onChange={(event) => {
                   setMessage(event.target.value);

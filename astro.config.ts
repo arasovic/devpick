@@ -4,6 +4,7 @@ import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { SITE_URL } from "./src/lib/url";
 
 const sitemapDatesPath = join(import.meta.dirname, "sitemap-dates.json");
 const sitemapDates: Record<string, string> = existsSync(sitemapDatesPath)
@@ -11,7 +12,7 @@ const sitemapDates: Record<string, string> = existsSync(sitemapDatesPath)
   : {};
 
 export default defineConfig({
-  site: "https://dp.arasmehmet.com",
+  site: SITE_URL,
   output: "static",
   trailingSlash: "never",
   build: {

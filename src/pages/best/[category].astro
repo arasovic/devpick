@@ -13,7 +13,8 @@ import type { CategoryPageData } from "../../lib/types";
 import EyebrowLabel from "../../components/primitives/EyebrowLabel.astro";
 import PackageRow from "../../components/primitives/PackageRow.astro";
 import ComparisonRow from "../../components/primitives/ComparisonRow.astro";
-import { getPackageStatus } from "../../lib/status";
+import { getPackageStatusFromStats } from "../../lib/status";
+import { SITE_URL } from "../../lib/url";
 
 export async function getStaticPaths() {
   const categories = await getAllCategoriesWithData();
@@ -34,8 +35,7 @@ const sortedPackages = [...category.packages].sort((a, b) => {
   return (b.weeklyDownloads ?? 0) - (a.weeklyDownloads ?? 0);
 });
 
-const siteUrl = Astro.site?.toString().replace(/\/$/, "") ?? "https://dp.arasmehmet.com";
-const pageUrl = `${siteUrl}/best/${category.slug}`;
+const pageUrl = `${SITE_URL}/best/${category.slug}`;
 
 const title = `Best ${category.name} Libraries & Packages (${new Date().getFullYear()}) | devpick`;
 const description = category.description
@@ -46,7 +46,7 @@ const breadcrumbLd = safeJsonLd({
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
   itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
+    { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
     { "@type": "ListItem", position: 2, name: category.name, item: pageUrl },
   ],
 });
@@ -64,7 +64,7 @@ const collectionLd = safeJsonLd({
       "@type": "ListItem",
       position: i + 1,
       name: pkg.name,
-      url: `${siteUrl}/pkg/${pkg.name}`,
+      url: `${SITE_URL}/pkg/${pkg.name}`,
     })),
   },
 });
@@ -75,6 +75,7 @@ const collectionLd = safeJsonLd({
   description={description}
   ogImage={`/og/best/${category.slug}.png`}
   contentWidth="wide"
+  pageType="category"
 >
   <Fragment slot="head" set:html={`<script type="application/ld+json">${breadcrumbLd}</script>`} />
   <Fragment slot="head" set:html={`<script type="application/ld+json">${collectionLd}</script>`} />
@@ -137,7 +138,7 @@ const collectionLd = safeJsonLd({
               tagline={pkg.description ?? undefined}
               stat1={pkg.weeklyDownloads != null ? formatNumber(pkg.weeklyDownloads) : ""}
               stat2={sizeDisplay ? sizeDisplay.value : ""}
-              status={getPackageStatus(pkg)}
+              status={getPackageStatusFromStats(pkg)}
             />
           );
         })}
@@ -162,7 +163,6 @@ const collectionLd = safeJsonLd({
               href={`/${comp.slug}`}
               packageA={comp.packageAName}
               packageB={comp.packageBName}
-              meta={`★ ${formatNumber(comp.totalStars)} · ${formatNumber(comp.totalDownloads)}/wk`}
             />
           ))}
         </div>
@@ -175,7 +175,6 @@ const collectionLd = safeJsonLd({
       client:idle
       pageSlug={category.slug}
       pageType="category"
-      pageUrl={pageUrl}
       defaultType="suggestion"
     />
   </div>

@@ -69,4 +69,4 @@ Compare two npm packages side-by-side with metrics and a devpick verdict when av
 
 ## Rate Limits
 
-No public rate limit is published in Phase 3.
+No public rate limit is published.

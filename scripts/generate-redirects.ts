@@ -1,12 +1,13 @@
-import "dotenv/config";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { db, warmupDb } from "./lib/db";
+import { emitWarningAnnotation } from "./lib/step-summary";
 import * as s from "../src/lib/schema";
 
 const ROOT = process.cwd();
 const OUTPUT_PATH = join(ROOT, "public/_redirects");
 const isDryRun = process.argv.includes("--dry-run");
+const CLOUDFLARE_STATIC_REDIRECT_LIMIT = 2_000;
 
 function reverseSlug(slug: string): string {
   const parts = slug.split("-vs-");
@@ -43,8 +44,20 @@ async function main() {
   const ruleCount = reverseRules.length;
 
   console.log(`Comparisons: ${comparisons.length}`);
-  console.log(`Reverse redirect rules: ${ruleCount} (${ruleCount} / 2,000 static limit)`);
+  console.log(
+    `Reverse redirect rules: ${ruleCount} / ${CLOUDFLARE_STATIC_REDIRECT_LIMIT} static limit`
+  );
   if (skipped > 0) console.log(`Skipped (ambiguous slug): ${skipped}`);
+  if (ruleCount > CLOUDFLARE_STATIC_REDIRECT_LIMIT) {
+    throw new Error(
+      `${ruleCount} static redirects exceed the Cloudflare Pages limit of ${CLOUDFLARE_STATIC_REDIRECT_LIMIT}`
+    );
+  }
+  if (ruleCount > CLOUDFLARE_STATIC_REDIRECT_LIMIT * 0.9) {
+    emitWarningAnnotation(
+      `${ruleCount} static redirects are within 10% of the Cloudflare Pages limit of ${CLOUDFLARE_STATIC_REDIRECT_LIMIT}`
+    );
+  }
 
   if (isDryRun) {
     console.log("\n[dry-run] Would write to public/_redirects");

@@ -57,7 +57,9 @@
   document.getElementById("theme-toggle")?.addEventListener("click", function () {
     var isDark = document.documentElement.classList.toggle("dark");
     var to = isDark ? "dark" : "light";
-    localStorage.setItem("theme", to);
+    try {
+      localStorage.setItem("theme", to);
+    } catch (e) {}
     track("theme_toggle", { to: to });
   });
 

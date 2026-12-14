@@ -1,6 +1,7 @@
-import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, DrizzleQueryError, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { extractCriteria } from "../../../src/lib/comparison-criteria";
-import { formatBytes } from "../../../src/lib/format";
+import { getBundleSizeDisplay } from "../../../src/lib/format";
+import { absoluteUrl } from "../../../src/lib/markdown/hub";
 import * as s from "../../../src/lib/schema";
 import { getPackageStatus } from "../../../src/lib/status";
 import type { McpDb } from "./db";
@@ -15,12 +16,11 @@ import { makeComparisonSlug, packageRouteSlug } from "./package-slug";
 import type {
   ComparePackagesInput,
   GetPackageDetailsInput,
-  GetPackageStatsInput,
   GetTrendingInput,
   SearchPackagesInput,
 } from "./schemas";
 
-interface PackageSummaryRow {
+export interface PackageSummaryRow {
   id: number;
   name: string;
   displayName: string | null;
@@ -44,32 +44,33 @@ const RELATED_COMPARISON_LIMIT = 20;
 
 export function createNeonMcpDataSource(db: McpDb): McpDataSource {
   return {
-    async searchPackages(input) {
-      return searchPackages(db, input);
-    },
-    async comparePackages(input) {
-      return comparePackages(db, input);
-    },
-    async getPackageStats(input) {
-      return getPackageStats(db, input);
-    },
-    async getTrending(input) {
-      return getTrending(db, input);
-    },
-    async getPackageDetails(input) {
-      return getPackageDetails(db, input);
-    },
+    searchPackages: (input) => withoutQueryDetails(searchPackages(db, input)),
+    comparePackages: (input) => withoutQueryDetails(comparePackages(db, input)),
+    getPackageStats: (input) =>
+      withoutQueryDetails(
+        getPackageSummaryRowByName(db, input.name).then((row) => getPackageStats(db, row))
+      ),
+    getTrending: (input) => withoutQueryDetails(getTrending(db, input)),
+    getPackageDetails: (input) => withoutQueryDetails(getPackageDetails(db, input)),
   };
 }
 
+async function withoutQueryDetails<T>(result: Promise<T>): Promise<T> {
+  try {
+    return await result;
+  } catch (error) {
+    if (!(error instanceof DrizzleQueryError)) throw error;
+    console.error(error);
+    throw new Error("devpick database query failed");
+  }
+}
+
 async function searchPackages(db: McpDb, input: SearchPackagesInput): Promise<McpPackageSummary[]> {
-  const pattern = `%${input.query}%`;
-  const rows = await packageSummaryQuery(db)
+  const pattern = `%${input.query.replace(/[\\%_]/g, "\\$&")}%`;
+  const weekly = weeklySubquery(db);
+  const rows = await packageSummaryQueryWithWeekly(db, weekly)
     .where(or(ilike(s.packages.name, pattern), ilike(s.packages.description, pattern)))
-    .orderBy(
-      sql`coalesce(${weeklySubquery(db).weeklyDownloads}, 0) desc`,
-      sql`${s.packages.name} asc`
-    )
+    .orderBy(sql`coalesce(${weekly.weeklyDownloads}, 0) desc`, asc(s.packages.name))
     .limit(input.limit);
 
   return rows.map(toPackageSummary);
@@ -80,12 +81,12 @@ async function comparePackages(
   input: ComparePackagesInput
 ): Promise<McpComparisonResult> {
   const summaries = await getPackageSummaryRowsByNames(db, [input.packageA, input.packageB]);
-  const packageA = summaries.find((pkg) => pkg.name === input.packageA);
-  const packageB = summaries.find((pkg) => pkg.name === input.packageB);
-  if (!packageA) throw new Error(`Package not found: ${input.packageA}`);
-  if (!packageB) throw new Error(`Package not found: ${input.packageB}`);
+  const inputA = summaries.find((pkg) => pkg.name === input.packageA);
+  const inputB = summaries.find((pkg) => pkg.name === input.packageB);
+  if (!inputA) throw new Error(`Package not found: ${input.packageA}`);
+  if (!inputB) throw new Error(`Package not found: ${input.packageB}`);
 
-  const slug = makeComparisonSlug(packageA.name, packageB.name);
+  const slug = makeComparisonSlug(inputA.name, inputB.name);
   const [comparison] = await db
     .select()
     .from(s.comparisons)
@@ -100,10 +101,13 @@ async function comparePackages(
       verdictText: null,
       generatedAt: null,
       criteria: null,
-      packageA: toPackageSummary(packageA),
-      packageB: toPackageSummary(packageB),
+      packageA: toPackageSummary(inputA),
+      packageB: toPackageSummary(inputB),
     };
   }
+
+  const [packageA, packageB] =
+    comparison.packageAId === inputB.id ? [inputB, inputA] : [inputA, inputB];
 
   return {
     comparisonAvailable: true,
@@ -117,8 +121,7 @@ async function comparePackages(
   };
 }
 
-async function getPackageStats(db: McpDb, input: GetPackageStatsInput): Promise<McpPackageStats> {
-  const row = await getPackageSummaryRowByName(db, input.name);
+async function getPackageStats(db: McpDb, row: PackageSummaryRow): Promise<McpPackageStats> {
   return {
     ...toPackageSummary(row),
     firstPublished: toIsoString(row.firstPublished),
@@ -142,31 +145,26 @@ async function getPackageDetails(
   db: McpDb,
   input: GetPackageDetailsInput
 ): Promise<McpPackageDetails> {
-  const stats = await getPackageStats(db, input);
   const row = await getPackageSummaryRowByName(db, input.name);
-
-  const [ai] = await db
-    .select()
-    .from(s.packageAiContent)
-    .where(eq(s.packageAiContent.packageId, row.id))
-    .limit(1);
-
-  const categories = await db
-    .select({
-      slug: s.categories.slug,
-      name: s.categories.name,
-    })
-    .from(s.packageCategories)
-    .innerJoin(s.categories, eq(s.packageCategories.categoryId, s.categories.id))
-    .where(eq(s.packageCategories.packageId, row.id))
-    .orderBy(asc(s.packageCategories.rank), asc(s.categories.name));
-
-  const comparisonRows = await db
-    .select()
-    .from(s.comparisons)
-    .where(or(eq(s.comparisons.packageAId, row.id), eq(s.comparisons.packageBId, row.id)))
-    .orderBy(desc(s.comparisons.generatedAt), asc(s.comparisons.slug))
-    .limit(RELATED_COMPARISON_LIMIT);
+  const [stats, [ai], categories, comparisonRows] = await Promise.all([
+    getPackageStats(db, row),
+    db.select().from(s.packageAiContent).where(eq(s.packageAiContent.packageId, row.id)).limit(1),
+    db
+      .select({
+        slug: s.categories.slug,
+        name: s.categories.name,
+      })
+      .from(s.packageCategories)
+      .innerJoin(s.categories, eq(s.packageCategories.categoryId, s.categories.id))
+      .where(eq(s.packageCategories.packageId, row.id))
+      .orderBy(asc(s.packageCategories.rank), asc(s.categories.name)),
+    db
+      .select()
+      .from(s.comparisons)
+      .where(or(eq(s.comparisons.packageAId, row.id), eq(s.comparisons.packageBId, row.id)))
+      .orderBy(desc(s.comparisons.generatedAt), asc(s.comparisons.slug))
+      .limit(RELATED_COMPARISON_LIMIT),
+  ]);
 
   const relatedPackageIds = [
     ...new Set(
@@ -218,10 +216,9 @@ function weeklySubquery(db: McpDb) {
   return db
     .select({
       packageId: s.dailyDownloads.packageId,
-      weeklyDownloads:
-        sql<number>`cast(coalesce(sum(${s.dailyDownloads.downloads}), 0) as integer)`.as(
-          "weekly_downloads"
-        ),
+      weeklyDownloads: sql<number>`cast(coalesce(sum(${s.dailyDownloads.downloads}), 0) as bigint)`
+        .mapWith(Number)
+        .as("weekly_downloads"),
     })
     .from(s.dailyDownloads)
     .where(sql`${s.dailyDownloads.day} >= current_date - 7`)
@@ -332,17 +329,21 @@ async function getMonthlyDownloads(db: McpDb, packageId: number) {
   }));
 }
 
-function toPackageSummary(row: PackageSummaryRow): McpPackageSummary {
+export function toPackageSummary(row: PackageSummaryRow): McpPackageSummary {
   return {
     name: row.name,
     displayName: row.displayName,
     slug: packageRouteSlug(row.name),
     description: row.description,
     latestVersion: row.latestVersion,
-    weeklyDownloads: row.weeklyDownloads ?? 0,
+    weeklyDownloads: Number(row.weeklyDownloads ?? 0),
     githubStars: row.githubStars,
     bundleGzipBytes: row.bundleGzipBytes,
-    bundleRawBytes: row.bundleRawBytes ?? row.installSizeBytes ?? row.unpackedSize,
+    bundleRawBytes: row.bundleRawBytes,
+    size: getBundleSizeDisplay(
+      { gzipSizeBytes: row.bundleGzipBytes, installSizeBytes: row.installSizeBytes },
+      row.unpackedSize
+    ),
     status: getPackageStatus({
       deprecated: row.deprecated,
       archived: row.archived,
@@ -352,7 +353,7 @@ function toPackageSummary(row: PackageSummaryRow): McpPackageSummary {
   };
 }
 
-function rankTrending(packages: McpPackageSummary[], limit: number): McpPackageSummary[] {
+export function rankTrending(packages: McpPackageSummary[], limit: number): McpPackageSummary[] {
   const candidates = packages.filter((pkg) => pkg.status !== "deprecated");
   const maxDownloads = Math.max(...candidates.map((pkg) => pkg.weeklyDownloads), 1);
   const maxStars = Math.max(...candidates.map((pkg) => pkg.githubStars ?? 0), 1);
@@ -368,10 +369,6 @@ function rankTrending(packages: McpPackageSummary[], limit: number): McpPackageS
     .map(({ pkg }) => pkg);
 }
 
-function absoluteUrl(path: string): string {
-  return `https://dp.arasmehmet.com${path}`;
-}
-
 function toIsoString(value: Date | string | null | undefined): string | null {
   if (!value) return null;
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
@@ -380,8 +377,4 @@ function toIsoString(value: Date | string | null | undefined): string | null {
 function toDateString(value: Date | string): string {
   if (value instanceof Date) return value.toISOString().slice(0, 10);
   return value;
-}
-
-export function formatPackageSize(bytes: number | null): string | null {
-  return bytes == null ? null : formatBytes(bytes);
 }

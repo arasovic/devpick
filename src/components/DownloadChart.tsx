@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback, useId } from "react";
+import { formatNumber } from "../lib/format";
 
 interface DataPoint {
   month: string;
@@ -13,12 +14,6 @@ interface Series {
 
 interface Props {
   series: Series[];
-}
-
-function fmtNum(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-  return String(n);
 }
 
 function fmtMonth(month: string): string {
@@ -74,7 +69,6 @@ export default function DownloadChart({ series }: Props) {
   const monthSet = new Set<string>();
   for (const s of series) for (const d of s.data) monthSet.add(d.month);
   const months = [...monthSet].sort();
-  if (months.length < 2) return null;
 
   const seriesMaps = series.map((s) => {
     const map = new Map<string, number>();
@@ -134,12 +128,14 @@ export default function DownloadChart({ series }: Props) {
     };
   }, [calcIndexFromSvg]);
 
+  if (months.length < 2) return null;
+
   const ariaLabel = `Download trends for ${series.map((s) => s.name).join(" and ")}`;
   const ariaDescription = `${series.length} download series from ${fmtMonth(months[0])} to ${fmtMonth(months[months.length - 1])}. Use left and right arrow keys to inspect monthly values.`;
   const hoveredSummary =
     hovered !== null
       ? `${fmtMonth(months[hovered])}: ${[...series]
-          .map((s, si) => `${s.name} ${fmtNum(seriesMaps[si].get(months[hovered]) ?? 0)}`)
+          .map((s, si) => `${s.name} ${formatNumber(seriesMaps[si].get(months[hovered]) ?? 0)}`)
           .join(", ")}`
       : undefined;
 
@@ -214,7 +210,7 @@ export default function DownloadChart({ series }: Props) {
               fontSize={layout.axisFontSize}
               fontFamily="var(--font-mono)"
             >
-              {fmtNum(t.value)}
+              {formatNumber(t.value)}
             </text>
           </g>
         ))}
@@ -326,7 +322,7 @@ export default function DownloadChart({ series }: Props) {
               <div key={s.name} className="flex items-center gap-2 whitespace-nowrap">
                 <span className="h-2 w-2 shrink-0" style={{ backgroundColor: s.color }} />
                 <span className="opacity-60">{s.name}:</span>
-                <span className="type-mono-strong ml-auto">{fmtNum(s.dlVal)}</span>
+                <span className="type-mono-strong ml-auto">{formatNumber(s.dlVal)}</span>
               </div>
             ))}
         </div>

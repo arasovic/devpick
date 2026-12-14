@@ -70,7 +70,6 @@ export interface CategoryPageData {
     slug: string;
     packageAName: string;
     packageBName: string;
-    totalStars: number;
     totalDownloads: number;
   }[];
 }
@@ -92,8 +91,6 @@ export interface TopComparisonData {
   slug: string;
   packageAName: string;
   packageBName: string;
-  totalDownloads: number;
-  totalStars: number;
 }
 
 export interface TopPackageData {

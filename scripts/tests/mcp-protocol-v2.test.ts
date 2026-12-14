@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { toInputJsonSchema } from "../../workers/mcp/src/json-schema";
 import worker from "../../workers/mcp/src/index";
+import { toolDefinitions } from "../../workers/mcp/src/tool-definitions";
 
 const protocolVersion = "2026-07-28";
 const endpoint = "https://dp-mcp.arasmehmet.com/mcp";
@@ -82,6 +84,46 @@ assert.deepEqual(
     "get-trending",
     "get-package-details",
   ]
+);
+
+const listedTools = (
+  modernToolsRpc.result as {
+    tools: { name: string; description: string; inputSchema: { properties: object } }[];
+  }
+).tools;
+assert.deepEqual(
+  listedTools.map((tool) => ({ name: tool.name, description: tool.description })),
+  toolDefinitions.map((tool) => ({ name: tool.name, description: tool.description }))
+);
+for (const [index, tool] of toolDefinitions.entries()) {
+  const documented = toInputJsonSchema(tool.inputSchema) as { properties: object };
+  assert.deepEqual(
+    Object.keys(listedTools[index].inputSchema.properties),
+    Object.keys(documented.properties)
+  );
+}
+
+const health = await worker.fetch(
+  new Request("https://dp-mcp.arasmehmet.com/health"),
+  env,
+  ctx as never
+);
+assert.deepEqual(
+  (await health.json()).tools,
+  listedTools.map((tool) => tool.name)
+);
+
+const openapi = await worker.fetch(
+  new Request("https://dp-mcp.arasmehmet.com/.well-known/openapi.json"),
+  env,
+  ctx as never
+);
+assert.deepEqual(
+  (await openapi.json())["x-mcp"].tools.map((tool: { name: string; description: string }) => ({
+    name: tool.name,
+    description: tool.description,
+  })),
+  listedTools.map((tool) => ({ name: tool.name, description: tool.description }))
 );
 
 const invalidModernCall = await worker.fetch(

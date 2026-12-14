@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { getClientIp, hashClientIp } from "../../functions/lib/feedback-store";
+import { getClientIp, hashClientIp, rateLimitKey } from "../../functions/lib/feedback-store";
 import { buildTelegramMessage, sendTelegramNotification } from "../../functions/lib/telegram";
 import type { FeedbackInput } from "../../functions/lib/feedback-core";
 
@@ -15,6 +15,22 @@ const hash = await hashClientIp("203.0.113.10", "test-secret");
 assert.match(hash, /^[a-f0-9]{64}$/);
 assert.equal(hash, await hashClientIp("203.0.113.10", "test-secret"));
 assert.notEqual(hash, await hashClientIp("203.0.113.10", "other-secret"));
+
+assert.equal(rateLimitKey("203.0.113.10"), "203.0.113.10");
+assert.equal(rateLimitKey("::ffff:203.0.113.10"), "203.0.113.10");
+assert.equal(rateLimitKey("2001:db8:1:2:3:4:5:6"), "2001:db8:1:2::/64");
+assert.equal(rateLimitKey("2001:0DB8:0001:0002::1"), "2001:db8:1:2::/64");
+assert.equal(rateLimitKey("2001:db8::1"), "2001:db8:0:0::/64");
+assert.equal(rateLimitKey("::1"), "0:0:0:0::/64");
+assert.equal(hash, await hashClientIp("::ffff:203.0.113.10", "test-secret"));
+assert.equal(
+  await hashClientIp("2001:db8:1:2:aaaa::1", "test-secret"),
+  await hashClientIp("2001:db8:1:2:bbbb::2", "test-secret")
+);
+assert.notEqual(
+  await hashClientIp("2001:db8:1:2::1", "test-secret"),
+  await hashClientIp("2001:db8:1:3::1", "test-secret")
+);
 
 assert.equal(
   getClientIp(
@@ -92,6 +108,17 @@ await assert.rejects(
   ),
   { message: "Telegram send failed: 500" }
 );
+
+let capturedSignal: AbortSignal | null | undefined;
+globalThis.fetch = (async (_url, init) => {
+  capturedSignal = init?.signal;
+  return new Response("{}", { status: 200 });
+}) as typeof fetch;
+await sendTelegramNotification(
+  { TELEGRAM_BOT_TOKEN: "test-token", TELEGRAM_CHAT_ID: "test-chat" },
+  "hello"
+);
+assert.ok(capturedSignal instanceof AbortSignal);
 
 globalThis.fetch = originalFetch;
 

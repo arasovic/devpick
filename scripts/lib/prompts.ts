@@ -16,9 +16,9 @@ export interface FactsFirstWriterPayload {
   editorialContext?: string;
 }
 
-export const FACTS_BLOCK_MAX_BYTES = 20_000;
-export const METRICS_BLOCK_MAX_BYTES = 4_000;
-export const EDITORIAL_BLOCK_MAX_BYTES = 2_000;
+const FACTS_BLOCK_MAX_BYTES = 20_000;
+const METRICS_BLOCK_MAX_BYTES = 4_000;
+const EDITORIAL_BLOCK_MAX_BYTES = 2_000;
 
 export class PromptBlockTooLargeError extends Error {
   constructor(block: string) {
@@ -507,7 +507,7 @@ function requirePackageGrounding(pkg: PackageData | GroundedPackageData): Ground
   return pkg.grounding;
 }
 
-export function buildAuthoritativeGroundingBlock(sources: GroundingSource[]): string {
+function buildAuthoritativeGroundingBlock(sources: GroundingSource[]): string {
   if (sources.length === 0) throw new Error("Missing authoritative grounding sources");
   const documents = sources
     .map(

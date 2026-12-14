@@ -4,41 +4,25 @@ import { jsonrepair } from "jsonrepair";
 import { z } from "zod";
 import type { ResolvedModel } from "./ai-overrides.ts";
 
-const MODEL_PRICING: Record<string, { input: number; output: number }> = {
-  "gpt-4.1-nano": { input: 0.1 / 1_000_000, output: 0.4 / 1_000_000 },
-  "gpt-4.1-mini": { input: 0.4 / 1_000_000, output: 1.6 / 1_000_000 },
-  "gpt-4.1": { input: 2.0 / 1_000_000, output: 8.0 / 1_000_000 },
-  "gpt-4o": { input: 2.5 / 1_000_000, output: 10 / 1_000_000 },
-  "gpt-5-nano": { input: 0.05 / 1_000_000, output: 0.4 / 1_000_000 },
-  "gpt-5-mini": { input: 0.25 / 1_000_000, output: 2 / 1_000_000 },
-  "gpt-5.6-luna": { input: 0.2 / 1_000_000, output: 1.2 / 1_000_000 },
-  "gemini-2.5-flash-lite": { input: 0.1 / 1_000_000, output: 0.4 / 1_000_000 },
-  "gemini-2.5-flash": { input: 0.15 / 1_000_000, output: 0.6 / 1_000_000 },
-  "gemini-3.1-flash-lite": { input: 0.25 / 1_000_000, output: 1.5 / 1_000_000 },
-  "google/gemini-2.5-flash-lite": { input: 0.1 / 1_000_000, output: 0.4 / 1_000_000 },
-  "google/gemini-2.5-flash": { input: 0.15 / 1_000_000, output: 0.6 / 1_000_000 },
-  "google/gemini-3.1-flash-lite": { input: 0.25 / 1_000_000, output: 1.5 / 1_000_000 },
-  "openai/gpt-4.1": { input: 2.0 / 1_000_000, output: 8.0 / 1_000_000 },
-  "openai/gpt-4.1-mini": { input: 0.4 / 1_000_000, output: 1.6 / 1_000_000 },
-  "openai/gpt-4.1-nano": { input: 0.1 / 1_000_000, output: 0.4 / 1_000_000 },
-  "openai/gpt-4o": { input: 2.5 / 1_000_000, output: 10 / 1_000_000 },
-  "openai/gpt-5-nano": { input: 0.05 / 1_000_000, output: 0.4 / 1_000_000 },
-  "openai/gpt-5-mini": { input: 0.25 / 1_000_000, output: 2 / 1_000_000 },
-  "openai/gpt-5.4-mini": { input: 0.75 / 1_000_000, output: 4.5 / 1_000_000 },
-  "openai/gpt-5.6-luna": { input: 0.2 / 1_000_000, output: 1.2 / 1_000_000 },
-  "openai/gpt-6-luna": { input: 0.1 / 1_000_000, output: 0.5 / 1_000_000 },
-  "openai/gpt-6-sol": { input: 2.0 / 1_000_000, output: 10 / 1_000_000 },
-  "anthropic/claude-haiku-4.5": { input: 1 / 1_000_000, output: 5 / 1_000_000 },
-  "x-ai/grok-4.3": { input: 1.25 / 1_000_000, output: 2.5 / 1_000_000 },
+const MODEL_PRICING_PER_MILLION: Record<string, { input: number; output: number }> = {
+  "openai/gpt-6-luna": { input: 0.1, output: 0.5 },
+  "openai/gpt-6-sol": { input: 2, output: 10 },
+  "openai/gpt-5.6-luna": { input: 0.2, output: 1.2 },
+  "openai/gpt-4.1": { input: 2, output: 8 },
+  "google/gemini-2.5-flash-lite": { input: 0.1, output: 0.4 },
 };
 
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 
-export function parseBudgetLimit(value: string | undefined): number {
-  const raw = value ?? "1.50";
+export function parseBudgetLimit(
+  value: string | undefined,
+  name = "AI_BUDGET_LIMIT",
+  fallback = "1.50"
+): number {
+  const raw = value ?? fallback;
   const parsed = Number(raw);
   if (raw.trim() === "" || !Number.isFinite(parsed) || parsed <= 0) {
-    throw new Error("AI_BUDGET_LIMIT must be a positive finite number");
+    throw new Error(`${name} must be a positive finite number`);
   }
   return parsed;
 }
@@ -93,10 +77,15 @@ export function getUsageStats() {
   };
 }
 
-export function getModelPricing(model: string): { input: number; output: number } {
-  const pricing = MODEL_PRICING[model];
+function getModelPricingPerMillion(model: string): { input: number; output: number } {
+  const pricing = MODEL_PRICING_PER_MILLION[model];
   if (!pricing) throw new Error(`Missing pricing for model: ${model}`);
   return pricing;
+}
+
+export function getModelPricing(model: string): { input: number; output: number } {
+  const pricing = getModelPricingPerMillion(model);
+  return { input: pricing.input / 1_000_000, output: pricing.output / 1_000_000 };
 }
 
 export function estimateCost(promptChars: number, maxOutputTokens: number, model: string): number {
@@ -178,9 +167,7 @@ export function parseTrackedResponse<T>(
 }
 
 function isRateLimitError(e: unknown): boolean {
-  if (e instanceof OpenAI.APIError && e.status === 429) return true;
-  const msg = (e as Error).message ?? "";
-  return msg.includes("429") || msg.includes("rate limit");
+  return e instanceof OpenAI.APIError && e.status === 429;
 }
 
 function describeRateLimitSource(e: unknown): string {
@@ -216,15 +203,24 @@ export async function callModel<T>(
         ],
         response_format: { type: "json_object" },
         max_tokens: maxTokens,
-        ...(modelConfig.reasoningEffort ? { reasoning: { effort: modelConfig.reasoningEffort } } : {}),
+        ...(modelConfig.reasoningEffort
+          ? { reasoning: { effort: modelConfig.reasoningEffort } }
+          : {}),
       } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming);
 
       const choice = response.choices[0];
+      if (!response.usage) {
+        trackUsage(model, {
+          prompt_tokens: Math.ceil((systemPrompt.length + userPrompt.length) / 4),
+          completion_tokens: maxTokens,
+        });
+        throw new Error(`Missing usage from ${model}; charged the worst-case estimate`);
+      }
       try {
         const { data, usage } = parseTrackedResponse(
           model,
           choice?.message?.content,
-          response.usage ?? { prompt_tokens: 0, completion_tokens: 0 },
+          response.usage,
           schema
         );
         return { data, model, usage, finishReason: choice?.finish_reason ?? null };

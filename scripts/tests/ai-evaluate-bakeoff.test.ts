@@ -1,12 +1,11 @@
 import "dotenv/config";
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
 import OpenAI from "openai";
-import { writeTextAtomic } from "../lib/ai-canary-artifacts";
-import { createOpenRouterClient } from "../lib/ai-canary-openrouter";
+import { createOpenRouterClient } from "../lib/openrouter-client";
 import {
-  EVALUATION_BAKEOFF_PRICES,
+  getBakeoffPrice,
   buildBatchChunks,
   estimateInputTokens,
   evaluateChunkResponse,
@@ -24,6 +23,11 @@ import { assertCatalogPreflight, type CatalogPreflightResult } from "../lib/open
 const fixturePath = "scripts/tests/fixtures/evaluation-bakeoff-w43.json";
 const artifactRoot = resolve("artifacts/ai-evaluate-bakeoff");
 const modelsUrl = "https://openrouter.ai/api/v1/models";
+
+async function writeArtifact(path: string, content: string): Promise<void> {
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, content, { flag: "wx" });
+}
 
 function out(message: string): void {
   process.stdout.write(`${message}\n`);
@@ -101,7 +105,7 @@ async function main(): Promise<void> {
         ],
         inputTokens: estimateInputTokens(largest.system, largest.user),
         maxOutputTokens: Math.max(...chunks.map((chunk) => chunk.maxTokens)),
-        maxPrice: EVALUATION_BAKEOFF_PRICES[variant.model]!,
+        maxPrice: getBakeoffPrice(variant.model),
         reasoningEffort: null,
       })
     );
@@ -185,7 +189,7 @@ async function main(): Promise<void> {
         };
         attempts.push(attempt);
         spent += observedCost;
-        await writeTextAtomic(
+        await writeArtifact(
           resolve(
             runDirectory,
             modelKey(variant.label),
@@ -237,11 +241,11 @@ async function main(): Promise<void> {
   }
 
   const table = renderMetricsTable(rows);
-  await writeTextAtomic(
+  await writeArtifact(
     resolve(runDirectory, "summary.json"),
     `${JSON.stringify({ runId, projected, spent, rows, verdictsByRun }, null, 2)}\n`
   );
-  await writeTextAtomic(
+  await writeArtifact(
     resolve(runDirectory, "summary.md"),
     `# Evaluation model bake-off\n\n- Run: \`${runId}\`\n- Fixture: \`${fixturePath}\`\n- Spent: $${spent.toFixed(4)} (cap $${options.maxCost.toFixed(2)})\n\n${table}`
   );

@@ -1,91 +1,43 @@
-import { useState, useEffect, useRef, useCallback } from "react";
-import Fuse from "fuse.js";
+import { useState, useEffect, useRef } from "react";
 import { track } from "../lib/analytics";
+import type { SearchIndexItem } from "../lib/types";
 import { isSafeInternalPath } from "../lib/url";
-
-interface SearchItem {
-  type: "package" | "category" | "comparison";
-  name: string;
-  description?: string;
-  slug: string;
-  url: string;
-}
-
-const TYPE_LABELS: Record<SearchItem["type"], string> = {
-  package: "Package",
-  category: "Category",
-  comparison: "Comparison",
-};
-
-const TYPE_COLORS: Record<SearchItem["type"], string> = {
-  package: "border border-amber/40 text-amber",
-  category: "border border-rule-strong/30 text-mute dark:text-mute-dark dark:border-bone/30",
-  comparison: "border border-go/40 text-go",
-};
-
-const MAX_RESULTS = 8;
+import { SearchTypeBadge, useSearchIndex } from "./search";
 
 export default function SearchBar() {
+  const { failed, load, search } = useSearchIndex();
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<SearchItem[]>([]);
+  const [term, setTerm] = useState("");
+  const [results, setResults] = useState<SearchIndexItem[]>([]);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [isOpen, setIsOpen] = useState(false);
   const [navigatingUrl, setNavigatingUrl] = useState<string | null>(null);
-  const [fetchError, setFetchError] = useState(false);
 
-  const fuseRef = useRef<Fuse<SearchItem> | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const lastZeroQuery = useRef<string | null>(null);
 
   useEffect(() => {
-    fetch("/search-index.json")
-      .then((r) => r.json())
-      .then((data: SearchItem[]) => {
-        const fuse = new Fuse(data, {
-          keys: [
-            { name: "name", weight: 2 },
-            { name: "description", weight: 1 },
-          ],
-          threshold: 0.3,
-        });
-        fuseRef.current = fuse;
-        const q = new URLSearchParams(window.location.search).get("q");
-        if (q) {
-          setQuery(q);
-          const hits = fuse.search(q, { limit: MAX_RESULTS });
-          setResults(hits.map((h) => h.item));
-          setActiveIndex(-1);
-          setIsOpen(hits.length > 0);
-          inputRef.current?.focus();
-        }
-      })
-      .catch(() => {
-        setFetchError(true);
-      });
-  }, []);
+    load();
+    const initialQuery = new URLSearchParams(window.location.search).get("q");
+    if (initialQuery) {
+      setQuery(initialQuery);
+      setTerm(initialQuery);
+      inputRef.current?.focus();
+    }
+  }, [load]);
 
-  const search = useCallback((term: string) => {
-    if (!fuseRef.current || !term.trim()) {
-      setResults([]);
-      setIsOpen(false);
-      return;
-    }
-    const hits = fuseRef.current.search(term, { limit: MAX_RESULTS });
-    setResults(hits.map((h) => h.item));
+  useEffect(() => {
+    const items = search(term);
+    setResults(items);
     setActiveIndex(-1);
-    setIsOpen(hits.length > 0);
-    if (hits.length === 0 && lastZeroQuery.current !== term) {
-      lastZeroQuery.current = term;
-      track("search_zero", { q: term });
-    }
-  }, []);
+    setIsOpen(items.length > 0);
+  }, [term, search]);
 
   const handleChange = (value: string) => {
     setQuery(value);
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => search(value), 150);
+    debounceRef.current = setTimeout(() => setTerm(value), 150);
   };
 
   const navigate = (url: string) => {
@@ -144,6 +96,7 @@ export default function SearchBar() {
     <div className="relative w-full">
       <div className="relative">
         <svg
+          aria-hidden="true"
           className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-mute dark:text-mute-dark"
           fill="none"
           viewBox="0 0 24 24"
@@ -176,7 +129,7 @@ export default function SearchBar() {
         />
       </div>
 
-      {fetchError && <p className="mt-2 text-center text-sm text-scarlet">Search unavailable</p>}
+      {failed && <p className="mt-2 text-center text-sm text-scarlet">Search unavailable</p>}
 
       {isOpen && results.length > 0 && (
         <ul
@@ -204,11 +157,7 @@ export default function SearchBar() {
                 navigate(item.url);
               }}
             >
-              <span
-                className={`shrink-0 px-2 py-0.5 type-mono-strong text-[9.5px] uppercase tracking-[0.12em] ${TYPE_COLORS[item.type]}`}
-              >
-                {TYPE_LABELS[item.type]}
-              </span>
+              <SearchTypeBadge type={item.type} />
               <div className="min-w-0 flex-1">
                 <div className="truncate type-mono-strong text-[13px]">
                   {item.type === "comparison" && item.name.includes(" vs ")

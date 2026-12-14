@@ -13,5 +13,6 @@ export function writeStepOutput(name: string, value: string): void {
 }
 
 export function emitWarningAnnotation(message: string): void {
-  process.stdout.write(`::warning::${message}\n`);
+  const escaped = message.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
+  process.stdout.write(`::warning::${escaped}\n`);
 }

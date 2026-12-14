@@ -1,9 +1,10 @@
 import { sql } from "drizzle-orm";
 import seedData from "../data/seed-packages.json";
-import { db } from "./lib/db";
+import { db, warmupDb } from "./lib/db";
 import { buildSeedLinkRows, selectSeedPackageNames } from "./lib/seed-selection";
 
 async function main() {
+  await warmupDb();
   console.info("Seeding database...");
 
   const categoryRows = seedData.categories.map((category) => ({

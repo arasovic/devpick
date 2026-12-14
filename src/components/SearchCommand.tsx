@@ -1,83 +1,41 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import Fuse from "fuse.js";
 import { track } from "../lib/analytics";
+import type { SearchIndexItem } from "../lib/types";
 import { isSafeInternalPath } from "../lib/url";
-
-interface SearchItem {
-  type: "package" | "category" | "comparison";
-  name: string;
-  description?: string;
-  slug: string;
-  url: string;
-}
-
-const TYPE_LABELS: Record<SearchItem["type"], string> = {
-  package: "Package",
-  category: "Category",
-  comparison: "Comparison",
-};
-
-const TYPE_COLORS: Record<SearchItem["type"], string> = {
-  package: "border border-amber/40 text-amber",
-  category: "border border-rule-strong/30 text-mute dark:text-mute-dark dark:border-bone/30",
-  comparison: "border border-go/40 text-go",
-};
-
-const MAX_RESULTS = 8;
+import { SearchTypeBadge, useSearchIndex } from "./search";
 
 interface SearchCommandProps {
   showTrigger?: boolean;
 }
 
 export default function SearchCommand({ showTrigger = true }: SearchCommandProps) {
+  const { loading, failed, load, search } = useSearchIndex();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<SearchItem[]>([]);
+  const [results, setResults] = useState<SearchIndexItem[]>([]);
   const [activeIndex, setActiveIndex] = useState(-1);
-  const [loading, setLoading] = useState(false);
-  const [fetchError, setFetchError] = useState(false);
   const [navigatingUrl, setNavigatingUrl] = useState<string | null>(null);
-  const fuseRef = useRef<Fuse<SearchItem> | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const lastZeroQuery = useRef<string | null>(null);
+  const returnFocusTo = useRef<HTMLElement | null>(null);
   const id = useId();
   const listboxId = `${id}-command-listbox`;
   const activeId = activeIndex >= 0 ? `${id}-command-result-${activeIndex}` : undefined;
 
-  const loadIndex = useCallback(() => {
-    if (fuseRef.current || loading) return;
-    setLoading(true);
-    setFetchError(false);
-    fetch("/search-index.json")
-      .then((response) => response.json())
-      .then((data: SearchItem[]) => {
-        fuseRef.current = new Fuse(data, {
-          keys: [
-            { name: "name", weight: 2 },
-            { name: "description", weight: 1 },
-          ],
-          threshold: 0.3,
-        });
-        setLoading(false);
-      })
-      .catch(() => {
-        setLoading(false);
-        setFetchError(true);
-      });
-  }, [loading]);
-
   const openPalette = useCallback(() => {
+    if (!returnFocusTo.current && document.activeElement instanceof HTMLElement) {
+      returnFocusTo.current = document.activeElement;
+    }
     setOpen(true);
-    loadIndex();
+    load();
     window.setTimeout(() => inputRef.current?.focus(), 0);
-  }, [loadIndex]);
+  }, [load]);
 
   const closePalette = useCallback(() => {
     setOpen(false);
     setQuery("");
-    setResults([]);
-    setActiveIndex(-1);
     setNavigatingUrl(null);
+    returnFocusTo.current?.focus();
+    returnFocusTo.current = null;
   }, []);
 
   useEffect(() => {
@@ -102,26 +60,11 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
     };
   }, [open]);
 
-  const search = useCallback((term: string) => {
-    if (!fuseRef.current || !term.trim()) {
-      setResults([]);
-      setActiveIndex(-1);
-      return;
-    }
-    const hits = fuseRef.current.search(term, { limit: MAX_RESULTS });
-    const next = hits.map((hit) => hit.item);
-    setResults(next);
-    setActiveIndex(next.length > 0 ? 0 : -1);
-    if (next.length === 0 && lastZeroQuery.current !== term) {
-      lastZeroQuery.current = term;
-      track("search_zero", { q: term });
-    }
-  }, []);
-
-  const handleChange = (value: string) => {
-    setQuery(value);
-    search(value);
-  };
+  useEffect(() => {
+    const items = search(query);
+    setResults(items);
+    setActiveIndex(items.length > 0 ? 0 : -1);
+  }, [query, search]);
 
   const navigate = (url: string) => {
     if (!isSafeInternalPath(url)) return;
@@ -166,6 +109,7 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
           onClick={openPalette}
         >
           <svg
+            aria-hidden="true"
             className="h-4 w-4 -translate-y-0.5"
             fill="none"
             viewBox="0 0 24 24"
@@ -198,6 +142,7 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
           <div className="mx-auto w-full max-w-[680px] bg-lab dark:bg-coal border border-rule-strong dark:border-bone">
             <div className="flex items-center border-b border-rule dark:border-rule-dark px-4">
               <svg
+                aria-hidden="true"
                 className="h-5 w-5 text-mute dark:text-mute-dark"
                 fill="none"
                 viewBox="0 0 24 24"
@@ -221,7 +166,7 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
                 aria-label="Search packages, categories, and comparisons"
                 placeholder={loading ? "Loading search index..." : "Search packages, categories..."}
                 value={query}
-                onChange={(e) => handleChange(e.target.value)}
+                onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={handleKeyDown}
                 className="h-14 min-w-0 flex-1 bg-transparent px-3 type-mono text-[14px] text-ink outline-none placeholder:text-mute dark:text-bone dark:placeholder:text-mute-dark"
               />
@@ -235,17 +180,17 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
               </button>
             </div>
 
-            {fetchError && (
+            {failed && (
               <div className="px-4 py-5 type-body text-[13px] text-scarlet">Search unavailable</div>
             )}
 
-            {!fetchError && query.trim() && results.length === 0 && !loading && (
+            {!failed && query.trim() && results.length === 0 && !loading && (
               <div className="px-4 py-5 type-body text-[13px] text-mute dark:text-mute-dark">
                 No results
               </div>
             )}
 
-            {!query.trim() && !loading && !fetchError && (
+            {!query.trim() && !loading && !failed && (
               <div className="px-4 py-5 type-body text-[13px] text-mute dark:text-mute-dark">
                 Type a package, category, or comparison.
               </div>
@@ -272,11 +217,7 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
                       navigate(item.url);
                     }}
                   >
-                    <span
-                      className={`shrink-0 px-2 py-0.5 type-mono-strong text-[9.5px] uppercase tracking-[0.12em] ${TYPE_COLORS[item.type]}`}
-                    >
-                      {TYPE_LABELS[item.type]}
-                    </span>
+                    <SearchTypeBadge type={item.type} />
                     <span className="min-w-0">
                       <span className="block truncate type-mono-strong text-[13px] text-ink dark:text-bone">
                         {item.name}

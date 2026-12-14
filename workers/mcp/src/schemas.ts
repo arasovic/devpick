@@ -7,10 +7,15 @@ export const searchPackagesInputSchema = z.object({
   limit: z.number().int().min(1).max(50).default(10),
 });
 
-export const comparePackagesInputSchema = z.object({
-  packageA: packageNameSchema,
-  packageB: packageNameSchema,
-});
+export const comparePackagesInputSchema = z
+  .object({
+    packageA: packageNameSchema,
+    packageB: packageNameSchema,
+  })
+  .refine((input) => input.packageA !== input.packageB, {
+    message: "packageA and packageB must be different packages",
+    path: ["packageB"],
+  });
 
 export const getPackageStatsInputSchema = z.object({
   name: packageNameSchema,
