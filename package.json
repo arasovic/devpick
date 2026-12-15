@@ -68,7 +68,7 @@
     "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.1.18",
     "astro": "^5.17.1",
-    "drizzle-orm": "^0.45.1",
+    "drizzle-orm": "^0.45.2",
     "fuse.js": "^7.1.0",
     "jsonrepair": "^3.13.2",
     "openai": "^6.18.0",
@@ -76,7 +76,7 @@
     "react-dom": "^19.2.4",
     "satori": "^0.19.1",
     "tailwindcss": "^4.1.18",
-    "zod": "^4.4.3"
+    "zod": "^4.6.6"
   },
   "pnpm": {
     "overrides": {

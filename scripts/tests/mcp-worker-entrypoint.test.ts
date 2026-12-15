@@ -17,10 +17,10 @@ assert.match(workspace, /workers\/mcp/);
 const workerPackage = JSON.parse(readFileSync("workers/mcp/package.json", "utf8"));
 assert.equal(workerPackage.name, "@devpick/mcp");
 assert.equal(workerPackage.private, true);
-assert.equal(workerPackage.dependencies["@modelcontextprotocol/sdk"], "1.30.0");
-assert.equal(workerPackage.dependencies["@modelcontextprotocol/server"], "2.0.0");
-assert.equal(workerPackage.dependencies.agents, "0.20.1");
-assert.equal(workerPackage.dependencies.zod, "^4.4.3");
+assert.equal(workerPackage.dependencies["@modelcontextprotocol/sdk"], "1.32.1");
+assert.equal(workerPackage.dependencies["@modelcontextprotocol/server"], "2.3.1");
+assert.equal(workerPackage.dependencies.agents, "0.28.1");
+assert.equal(workerPackage.dependencies.zod, "^4.6.6");
 
 const wranglerConfig = readFileSync("workers/mcp/wrangler.toml", "utf8");
 assert.match(wranglerConfig, /name = "devpick-mcp"/);
