@@ -113,18 +113,19 @@ export default function DownloadChart({ series }: Props) {
     const svg = svgRef.current;
     if (!svg) return;
     const handleTouch = (e: TouchEvent) => {
-      e.preventDefault();
       const idx = calcIndexFromSvg(e.touches[0].clientX);
       if (idx !== null) setHovered(idx);
     };
-    svg.addEventListener("touchstart", handleTouch, { passive: false });
-    svg.addEventListener("touchmove", handleTouch, { passive: false });
+    svg.addEventListener("touchstart", handleTouch, { passive: true });
+    svg.addEventListener("touchmove", handleTouch, { passive: true });
     const handleTouchEnd = () => setHovered(null);
     svg.addEventListener("touchend", handleTouchEnd);
+    svg.addEventListener("touchcancel", handleTouchEnd);
     return () => {
       svg.removeEventListener("touchstart", handleTouch);
       svg.removeEventListener("touchmove", handleTouch);
       svg.removeEventListener("touchend", handleTouchEnd);
+      svg.removeEventListener("touchcancel", handleTouchEnd);
     };
   }, [calcIndexFromSvg]);
 
@@ -153,13 +154,17 @@ export default function DownloadChart({ series }: Props) {
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
         className="h-full w-full"
+        style={{ touchAction: "pan-y" }}
         preserveAspectRatio="xMidYMid meet"
         role="img"
         aria-roledescription="line chart"
         aria-labelledby={`${titleId} ${descId}`}
         aria-describedby={hoveredSummary ? tooltipId : undefined}
         tabIndex={0}
-        onFocus={() => setHovered((current) => current ?? months.length - 1)}
+        onFocus={(e) => {
+          if (e.currentTarget.matches(":focus-visible"))
+            setHovered((current) => current ?? months.length - 1);
+        }}
         onBlur={() => setHovered(null)}
         onKeyDown={(e) => {
           if (e.key === "ArrowLeft") {
@@ -294,9 +299,9 @@ export default function DownloadChart({ series }: Props) {
           height={CH}
           fill="transparent"
           style={{ pointerEvents: "all" }}
-          onMouseMove={(e) => {
+          onPointerMove={(e) => {
             const svg = e.currentTarget.ownerSVGElement;
-            if (svg) setHovered(calcIndex(e.clientX, svg));
+            if (svg && e.pointerType !== "touch") setHovered(calcIndex(e.clientX, svg));
           }}
           onMouseLeave={() => setHovered(null)}
         />

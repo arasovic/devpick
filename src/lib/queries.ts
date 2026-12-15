@@ -99,10 +99,17 @@ const getCachedEnrichments = once(async (): Promise<EnrichmentMaps> => {
 
 const getCachedPackages = once(() => db.select().from(s.packages));
 const getCachedComparisons = once(() => db.select().from(s.comparisons));
-const getCachedCategories = once(() => db.select().from(s.categories));
 const getCachedPkgCats = once(() =>
   db.select().from(s.packageCategories).orderBy(asc(s.packageCategories.rank))
 );
+const getCachedCategories = once(async () => {
+  const [allCats, allPkgCats] = await Promise.all([
+    db.select().from(s.categories),
+    getCachedPkgCats(),
+  ]);
+  const usedCategoryIds = new Set(allPkgCats.map((pc) => pc.categoryId));
+  return allCats.filter((cat) => usedCategoryIds.has(cat.id));
+});
 
 export const getCachedMonthlyDownloads = once(() => getMonthlyDownloads());
 
@@ -389,7 +396,7 @@ export async function getHomePageData(): Promise<HomePageData> {
     categories,
     stats: {
       packageCount: allPackages.length,
-      comparisonCount: allComparisons.length,
+      comparisonCount: allComparisons.filter(isPairedComparison).length,
       categoryCount: allCategories.length,
     },
   };
@@ -426,12 +433,10 @@ export async function getSearchIndexData(): Promise<SearchIndexItem[]> {
     });
   }
 
-  for (const comp of allComparisons) {
-    const aName = comp.packageAId != null ? (pkgNameMap.get(comp.packageAId) ?? "") : "";
-    const bName = comp.packageBId != null ? (pkgNameMap.get(comp.packageBId) ?? "") : "";
+  for (const comp of allComparisons.filter(isPairedComparison)) {
     items.push({
       type: "comparison",
-      name: `${aName} vs ${bName}`,
+      name: `${pkgNameMap.get(comp.packageAId) ?? ""} vs ${pkgNameMap.get(comp.packageBId) ?? ""}`,
       slug: comp.slug,
       url: `/${comp.slug}`,
     });
@@ -440,7 +445,7 @@ export async function getSearchIndexData(): Promise<SearchIndexItem[]> {
   return items;
 }
 
-export async function getMonthlyDownloads(): Promise<Map<number, MonthlyDownloadPoint[]>> {
+async function getMonthlyDownloads(): Promise<Map<number, MonthlyDownloadPoint[]>> {
   await warmupDb();
   const rows = await db
     .select()

@@ -48,7 +48,7 @@ const onceBody = queriesSource.slice(onceStart, onceEnd);
 assert.ok(onceBody.indexOf("warmupDb()") >= 0);
 assert.ok(onceBody.indexOf("warmupDb()") < onceBody.indexOf(".then(fn)"));
 
-const monthlyStart = queriesSource.indexOf("export async function getMonthlyDownloads");
+const monthlyStart = queriesSource.indexOf("async function getMonthlyDownloads");
 const monthlyBody = queriesSource.slice(monthlyStart);
 assert.ok(monthlyBody.indexOf("await warmupDb()") >= 0);
 assert.ok(monthlyBody.indexOf("await warmupDb()") < monthlyBody.indexOf("await db"));

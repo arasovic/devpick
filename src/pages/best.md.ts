@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { markdownResponse, renderHubMarkdown } from "../lib/markdown/hub";
+import { formatCount } from "../lib/format";
 import { getAllCategoriesWithData } from "../lib/queries";
 
 export const GET: APIRoute = async () => {
@@ -15,7 +16,7 @@ export const GET: APIRoute = async () => {
           .map((category) => ({
             label: category.name,
             path: `/best/${category.slug}`,
-            description: `${category.packages.length} packages, ${category.comparisons.length} comparisons`,
+            description: `${formatCount(category.packages.length, "package")}, ${formatCount(category.comparisons.length, "comparison")}`,
           }))
           .sort((a, b) => a.label.localeCompare(b.label)),
       },

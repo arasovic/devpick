@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { getAllCategoriesWithData, getTopComparisons, getTopPackages } from "../lib/queries";
 import { absoluteUrl, finish, text } from "../lib/markdown/hub";
+import { formatCount } from "../lib/format";
 
 export const GET: APIRoute = async () => {
   const [categories, topComparisons, topPackages] = await Promise.all([
@@ -20,7 +21,7 @@ export const GET: APIRoute = async () => {
   const lines = [
     "# devpick",
     "",
-    "> Decision engine for npm packages. Side-by-side comparisons with live npm metrics, GitHub data, bundle measurements, and AI-written verdicts.",
+    "> Decision engine for npm packages. Side-by-side comparisons with npm metrics, GitHub data, bundle measurements, and AI-written verdicts.",
     "",
     "## What devpick is",
     "",
@@ -70,7 +71,7 @@ export const GET: APIRoute = async () => {
     "",
     ...sortedCategories.map(
       (category) =>
-        `- [${text(category.name)}](${absoluteUrl(`/best/${category.slug}`)}) - ${category.packageCount} packages`
+        `- [${text(category.name)}](${absoluteUrl(`/best/${category.slug}`)}) - ${formatCount(category.packageCount, "package")}`
     ),
     "",
     "## Top comparisons",
@@ -84,7 +85,7 @@ export const GET: APIRoute = async () => {
     "",
     ...topPackages.map(
       (pkg) =>
-        `- [${text(pkg.name)}](${absoluteUrl(`/pkg/${pkg.name}`)}) - ${text(pkg.description ?? `${pkg.weeklyDownloads} downloads/week`)}`
+        `- [${text(pkg.name)}](${absoluteUrl(`/pkg/${pkg.name}`)}) - ${text(pkg.description || `${pkg.weeklyDownloads} downloads/week`)}`
     ),
     "",
     "## Source data",

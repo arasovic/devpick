@@ -5,9 +5,14 @@ export function formatBytes(bytes: number): string {
 }
 
 export function formatNumber(n: number): string {
+  if (n >= 999_950_000) return `${(n / 1_000_000_000).toFixed(1)}B`;
   if (n >= 999_950) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
   return String(n);
+}
+
+export function formatCount(count: number, singular: string, plural = `${singular}s`): string {
+  return `${count} ${count === 1 ? singular : plural}`;
 }
 
 export function timeAgo(date: Date | string): string {
@@ -37,7 +42,7 @@ export function escapeHtml(text: string): string {
 }
 
 export function safeJsonLd(obj: Record<string, unknown>): string {
-  return JSON.stringify(obj).replace(/<\//g, "<\\/");
+  return JSON.stringify(obj).replace(/</g, "\\u003c");
 }
 
 export function formatProse(text: string): string {
@@ -80,6 +85,13 @@ export function getBundleSizeDisplay(
     return { label: "Publish Size", value: formatBytes(unpackedSize), bytes: unpackedSize };
   }
   return null;
+}
+
+export function formatBundleSizeValue(
+  display: { label: string; value: string } | null | undefined
+): string | null {
+  if (!display) return null;
+  return display.label === "Gzip Size" ? display.value : `${display.value} (${display.label})`;
 }
 
 export function truncateAtSentence(text: string, max: number): string {

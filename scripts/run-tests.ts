@@ -454,6 +454,11 @@ const tests: TestDefinition[] = [
     tags: ["security"],
   },
   {
+    name: "src-review-fixes",
+    file: "scripts/tests/src-review-fixes.test.ts",
+    tags: ["ui", "seo", "review"],
+  },
+  {
     name: "weekly-discovery-pr-workflow",
     file: "scripts/tests/weekly-discovery-pr-workflow.test.ts",
     tags: ["ci", "security"],

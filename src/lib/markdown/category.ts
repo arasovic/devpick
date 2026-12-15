@@ -1,4 +1,4 @@
-import { getBundleSizeDisplay } from "../format";
+import { formatBundleSizeValue, getBundleSizeDisplay } from "../format";
 import { getPackageStatusFromStats } from "../status";
 import type { CategoryPageData } from "../types";
 import { absoluteUrl, finish, metricNumber, tableCell, text } from "./hub";
@@ -24,10 +24,10 @@ export function renderCategoryMarkdown(category: CategoryPageData): string {
   ];
 
   for (const pkg of packages) {
-    const bundle = getBundleSizeDisplay(pkg.bundle, pkg.unpackedSize);
+    const bundle = formatBundleSizeValue(getBundleSizeDisplay(pkg.bundle, pkg.unpackedSize));
     const status = getPackageStatusFromStats(pkg).toUpperCase();
     lines.push(
-      `| [${tableCell(pkg.name)}](${absoluteUrl(`/pkg/${pkg.name}`)}) | ${metricNumber(pkg.weeklyDownloads)} | ${tableCell(bundle?.value)} | ${metricNumber(pkg.github?.stars)} | ${status} |`
+      `| [${tableCell(pkg.name)}](${absoluteUrl(`/pkg/${pkg.name}`)}) | ${metricNumber(pkg.weeklyDownloads)} | ${tableCell(bundle)} | ${metricNumber(pkg.github?.stars)} | ${status} |`
     );
   }
 

@@ -1,7 +1,16 @@
-import { getBundleSizeDisplay } from "../format";
+import { formatBundleSizeValue, getBundleSizeDisplay } from "../format";
 import { getPackageStatusFromStats } from "../status";
 import type { ComparisonPageData, PackageWithStats } from "../types";
-import { absoluteUrl, finish, isoDate, metricNumber, prose, tableCell, text } from "./hub";
+import {
+  absoluteUrl,
+  bulletList,
+  finish,
+  isoDate,
+  metricNumber,
+  prose,
+  tableCell,
+  text,
+} from "./hub";
 
 export function renderComparisonMarkdown(comparison: ComparisonPageData): string {
   const { packageA, packageB } = comparison;
@@ -19,9 +28,9 @@ export function renderComparisonMarkdown(comparison: ComparisonPageData): string
     "",
     "## Quick verdict",
     "",
-    `**${packageA.name}**: ${text(packageA.ai?.whenToUse ?? packageA.ai?.summary ?? packageA.description)}`,
+    quickVerdict(packageA),
     "",
-    `**${packageB.name}**: ${text(packageB.ai?.whenToUse ?? packageB.ai?.summary ?? packageB.description)}`,
+    quickVerdict(packageB),
     "",
     "## Metrics",
     "",
@@ -70,9 +79,13 @@ export function renderComparisonMarkdown(comparison: ComparisonPageData): string
   return finish(lines);
 }
 
+function quickVerdict(pkg: PackageWithStats): string {
+  if (pkg.ai?.whenToUse) return `**${pkg.name}**:\n\n${bulletList(pkg.ai.whenToUse)}`;
+  return `**${pkg.name}**: ${text(pkg.ai?.summary || pkg.description)}`;
+}
+
 function bundleSize(pkg: PackageWithStats): string {
-  const bundle = getBundleSizeDisplay(pkg.bundle, pkg.unpackedSize);
-  return tableCell(bundle?.value);
+  return tableCell(formatBundleSizeValue(getBundleSizeDisplay(pkg.bundle, pkg.unpackedSize)));
 }
 
 function status(pkg: PackageWithStats): string {

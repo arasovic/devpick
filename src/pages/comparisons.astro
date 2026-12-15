@@ -36,7 +36,7 @@ const collectionLd = safeJsonLd({
   name: "All npm Package Comparisons",
   description,
   url: pageUrl,
-  numberOfItems: totalComparisons,
+  mainEntity: { "@type": "ItemList", numberOfItems: totalComparisons },
 });
 ---
 
@@ -52,8 +52,8 @@ const collectionLd = safeJsonLd({
 
   <nav aria-label="Breadcrumb" class="mb-6 type-mono text-[11px] text-mute dark:text-mute-dark">
     <a href="/" class="hover:text-amber">Home</a>
-    <span class="mx-1.5 opacity-50">/</span>
-    <span class="text-ink dark:text-bone">All Comparisons</span>
+    <span class="mx-1.5 opacity-50" aria-hidden="true">/</span>
+    <span class="text-ink dark:text-bone" aria-current="page">All Comparisons</span>
   </nav>
 
   <EyebrowLabel>ALL COMPARISONS</EyebrowLabel>

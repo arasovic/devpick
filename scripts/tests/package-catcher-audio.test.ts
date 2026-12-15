@@ -15,3 +15,4 @@ assert.equal(
 assert.doesNotMatch(source, /function\s+ac\s*\(\s*\)/);
 assert.match(source, /useRef<AudioContext \| null>\(null\)/);
 assert.match(source, /getAudioContext/);
+assert.match(source, /Math\.min\(now - state\.lastFrameAt, 50\)/);

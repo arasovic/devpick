@@ -6,7 +6,7 @@ import ComparisonRow from "../components/primitives/ComparisonRow.astro";
 import PackageRow from "../components/primitives/PackageRow.astro";
 import { getHomePageData } from "../lib/queries";
 import { getPackageStatus } from "../lib/status";
-import { formatNumber, safeJsonLd } from "../lib/format";
+import { formatCount, formatNumber, safeJsonLd } from "../lib/format";
 import { SITE_URL } from "../lib/url";
 
 const data = await getHomePageData();
@@ -87,7 +87,7 @@ const description =
         >
           <span class="type-display text-[13.5px] break-words">{cat.name}</span>
           <span class="type-mono-strong text-[11.5px] text-right whitespace-nowrap">
-            {cat.packageCount} packages
+            {formatCount(cat.packageCount, "package")}
           </span>
           <span class="hidden sm:inline-block type-mono-strong text-[10px] tracking-[0.12em] text-amber text-right">
             →

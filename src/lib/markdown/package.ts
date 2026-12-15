@@ -1,4 +1,4 @@
-import { formatBytes, getBundleSizeDisplay } from "../format";
+import { formatBundleSizeValue, formatBytes, getBundleSizeDisplay } from "../format";
 import { getPackageStatusFromStats } from "../status";
 import type { PackagePageData } from "../types";
 import {
@@ -19,7 +19,7 @@ export function renderPackageMarkdown(pkg: PackagePageData): string {
   const lines = [
     `# ${text(pkg.name)}`,
     "",
-    `> ${text(pkg.description ?? pkg.ai?.summary ?? `${pkg.name} package profile`)}`,
+    `> ${text(pkg.description || pkg.ai?.summary || `${pkg.name} package profile`)}`,
     "",
     `**Source**: ${absoluteUrl(`/pkg/${pkg.name}`)}`,
     `**Latest version**: ${text(pkg.latestVersion)} (published ${isoDate(pkg.lastPublished)})`,
@@ -31,19 +31,27 @@ export function renderPackageMarkdown(pkg: PackagePageData): string {
     "|---|---|",
     `| Downloads/week | ${metricNumber(pkg.weeklyDownloads)} |`,
     `| GitHub stars | ${metricNumber(pkg.github?.stars)} |`,
-    `| Bundle size | ${tableCell(bundle?.value)} |`,
-    `| Unpacked size | ${pkg.unpackedSize == null ? "Unknown" : tableCell(formatBytes(pkg.unpackedSize))} |`,
+    `| Bundle size | ${tableCell(formatBundleSizeValue(bundle))} |`,
+  ];
+
+  if (bundle?.label !== "Publish Size") {
+    lines.push(
+      `| Unpacked size | ${pkg.unpackedSize == null ? "Unknown" : tableCell(formatBytes(pkg.unpackedSize))} |`
+    );
+  }
+
+  lines.push(
     `| Dependencies | ${metricNumber(pkg.bundle?.dependencyCount)} |`,
     `| Last commit | ${tableCell(isoDate(pkg.github?.lastPush))} |`,
     "",
     "## About",
     "",
     prose(
-      pkg.ai?.summary ??
-        pkg.description ??
+      pkg.ai?.summary ||
+        pkg.description ||
         `${pkg.name} is tracked by devpick with npm, GitHub, and bundle metrics.`
-    ),
-  ];
+    )
+  );
 
   if (pkg.ai?.whenToUse) {
     lines.push("", "## When to use", "", bulletList(pkg.ai.whenToUse));

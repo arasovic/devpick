@@ -190,6 +190,9 @@ if (pkgA.bundle?.dependencyCount != null || pkgB.bundle?.dependencyCount != null
 }
 
 const criteriaEntries = criteria ? Object.entries(criteria) : [];
+const sharedCategory = pkgA.categories.find((cat) =>
+  pkgB.categories.some((other) => other.slug === cat.slug)
+);
 const columns = [
   { pkg: pkgA, side: "a" as const, status: getPackageStatusFromStats(pkgA) },
   { pkg: pkgB, side: "b" as const, status: getPackageStatusFromStats(pkgB) },
@@ -246,15 +249,13 @@ const description = truncateAtSentence(
 
   <nav aria-label="Breadcrumb" class="mb-6 type-mono text-[11px] text-mute dark:text-mute-dark">
     <a href="/" class="hover:text-amber">Home</a>
-    <span class="mx-1.5 opacity-50">/</span>
-    <span class="text-ink dark:text-bone">{pkgA.name} vs {pkgB.name}</span>
+    <span class="mx-1.5 opacity-50" aria-hidden="true">/</span>
+    <span class="text-ink dark:text-bone" aria-current="page">{pkgA.name} vs {pkgB.name}</span>
   </nav>
 
   <section class="mb-10">
     <EyebrowLabel
-      >COMPARISON{
-        pkgA.categories?.[0]?.name ? ` · ${pkgA.categories[0].name.toUpperCase()}` : ""
-      }</EyebrowLabel
+      >COMPARISON{sharedCategory ? ` · ${sharedCategory.name.toUpperCase()}` : ""}</EyebrowLabel
     >
     <h1
       class="type-display text-[28px] sm:text-[36px] lg:text-[42px] leading-[1.0] tracking-[-0.02em] mt-2"
@@ -314,6 +315,7 @@ const description = truncateAtSentence(
                       class={`type-mono-strong text-[13px] ${row.winner === side ? "text-go" : ""}`}
                     >
                       {row[side] ?? "N/A"}
+                      {row.winner === side && <span class="sr-only"> (better)</span>}
                     </dd>
                   </div>
                 ))}

@@ -9,13 +9,15 @@ interface SearchCommandProps {
 }
 
 export default function SearchCommand({ showTrigger = true }: SearchCommandProps) {
-  const { loading, failed, load, search } = useSearchIndex();
+  const { loading, failed, load, search, flushZeroResults } = useSearchIndex();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchIndexItem[]>([]);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [navigatingUrl, setNavigatingUrl] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const returnFocusTo = useRef<HTMLElement | null>(null);
   const id = useId();
   const listboxId = `${id}-command-listbox`;
@@ -31,12 +33,13 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
   }, [load]);
 
   const closePalette = useCallback(() => {
+    flushZeroResults();
     setOpen(false);
     setQuery("");
     setNavigatingUrl(null);
     returnFocusTo.current?.focus();
     returnFocusTo.current = null;
-  }, []);
+  }, [flushZeroResults]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -46,6 +49,17 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
         return;
       }
       if (e.key === "Escape" && open) closePalette();
+
+      const dialog = dialogRef.current;
+      if (e.key !== "Tab" || !open || !dialog) return;
+      const focusable = dialog.querySelectorAll<HTMLElement>("input, button");
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const atEdge = document.activeElement === (e.shiftKey ? first : last);
+      if (atEdge || !dialog.contains(document.activeElement)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -65,6 +79,13 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
     setResults(items);
     setActiveIndex(items.length > 0 ? 0 : -1);
   }, [query, search]);
+
+  useEffect(() => {
+    if (activeIndex >= 0 && listRef.current) {
+      const el = listRef.current.children[activeIndex] as HTMLElement | undefined;
+      el?.scrollIntoView({ block: "nearest" });
+    }
+  }, [activeIndex]);
 
   const navigate = (url: string) => {
     if (!isSafeInternalPath(url)) return;
@@ -131,6 +152,7 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
 
       {open && (
         <div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-label="Search devpick"
@@ -180,15 +202,19 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
               </button>
             </div>
 
-            {failed && (
-              <div className="px-4 py-5 type-body text-[13px] text-scarlet">Search unavailable</div>
-            )}
+            <div role="status" aria-live="polite">
+              {failed && (
+                <div className="px-4 py-5 type-body text-[13px] text-scarlet">
+                  Search unavailable
+                </div>
+              )}
 
-            {!failed && query.trim() && results.length === 0 && !loading && (
-              <div className="px-4 py-5 type-body text-[13px] text-mute dark:text-mute-dark">
-                No results
-              </div>
-            )}
+              {!failed && query.trim() && results.length === 0 && !loading && (
+                <div className="px-4 py-5 type-body text-[13px] text-mute dark:text-mute-dark">
+                  No results
+                </div>
+              )}
+            </div>
 
             {!query.trim() && !loading && !failed && (
               <div className="px-4 py-5 type-body text-[13px] text-mute dark:text-mute-dark">
@@ -197,7 +223,12 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
             )}
 
             {results.length > 0 && (
-              <ul id={listboxId} role="listbox" className="max-h-[420px] overflow-y-auto">
+              <ul
+                ref={listRef}
+                id={listboxId}
+                role="listbox"
+                className="max-h-[420px] overflow-y-auto"
+              >
                 {results.map((item, index) => (
                   <li
                     key={`${item.type}-${item.slug}`}
@@ -214,6 +245,7 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
                     onMouseEnter={() => setActiveIndex(index)}
                     onMouseDown={(e) => {
                       e.preventDefault();
+                      if (e.button !== 0) return;
                       navigate(item.url);
                     }}
                   >

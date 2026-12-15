@@ -21,7 +21,7 @@ import {
 } from "../../lib/format";
 import type { PackagePageData, MonthlyDownloadPoint } from "../../lib/types";
 import { getPackageStatusFromStats } from "../../lib/status";
-import { getSafeExternalUrl, SITE_URL } from "../../lib/url";
+import { getSafeExternalUrl, isSameExternalPage, SITE_URL } from "../../lib/url";
 
 export async function getStaticPaths() {
   const [allPackages, allDownloads] = await Promise.all([
@@ -58,10 +58,9 @@ const jsonLdObj: Record<string, unknown> = {
   "@type": "SoftwareSourceCode",
   name: pkg.name,
   programmingLanguage: pkg.github?.language ?? "JavaScript",
-  downloadUrl: `https://www.npmjs.com/package/${pkg.name}`,
 };
 if (pkg.description) jsonLdObj.description = pkg.description;
-if (pkg.latestVersion) jsonLdObj.softwareVersion = pkg.latestVersion;
+if (pkg.latestVersion) jsonLdObj.version = pkg.latestVersion;
 if (pkg.license) jsonLdObj.license = pkg.license;
 if (safeRepositoryUrl) jsonLdObj.codeRepository = safeRepositoryUrl;
 if (pkg.firstPublished) jsonLdObj.dateCreated = new Date(pkg.firstPublished).toISOString();
@@ -148,10 +147,10 @@ const articleLd = safeJsonLd({
 
   <nav aria-label="Breadcrumb" class="mb-6 type-mono text-[11px] text-mute dark:text-mute-dark">
     <a href="/" class="hover:text-amber">Home</a>
-    <span class="mx-1.5 opacity-50">/</span>
+    <span class="mx-1.5 opacity-50" aria-hidden="true">/</span>
     <a href="/packages" class="hover:text-amber">All Packages</a>
-    <span class="mx-1.5 opacity-50">/</span>
-    <span class="text-ink dark:text-bone">{pkg.name}</span>
+    <span class="mx-1.5 opacity-50" aria-hidden="true">/</span>
+    <span class="text-ink dark:text-bone" aria-current="page">{pkg.name}</span>
   </nav>
 
   <section class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-10 mb-10">
@@ -201,7 +200,7 @@ const articleLd = safeJsonLd({
           )
         }
         {
-          safeHomepageUrl && safeHomepageUrl !== safeRepositoryUrl && (
+          safeHomepageUrl && !isSameExternalPage(safeHomepageUrl, safeRepositoryUrl) && (
             <a
               href={safeHomepageUrl}
               target="_blank"

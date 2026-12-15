@@ -3,6 +3,8 @@ import Base from "../../layouts/Base.astro";
 import FeedbackWidget from "../../components/FeedbackWidget.tsx";
 import { getAllCategoriesWithData } from "../../lib/queries";
 import {
+  formatBundleSizeValue,
+  formatCount,
   formatNumber,
   formatProse,
   truncateAtSentence,
@@ -82,8 +84,8 @@ const collectionLd = safeJsonLd({
 
   <nav aria-label="Breadcrumb" class="mb-6 type-mono text-[11px] text-mute dark:text-mute-dark">
     <a href="/" class="hover:text-amber">Home</a>
-    <span class="mx-1.5 opacity-50">/</span>
-    <span class="text-ink dark:text-bone">{category.name}</span>
+    <span class="mx-1.5 opacity-50" aria-hidden="true">/</span>
+    <span class="text-ink dark:text-bone" aria-current="page">{category.name}</span>
   </nav>
 
   <section class="mb-10">
@@ -100,7 +102,7 @@ const collectionLd = safeJsonLd({
       )
     }
     <p class="type-mono text-[12px] text-mute dark:text-mute-dark mt-4">
-      {sortedPackages.length} packages · sorted by weekly downloads
+      {formatCount(sortedPackages.length, "package")} · sorted by weekly downloads
     </p>
   </section>
 
@@ -129,19 +131,16 @@ const collectionLd = safeJsonLd({
             Status
           </span>
         </div>
-        {sortedPackages.map((pkg) => {
-          const sizeDisplay = getBundleSizeDisplay(pkg.bundle, pkg.unpackedSize);
-          return (
-            <PackageRow
-              href={`/pkg/${pkg.name}`}
-              name={pkg.name}
-              tagline={pkg.description ?? undefined}
-              stat1={pkg.weeklyDownloads != null ? formatNumber(pkg.weeklyDownloads) : ""}
-              stat2={sizeDisplay ? sizeDisplay.value : ""}
-              status={getPackageStatusFromStats(pkg)}
-            />
-          );
-        })}
+        {sortedPackages.map((pkg) => (
+          <PackageRow
+            href={`/pkg/${pkg.name}`}
+            name={pkg.name}
+            tagline={pkg.description ?? undefined}
+            stat1={pkg.weeklyDownloads != null ? formatNumber(pkg.weeklyDownloads) : ""}
+            stat2={formatBundleSizeValue(getBundleSizeDisplay(pkg.bundle, pkg.unpackedSize)) ?? ""}
+            status={getPackageStatusFromStats(pkg)}
+          />
+        ))}
       </section>
     )
   }

@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { getHomePageData } from "../lib/queries";
+import { formatCount } from "../lib/format";
 import { markdownResponse, renderHubMarkdown } from "../lib/markdown/hub";
 
 export const GET: APIRoute = async () => {
@@ -29,7 +30,7 @@ export const GET: APIRoute = async () => {
         links: data.categories.map((category) => ({
           label: category.name,
           path: `/best/${category.slug}`,
-          description: `${category.packageCount} packages`,
+          description: formatCount(category.packageCount, "package"),
         })),
       },
     ],

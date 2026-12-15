@@ -19,5 +19,16 @@ assert.match(chart, /role="status"/);
 assert.match(chart, /bg-lab text-ink dark:bg-coal dark:text-bone/);
 assert.match(chart, /border-rule-strong dark:border-bone/);
 assert.doesNotMatch(chart, /bg-coal text-bone dark:border-bone dark:bg-bone dark:text-ink/);
+assert.doesNotMatch(chart, /passive: false/);
+assert.doesNotMatch(chart, /\(e: TouchEvent\) => \{\s*e\.preventDefault\(\)/);
+assert.match(chart, /touchAction: "pan-y"/);
+assert.match(chart, /addEventListener\("touchcancel", handleTouchEnd\)/);
+assert.match(chart, /removeEventListener\("touchcancel", handleTouchEnd\)/);
+assert.doesNotMatch(chart, /onMouseMove=/);
+assert.match(chart, /onPointerMove=\{\(e\) => \{[^}]*e\.pointerType !== "touch"/);
+assert.match(
+  chart,
+  /onFocus=\{\(e\) => \{\s*if \(e\.currentTarget\.matches\(":focus-visible"\)\)\s*setHovered/
+);
 assert.match(queries, /date_trunc\('month', current_date\)::date - interval '12 months'/);
 assert.match(queries, /date_trunc\('month', current_date\)::date/);

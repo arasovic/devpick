@@ -391,7 +391,7 @@ export default function PackageCatcher() {
       const state = game.current;
       if (state.phase !== "playing") return;
 
-      const elapsed = state.lastFrameAt ? now - state.lastFrameAt : 16;
+      const elapsed = state.lastFrameAt ? Math.min(now - state.lastFrameAt, 50) : 16;
       state.lastFrameAt = now;
 
       const width = catcherWidth(state, now);

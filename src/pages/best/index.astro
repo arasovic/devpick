@@ -42,7 +42,7 @@ const collectionLd = safeJsonLd({
   name: "All Categories",
   description,
   url: pageUrl,
-  numberOfItems: categoriesWithCounts.length,
+  mainEntity: { "@type": "ItemList", numberOfItems: categoriesWithCounts.length },
 });
 ---
 
@@ -52,8 +52,8 @@ const collectionLd = safeJsonLd({
 
   <nav aria-label="Breadcrumb" class="mb-6 type-mono text-[11px] text-mute dark:text-mute-dark">
     <a href="/" class="hover:text-amber">Home</a>
-    <span class="mx-1.5 opacity-50">/</span>
-    <span class="text-ink dark:text-bone">All Categories</span>
+    <span class="mx-1.5 opacity-50" aria-hidden="true">/</span>
+    <span class="text-ink dark:text-bone" aria-current="page">All Categories</span>
   </nav>
 
   <section class="mb-10">

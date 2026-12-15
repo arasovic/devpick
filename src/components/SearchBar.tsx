@@ -2,10 +2,10 @@ import { useState, useEffect, useRef } from "react";
 import { track } from "../lib/analytics";
 import type { SearchIndexItem } from "../lib/types";
 import { isSafeInternalPath } from "../lib/url";
-import { SearchTypeBadge, useSearchIndex } from "./search";
+import { pickEnterResult, SearchTypeBadge, useSearchIndex } from "./search";
 
 export default function SearchBar() {
-  const { failed, load, search } = useSearchIndex();
+  const { failed, load, search, flushZeroResults } = useSearchIndex();
   const [query, setQuery] = useState("");
   const [term, setTerm] = useState("");
   const [results, setResults] = useState<SearchIndexItem[]>([]);
@@ -13,6 +13,7 @@ export default function SearchBar() {
   const [isOpen, setIsOpen] = useState(false);
   const [navigatingUrl, setNavigatingUrl] = useState<string | null>(null);
 
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -48,6 +49,14 @@ export default function SearchBar() {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      const item = pickEnterResult({ isOpen, query, term, results, activeIndex }, search);
+      if (item) {
+        e.preventDefault();
+        navigate(item.url);
+      }
+      return;
+    }
     if (!isOpen) return;
 
     switch (e.key) {
@@ -58,12 +67,6 @@ export default function SearchBar() {
       case "ArrowUp":
         e.preventDefault();
         setActiveIndex((prev) => (prev > 0 ? prev - 1 : results.length - 1));
-        break;
-      case "Enter":
-        e.preventDefault();
-        if (activeIndex >= 0 && results[activeIndex]) {
-          navigate(results[activeIndex].url);
-        }
         break;
       case "Escape":
         setIsOpen(false);
@@ -82,7 +85,7 @@ export default function SearchBar() {
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (!inputRef.current?.parentElement?.contains(target)) {
+      if (!wrapperRef.current?.contains(target)) {
         setIsOpen(false);
       }
     };
@@ -93,7 +96,7 @@ export default function SearchBar() {
   const activeId = activeIndex >= 0 ? `search-result-${activeIndex}` : undefined;
 
   return (
-    <div className="relative w-full">
+    <div ref={wrapperRef} className="relative w-full">
       <div className="relative">
         <svg
           aria-hidden="true"
@@ -125,6 +128,9 @@ export default function SearchBar() {
           onFocus={() => {
             if (results.length > 0) setIsOpen(true);
           }}
+          onBlur={() => {
+            if (query === term) flushZeroResults();
+          }}
           className="w-full border border-rule-strong bg-transparent py-3 pl-12 pr-4 type-mono text-[13px] outline-none placeholder:text-mute dark:placeholder:text-mute-dark focus:border-amber dark:border-bone dark:focus:border-amber"
         />
       </div>
@@ -154,6 +160,7 @@ export default function SearchBar() {
               onMouseEnter={() => setActiveIndex(i)}
               onMouseDown={(e) => {
                 e.preventDefault();
+                if (e.button !== 0) return;
                 navigate(item.url);
               }}
             >

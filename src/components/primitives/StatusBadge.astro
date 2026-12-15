@@ -13,5 +13,5 @@ const color = status === "active" ? "text-go" : status === "stale" ? "text-amber
 ---
 
 <span class={`type-mono-strong text-[9.5px] tracking-[0.12em] ${color}`}>
-  {popular && status === "active" && <span>★ </span>}{text}
+  {popular && status === "active" && <span aria-hidden="true">★ </span>}{text}
 </span>

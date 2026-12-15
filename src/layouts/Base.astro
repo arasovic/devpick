@@ -7,7 +7,6 @@ import { SITE_URL } from "../lib/url";
 interface Props {
   title: string;
   description: string;
-  canonicalUrl?: string;
   ogImage?: string;
   ogType?: string;
   publishedTime?: string;
@@ -19,7 +18,6 @@ interface Props {
 const {
   title,
   description,
-  canonicalUrl,
   ogImage,
   ogType,
   publishedTime,
@@ -39,7 +37,7 @@ const widthClass =
 const cleanPath = Astro.url.pathname.replace(/\.html$/, "");
 const showSearchCommandTrigger = cleanPath !== "/";
 const is404 = cleanPath === "/404";
-const canonical = is404 ? null : (canonicalUrl ?? new URL(cleanPath, SITE_URL).toString());
+const canonical = is404 ? null : new URL(cleanPath, SITE_URL).toString();
 const ogImageUrl = `${SITE_URL}${ogImage ?? "/og/default.png"}`;
 const umamiWebsiteId = import.meta.env.PUBLIC_UMAMI_WEBSITE_ID;
 const umamiEnabled = import.meta.env.PROD && Boolean(umamiWebsiteId);
@@ -191,7 +189,7 @@ try {
               </>
             ))
           }
-          <span class="opacity-30">·</span>
+          {footerCategories.length > 0 && <span class="opacity-30">·</span>}
           <a href="/comparisons" class="text-mute hover:text-amber dark:text-mute-dark"
             >All Comparisons</a
           >
