@@ -72,39 +72,37 @@ assert.match(
 );
 assert.equal(modelConfig.models.evaluate.model, "openai/gpt-6-sol");
 
-for (const guide of [englishGuide]) {
-  for (const requiredText of [
-    "Monday 06:00 UTC",
-    "automation/weekly-discovery",
-    "openai/gpt-6-luna",
-    "openai/gpt-6-sol",
-    "70/100",
-    "MAX_AUTO_APPROVE=3",
-    "12",
-    "24",
-    "60",
-    "30",
-    "pnpm discover",
-    "pnpm evaluate",
-    "pnpm approve --prepare-pr",
-    "AUTOMATION_PR_TOKEN",
-    "gh pr list",
-    "gh pr diff",
-    "gh pr checks",
-    "gh pr merge --squash",
-    "gh run view <run-id> --log-failed",
-    "gh run rerun <run-id>",
-    "03:00 UTC",
-    "queue: max",
-    "pull_request_target",
-  ]) {
-    assert.ok(guide.includes(requiredText), `Missing auto-growth contract: ${requiredText}`);
-  }
-
-  assert.doesNotMatch(guide, /GPT-4o-mini/i);
-  assert.doesNotMatch(guide, /not a database or deployment gate/i);
-  assert.doesNotMatch(guide, /seed failure is logged and swallowed/i);
+for (const requiredText of [
+  "Monday 06:00 UTC",
+  "automation/weekly-discovery",
+  "openai/gpt-6-luna",
+  "openai/gpt-6-sol",
+  "70/100",
+  "MAX_AUTO_APPROVE=3",
+  "12",
+  "24",
+  "60",
+  "30",
+  "pnpm discover",
+  "pnpm evaluate",
+  "pnpm approve --prepare-pr",
+  "AUTOMATION_PR_TOKEN",
+  "gh pr list",
+  "gh pr diff",
+  "gh pr checks",
+  "gh pr merge --squash",
+  "gh run view <run-id> --log-failed",
+  "gh run rerun <run-id>",
+  "03:00 UTC",
+  "queue: max",
+  "pull_request_target",
+]) {
+  assert.ok(englishGuide.includes(requiredText), `Missing auto-growth contract: ${requiredText}`);
 }
+
+assert.doesNotMatch(englishGuide, /GPT-4o-mini/i);
+assert.doesNotMatch(englishGuide, /not a database or deployment gate/i);
+assert.doesNotMatch(englishGuide, /seed failure is logged and swallowed/i);
 
 assert.match(englishGuide, /AI evaluates and approves candidates automatically/i);
 assert.match(englishGuide, /open automation PR exists[\s\S]*entire run is skipped/i);

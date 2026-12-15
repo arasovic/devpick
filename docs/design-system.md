@@ -1,6 +1,6 @@
 # devpick design system
 
-Reference for the visual system: the enforceable rules (section 11) and the detail behind them. Tokens live in `src/styles/global.css`, primitives in `src/components/primitives/`.
+Reference for the visual system. `AGENTS.md` holds the enforceable rules ("Design System Discipline"); this document gives the detail behind them. Tokens live in `src/styles/global.css`, primitives in `src/components/primitives/`.
 
 ## 1. Principles
 
@@ -304,6 +304,8 @@ Retaining a shadow elsewhere needs a documented purpose.
 
 ## 11. The six rules
 
+Mirrored in `AGENTS.md` under "Design System Discipline".
+
 1. **Side-by-side discipline.** Combined cross-package values are forbidden on comparison pages. Use per-package values, parallel columns, or an explicit ratio or delta. Ecosystem aggregations such as category footprint are permitted because they are not comparisons.
 2. **Typography is semantic.** Numbers use `type-mono` or `type-mono-strong`. Headlines use `type-display` (`type-display-italic` for `vs.`). Eyebrows use `type-eyebrow` or `type-eyebrow-scarlet`. Body uses `type-body`. Ask "is this a number, a name, or a label?" and use the matching style; do not mix.
 3. **Closed semantic palette.** Three accents only: `text-amber`, `text-scarlet`, `text-go`. A fourth accent signals a hierarchy problem.
@@ -313,4 +315,4 @@ Retaining a shadow elsewhere needs a documented purpose.
 
 ### Forbidden Tailwind utilities
 
-These utilities are forbidden codebase-wide: `stone-*`, `zinc-*`, `amber-N`, `emerald-*`, `red-N`, `blue-*`, `accent-*` and `surface-*` colors; any `rounded-*`, `shadow-*` (gameplay exception) or `backdrop-blur-*`; `transition-*` and `duration-*`; `font-extrabold`, `tracking-tight` and `font-mono` (use `type-mono`).
+The full list is in `AGENTS.md`. In short: `stone-*`, `zinc-*`, `amber-N`, `emerald-*`, `red-N`, `blue-*`, `accent-*` and `surface-*` colors; any `rounded-*`, `shadow-*` (gameplay exception) or `backdrop-blur-*`; `transition-*` and `duration-*`; `font-extrabold`, `tracking-tight` and `font-mono` (use `type-mono`).

@@ -5,3 +5,7 @@ data/candidates.json
 data/seed-packages.json
 drizzle/migrations/meta/
 public/.well-known/agent-skills/
+
+# Untracked local dot-directories; .github is the only tracked one
+/.*/
+!/.github/
