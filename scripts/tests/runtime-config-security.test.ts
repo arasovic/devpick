@@ -10,6 +10,9 @@ assert.match(pinnedNodeMajor, /^\d+$/);
 assert.equal(packageJson.engines?.node, `${pinnedNodeMajor}.x`);
 
 for (const workflowFile of [
+  ".github/workflows/ci.yml",
+  ".github/workflows/facts-first-generate.yml",
+  ".github/workflows/facts-first-refresh.yml",
   ".github/workflows/nightly-update.yml",
   ".github/workflows/weekly-discovery.yml",
   ".github/workflows/weekly-bundle-local.yml",

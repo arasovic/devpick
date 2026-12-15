@@ -1,6 +1,7 @@
 .env.example
 pnpm-lock.yaml
 data/blocklist.json
+data/candidates.json
 data/seed-packages.json
 drizzle/migrations/meta/
 public/.well-known/agent-skills/

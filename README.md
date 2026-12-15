@@ -33,7 +33,7 @@ Local development and smoke commands for the Worker are in [`workers/mcp/README.
 
 | Workflow                   | Trigger                                                                | Job                                                                                                                |
 | -------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `ci.yml`                   | Pull requests to `main`                                                | `pnpm test:ci`, `pnpm lint`, `pnpm format`, and the MCP Worker typecheck                                           |
+| `ci.yml`                   | Pull requests to `main`                                                | `pnpm test:ci`, `pnpm lint`, `pnpm format`, and `pnpm typecheck`                                                   |
 | `nightly-update.yml`       | Daily 03:00 UTC, manual dispatch on `main`, closed weekly-discovery PR | Collect npm, GitHub, and bundle data, generate AI content, audit, build, deploy to Cloudflare Pages, ping IndexNow |
 | `weekly-discovery.yml`     | Monday 06:00 UTC, manual dispatch                                      | Discover and AI-evaluate candidate packages, then open a review PR on `automation/weekly-discovery`                |
 | `weekly-bundle-local.yml`  | Sunday 07:00 UTC, manual dispatch                                      | Measure bundle sizes locally with esbuild                                                                          |

@@ -53,7 +53,7 @@
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
     "clean": "rm -rf dist/ .og-cache/ public/og/",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p functions/tsconfig.json && pnpm --filter @devpick/mcp typecheck",
+    "typecheck": "astro sync && tsc --noEmit && tsc --noEmit -p functions/tsconfig.json && pnpm --filter @devpick/mcp typecheck",
     "build": "pnpm generate:agent-skills && pnpm generate:og && pnpm generate:sitemap-dates && astro build",
     "deploy:site": "wrangler pages deploy dist --project-name=devpick --branch=main --commit-dirty=true",
     "deploy:mcp": "pnpm --filter @devpick/mcp run deploy",

@@ -518,6 +518,9 @@ function selectTests(options: Options): TestDefinition[] {
     selected = selected.filter((test) => test.tags.some((tag) => wanted.has(tag)));
   }
 
+  if (options.includeManual && !options.ci && options.names.length + options.tags.length === 0) {
+    fail("--manual requires --name or --tag");
+  }
   if (options.ci || !options.includeManual) selected = selected.filter((test) => !test.manual);
   if (selected.length === 0) fail("No tests selected");
   if (options.testArgs.length > 0 && selected.length !== 1) {

@@ -17,7 +17,6 @@ pnpm-debug.log*
 .vscode/
 
 public/og/
-public/_redirects
 .og-cache/
 *.dump
 sitemap-dates.json
