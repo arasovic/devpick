@@ -729,6 +729,83 @@ function packageInput(options?: { factsByPackageOverride?: Map<string, VerifiedP
 }
 
 {
+  type ComparisonOutput = {
+    verdict: string;
+    criteria: Record<string, { a: string; b: string; winner: string }>;
+    factReferences: Array<{ path: string; factIds: string[] }>;
+  };
+  const firstDraft: ComparisonOutput = {
+    verdict: "Comparison verdict text.",
+    criteria: { API: { a: "x", b: "y", winner: "a" } },
+    factReferences: [
+      { path: "verdict", factIds: [factA1.id, factB1.id] },
+      { path: "criteria.API.a", factIds: [factA1.id] },
+      { path: "criteria.API.b", factIds: [factB1.id] },
+    ],
+  };
+  const correctedDraft: ComparisonOutput = {
+    ...firstDraft,
+    criteria: { ...firstDraft.criteria, DX: { a: "x", b: "y", winner: "b" } },
+    factReferences: [
+      ...firstDraft.factReferences,
+      { path: "criteria.DX.a", factIds: [factA2.id] },
+      { path: "criteria.DX.b", factIds: [factB1.id] },
+    ],
+  };
+  const requiredPaths = (content: ComparisonOutput) => [
+    "verdict",
+    ...Object.keys(content.criteria).flatMap((name) => [
+      `criteria.${name}.a`,
+      `criteria.${name}.b`,
+    ]),
+  ];
+  const assessmentsFor = (content: ComparisonOutput, unsupportedPath?: string) =>
+    requiredPaths(content).map((path) => ({
+      path,
+      supported: path !== unsupportedPath,
+      factIds:
+        path === "verdict"
+          ? [factA1.id, factB1.id]
+          : path.endsWith(".a")
+            ? [factA1.id]
+            : [factB1.id],
+      violationClass: path === unsupportedPath ? "unsupported_technical_claim" : "supported",
+      explanation: "ok",
+    }));
+  const writer = writerAdapter([firstDraft, correctedDraft]);
+  const audit = auditAdapter([
+    { assessments: assessmentsFor(firstDraft, "verdict") },
+    { assessments: assessmentsFor(firstDraft) },
+  ]);
+  const result = await generateGroundedContent({
+    kind: "comparison" as const,
+    prompt: comparisonPrompt,
+    factsByPackage,
+    metrics,
+    inputSchema: z.object({ verdict: z.string(), criteria: z.record(z.string(), z.unknown()) }),
+    outputSchema: z.object({
+      verdict: z.string(),
+      criteria: z.record(
+        z.string(),
+        z.object({ a: z.string(), b: z.string(), winner: z.string() })
+      ),
+      factReferences: z.array(z.object({ path: z.string(), factIds: z.array(z.string()) })),
+    }),
+    requiredAuditPaths: requiredPaths,
+    validateShape: () => ({ valid: true, violations: [] }),
+    write: writer,
+    audit,
+  });
+  assert.equal(audit.calls.length, 2);
+  assert.deepEqual(
+    (audit.calls[1] as { requiredPaths: string[] }).requiredPaths,
+    requiredPaths(correctedDraft),
+    "the audit after a correction must cover the corrected draft's paths"
+  );
+  assert.equal(result.ok, false, "an audit that skips the new criterion must not pass");
+}
+
+{
   const categoryOutput = {
     overview: "Category overview text.",
     factReferences: [{ path: "overview", factIds: [factA1.id, factB1.id] }],

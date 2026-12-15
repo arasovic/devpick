@@ -624,6 +624,8 @@ export function validateMetricClaims(
   }
 
   const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const mentions = (lowerText: string, keyword: string) =>
+    new RegExp(`\\b${esc(keyword.toLowerCase())}(?:s|d|ed|ped)?\\b`).test(lowerText);
 
   for (const fact of facts) {
     const allKeywords = [fact.keyword, ...fact.aliases];
@@ -637,7 +639,7 @@ export function validateMetricClaims(
       if (violated) break;
       const lower = sentence.toLowerCase();
 
-      const mentionsMetric = allKeywords.some((kw) => lower.includes(kw.toLowerCase()));
+      const mentionsMetric = allKeywords.some((kw) => mentions(lower, kw));
       if (!mentionsMetric) continue;
 
       if (lower.includes(loserLower)) {

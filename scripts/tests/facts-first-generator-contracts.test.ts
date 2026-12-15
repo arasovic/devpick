@@ -21,6 +21,7 @@ import {
   type TaskGroundingRow,
 } from "../generate-ai-content";
 import { packageSummaryInputSchema } from "../lib/ai-response-schemas";
+import { assertKnownGenerationArgs } from "../lib/ai-generation-support";
 
 const policies: TaskPolicies = {
   extractorModel: "google/gemini-2.5-flash-lite",
@@ -33,6 +34,23 @@ assert.equal(resolveGenerationMode([]), "legacy");
 assert.equal(resolveGenerationMode(["--dry-run"]), "legacy");
 assert.equal(resolveGenerationMode(["--legacy"]), "legacy");
 assert.equal(resolveGenerationMode(["--facts-first"]), "facts-first");
+assert.doesNotThrow(() =>
+  assertKnownGenerationArgs([
+    "--",
+    "--yes",
+    "--legacy",
+    "--only=comparisons,packages",
+    "--tier=fast",
+  ])
+);
+assert.throws(() => assertKnownGenerationArgs(["--dryrun", "--yes"]), /Unknown argument: --dryrun/);
+assert.throws(() => assertKnownGenerationArgs(["--force"]), /Unknown argument: --force/);
+assert.throws(() => assertKnownGenerationArgs(["--only=comparison"]), /--only accepts/);
+assert.throws(() => assertKnownGenerationArgs(["--only="]), /--only accepts/);
+assert.match(
+  readFileSync("scripts/generate-ai-content.ts", "utf8"),
+  /async function main\(\) \{\n\s+assertKnownGenerationArgs\(args\);/
+);
 assert.throws(() => resolveGenerationMode(["--legacy", "--facts-first"]), /cannot be combined/);
 
 const fact: VerifiedPackageFact = {

@@ -37,7 +37,7 @@ import {
   type FactVerificationAdapter,
   type VerifiedPackageFactSet,
 } from "./lib/package-fact-pipeline";
-import { writeStepSummary } from "./lib/step-summary";
+import { emitWarningAnnotation, writeStepSummary } from "./lib/step-summary";
 
 export interface RefreshOptions {
   dryRun: boolean;
@@ -71,8 +71,8 @@ export function parseRefreshOptions(args: string[]): RefreshOptions {
     } else if (arg.startsWith("--names=")) {
       const raw = arg.slice("--names=".length);
       if (raw === "") throw new Error("--names must not be empty");
-      const parsedNames = raw.split(",");
-      if (parsedNames.some((name) => name.trim() === "")) {
+      const parsedNames = raw.split(",").map((name) => name.trim());
+      if (parsedNames.some((name) => name === "")) {
         throw new Error("--names must not contain empty names");
       }
       if (new Set(parsedNames).size !== parsedNames.length) {
@@ -216,6 +216,7 @@ export interface FactRefreshSummary {
   missingSourceFailures: number;
   unsupportedFailures: number;
   transportSchemaFailures: number;
+  budgetFailures: number;
   spent: number;
   worstCase: { extraction: number; verification: number; total: number } | null;
   budgetLimit: number | null;
@@ -256,6 +257,7 @@ export async function runFactRefresh(input: FactRefreshEngineInput): Promise<Fac
     missingSourceFailures: 0,
     unsupportedFailures: 0,
     transportSchemaFailures: 0,
+    budgetFailures: 0,
     spent: 0,
     worstCase: null,
     budgetLimit: input.options.maxCost,
@@ -288,7 +290,7 @@ export async function runFactRefresh(input: FactRefreshEngineInput): Promise<Fac
         ? buildExpectedFactFields({
             grounding,
             latestVersion: pkg.latestVersion,
-            editorialHash: editorialHashByPackage.get(pkg.packageId) ?? "",
+            editorialHash: editorialHashByPackage.get(pkg.packageId) ?? hashGroundingText(""),
             policies: input.policies,
           })
         : null;
@@ -315,7 +317,7 @@ export async function runFactRefresh(input: FactRefreshEngineInput): Promise<Fac
     verifier: input.policies.verifier,
   });
 
-  if (input.options.dryRun) {
+  if (input.options.dryRun || summary.unknownNames.length > 0) {
     return summary;
   }
 
@@ -350,6 +352,8 @@ export async function runFactRefresh(input: FactRefreshEngineInput): Promise<Fac
       summary.missingSourceFailures += 1;
     } else if (result.code === "fact_unsupported") {
       summary.unsupportedFailures += 1;
+    } else if (result.code === "fact_budget_exceeded") {
+      summary.budgetFailures += 1;
     } else {
       summary.transportSchemaFailures += 1;
     }
@@ -444,6 +448,7 @@ function renderSummary(summary: FactRefreshSummary, dryRun: boolean): string {
       `- Missing-source failures: ${summary.missingSourceFailures}`,
       `- Unsupported failures: ${summary.unsupportedFailures}`,
       `- Schema/transport failures: ${summary.transportSchemaFailures}`,
+      `- Budget-stopped packages: ${summary.budgetFailures}`,
       `- Spent: $${summary.spent.toFixed(4)}`,
       `- Remaining budget: $${((summary.budgetLimit ?? 0) - summary.spent).toFixed(4)}`
     );
@@ -452,6 +457,24 @@ function renderSummary(summary: FactRefreshSummary, dryRun: boolean): string {
     lines.push(`- Unknown package names: ${summary.unknownNames.join(", ")}`);
   }
   return lines.join("\n");
+}
+
+export function factRefreshProblems(summary: FactRefreshSummary): {
+  warning: string | null;
+  failed: boolean;
+} {
+  const failures =
+    summary.missingSourceFailures +
+    summary.unsupportedFailures +
+    summary.transportSchemaFailures +
+    summary.budgetFailures;
+  const warning =
+    failures > 0
+      ? `${failures} packages failed (${summary.missingSourceFailures} missing source, ${summary.unsupportedFailures} unsupported, ${summary.transportSchemaFailures} schema/transport, ${summary.budgetFailures} budget)`
+      : null;
+  const transportOutage =
+    summary.transportSchemaFailures > 0 && summary.refreshed + summary.unchanged === 0;
+  return { warning, failed: summary.unknownNames.length > 0 || transportOutage };
 }
 
 async function main(): Promise<void> {
@@ -638,6 +661,9 @@ async function main(): Promise<void> {
   console.log(renderSummary(summary, false));
   writeStepSummary(renderSummary(summary, false));
   if (summary.status !== "ok") process.exit(1);
+  const problems = factRefreshProblems(summary);
+  if (problems.warning) emitWarningAnnotation(`Fact refresh failures: ${problems.warning}`);
+  if (problems.failed) process.exit(1);
 }
 
 const isEntrypoint = fileURLToPath(import.meta.url) === process.argv[1];

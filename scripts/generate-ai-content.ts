@@ -57,6 +57,7 @@ import {
   filterStaleByTier,
   getPackageData,
   getWeeklyDownloadMap,
+  assertKnownGenerationArgs,
   parseGenerationArgs,
   type GenerationDb,
 } from "./lib/ai-generation-support";
@@ -93,6 +94,7 @@ import {
   type PromptConfig,
 } from "./lib/grounded-content";
 import { runLegacyAiGeneration } from "./lib/legacy-ai-content";
+import { emitWarningAnnotation } from "./lib/step-summary";
 
 let db: GenerationDb;
 
@@ -1072,6 +1074,7 @@ async function generatePackageSummaries(
     }
   }
 
+  if (errors > 0) emitWarningAnnotation(`AI generation failed: ${errors} package summaries failed`);
   console.log(`  Package summaries done: ${success} OK, ${errors} errors (${elapsed(stepStart)})`);
   return { success, errors };
 }
@@ -1173,11 +1176,14 @@ async function generateCategoryOverviews(
     }
   }
 
+  if (errors > 0)
+    emitWarningAnnotation(`AI generation failed: ${errors} category overviews failed`);
   console.log(`  Category overviews done: ${success} OK, ${errors} errors (${elapsed(stepStart)})`);
   return { success, errors };
 }
 
 async function main() {
+  assertKnownGenerationArgs(args);
   if (GENERATION_MODE === "legacy") {
     await runLegacyAiGeneration();
     return;

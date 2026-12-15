@@ -164,6 +164,11 @@ async function main() {
     const existingNames = new Set(seedData.categories.flatMap((cat) => cat.packages));
 
     for (const c of approved) {
+      if (existingNames.has(c.name)) {
+        throw new Error(
+          `${c.name} is approved but already in data/seed-packages.json; reconcile the seed file with Neon packages before approving`
+        );
+      }
       const reason = filterCandidate(c.name, c.description, existingNames);
       if (reason) {
         console.log(`  ⚠ ${c.name} → BLOCKED by smart filter (${formatFilterReason(reason)})`);

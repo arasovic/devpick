@@ -13,11 +13,11 @@ import { delay } from "./lib/api";
 import {
   getBundleInstallArgs,
   getBundleInstallEnv,
+  isFile,
   resolvePackageEntryPath,
 } from "./lib/bundle-local-hardening";
-import { needsLocalMeasurement } from "./lib/bundle-local-targets";
-
-const FAIL_CACHE_DAYS = 7;
+import { FAIL_CACHE_DAYS, needsLocalMeasurement } from "./lib/bundle-local-targets";
+import { emitWarningAnnotation } from "./lib/step-summary";
 
 const NODE_BUILTINS = builtinModules.flatMap((name) =>
   name.startsWith("node:") ? [name] : [name, `node:${name}`]
@@ -84,7 +84,7 @@ function resolveEntryPoint(name: string, dir: string): string | null {
 
   try {
     const pkgJson = JSON.parse(readFileSync(pkgJsonPath, "utf-8"));
-    return resolvePackageEntryPath(pkgJson, join(dir, "node_modules", name), existsSync);
+    return resolvePackageEntryPath(pkgJson, join(dir, "node_modules", name), isFile);
   } catch {
     return null;
   }
@@ -316,6 +316,7 @@ async function main() {
       } catch (err) {
         failed++;
         console.error(`  [${processed}/${targets.length}] ${pkg.name} ✗ DB write`, err);
+        emitWarningAnnotation(`Bundle stats write failed: ${pkg.name} ${(err as Error).message}`);
         continue;
       }
 

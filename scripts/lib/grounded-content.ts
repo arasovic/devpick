@@ -422,7 +422,7 @@ export async function generateGroundedContent<TInput, TOutput>({
   }
   let contentResult = contentOutcome.data;
 
-  const requiredPaths = requiredAuditPaths(contentResult);
+  let requiredPaths = requiredAuditPaths(contentResult);
 
   while (true) {
     let auditCall: StructuredRoleCall<ContentAuditResponse>;
@@ -477,5 +477,6 @@ export async function generateGroundedContent<TInput, TOutput>({
       );
     }
     contentResult = corrected.data;
+    requiredPaths = requiredAuditPaths(contentResult);
   }
 }

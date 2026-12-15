@@ -5,6 +5,7 @@ import {
   validateSeedPromotion,
 } from "../lib/seed-promotion";
 import { buildSeedLinkRows, selectSeedPackageNames } from "../lib/seed-selection";
+import { parseNamesFilter } from "../lib/cli-args";
 
 const baseSeed = {
   categories: [
@@ -143,6 +144,14 @@ assert.throws(
   () => selectSeedPackageNames(["jest"], ["--names=unknown-package"]),
   /Unknown seed packages/
 );
+assert.throws(
+  () => selectSeedPackageNames(["jest"], ["--names", "jest"]),
+  /--names requires a value/
+);
+assert.equal(parseNamesFilter([]), null);
+assert.deepEqual(parseNamesFilter(["--", "--names=zod, jest"]), new Set(["zod", "jest"]));
+assert.throws(() => parseNamesFilter(["--names", "zod"]), /--names requires a value/);
+assert.throws(() => parseNamesFilter(["--names="]), /at least one package/);
 
 assert.deepEqual(buildSeedLinkRows(baseSeed.categories, ["jest", "zod"]), [
   { package_name: "jest", category_slug: "testing" },

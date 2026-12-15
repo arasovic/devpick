@@ -5,6 +5,12 @@ import { parsePositiveInteger } from "./lib/cli-args";
 import { delay, encodePackageName, fetchWithRetry, parseSize } from "./lib/api";
 import { parseBundlejsResponse, parseBundlephobiaResponse } from "./lib/external-schemas";
 import { runProviderFallback } from "./lib/provider-fallback";
+import {
+  FAIL_CACHE_DAYS,
+  needsRemoteMeasurement,
+  orderForRemoteMeasurement,
+} from "./lib/bundle-local-targets";
+import { emitWarningAnnotation } from "./lib/step-summary";
 
 type BundleResult = {
   minSizeBytes: number | null;
@@ -66,6 +72,7 @@ async function main() {
     db.select().from(bundleStats),
   ]);
   const bundleStatByPackage = new Map(storedBundleStats.map((stat) => [stat.packageId, stat]));
+  const failCutoff = new Date(Date.now() - FAIL_CACHE_DAYS * 24 * 60 * 60 * 1000);
   console.log(
     `Collecting bundle data for ${allPackages.length} packages (time budget: ${(timeBudget / 1000).toFixed(0)}s)...`
   );
@@ -75,7 +82,7 @@ async function main() {
   let errors = 0;
   let stopped = false;
 
-  for (const pkg of allPackages) {
+  for (const pkg of orderForRemoteMeasurement(allPackages, bundleStatByPackage)) {
     if (Date.now() - startTime > timeBudget) {
       stopped = true;
       console.log(
@@ -85,7 +92,7 @@ async function main() {
     }
     try {
       const existing = bundleStatByPackage.get(pkg.id);
-      if (existing && existing.version === pkg.latestVersion) {
+      if (!needsRemoteMeasurement(existing, pkg.latestVersion, failCutoff)) {
         skipped++;
         console.log(
           `  [${success + skipped + errors}/${allPackages.length}] ${pkg.name} — skipped (same version)`
@@ -150,6 +157,7 @@ async function main() {
     } catch (err) {
       errors++;
       console.error(`  [${success + skipped + errors}/${allPackages.length}] ${pkg.name} ✗`, err);
+      emitWarningAnnotation(`Bundle stats write failed: ${pkg.name} ${(err as Error).message}`);
     }
 
     await delay(200);

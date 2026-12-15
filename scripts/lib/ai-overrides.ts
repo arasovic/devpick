@@ -1,6 +1,11 @@
 import { readFileSync, existsSync } from "fs";
 import { resolve } from "path";
-import { roleModelPolicySchema, type AiRole, type RoleModelPolicy } from "./ai-model-policy";
+import {
+  baseModelName,
+  roleModelPolicySchema,
+  type AiRole,
+  type RoleModelPolicy,
+} from "./ai-model-policy";
 
 export const REASONING_EFFORTS = ["none", "low", "medium", "high"] as const;
 export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
@@ -111,11 +116,6 @@ export function resolveModel(tier?: string): ResolvedModel {
     throw new Error(`Unknown reasoning effort for ${tierKey}: ${ref.reasoningEffort}`);
   }
   return { model: ref.model, baseURL: ref.baseURL, apiKey, reasoningEffort: ref.reasoningEffort };
-}
-
-export function baseModelName(model: string): string {
-  const slash = model.lastIndexOf("/");
-  return slash === -1 ? model : model.slice(slash + 1);
 }
 
 export function sameModel(a: string | null | undefined, b: string): boolean {

@@ -24,6 +24,35 @@ export interface GenerationArgs {
   only: Set<string>;
 }
 
+const GENERATION_FLAGS = new Set([
+  "--",
+  "--dry-run",
+  "--force-regenerate",
+  "--yes",
+  "--legacy",
+  "--facts-first",
+]);
+const ONLY_VALUES = new Set(["comparisons", "packages", "categories"]);
+
+export function assertKnownGenerationArgs(args: string[]): void {
+  for (const arg of args) {
+    if (GENERATION_FLAGS.has(arg) || arg.startsWith("--tier=")) continue;
+    if (arg.startsWith("--only=")) {
+      const unknown = arg
+        .slice("--only=".length)
+        .split(",")
+        .filter((value) => !ONLY_VALUES.has(value));
+      if (unknown.length > 0) {
+        throw new Error(
+          `--only accepts comparisons, packages, categories; got "${unknown.join(",")}"`
+        );
+      }
+      continue;
+    }
+    throw new Error(`Unknown argument: ${arg}`);
+  }
+}
+
 export function parseGenerationArgs(args: string[]): GenerationArgs {
   return {
     dryRun: args.includes("--dry-run"),

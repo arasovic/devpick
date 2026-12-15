@@ -12,6 +12,8 @@ import {
   sliceDownloadRange,
 } from "../lib/npm-downloads";
 import { writeStepOutput } from "../lib/step-summary";
+import { parseNpmPackageDates } from "../lib/external-schemas";
+import { readTopLevelJsonField } from "../lib/grounding-collection";
 
 function rangeDays(start: string, end: string) {
   const rows = [];
@@ -103,6 +105,19 @@ assert.match(collector, /NPM_DOWNLOAD_REQUEST_INTERVAL_MS = 3000/);
 assert.equal(collector.match(/await fetchDownloads\(/g)?.length, 1);
 assert.match(
   collector,
+  /emitWarningAnnotation\(\s*`npm registry metadata failed: \$\{name\} HTTP \$\{res\.status\}/
+);
+assert.match(
+  collector,
+  /emitWarningAnnotation\(\s*`npm publish dates failed: \$\{name\} HTTP \$\{res\.status\}/
+);
+assert.match(
+  collector,
+  /const versionChanged = registry !== null && pkg\.latestVersion !== registry\.version;\n\s+if \(!pkg\.firstPublished \|\| !pkg\.lastPublished \|\| versionChanged\) \{\n\s+const dates = await fetchPackageDates\(pkg\.name\)\.catch\(/
+);
+assert.match(collector, /parseNpmPackageDates\(await readTopLevelJsonField\(res, "time"\)\)/);
+assert.match(
+  collector,
   /for \(let i = 0;[\s\S]*?\n\s+}\n\s+dailyComplete\+\+;\n\n\s+const monthlyDaily/
 );
 assert.match(collector, /if \(monthly\.length > 0\) \{[\s\S]*?\n\s+}\n\s+monthlyComplete\+\+;/);
@@ -127,3 +142,23 @@ assert.equal(readFileSync(outputPath, "utf8"), "data_ready=true\n");
 if (originalOutputPath == null) delete process.env.GITHUB_OUTPUT;
 else process.env.GITHUB_OUTPUT = originalOutputPath;
 rmSync(outputDirectory, { recursive: true });
+
+const packumentDates = parseNpmPackageDates(
+  await readTopLevelJsonField(
+    new Response(
+      JSON.stringify({
+        name: "example",
+        versions: { "1.0.0": { time: "not-the-top-level-field" } },
+        time: {
+          created: "2020-01-01T00:00:00.000Z",
+          "1.0.0": "2020-01-01T00:00:00.000Z",
+          modified: "2026-12-01T00:00:00.000Z",
+        },
+        readme: "x".repeat(10_000),
+      })
+    ),
+    "time"
+  )
+);
+assert.equal(packumentDates.created.toISOString(), "2020-01-01T00:00:00.000Z");
+assert.equal(packumentDates.modified.toISOString(), "2026-12-01T00:00:00.000Z");

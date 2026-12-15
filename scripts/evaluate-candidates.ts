@@ -18,7 +18,7 @@ import {
 import { resolveModel } from "./lib/ai-overrides";
 import { writeFileSync } from "fs";
 import { resolve } from "path";
-import { writeStepSummary } from "./lib/step-summary";
+import { emitWarningAnnotation, writeStepSummary } from "./lib/step-summary";
 import { createEvaluationResponseSchema } from "./lib/ai-response-schemas";
 import {
   DEFAULT_MAX_APPROVE,
@@ -183,6 +183,9 @@ async function main() {
 
   if (missingCandidates.length > 0) {
     console.warn(`[WARN] AI skipped ${missingCandidates.length} candidates — marking as reject:`);
+    emitWarningAnnotation(
+      `Evaluation returned no decision for ${missingCandidates.length} candidates; they become score-0 rejects: ${missingCandidates.map((c) => c.name).join(", ")}`
+    );
     for (const c of missingCandidates) {
       console.warn(`  - ${c.name}`);
       validDecisions.push({

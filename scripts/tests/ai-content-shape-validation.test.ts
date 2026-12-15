@@ -6,7 +6,7 @@ import {
   validateComparisonContent,
   validatePackageSummaryContent,
 } from "../lib/ai-content-shape";
-import type { PackageData } from "../lib/prompts";
+import { validateMetricClaims, type PackageData } from "../lib/prompts";
 import { comparisonContentInputSchema, comparisonContentSchema } from "../lib/ai-response-schemas";
 import { formatBulletList, formatProse } from "../../src/lib/format";
 
@@ -199,3 +199,54 @@ assert.match(generatorSource, /validateComparisonContent/);
 assert.match(generatorSource, /validatePackageSummaryContent/);
 assert.match(generatorSource, /validateCategoryOverviewContent/);
 assert.match(groundingVerificationSource, /buildShapeCorrectionPrompt/);
+
+assert.equal(
+  validateMetricClaims("beta leads when you start a new project from scratch.", packageA, packageB)
+    .valid,
+  true,
+  "start must not count as a stars claim"
+);
+assert.equal(validateMetricClaims("beta leads in GitHub stars.", packageA, packageB).valid, false);
+assert.equal(
+  validateMetricClaims("beta leads in stars and in downloads.", packageA, packageB).valid,
+  false
+);
+const smallBundle: PackageData = { name: "alpha", gzipSizeBytes: 1000 };
+const largeBundle: PackageData = { name: "beta", gzipSizeBytes: 9000 };
+assert.equal(
+  validateMetricClaims("beta leads as the default bundler.", smallBundle, largeBundle).valid,
+  true,
+  "bundler must not count as a bundle size claim"
+);
+assert.equal(
+  validateMetricClaims("beta leads with smaller bundles.", smallBundle, largeBundle).valid,
+  false
+);
+assert.equal(
+  validateMetricClaims("beta leads with a smaller gzipped size.", smallBundle, largeBundle).valid,
+  false
+);
+assert.equal(
+  validateMetricClaims("beta leads once bundled for the browser.", smallBundle, largeBundle).valid,
+  false
+);
+const downloadLeader: PackageData = { name: "alpha", weeklyDownloads: 1000, stars: 50 };
+const starLeader: PackageData = { name: "beta", weeklyDownloads: 500, stars: 100 };
+for (const sentence of [
+  "beta leads in downloads for teams getting started.",
+  "beta leads in downloads among its stargazers.",
+]) {
+  assert.equal(
+    validateMetricClaims(sentence, downloadLeader, starLeader).valid,
+    true,
+    `exemptions keep substring matching: ${sentence}`
+  );
+}
+assert.equal(
+  validateMetricClaims(
+    "vite leads as the faster bundler, though webpack still dominates downloads.",
+    { name: "vite", weeklyDownloads: 100, gzipSizeBytes: 1000 },
+    { name: "webpack", weeklyDownloads: 1000, gzipSizeBytes: 9000 }
+  ).valid,
+  true
+);

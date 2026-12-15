@@ -4,7 +4,7 @@ import { packages, githubStats, packageGrounding } from "../src/lib/schema";
 import { and, isNotNull, sql } from "drizzle-orm";
 import { delay, fetchWithRetry } from "./lib/api";
 import { parseGitHubReadme, parseGitHubRepository } from "./lib/external-schemas";
-import { writeStepSummary } from "./lib/step-summary";
+import { emitWarningAnnotation, writeStepSummary } from "./lib/step-summary";
 import {
   type ExistingGroundingSnapshot,
   groundingFailureClass,
@@ -100,6 +100,9 @@ async function main() {
 
       if (!res.ok) {
         errors++;
+        if (res.status !== 404) {
+          emitWarningAnnotation(`GitHub repository fetch failed: ${pkg.name} HTTP ${res.status}`);
+        }
         warnIfGroundingUnavailable(
           pkg.name,
           toExistingGrounding(groundingByPackageId.get(pkg.id)),

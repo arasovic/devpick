@@ -104,7 +104,7 @@ function isClosedObjectSchema(value: unknown): value is Record<string, unknown> 
   return record.type === "object" && record.additionalProperties === false;
 }
 
-function baseModelName(model: string): string {
+export function baseModelName(model: string): string {
   const slash = model.lastIndexOf("/");
   return slash === -1 ? model : model.slice(slash + 1);
 }

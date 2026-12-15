@@ -38,6 +38,7 @@ import {
   prepareGroundingSnapshot,
   readTopLevelJsonField,
 } from "./lib/grounding-collection";
+import { emitWarningAnnotation } from "./lib/step-summary";
 
 const NPM_DOWNLOAD_REQUEST_INTERVAL_MS = 3000;
 const NPM_DOWNLOAD_ATTEMPTS = 5;
@@ -46,15 +47,21 @@ const beforeDownloadRequest = createRequestThrottle(NPM_DOWNLOAD_REQUEST_INTERVA
 async function fetchRegistryData(name: string) {
   const url = `https://registry.npmjs.org/${encodePackageName(name)}/latest`;
   const res = await fetchWithRetry(url);
-  if (!res.ok) return null;
+  if (!res.ok) {
+    emitWarningAnnotation(`npm registry metadata failed: ${name} HTTP ${res.status}`);
+    return null;
+  }
   return parseNpmRegistryPackage(await res.json());
 }
 
 async function fetchPackageDates(name: string): Promise<{ created: Date; modified: Date } | null> {
   const url = `https://registry.npmjs.org/${encodePackageName(name)}`;
   const res = await fetchWithRetry(url, {}, 3, 30_000);
-  if (!res.ok) return null;
-  return parseNpmPackageDates(await res.json());
+  if (!res.ok) {
+    emitWarningAnnotation(`npm publish dates failed: ${name} HTTP ${res.status}`);
+    return null;
+  }
+  return parseNpmPackageDates(await readTopLevelJsonField(res, "time"));
 }
 
 async function fetchRegistryDocument(name: string) {
@@ -249,8 +256,14 @@ async function main() {
         }
       }
 
-      if (!pkg.firstPublished || !pkg.lastPublished) {
-        const dates = await fetchPackageDates(pkg.name);
+      const versionChanged = registry !== null && pkg.latestVersion !== registry.version;
+      if (!pkg.firstPublished || !pkg.lastPublished || versionChanged) {
+        const dates = await fetchPackageDates(pkg.name).catch((error: unknown) => {
+          emitWarningAnnotation(
+            `npm publish dates failed: ${pkg.name} ${groundingFailureClass(error)}`
+          );
+          return null;
+        });
         if (dates) {
           fetchedDates = true;
           await db

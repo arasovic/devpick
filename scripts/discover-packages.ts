@@ -233,35 +233,31 @@ async function fetchPackageDetails(name: string): Promise<{
   };
 }
 
-async function fetchGithubStars(repoUrl: string): Promise<number | null> {
+async function fetchGithubStars(
+  repoUrl: string
+): Promise<{ stars: number | null; outcome: DiscoveryRequestOutcome | null }> {
   const parsed = parseGithubUrl(repoUrl);
-  if (!parsed) return null;
+  if (!parsed) return { stars: null, outcome: null };
 
   const headers: Record<string, string> = {
     Accept: "application/vnd.github.v3+json",
   };
   if (GITHUB_TOKEN) headers.Authorization = `Bearer ${GITHUB_TOKEN}`;
 
-  try {
-    const res = await fetchWithRetry(
-      `https://api.github.com/repos/${parsed.owner}/${parsed.repo}`,
-      { headers }
-    );
-
-    if (!res.ok) {
-      const message = `GitHub stars ${parsed.owner}/${parsed.repo} → HTTP ${res.status}`;
-      if (shouldWarnAboutDiscoveryGithubStars(res.status)) {
-        console.warn(`  [WARN] ${message}`);
-      }
-      return null;
-    }
-    return parseGitHubRepository(await res.json()).stars;
-  } catch (err) {
-    console.warn(
-      `  [WARN] GitHub stars ${parsed.owner}/${parsed.repo} → ${(err as Error).message}`
-    );
-    return null;
+  const [response] = await Promise.allSettled([
+    fetchWithRetry(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}`, { headers }),
+  ]);
+  if (
+    response.status === "fulfilled" &&
+    !shouldWarnAboutDiscoveryGithubStars(response.value.status)
+  ) {
+    return { stars: null, outcome: { ok: true } };
   }
+  const result = await parseDiscoverySettledResponse(response, parseGitHubRepository);
+  if (result.error) {
+    console.warn(`  [WARN] GitHub stars ${parsed.owner}/${parsed.repo} → ${result.error}`);
+  }
+  return { stars: result.data?.stars ?? null, outcome: result.outcome };
 }
 
 function printFilterStats(stats: FilterStats) {
@@ -570,6 +566,7 @@ ${targetingRows || "| — | — | — | — | — |"}
   }[] = [];
   const registryStats = createDiscoveryRequestStats();
   const downloadStats = createDiscoveryRequestStats();
+  const githubStats = createDiscoveryRequestStats();
 
   console.info("\nFetching package details...");
   const detailsBudget = filteredCandidates.slice(0, detailBudget);
@@ -585,9 +582,6 @@ ${targetingRows || "| — | — | — | — | — |"}
       filterStats.registryFailed++;
       continue;
     }
-    const repoUrl = details.repositoryUrl || candidate.repositoryUrl;
-    const stars = repoUrl ? await fetchGithubStars(repoUrl) : null;
-
     if (details.deprecated) {
       filterStats.deprecated++;
       console.info(`  ✗ ${candidate.name} → deprecated`);
@@ -600,6 +594,11 @@ ${targetingRows || "| — | — | — | — | — |"}
       );
       continue;
     }
+
+    const repoUrl = details.repositoryUrl || candidate.repositoryUrl;
+    const github = repoUrl ? await fetchGithubStars(repoUrl) : null;
+    if (github?.outcome) recordDiscoveryRequestOutcome(githubStats, github.outcome);
+    const stars = github?.stars ?? null;
 
     const starCheck = filterCandidate(
       candidate.name,
@@ -637,6 +636,11 @@ ${targetingRows || "| — | — | — | — | — |"}
   }
   if (shouldWarnAboutDiscoveryRequests(downloadStats)) {
     const warning = `Discovery npm downloads degraded: ${downloadStats.http429} HTTP 429, ${downloadStats.httpErrors} HTTP errors, ${downloadStats.networkErrors} network errors, ${downloadStats.schemaErrors} schema errors`;
+    console.warn(`[WARN] ${warning}`);
+    emitWarningAnnotation(warning);
+  }
+  if (shouldWarnAboutDiscoveryRequests(githubStats)) {
+    const warning = `Discovery GitHub stars degraded: ${githubStats.http429} HTTP 429, ${githubStats.httpErrors} HTTP errors, ${githubStats.networkErrors} network errors, ${githubStats.schemaErrors} schema errors`;
     console.warn(`[WARN] ${warning}`);
     emitWarningAnnotation(warning);
   }
@@ -888,6 +892,8 @@ ${formatDiscoverySearchSummary(searchStats)}
 ${formatDiscoveryRequestSummary("npm registry", registryStats)}
 
 ${formatDiscoveryRequestSummary("npm downloads", downloadStats)}
+
+${formatDiscoveryRequestSummary("GitHub stars", githubStats)}
 
 | Stage | Count |
 |-------|-------|

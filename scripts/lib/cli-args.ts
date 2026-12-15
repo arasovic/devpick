@@ -7,6 +7,7 @@ export function parsePositiveInteger(value: string | undefined, source: string):
 }
 
 export function parseNamesArgument(args: string[]): string[] | null {
+  if (args.includes("--names")) throw new Error("--names requires a value: use --names=a,b");
   const namesArgument = args.find((argument) => argument.startsWith("--names="));
   if (!namesArgument) return null;
   return namesArgument
@@ -18,5 +19,7 @@ export function parseNamesArgument(args: string[]): string[] | null {
 
 export function parseNamesFilter(args: string[]): Set<string> | null {
   const names = parseNamesArgument(args);
-  return names && names.length > 0 ? new Set(names) : null;
+  if (!names) return null;
+  if (names.length === 0) throw new Error("--names must include at least one package");
+  return new Set(names);
 }

@@ -1,3 +1,4 @@
+import { statSync } from "fs";
 import { isAbsolute, resolve, sep } from "path";
 
 type Env = Record<string, string | undefined>;
@@ -71,6 +72,10 @@ function resolveSafePackagePath(packageRoot: string, target: string): string | n
   return path.startsWith(`${root}${sep}`) ? path : null;
 }
 
+export function isFile(path: string): boolean {
+  return statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
+}
+
 export function resolvePackageEntryPath(
   pkgJson: unknown,
   packageRoot: string,
@@ -80,11 +85,16 @@ export function resolvePackageEntryPath(
   if (!record) return null;
 
   const exportsRecord = asRecord(record.exports);
-  const rootExport = exportsRecord ? exportsRecord["."] : record.exports;
+  const isSubpathMap =
+    exportsRecord !== null && Object.keys(exportsRecord).some((key) => key.startsWith("."));
+  const rootExport = isSubpathMap ? exportsRecord["."] : record.exports;
+  const main = typeof record.main === "string" ? record.main : null;
   const candidates = [
     pickExportTarget(rootExport),
     typeof record.module === "string" ? record.module : null,
-    typeof record.main === "string" ? record.main : null,
+    main,
+    main && `${main}.js`,
+    main && `${main}/index.js`,
     "index.js",
   ];
 

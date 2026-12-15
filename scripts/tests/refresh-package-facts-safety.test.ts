@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import type { RoleModelPolicy } from "../lib/ai-model-policy";
+import { RoleCallError, type RoleModelPolicy } from "../lib/ai-model-policy";
 import { buildSourceSpans } from "../lib/source-spans";
+import { hashGroundingText } from "../lib/package-grounding";
 import {
   FACT_EXTRACTION_PROMPT_VERSION,
   FACT_SCHEMA_VERSION,
@@ -17,6 +18,7 @@ import {
   buildExpectedFactFields,
   classifyFactPackage,
   estimateFactRefreshWorstCase,
+  factRefreshProblems,
   parseRefreshOptions,
   runFactRefresh,
   type FactRefreshEngineInput,
@@ -64,6 +66,10 @@ assert.throws(() => parseRefreshOptions(["--yes", "--max-cost=not-a-number"]), /
 assert.throws(() => parseRefreshOptions(["--yes", "--max-cost=Infinity"]), /finite/);
 assert.throws(() => parseRefreshOptions(["--dry-run", "--yes", "--max-cost=0.05"]), /dry-run/);
 assert.throws(() => parseRefreshOptions(["--names=ava,ava"]), /duplicate/);
+assert.deepEqual(parseRefreshOptions(["--dry-run", "--names=ava, cypress"]).names, [
+  "ava",
+  "cypress",
+]);
 assert.throws(() => parseRefreshOptions(["--names=ava,,cypress"]), /empty/);
 assert.throws(() => parseRefreshOptions(["--bogus"]), /unknown/i);
 
@@ -322,6 +328,26 @@ async function fixtureExtract(input: {
 }
 
 {
+  const persistedFingerprintFields = buildExpectedFactFields({
+    grounding: scope.grounding[0]!,
+    latestVersion: "8.0.1",
+    editorialHash: hashGroundingText(""),
+    policies,
+  });
+  assert.ok(persistedFingerprintFields);
+  const summary = await runFactRefresh({
+    scope: { ...scope, facts: [{ packageId: 1, ...persistedFingerprintFields }] },
+    policies,
+    options: { dryRun: true, yes: false, maxCost: null, names: ["ava"] },
+    extract: { extract: async () => assert.fail("dry run must not extract") },
+    verify: { verify: async () => assert.fail("dry run must not verify") },
+    persist: () => assert.fail("dry run must not persist"),
+  });
+  assert.equal(summary.current, 1, "facts saved without editorial context must stay current");
+  assert.equal(summary.stale, 0);
+}
+
+{
   const extractCalls: unknown[] = [];
   const persisted: Array<{ packageId: number; set: VerifiedPackageFactSet }> = [];
   const input: FactRefreshEngineInput = {
@@ -386,7 +412,7 @@ async function fixtureExtract(input: {
   const input: FactRefreshEngineInput = {
     scope,
     policies,
-    options: { dryRun: false, yes: true, maxCost: 1.0, names: ["ava", "cypress", "unknown-pkg"] },
+    options: { dryRun: false, yes: true, maxCost: 1.0, names: ["ava", "cypress"] },
     extract: {
       async extract(call) {
         const response = await fixtureExtract(call);
@@ -422,7 +448,7 @@ async function fixtureExtract(input: {
   };
   const summary = await runFactRefresh(input);
   assert.equal(summary.status, "ok");
-  assert.deepEqual(summary.unknownNames, ["unknown-pkg"]);
+  assert.deepEqual(summary.unknownNames, []);
   assert.equal(summary.refreshed, 2);
   assert.equal(summary.unchanged, 0);
   assert.deepEqual(persisted.map((entry) => entry.packageId).sort(), [1, 2]);
@@ -487,3 +513,92 @@ async function fixtureExtract(input: {
 assert.equal(FACT_EXTRACTION_PROMPT_VERSION, "v1");
 assert.equal(FACT_SCHEMA_VERSION, "v1");
 assert.equal(FACT_VERIFICATION_PROMPT_VERSION, "v1");
+
+{
+  const base = {
+    status: "ok" as const,
+    current: 0,
+    missing: 2,
+    stale: 0,
+    missingGrounding: 0,
+    staleGrounding: 0,
+    refreshed: 0,
+    unchanged: 0,
+    missingSourceFailures: 0,
+    unsupportedFailures: 0,
+    transportSchemaFailures: 0,
+    budgetFailures: 0,
+    spent: 0,
+    worstCase: null,
+    budgetLimit: 0.5,
+    unknownNames: [],
+  };
+  assert.deepEqual(factRefreshProblems(base), { warning: null, failed: false });
+  assert.deepEqual(factRefreshProblems({ ...base, transportSchemaFailures: 2 }), {
+    warning: "2 packages failed (0 missing source, 0 unsupported, 2 schema/transport, 0 budget)",
+    failed: true,
+  });
+  assert.equal(
+    factRefreshProblems({ ...base, refreshed: 1, unsupportedFailures: 1 }).failed,
+    false,
+    "a partial failure warns without failing the run"
+  );
+  assert.equal(factRefreshProblems({ ...base, unknownNames: ["raect"] }).failed, true);
+  assert.equal(
+    factRefreshProblems({ ...base, unsupportedFailures: 1 }).failed,
+    false,
+    "an unsupported README is a content gap, not an outage"
+  );
+  assert.equal(
+    factRefreshProblems({ ...base, budgetFailures: 2 }).failed,
+    false,
+    "a budget stop warns without failing the run"
+  );
+}
+
+{
+  let paidCalls = 0;
+  const summary = await runFactRefresh({
+    scope,
+    policies,
+    options: { dryRun: false, yes: true, maxCost: 1.0, names: ["ava", "unknown-pkg"] },
+    extract: {
+      async extract() {
+        paidCalls += 1;
+        throw new Error("unknown names must stop the run before any model call");
+      },
+    },
+    verify: {
+      async verify() {
+        paidCalls += 1;
+        throw new Error("unknown names must stop the run before any model call");
+      },
+    },
+    persist: () => {},
+  });
+  assert.deepEqual(summary.unknownNames, ["unknown-pkg"]);
+  assert.equal(paidCalls, 0);
+  assert.equal(factRefreshProblems(summary).failed, true);
+}
+
+{
+  const summary = await runFactRefresh({
+    scope,
+    policies,
+    options: { dryRun: false, yes: true, maxCost: 1.0, names: ["ava", "cypress"] },
+    extract: {
+      async extract() {
+        throw new RoleCallError("budget_exceeded", 0.6);
+      },
+    },
+    verify: {
+      async verify() {
+        throw new RoleCallError("budget_exceeded", 0.6);
+      },
+    },
+    persist: () => {},
+  });
+  assert.equal(summary.budgetFailures, 2);
+  assert.equal(summary.transportSchemaFailures, 0);
+  assert.equal(factRefreshProblems(summary).failed, false);
+}

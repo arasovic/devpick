@@ -103,7 +103,3 @@ for (const check of checks) {
 for (const path of staticChecks) {
   assert.equal(existsSync(path), true, `${path} does not exist`);
 }
-
-for (const path of staticChecks) {
-  assert.equal(existsSync(path), true, `${path} does not exist`);
-}

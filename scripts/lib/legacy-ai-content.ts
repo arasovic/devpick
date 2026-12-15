@@ -58,6 +58,7 @@ import {
   parseGenerationArgs,
   type GenerationDb,
 } from "./ai-generation-support";
+import { emitWarningAnnotation } from "./step-summary";
 
 let db: GenerationDb;
 
@@ -452,6 +453,7 @@ async function generatePackageSummaries(staleIds: number[]) {
     }
   }
 
+  if (errors > 0) emitWarningAnnotation(`AI generation failed: ${errors} package summaries failed`);
   console.info(`  Package summaries done: ${success} OK, ${errors} errors (${elapsed(stepStart)})`);
   return { success, errors };
 }
@@ -538,6 +540,8 @@ async function generateCategoryOverviews(
     }
   }
 
+  if (errors > 0)
+    emitWarningAnnotation(`AI generation failed: ${errors} category overviews failed`);
   console.info(
     `  Category overviews done: ${success} OK, ${errors} errors (${elapsed(stepStart)})`
   );
@@ -685,7 +689,9 @@ export async function runLegacyAiGeneration() {
     }
   } catch (e) {
     if (e instanceof BudgetExceededError) {
-      console.warn(`\n${e.message} — stopping gracefully.`);
+      emitWarningAnnotation(
+        `AI budget exhausted: ${e.message}; remaining content was not generated`
+      );
     } else {
       throw e;
     }

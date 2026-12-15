@@ -409,6 +409,11 @@ const tests: TestDefinition[] = [
     tags: ["data"],
   },
   {
+    name: "script-warning-annotations",
+    file: "scripts/tests/script-warning-annotations.test.ts",
+    tags: ["data", "safety"],
+  },
+  {
     name: "seed-promotion",
     file: "scripts/tests/seed-promotion.test.ts",
     tags: ["data", "security"],

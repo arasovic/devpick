@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   getBundleInstallArgs,
   getBundleInstallEnv,
+  isFile,
   resolvePackageEntryPath,
 } from "../lib/bundle-local-hardening";
 
@@ -67,3 +70,33 @@ assert.equal(
   join(packageRoot, "index.js")
 );
 assert.equal(resolvePackageEntryPath({}, packageRoot, fileExists), join(packageRoot, "index.js"));
+assert.equal(
+  resolvePackageEntryPath(
+    { exports: { import: "./esm/index.js", require: "./dist/index.js" } },
+    packageRoot,
+    fileExists
+  ),
+  join(packageRoot, "esm", "index.js"),
+  "conditional exports without subpath keys are the root export"
+);
+assert.equal(
+  resolvePackageEntryPath({ main: "dist/index" }, packageRoot, fileExists),
+  join(packageRoot, "dist", "index.js")
+);
+assert.equal(
+  resolvePackageEntryPath({ main: "dist" }, packageRoot, fileExists),
+  join(packageRoot, "dist", "index.js")
+);
+
+const realPackageRoot = mkdtempSync(join(tmpdir(), "devpick-entry-"));
+try {
+  mkdirSync(join(realPackageRoot, "dist"));
+  writeFileSync(join(realPackageRoot, "dist", "index.js"), "");
+  assert.equal(
+    resolvePackageEntryPath({ main: "dist" }, realPackageRoot, isFile),
+    join(realPackageRoot, "dist", "index.js"),
+    "a directory main resolves to its index.js, not to the directory"
+  );
+} finally {
+  rmSync(realPackageRoot, { recursive: true, force: true });
+}

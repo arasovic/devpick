@@ -9,6 +9,7 @@ import {
   type EvaluationDecision,
 } from "./evaluation-selection";
 import { getModelPricing, parseValidatedJson } from "./openai";
+import { REASONING_EFFORTS, type ReasoningEffort } from "./ai-overrides";
 import {
   buildCandidateEvaluationPrompt,
   type CandidateForEval,
@@ -16,8 +17,6 @@ import {
 } from "./prompts";
 
 const MAX_BAKEOFF_COST = 1;
-export const REASONING_EFFORTS = ["none", "low", "medium", "high"] as const;
-export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
 
 export const DEFAULT_BAKEOFF_MODELS = [
   "openai/gpt-4.1",
