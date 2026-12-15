@@ -1,5 +1,6 @@
 import type { McpServerFactory } from "@modelcontextprotocol/server";
 import type { CreateMcpHandlerOptions } from "agents/mcp/server";
+import { readBoundedBody } from "../../../functions/lib/bounded-body";
 import { createNeonMcpDataSource } from "./data";
 import { createMcpDb } from "./db";
 import type { Env } from "./env";
@@ -69,22 +70,8 @@ function publicDocumentResponse(request: Request, createDocument: () => unknown)
 
 async function withBoundedBody(request: Request): Promise<Request | null> {
   if (request.method !== "POST" || !request.body) return request;
-  if (Number(request.headers.get("Content-Length")) > MAX_REQUEST_BODY_BYTES) return null;
-
-  const reader = request.body.getReader();
-  const chunks: Uint8Array<ArrayBuffer>[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > MAX_REQUEST_BODY_BYTES) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
-  }
-  return new Request(request, { body: new Blob(chunks) });
+  const body = await readBoundedBody(request, MAX_REQUEST_BODY_BYTES);
+  return body && new Request(request, { body });
 }
 
 function payloadTooLargeResponse(): Response {

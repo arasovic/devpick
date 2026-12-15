@@ -1,7 +1,9 @@
 import { handleFeedbackRequest, type Env } from "../lib/feedback";
 import { getAnalyticsForwardingDecision } from "../lib/analytics-filter";
+import { readBoundedBody } from "../lib/bounded-body";
 
 const UPSTREAM_HOST = "https://cloud.umami.is";
+const MAX_ANALYTICS_BODY_BYTES = 16 * 1024;
 
 interface RouteContext {
   request: Request;
@@ -38,7 +40,13 @@ export const onRequest = async ({ request, params, env }: RouteContext): Promise
   if (ct) headers.set("content-type", ct);
   const ip = request.headers.get("cf-connecting-ip");
   if (ip) headers.set("x-forwarded-for", ip);
-  const body = request.method === "POST" ? await request.text() : undefined;
+
+  let body: string | undefined;
+  if (request.method === "POST") {
+    const boundedBody = await readBoundedBody(request, MAX_ANALYTICS_BODY_BYTES);
+    if (!boundedBody) return new Response("Payload Too Large", { status: 413 });
+    body = await boundedBody.text();
+  }
 
   if (upstreamPath === "/api/send" && body !== undefined) {
     const decision = getAnalyticsForwardingDecision(request, body);

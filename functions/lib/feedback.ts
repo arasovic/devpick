@@ -1,3 +1,4 @@
+import { readBoundedBody } from "./bounded-body";
 import {
   buildJsonResponse,
   isAllowedOrigin,
@@ -85,14 +86,14 @@ export async function handleFeedbackRequest<TDb = FeedbackDb>(
     return buildJsonResponse(400, "invalid_origin", requestId);
   }
 
-  const rawBody = await readBody(request);
-  if (rawBody === null) {
+  const body = await readBoundedBody(request, maxBodyBytes);
+  if (body === null) {
     return buildJsonResponse(413, "payload_too_large", requestId);
   }
 
   let payload: unknown;
   try {
-    payload = JSON.parse(rawBody);
+    payload = JSON.parse(await body.text());
   } catch {
     return buildJsonResponse(400, "invalid_json", requestId);
   }
@@ -215,20 +216,6 @@ function getRuntimeMode(env: Env): RuntimeMode {
 
 function isJsonRequest(request: Request): boolean {
   return request.headers.get("content-type")?.toLowerCase().includes("application/json") ?? false;
-}
-
-async function readBody(request: Request): Promise<string | null> {
-  const contentLength = request.headers.get("content-length");
-  if (contentLength !== null && Number(contentLength) > maxBodyBytes) {
-    return null;
-  }
-
-  const rawBody = await request.text();
-  if (new TextEncoder().encode(rawBody).byteLength > maxBodyBytes) {
-    return null;
-  }
-
-  return rawBody;
 }
 
 function isHoneypotSubmission(payload: unknown): boolean {

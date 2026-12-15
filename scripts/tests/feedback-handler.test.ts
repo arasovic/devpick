@@ -147,6 +147,34 @@ await expectJson(
   { ok: false, error: "payload_too_large", request_id: "fb_test" }
 );
 
+{
+  const totalChunks = 64;
+  let pulls = 0;
+  const streamedRequest = new Request("https://dp.arasmehmet.com/api/feedback", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      origin: "https://dp.arasmehmet.com",
+      "cf-connecting-ip": "203.0.113.10",
+    },
+    body: new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulls += 1;
+        if (pulls > totalChunks) controller.close();
+        else controller.enqueue(new Uint8Array(4_096));
+      },
+    }),
+    duplex: "half",
+  } as RequestInit);
+  assert.equal(streamedRequest.headers.get("content-length"), null);
+  await expectJson(await handleFeedbackRequest(streamedRequest, validEnv, { ...silentDeps }), 413, {
+    ok: false,
+    error: "payload_too_large",
+    request_id: "fb_test",
+  });
+  assert.ok(pulls < totalChunks / 4, `read ${pulls} chunks before rejecting`);
+}
+
 await expectJson(
   await handleFeedbackRequest(createFeedbackRequest("{", { raw: true }), validEnv, {
     ...silentDeps,
@@ -444,6 +472,35 @@ globalThis.fetch = originalFetch;
   assert.equal(response.status, 202);
   assert.equal(response.headers.get("set-cookie"), null);
   assert.equal(capturedBody, body);
+  globalThis.fetch = originalFetch;
+}
+
+{
+  let fetchCalls = 0;
+  globalThis.fetch = (async () => {
+    fetchCalls++;
+    return new Response("unexpected");
+  }) as typeof fetch;
+
+  const response = await onRequest({
+    request: new Request("https://dp.arasmehmet.com/api/send", {
+      method: "POST",
+      headers: {
+        "user-agent":
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/125 Safari/537.36",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        type: "event",
+        payload: { name: "engaged_session", data: { filler: "x".repeat(32_768) } },
+      }),
+    }),
+    params: { path: "send" },
+    env: {},
+  } as never);
+
+  assert.equal(response.status, 413);
+  assert.equal(fetchCalls, 0);
   globalThis.fetch = originalFetch;
 }
 

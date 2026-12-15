@@ -54,13 +54,12 @@ async function getNextResponse(context: MiddlewareContext): Promise<Response> {
 async function getMarkdownResponse(request: Request): Promise<Response | null> {
   if (!shouldNegotiateMarkdown(request)) return null;
 
-  const url = new URL(request.url);
-  const mdPath = markdownPathFor(url.pathname);
-  const mdUrl = new URL(`${mdPath}${url.search}`, url.origin);
+  const mdUrl = new URL(request.url);
+  mdUrl.pathname = markdownPathFor(mdUrl.pathname);
   const response = await fetch(mdUrl, {
     headers: request.headers,
     method: request.method,
-    redirect: "follow",
+    redirect: "manual",
   });
 
   if (!response.ok && response.status !== 304) return null;
@@ -113,7 +112,7 @@ function acceptsMarkdown(accept: string | null): boolean {
 
   const preferences = accept.split(",").map(parseAcceptPreference);
   const markdown = Math.max(
-    ...preferences.filter((item) => item.media === "text/markdown").map((item) => item.q),
+    ...preferences.filter((item) => item.media === "text/markdown").map((item) => item.q ?? 0),
     0
   );
   const html = Math.max(
@@ -121,14 +120,14 @@ function acceptsMarkdown(accept: string | null): boolean {
       .filter((item) =>
         ["text/html", "application/xhtml+xml", "text/*", "*/*"].includes(item.media)
       )
-      .map((item) => item.q),
+      .map((item) => item.q ?? 1),
     0
   );
 
   return markdown > 0 && markdown >= html;
 }
 
-function parseAcceptPreference(entry: string): { media: string; q: number } {
+function parseAcceptPreference(entry: string): { media: string; q: number | null } {
   const [media, ...parameters] = entry
     .trim()
     .toLowerCase()
@@ -142,9 +141,8 @@ function parseAcceptPreference(entry: string): { media: string; q: number } {
   };
 }
 
-function parseQuality(value: string): number {
-  const q = Number(value);
-  return Number.isFinite(q) && q > 0 ? q : 0;
+function parseQuality(value: string): number | null {
+  return /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/.test(value) ? Number(value) : null;
 }
 
 function isSkippedPath(pathname: string): boolean {

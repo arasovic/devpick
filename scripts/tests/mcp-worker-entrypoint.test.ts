@@ -123,3 +123,23 @@ assert.equal(handlerRequest, request);
 assert.equal(handlerEnv, env);
 assert.equal(handlerCtx, ctx);
 await assert.rejects(() => fetch(request, {} as never, ctx as never), /DATABASE_URL/);
+
+const rpcBody = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" });
+await fetch(
+  new Request("https://dp-mcp.arasmehmet.com/mcp", { method: "POST", body: rpcBody }),
+  env,
+  ctx as never
+);
+assert.equal(await handlerRequest?.text(), rpcBody);
+
+handlerRequest = undefined;
+const oversized = await fetch(
+  new Request("https://dp-mcp.arasmehmet.com/mcp", {
+    method: "POST",
+    body: "x".repeat(64 * 1024 + 1),
+  }),
+  env,
+  ctx as never
+);
+assert.equal(oversized.status, 413);
+assert.equal(handlerRequest, undefined);

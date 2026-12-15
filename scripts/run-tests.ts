@@ -353,6 +353,11 @@ const tests: TestDefinition[] = [
     tags: ["feedback", "functions"],
   },
   {
+    name: "bounded-body",
+    file: "scripts/tests/bounded-body.test.ts",
+    tags: ["security", "functions", "workers"],
+  },
+  {
     name: "feedback-page-integration",
     file: "scripts/tests/feedback-page-integration.test.ts",
     tags: ["feedback", "ui"],

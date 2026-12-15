@@ -49,9 +49,11 @@ for (const toolName of [
 }
 
 const originalFetch = globalThis.fetch;
+const fetchedUrls: string[] = [];
 globalThis.fetch = async (input, init) => {
   const request = new Request(input, init);
   const url = request.url;
+  fetchedUrls.push(url);
   if (url === "https://dp.arasmehmet.com/redux-vs-zustand.md") {
     if (request.headers.get("if-none-match") === '"md-etag"') {
       return new Response(null, { status: 304, headers: { etag: '"md-etag"' } });
@@ -63,6 +65,17 @@ globalThis.fetch = async (input, init) => {
   if (url === "https://dp.arasmehmet.com/pkg/fuse.js.md") {
     return new Response("# fuse.js", {
       headers: { "content-type": "text/markdown; charset=utf-8" },
+    });
+  }
+  if (url === "https://dp.arasmehmet.com/moved.md") {
+    if (request.redirect !== "manual") {
+      return new Response("# off-site", {
+        headers: { "content-type": "text/markdown; charset=utf-8" },
+      });
+    }
+    return new Response(null, {
+      status: 302,
+      headers: { location: "https://example.invalid/moved.md" },
     });
   }
   return new Response("missing", { status: 404 });
@@ -116,6 +129,65 @@ try {
   assert.equal(await wildcardPreferred.text(), "html");
   assert.equal(wildcardPreferred.headers.get("content-type"), "text/html");
   assert.equal(wildcardPreferred.headers.get("vary"), "Accept");
+
+  for (const accept of [
+    "text/html;q=0.9, text/markdown;q=5",
+    "text/html;q=0.9, text/markdown;q=0.9999",
+    "text/html;q=0.9, text/markdown;q=1.5",
+  ]) {
+    const invalidMarkdownQuality = await onRequest(
+      createMiddlewareContext(
+        new Request("https://dp.arasmehmet.com/redux-vs-zustand", { headers: { accept } }),
+        new Response("html", { headers: { "content-type": "text/html" } })
+      )
+    );
+    assert.equal(await invalidMarkdownQuality.text(), "html", accept);
+  }
+
+  for (const accept of [
+    "text/html;q=5, text/markdown;q=0.5",
+    "text/html;q=0.9999, text/markdown;q=0.5",
+    "*/*;q=abc, text/markdown;q=0.5",
+  ]) {
+    const invalidHtmlQuality = await onRequest(
+      createMiddlewareContext(
+        new Request("https://dp.arasmehmet.com/redux-vs-zustand", { headers: { accept } }),
+        new Response("html", { headers: { "content-type": "text/html" } })
+      )
+    );
+    assert.equal(await invalidHtmlQuality.text(), "html", accept);
+  }
+
+  const decimalMarkdownQuality = await onRequest(
+    createMiddlewareContext(
+      new Request("https://dp.arasmehmet.com/redux-vs-zustand", {
+        headers: { accept: "text/html;q=0.9, text/markdown;q=0.95" },
+      }),
+      new Response("html", { headers: { "content-type": "text/html" } })
+    )
+  );
+  assert.equal(await decimalMarkdownQuality.text(), "# redux vs zustand");
+
+  fetchedUrls.length = 0;
+  const protocolRelativePath = await onRequest(
+    createMiddlewareContext(
+      new Request("https://dp.arasmehmet.com//example.invalid/x?ref=1", {
+        headers: { accept: "text/markdown" },
+      }),
+      new Response("html", { headers: { "content-type": "text/html" } })
+    )
+  );
+  assert.equal(await protocolRelativePath.text(), "html");
+  assert.deepEqual(fetchedUrls, ["https://dp.arasmehmet.com//example.invalid/x.md?ref=1"]);
+
+  const redirectingMarkdown = await onRequest(
+    createMiddlewareContext(
+      new Request("https://dp.arasmehmet.com/moved", { headers: { accept: "text/markdown" } }),
+      new Response("html", { headers: { "content-type": "text/html" } })
+    )
+  );
+  assert.equal(await redirectingMarkdown.text(), "html");
+  assert.equal(redirectingMarkdown.headers.get("content-type"), "text/html");
 
   const htmlWithInlineScript = "<html><script>window.__test = true;</script></html>";
   const getHtmlWithInlineScript = await onRequest(
