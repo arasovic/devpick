@@ -166,7 +166,7 @@ Pages compose these instead of inventing new components. All live in `src/compon
 
 Key/value row. Props: `label`, `value`, `isLast`. The label uses `type-mono-strong` uppercase at 10.5px with reduced opacity; the value is `type-mono-strong` at 14px, right-aligned. Rows are separated by `border-b border-dotted border-rule dark:border-rule-dark`; `isLast` removes the final rule. There is no delta column.
 
-Used for package detail stats and comparison panels.
+Used for package detail stats.
 
 ### 6.2 `VerdictBlock`
 
@@ -250,7 +250,7 @@ COMPARISON · <CATEGORY>
 redux vs. zustand
 ─
 Two-column panels (one package per column, 1px rule between)
-  per-package stats via TelemetryLine, optional ratio
+  per-package stats, optional ratio
 ─
 Download chart (two separate series)
 ─
@@ -271,7 +271,7 @@ The page must not render any cell or line that combines values across both packa
 
 ### 7.7 About, `/comparisons`, `/packages`
 
-About is long-form prose at `narrow` width. The two hubs list `ComparisonRow` and `PackageRow` entries alphabetically.
+About is long-form prose at `narrow` width. The two hubs group entries by category, with the largest categories first. `/comparisons` uses `ComparisonRow`. `/packages` uses plain rows sorted by weekly downloads.
 
 ---
 

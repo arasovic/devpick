@@ -12,11 +12,7 @@ Cloudflare Worker that serves the devpick MCP server (Streamable HTTP) at `https
 
 ## Local setup
 
-Create `workers/mcp/.dev.vars` with:
-
-```sh
-DATABASE_URL=postgresql://...
-```
+Copy `workers/mcp/.dev.vars.example` to `workers/mcp/.dev.vars` and set `DATABASE_URL` to your Neon connection string.
 
 Run the Worker:
 
@@ -74,8 +70,11 @@ curl -i http://localhost:8787/mcp \
 ```
 
 The Worker uses the SDK v2 stateless handler with legacy stateless compatibility. It accepts
-browser Origins from devpick and Claude, validates the custom-domain Host, and accepts
-non-browser MCP clients without an Origin header.
+browser Origins from devpick, Claude and localhost. It accepts the Host `dp-mcp.arasmehmet.com`
+and, for local development, `localhost` and `127.0.0.1`. Non-browser MCP clients without an
+Origin header are accepted.
+
+The Worker also serves `GET /health` and `GET /.well-known/openapi.json`.
 
 ## Deploy
 

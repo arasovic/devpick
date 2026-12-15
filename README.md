@@ -33,7 +33,7 @@ Local development and smoke commands for the Worker are in [`workers/mcp/README.
 
 | Workflow                   | Trigger                                                                | Job                                                                                                                |
 | -------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `ci.yml`                   | Pull requests to `main`                                                | `pnpm test:ci` and `pnpm lint`                                                                                     |
+| `ci.yml`                   | Pull requests to `main`                                                | `pnpm test:ci`, `pnpm lint`, `pnpm format`, and the MCP Worker typecheck                                           |
 | `nightly-update.yml`       | Daily 03:00 UTC, manual dispatch on `main`, closed weekly-discovery PR | Collect npm, GitHub, and bundle data, generate AI content, audit, build, deploy to Cloudflare Pages, ping IndexNow |
 | `weekly-discovery.yml`     | Monday 06:00 UTC, manual dispatch                                      | Discover and AI-evaluate candidate packages, then open a review PR on `automation/weekly-discovery`                |
 | `weekly-bundle-local.yml`  | Sunday 07:00 UTC, manual dispatch                                      | Measure bundle sizes locally with esbuild                                                                          |
@@ -62,7 +62,7 @@ Fill in `.env`:
 
 | Variable                  | Purpose                                                                                |
 | ------------------------- | -------------------------------------------------------------------------------------- |
-| `DATABASE_URL`            | Neon PostgreSQL connection string. Required by every script and the build.             |
+| `DATABASE_URL`            | Neon PostgreSQL connection string. Required by the build and every database script.    |
 | `GITHUB_TOKEN`            | GitHub token for `pnpm collect:github` and discovery metadata calls.                   |
 | `GH_PAT_TOKEN`            | GitHub token that CI maps to `GITHUB_TOKEN`; locally `GITHUB_TOKEN` is enough.         |
 | `OPENROUTER_API_KEY`      | OpenRouter key for AI generation, discovery classification, and candidate evaluation.  |
@@ -94,7 +94,7 @@ pnpm typecheck       # site, Pages Functions, and MCP Worker
 pnpm format          # prettier --check .
 ```
 
-To run the built site with its Pages Functions, copy `.dev.vars.example` to `.dev.vars`, fill it in, then:
+To run the built site with its Pages Functions, copy `.dev.vars.example` to `.dev.vars` and fill it in. The feedback endpoint needs `DATABASE_URL` and `FEEDBACK_RATE_LIMIT_SECRET`; `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are optional. Then:
 
 ```bash
 pnpm build

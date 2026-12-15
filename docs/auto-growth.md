@@ -23,13 +23,13 @@ Closing an automation PR without merging runs the discard path. Decisions includ
 | Merge validation and atomic Neon seed     | GitHub Actions                 | Immediately after a package-adding merge |
 | Full collection, build, and deploy        | GitHub Actions                 | After promotion and daily at 03:00 UTC   |
 
-All three database-writing workflows use the shared `db-writer` concurrency group with `queue: max`. One run executes at a time and queued runs are retained.
+The five database-writing workflows (`nightly-update`, `weekly-discovery`, `weekly-bundle-local`, `facts-first-generate`, `facts-first-refresh`) share the `db-writer` concurrency group with `queue: max`. One run executes at a time and queued runs are retained.
 
 ## Weekly automation
 
 ### 1. PR precheck
 
-The workflow checks `automation/weekly-discovery` before doing data work. If an open automation PR exists, the entire run is skipped.
+The workflow checks `automation/weekly-discovery` before doing data work. If an open automation PR exists, the precheck fails with a `Weekly discovery blocked` error and the entire run is skipped.
 
 ### 2. Discovery
 
@@ -47,7 +47,7 @@ Search results are interleaved by source category before the detail budget is ap
 
 ### 3. Evaluation
 
-`pnpm evaluate` sends pending candidates to the primary `openai/gpt-6-sol` model configured in `data/ai-overrides.json`, with reasoning effort `none`. The effort must stay explicit: at the default effort the model spends output tokens on reasoning and truncates under the `n × 100 + 200` output budget. Candidates go out in sequential chunks of at most 20 per call, because larger batches broke candidate name fidelity. Each chunk is validated against its own candidate names, and every chunk must succeed. Runtime validation accepts only known candidates, valid decisions, scores from 0 to 100, non-empty reasoning, and known category overrides.
+`pnpm evaluate` sends pending candidates to the `openai/gpt-6-sol` evaluation model configured in `data/ai-overrides.json`, with reasoning effort `none`. The effort must stay explicit: at the default effort the model spends output tokens on reasoning and truncates under the `n × 100 + 200` output budget. Candidates go out in sequential chunks of at most 20 per call, because larger batches broke candidate name fidelity. Each chunk is validated against its own candidate names, and every chunk must succeed. Runtime validation accepts only known candidates, valid decisions, scores from 0 to 100, non-empty reasoning, and known category overrides.
 
 Each successful evaluation assigns one immutable `eval:<uuid>` revision to every candidate in its report. Merge and close finalization require the Neon row to still carry that exact revision, so a stale closed-PR workflow cannot mutate candidates reevaluated by a newer PR.
 
@@ -77,7 +77,7 @@ If a closed PR is reopened and merged before its candidates are reevaluated, mer
 
 ## Merge promotion
 
-Merging the same-repository `automation/weekly-discovery` PR into `main` starts the production pipeline immediately. The job checks out the exact merge commit and:
+Merging the same-repository `automation/weekly-discovery` PR into `main` starts the production pipeline immediately. The job runs these steps and checks out the exact merge commit after step 1:
 
 1. rejects PR files outside the three-file automation allowlist;
 2. validates the seed delta against the PR base commit;
@@ -155,7 +155,7 @@ gh run list --workflow weekly-discovery.yml --limit 5
 gh run view <run-id> --log-failed
 ```
 
-An open automation PR skips the run. Zero candidates can also mean every result was excluded or filtered; check the Actions summary and warning counters.
+An open automation PR fails the run at the precheck. Zero candidates can also mean every result was excluded or filtered; check the Actions summary and warning counters.
 
 ### Merge did not deploy
 
