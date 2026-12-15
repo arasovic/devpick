@@ -151,7 +151,7 @@ try {
       apiDownstreamMethod = downstreamRequest.method;
       return new Response(null, { headers: { "content-type": "application/json" } });
     },
-  });
+  } as never);
   assert.equal(apiDownstreamMethod, "HEAD");
   assert.equal(apiHeadResponse.headers.get("content-security-policy"), null);
 
@@ -177,7 +177,7 @@ try {
         headers: { "content-type": "text/html" },
       });
     },
-  });
+  } as never);
   assert.equal(downstreamRange, null);
   assert.equal(downstreamIfRange, null);
   assert.equal(rangedHeadResponse.status, 200);
@@ -198,7 +198,7 @@ try {
           status: 304,
           headers: { "content-type": "text/html", etag: '"html-etag"' },
         }),
-    });
+    } as never);
     assert.equal(conditionalHtmlResponse.status, 304);
     assert.equal(conditionalHtmlResponse.headers.get("etag"), '"html-etag"');
     assert.equal(conditionalHtmlResponse.headers.get("content-security-policy"), null);

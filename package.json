@@ -29,8 +29,6 @@
     "generate:ai": "tsx scripts/generate-ai-content.ts",
     "generate:ai:dry-run": "tsx scripts/generate-ai-content.ts --dry-run",
     "canary:ai-facts-composite": "tsx scripts/run-facts-first-composite-canary.ts",
-    "generate:redirects": "tsx scripts/generate-redirects.ts",
-    "generate:redirects:dry-run": "tsx scripts/generate-redirects.ts --dry-run",
     "generate:og": "tsx scripts/generate-og.ts",
     "generate:og:dry-run": "tsx scripts/generate-og.ts --dry-run",
     "generate:og:force": "tsx scripts/generate-og.ts --force",
@@ -56,7 +54,7 @@
     "format:fix": "prettier --write .",
     "clean": "rm -rf dist/ .og-cache/ public/og/",
     "typecheck": "tsc --noEmit && tsc --noEmit -p functions/tsconfig.json && pnpm --filter @devpick/mcp typecheck",
-    "build": "pnpm generate:agent-skills && pnpm generate:redirects && pnpm generate:og && pnpm generate:sitemap-dates && astro build",
+    "build": "pnpm generate:agent-skills && pnpm generate:og && pnpm generate:sitemap-dates && astro build",
     "deploy:site": "wrangler pages deploy dist --project-name=devpick --branch=main --commit-dirty=true",
     "deploy:mcp": "pnpm --filter @devpick/mcp run deploy",
     "deploy:all": "pnpm deploy:site && pnpm deploy:mcp"

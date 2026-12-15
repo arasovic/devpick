@@ -263,6 +263,11 @@ const tests: TestDefinition[] = [
     tags: ["ai", "data"],
   },
   {
+    name: "comparison-redirect",
+    file: "scripts/tests/comparison-redirect.test.ts",
+    tags: ["seo", "functions"],
+  },
+  {
     name: "ci-db-warmup",
     file: "scripts/tests/ci-db-warmup.test.ts",
     tags: ["ci", "data"],

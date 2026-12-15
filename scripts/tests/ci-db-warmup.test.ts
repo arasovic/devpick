@@ -9,7 +9,6 @@ const entrypoints = [
   { file: "scripts/collect-bundle-local.ts", indirectDbAccess: "await getTargetPackages()" },
   { file: "scripts/generate-ai-content.ts", indirectDbAccess: "await ensureComparisonPairs(db)" },
   { file: "scripts/audit-comparisons.ts" },
-  { file: "scripts/generate-redirects.ts" },
   { file: "scripts/generate-og.ts", indirectDbAccess: "await fetchOgData()" },
   { file: "scripts/generate-sitemap-dates.ts" },
   { file: "scripts/report-ai-content-counts.ts" },

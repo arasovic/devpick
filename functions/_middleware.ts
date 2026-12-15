@@ -3,6 +3,7 @@ import { applySecurityHeaders } from "./lib/security-headers";
 interface MiddlewareContext {
   request: Request;
   next: (input?: Request | string, init?: RequestInit) => Promise<Response>;
+  env: { ASSETS: { fetch: (input: Request | string | URL) => Promise<Response> } };
 }
 
 export const onRequest = async (context: MiddlewareContext): Promise<Response> => {
@@ -13,6 +14,33 @@ export const onRequest = async (context: MiddlewareContext): Promise<Response> =
 };
 
 async function getDownstreamResponse(context: MiddlewareContext): Promise<Response> {
+  const response = await getNextResponse(context);
+  if (response.status !== 404) return response;
+  return (await getReverseComparisonRedirect(context)) ?? response;
+}
+
+async function getReverseComparisonRedirect(context: MiddlewareContext): Promise<Response | null> {
+  const { request } = context;
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+
+  const url = new URL(request.url);
+  const slug = url.pathname.replace(/\/$/, "").slice(1);
+  if (slug.includes("/")) return null;
+
+  const parts = slug.split("-vs-");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+
+  const canonicalPath = `/${parts[1]}-vs-${parts[0]}`;
+  const canonical = await context.env.ASSETS.fetch(new URL(canonicalPath, url.origin));
+  if (canonical.status !== 200) return null;
+
+  return new Response(null, {
+    status: 301,
+    headers: { Location: `${canonicalPath}${url.search}` },
+  });
+}
+
+async function getNextResponse(context: MiddlewareContext): Promise<Response> {
   if (context.request.method !== "HEAD" || !shouldVaryOnAccept(context.request)) {
     return context.next();
   }

@@ -88,7 +88,7 @@ pnpm generate:ai     # AI content via OpenRouter; shows a cost estimate and asks
 
 ```bash
 pnpm dev             # Astro dev server
-pnpm build           # agent skills, redirects, OG images, sitemap dates, then astro build
+pnpm build           # agent skills, OG images, sitemap dates, then astro build
 pnpm lint            # astro check
 pnpm typecheck       # site, Pages Functions, and MCP Worker
 pnpm format          # prettier --check .
