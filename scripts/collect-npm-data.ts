@@ -36,7 +36,7 @@ import {
   toExistingGrounding,
   isKnownGroundingGap,
   prepareGroundingSnapshot,
-  readBoundedResponse,
+  readTopLevelJsonField,
 } from "./lib/grounding-collection";
 
 const NPM_DOWNLOAD_REQUEST_INTERVAL_MS = 3000;
@@ -61,7 +61,7 @@ async function fetchRegistryDocument(name: string) {
   const url = `https://registry.npmjs.org/${encodePackageName(name)}`;
   const res = await fetchWithRetry(url, {}, 3, 30_000);
   if (!res.ok) throw new Error(`http_${res.status}`);
-  return parseNpmRegistryDocument(JSON.parse(await readBoundedResponse(res)));
+  return parseNpmRegistryDocument(await readTopLevelJsonField(res, "readme"));
 }
 
 function requireCompleteDownloads(

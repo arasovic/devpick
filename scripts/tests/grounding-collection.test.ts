@@ -8,6 +8,7 @@ import {
   isKnownGroundingGap,
   prepareGroundingSnapshot,
   readBoundedResponse,
+  readTopLevelJsonField,
   shouldWarnGroundingUnavailable,
   summarizeGroundingCoverage,
 } from "../lib/grounding-collection";
@@ -184,6 +185,61 @@ await assert.rejects(
 await assert.rejects(readBoundedResponse(new Response("123456"), 5), /response_too_large/);
 assert.equal(await readBoundedResponse(new Response("hello"), 5), "hello");
 
+function chunkedResponse(text: string, chunkSize: number): Response {
+  const bytes = new TextEncoder().encode(text);
+  return new Response(
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let offset = 0; offset < bytes.byteLength; offset += chunkSize) {
+          controller.enqueue(bytes.slice(offset, offset + chunkSize));
+        }
+        controller.close();
+      },
+    })
+  );
+}
+
+const packumentReadme = 'Ünïcode "quoted" \\ path, {braces} [brackets] and "readme": inside text';
+const packument = JSON.stringify({
+  name: "pkg",
+  description: 'mentions "readme": "decoy"',
+  versions: {
+    "1.0.0": { readme: "version decoy", nested: [{ readme: "deep decoy" }] },
+    "2.0.0": { "readme-extra": "x".repeat(200) },
+  },
+  readmeFilename: "README.md",
+  readme: packumentReadme,
+  users: { readme: true },
+});
+for (const chunkSize of [1, 2, 3, 7, 64, packument.length]) {
+  assert.deepEqual(
+    await readTopLevelJsonField(chunkedResponse(packument, chunkSize), "readme", 200),
+    { readme: packumentReadme },
+    `chunk size ${chunkSize}`
+  );
+}
+assert.ok(new TextEncoder().encode(packument).byteLength > 200);
+await assert.rejects(
+  readTopLevelJsonField(chunkedResponse(packument, 16), "readme", 20),
+  /response_too_large/
+);
+assert.deepEqual(
+  await readTopLevelJsonField(
+    chunkedResponse(JSON.stringify({ versions: { "1.0.0": { readme: "decoy" } } }), 5),
+    "readme"
+  ),
+  {}
+);
+assert.deepEqual(
+  await readTopLevelJsonField(chunkedResponse('{"readme": {"a": [1, 2]} , "b": 1}', 4), "readme"),
+  { readme: { a: [1, 2] } }
+);
+await assert.rejects(
+  readTopLevelJsonField(chunkedResponse(packument.slice(0, -1), 32), "readme"),
+  SyntaxError
+);
+await assert.rejects(readTopLevelJsonField(new Response(""), "readme"), SyntaxError);
+
 const singleParagraphDirectoryReadme = `# Example Package - example-sdk
 
 Example SDK is a JavaScript library for frontend and mobile developers building cloud-connected applications. The library offers a declarative interface across several categories of operations so that common tasks are easier to add to an application, and the default implementation targets one hosted provider while staying open to other backends.
@@ -207,7 +263,7 @@ assert.equal(
 assert.equal(shouldWarnGroundingUnavailable(null, "6.0.0", "example-sdk"), true);
 
 assert.equal(isKnownGroundingGap("nx", "http_404"), true);
-assert.equal(isKnownGroundingGap("nx", "response_too_large"), true);
+assert.equal(isKnownGroundingGap("nx", "response_too_large"), false);
 assert.equal(isKnownGroundingGap("nx", "http_403"), false);
 assert.equal(isKnownGroundingGap("vitest", "collection_failed"), false);
 assert.equal(isKnownGroundingGap("rollup", "response_too_large"), false);
