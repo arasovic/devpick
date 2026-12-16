@@ -21,6 +21,10 @@ export function needsLocalMeasurement(
   return false;
 }
 
+export function shouldCacheInstallFailure(stat: BundleStatSnapshot | undefined): boolean {
+  return !stat || stat.source === "local-esbuild-failed";
+}
+
 export function needsRemoteMeasurement(
   stat: BundleStatSnapshot | undefined,
   latestVersion: string | null,

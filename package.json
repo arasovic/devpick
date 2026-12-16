@@ -25,10 +25,8 @@
     "collect:bundle:local:dry-run": "tsx scripts/collect-bundle-local.ts --dry-run",
     "collect:bundle:local:force": "tsx scripts/collect-bundle-local.ts --force",
     "collect:all": "pnpm collect:npm && pnpm collect:github && pnpm collect:bundle",
-    "refresh:facts": "tsx scripts/refresh-package-facts.ts",
     "generate:ai": "tsx scripts/generate-ai-content.ts",
     "generate:ai:dry-run": "tsx scripts/generate-ai-content.ts --dry-run",
-    "canary:ai-facts-composite": "tsx scripts/run-facts-first-composite-canary.ts",
     "generate:og": "tsx scripts/generate-og.ts",
     "generate:og:dry-run": "tsx scripts/generate-og.ts --dry-run",
     "generate:og:force": "tsx scripts/generate-og.ts --force",
@@ -116,13 +114,13 @@
     "onlyBuiltDependencies": [
       "@resvg/resvg-js",
       "esbuild",
-      "sharp",
       "workerd"
     ],
     "ignoredBuiltDependencies": [
       "@mongodb-js/zstd",
       "core-js-pure",
-      "node-liblzma"
+      "node-liblzma",
+      "sharp"
     ]
   },
   "devDependencies": {
@@ -135,7 +133,6 @@
     "esbuild": "^0.27.3",
     "prettier": "3.8.1",
     "prettier-plugin-astro": "^0.14.1",
-    "sharp": "^0.34.5",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
     "wrangler": "4.107.0"

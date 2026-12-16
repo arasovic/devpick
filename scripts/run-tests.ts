@@ -70,62 +70,6 @@ const tests: TestDefinition[] = [
     tags: ["ai", "data", "security"],
   },
   {
-    name: "ai-staleness",
-    file: "scripts/tests/ai-staleness.test.ts",
-    tags: ["ai", "data"],
-  },
-  {
-    name: "package-facts",
-    file: "scripts/tests/package-facts.test.ts",
-    tags: ["ai", "data", "security"],
-  },
-  {
-    name: "ai-model-policy",
-    file: "scripts/tests/ai-model-policy.test.ts",
-    tags: ["ai", "security"],
-  },
-  {
-    name: "package-fact-pipeline",
-    file: "scripts/tests/package-fact-pipeline.test.ts",
-    tags: ["ai", "data", "security"],
-  },
-  {
-    name: "refresh-package-facts-safety",
-    file: "scripts/tests/refresh-package-facts-safety.test.ts",
-    tags: ["ai", "safety", "data"],
-  },
-  {
-    name: "grounded-content",
-    file: "scripts/tests/grounded-content.test.ts",
-    tags: ["ai", "data", "security"],
-  },
-  {
-    name: "facts-first-generator-contracts",
-    file: "scripts/tests/facts-first-generator-contracts.test.ts",
-    tags: ["ai", "data", "security"],
-  },
-  {
-    name: "facts-first-eval",
-    file: "scripts/tests/facts-first-eval.test.ts",
-    tags: ["ai", "safety"],
-  },
-  {
-    name: "facts-first-eval-safety",
-    file: "scripts/tests/facts-first-eval-safety.test.ts",
-    tags: ["ai", "safety"],
-  },
-  {
-    name: "facts-first-eval-live",
-    file: "scripts/tests/facts-first-eval-live.test.ts",
-    tags: ["ai", "live"],
-    manual: true,
-  },
-  {
-    name: "facts-first-composite-canary",
-    file: "scripts/tests/facts-first-composite-canary.test.ts",
-    tags: ["ai", "safety"],
-  },
-  {
     name: "grounded-generation-contracts",
     file: "scripts/tests/grounded-generation-contracts.test.ts",
     tags: ["ai", "data", "security"],
@@ -223,11 +167,6 @@ const tests: TestDefinition[] = [
     tags: ["data", "ci"],
   },
   {
-    name: "build-info-tombstone",
-    file: "scripts/tests/build-info-tombstone.test.ts",
-    tags: ["security", "functions"],
-  },
-  {
     name: "bundle-hardening",
     file: "scripts/tests/bundle-local-hardening.test.ts",
     tags: ["security", "data"],
@@ -256,11 +195,6 @@ const tests: TestDefinition[] = [
     name: "collect-npm-bulk",
     file: "scripts/tests/collect-npm-bulk.test.ts",
     tags: ["data", "ci"],
-  },
-  {
-    name: "report-ai-content-counts",
-    file: "scripts/tests/report-ai-content-counts.test.ts",
-    tags: ["ai", "data"],
   },
   {
     name: "comparison-redirect",
@@ -402,11 +336,6 @@ const tests: TestDefinition[] = [
     name: "runtime-config-security",
     file: "scripts/tests/runtime-config-security.test.ts",
     tags: ["config", "security"],
-  },
-  {
-    name: "seed-packages",
-    file: "scripts/tests/seed-packages.test.ts",
-    tags: ["data"],
   },
   {
     name: "script-warning-annotations",

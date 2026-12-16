@@ -76,10 +76,10 @@ export function parseGithubUrl(
   const match = repoUrl
     .trim()
     .match(
-      /^(?:(?:git\+)?https?:\/\/github\.com\/|git:\/\/github\.com\/|ssh:\/\/git@github\.com\/|git@github\.com:|github\.com\/)?([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]+?)(?:#.*)?$/
+      /^(?:(?:git\+)?(?:https?|git|ssh):\/\/(?:git@)?(?:www\.)?github\.com\/|git@github\.com:|github:|(?:www\.)?github\.com\/)?([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]+?)(?:\.git)?(?:[/#].*)?$/
     );
   if (!match) return null;
-  return { owner: match[1], repo: match[2].replace(/\.git$/, "") };
+  return { owner: match[1], repo: match[2] };
 }
 
 export async function fetchWithRetry(
@@ -134,15 +134,14 @@ export async function fetchWithRetry(
 }
 
 export function parseSize(sizeStr: string): number | null {
-  const match = sizeStr.match(/([\d.]+)\s*(kB|MB|GB|B)/i);
+  const match = sizeStr.match(/^\s*([\d.]+)\s*(kB|MB|GB|B)\s*$/i);
   if (!match) return null;
-  const value = parseFloat(match[1]);
-  const unit = match[2].toLowerCase();
   const multipliers: Record<string, number> = {
     b: 1,
     kb: 1000,
     mb: 1_000_000,
     gb: 1_000_000_000,
   };
-  return Math.round(value * (multipliers[unit] ?? 1));
+  const bytes = Math.round(Number(match[1]) * multipliers[match[2].toLowerCase()]);
+  return Number.isFinite(bytes) ? bytes : null;
 }

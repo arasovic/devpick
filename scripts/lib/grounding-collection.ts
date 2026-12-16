@@ -214,7 +214,7 @@ export function isCurrentGroundingSnapshot(
   return !!snapshot && !!expectedVersion && snapshot.packageVersion === expectedVersion;
 }
 
-export function isGroundingTextSufficient(input: {
+function isGroundingTextSufficient(input: {
   packageName: string;
   version: string;
   sourceKind: "npm_readme" | "github_readme";

@@ -29,6 +29,8 @@ assert.match(wranglerConfig, /compatibility_date = "2026-06-07"/);
 assert.match(wranglerConfig, /nodejs_compat/);
 assert.match(wranglerConfig, /pattern = "dp-mcp\.arasmehmet\.com"/);
 assert.match(wranglerConfig, /custom_domain = true/);
+assert.match(wranglerConfig, /\[\[ratelimits\]\]\nname = "MCP_RATE_LIMITER"/);
+assert.match(wranglerConfig, /limit = 300\n\s*period = 60\n/);
 
 const readme = readFileSync("workers/mcp/README.md", "utf8");
 assert.match(readme, /https:\/\/dp-mcp\.arasmehmet\.com\/mcp/);
@@ -143,3 +145,58 @@ const oversized = await fetch(
 );
 assert.equal(oversized.status, 413);
 assert.equal(handlerRequest, undefined);
+
+const batch = await fetch(
+  new Request("https://dp-mcp.arasmehmet.com/mcp", { method: "POST", body: ` \n[${rpcBody}]` }),
+  env,
+  ctx as never
+);
+assert.equal(batch.status, 400);
+assert.equal(batch.headers.get("access-control-allow-origin"), "*");
+assert.equal((await batch.json()).error.code, -32600);
+assert.equal(handlerRequest, undefined);
+
+const limiterKeys: string[] = [];
+const limitedEnv = {
+  DATABASE_URL: env.DATABASE_URL,
+  MCP_RATE_LIMITER: {
+    async limit({ key }: { key: string }) {
+      limiterKeys.push(key);
+      return { success: false };
+    },
+  },
+};
+const limited = await fetch(
+  new Request("https://dp-mcp.arasmehmet.com/mcp", {
+    method: "POST",
+    headers: { "cf-connecting-ip": "203.0.113.7" },
+    body: rpcBody,
+  }),
+  limitedEnv,
+  ctx as never
+);
+assert.equal(limited.status, 429);
+assert.equal(limited.headers.get("access-control-allow-origin"), "*");
+assert.deepEqual(limiterKeys, ["203.0.113.7"]);
+assert.equal(handlerRequest, undefined);
+
+const healthUnderLimit = await fetch(
+  new Request("https://dp-mcp.arasmehmet.com/health"),
+  limitedEnv,
+  ctx as never
+);
+assert.equal(healthUnderLimit.status, 200);
+assert.equal(limiterKeys.length, 1);
+
+for (const ip of ["2001:db8:1:2::a", "2001:db8:1:2:ffff:0:0:b"]) {
+  await fetch(
+    new Request("https://dp-mcp.arasmehmet.com/mcp", {
+      method: "POST",
+      headers: { "cf-connecting-ip": ip },
+      body: rpcBody,
+    }),
+    limitedEnv,
+    ctx as never
+  );
+}
+assert.deepEqual(limiterKeys.slice(1), ["2001:db8:1:2::/64", "2001:db8:1:2::/64"]);

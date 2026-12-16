@@ -79,7 +79,7 @@ for (const requiredText of [
   "openai/gpt-6-sol",
   "70/100",
   "MAX_AUTO_APPROVE=3",
-  "12",
+  "12-package limit",
   "24",
   "60",
   "30",

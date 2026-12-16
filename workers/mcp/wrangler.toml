@@ -6,3 +6,11 @@ compatibility_flags = ["nodejs_compat"]
 [[routes]]
 pattern = "dp-mcp.arasmehmet.com"
 custom_domain = true
+
+[[ratelimits]]
+name = "MCP_RATE_LIMITER"
+namespace_id = "7001"
+
+  [ratelimits.simple]
+  limit = 300
+  period = 60

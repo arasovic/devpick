@@ -10,19 +10,13 @@ import {
 import {
   assertRequestBudget,
   BudgetExceededError,
+  callModel,
   estimateCost,
   getModelPricing,
   getUsageStats,
   parseTrackedResponse,
   parseValidatedJson,
 } from "../lib/openai";
-import { resolveRolePolicy } from "../lib/ai-overrides";
-
-assert.deepEqual(resolveRolePolicy("fact_extractor", "dry-run"), {
-  ok: false,
-  code: "role_policy_unconfigured",
-});
-assert.throws(() => resolveRolePolicy("fact_extractor", "execution"), /Role policy unconfigured/);
 
 const valueSchema = z.object({ value: z.number().int() });
 assert.deepEqual(getModelPricing("openai/gpt-5.6-luna"), {
@@ -100,6 +94,41 @@ assert.ok(
       (100 * (0.2 / 1_000_000) + 50 * (1.2 / 1_000_000))
   ) < 1e-12
 );
+
+const originalFetch = globalThis.fetch;
+globalThis.fetch = (async () =>
+  new Response(
+    JSON.stringify({
+      id: "truncated",
+      object: "chat.completion",
+      created: 0,
+      model: "openai/gpt-6-luna",
+      choices: [
+        {
+          index: 0,
+          finish_reason: "length",
+          message: { role: "assistant", content: '{"value":1' },
+        },
+      ],
+      usage: { prompt_tokens: 10, completion_tokens: 20, total_tokens: 30 },
+    }),
+    { status: 200, headers: { "content-type": "application/json" } }
+  )) as typeof fetch;
+const usageBeforeTruncation = getUsageStats();
+try {
+  await assert.rejects(
+    callModel("system", "user", 20, valueSchema, {
+      model: "openai/gpt-6-luna",
+      baseURL: "https://truncation.test/api/v1",
+      apiKey: "test-key",
+    }),
+    /Output truncated at max_tokens=20/
+  );
+} finally {
+  globalThis.fetch = originalFetch;
+}
+assert.equal(getUsageStats().completionTokens - usageBeforeTruncation.completionTokens, 20);
+
 assert.throws(
   () =>
     parseTrackedResponse(

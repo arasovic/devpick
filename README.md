@@ -31,15 +31,12 @@ Local development and smoke commands for the Worker are in [`workers/mcp/README.
 
 ### GitHub Actions
 
-| Workflow                   | Trigger                                                                | Job                                                                                                                |
-| -------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `ci.yml`                   | Pull requests to `main`                                                | `pnpm test:ci`, `pnpm lint`, `pnpm format`, and `pnpm typecheck`                                                   |
-| `nightly-update.yml`       | Daily 03:00 UTC, manual dispatch on `main`, closed weekly-discovery PR | Collect npm, GitHub, and bundle data, generate AI content, audit, build, deploy to Cloudflare Pages, ping IndexNow |
-| `weekly-discovery.yml`     | Monday 06:00 UTC, manual dispatch                                      | Discover and AI-evaluate candidate packages, then open a review PR on `automation/weekly-discovery`                |
-| `weekly-bundle-local.yml`  | Sunday 07:00 UTC, manual dispatch                                      | Measure bundle sizes locally with esbuild                                                                          |
-| `weekly-backup.yml`        | Sunday 02:00 UTC, manual dispatch                                      | `pg_dump` the database and upload it to Google Drive                                                               |
-| `facts-first-generate.yml` | Manual dispatch with explicit approval                                 | Regenerate AI content in facts-first mode and build, without deploy                                                |
-| `facts-first-refresh.yml`  | Manual dispatch with explicit approval                                 | Refresh verified package facts under a dollar cap                                                                  |
+| Workflow               | Trigger                                                                | Job                                                                                                                |
+| ---------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `ci.yml`               | Pull requests to `main`                                                | `pnpm test:ci`, `pnpm lint`, `pnpm format`, and `pnpm typecheck`                                                   |
+| `nightly-update.yml`   | Daily 03:00 UTC, manual dispatch on `main`, closed weekly-discovery PR | Collect npm, GitHub, and bundle data, generate AI content, audit, build, deploy to Cloudflare Pages, ping IndexNow |
+| `weekly-discovery.yml` | Monday 06:00 UTC, manual dispatch                                      | Discover and AI-evaluate candidate packages, then open a review PR on `automation/weekly-discovery`                |
+| `weekly-backup.yml`    | Sunday 02:00 UTC, manual dispatch                                      | `pg_dump` the database and upload it to Google Drive                                                               |
 
 The weekly discovery flow and its review rules are documented in [`docs/auto-growth.md`](docs/auto-growth.md) and [`docs/auto-growth-review.md`](docs/auto-growth-review.md).
 
@@ -67,7 +64,6 @@ Fill in `.env`:
 | `GH_PAT_TOKEN`            | GitHub token that CI maps to `GITHUB_TOKEN`; locally `GITHUB_TOKEN` is enough.         |
 | `OPENROUTER_API_KEY`      | OpenRouter key for AI generation, discovery classification, and candidate evaluation.  |
 | `AI_BUDGET_LIMIT`         | Dollar cap for one content-generation run (default `1.50`).                            |
-| `AI_FACT_BUDGET_LIMIT`    | Dollar cap for approved package-fact refreshes (default `0.50`).                       |
 | `MAX_AUTO_APPROVE`        | Maximum packages the weekly evaluation may approve (default `3`).                      |
 | `PUBLIC_UMAMI_WEBSITE_ID` | Optional Umami website ID. The tracker is injected only in production builds when set. |
 
@@ -82,7 +78,7 @@ pnpm collect:all     # npm, GitHub, and remote bundle data
 pnpm generate:ai     # AI content via OpenRouter; shows a cost estimate and asks before it spends
 ```
 
-`pnpm collect:bundle:local` measures bundle sizes with esbuild for packages the remote APIs miss. `pnpm generate:ai:dry-run` prints the estimate without calling a model.
+`pnpm collect:bundle:local` measures bundle sizes with esbuild for packages the remote APIs miss. It requires npm 11.15.0 or newer for `--allow-git=none` and `--allow-remote=none`; the nightly workflow pins npm 11.21.3. `pnpm generate:ai:dry-run` prints the estimate without calling a model.
 
 ## Development
 

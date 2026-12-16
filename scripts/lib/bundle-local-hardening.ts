@@ -5,16 +5,31 @@ type Env = Record<string, string | undefined>;
 
 const packagePart = "[a-z0-9][a-z0-9._~-]*";
 const packageNamePattern = new RegExp(`^(?:@${packagePart}/${packagePart}|${packagePart})$`);
+const exactVersionPattern = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
-export function getBundleInstallArgs(name: string): string[] {
+export function assertBundleNpmVersion(version: string): void {
+  const [major, minor] = version.trim().split(".").map(Number);
+  if (!(major > 11 || (major === 11 && minor >= 15))) {
+    throw new Error(
+      `npm ${version.trim()} ignores --allow-git and --allow-remote; npm >= 11.15.0 is required`
+    );
+  }
+}
+
+export function getBundleInstallArgs(name: string, version: string | null): string[] {
   if (!packageNamePattern.test(name)) {
     throw new Error(`Invalid npm package name: ${name}`);
+  }
+  if (!version || !exactVersionPattern.test(version)) {
+    throw new Error(`Invalid npm package version for ${name}: ${version}`);
   }
 
   return [
     "install",
-    name,
+    `${name}@${version}`,
     "--ignore-scripts",
+    "--allow-git=none",
+    "--allow-remote=none",
     "--no-audit",
     "--no-fund",
     "--no-package-lock",
@@ -23,8 +38,9 @@ export function getBundleInstallArgs(name: string): string[] {
 }
 
 export function getBundleInstallEnv(env: Env = process.env): Env {
+  const { DATABASE_URL: _databaseUrl, ...safeEnv } = env;
   return {
-    ...env,
+    ...safeEnv,
     npm_config_ignore_scripts: "true",
     npm_config_audit: "false",
     npm_config_fund: "false",

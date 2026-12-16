@@ -7,19 +7,15 @@ assert.match(
   /if \(res\.status !== 404\) \{\n\s+emitWarningAnnotation\(\s*`GitHub repository fetch failed: \$\{pkg\.name\} HTTP \$\{res\.status\}`/
 );
 
-for (const path of ["scripts/lib/legacy-ai-content.ts", "scripts/generate-ai-content.ts"]) {
-  const generator = readFileSync(path, "utf8");
-  assert.match(
-    generator,
-    /if \(errors > 0\)\s+emitWarningAnnotation\(\s*`AI generation failed: \$\{errors\} package summaries failed`/,
-    path
-  );
-  assert.match(
-    generator,
-    /if \(errors > 0\)\s+emitWarningAnnotation\(\s*`AI generation failed: \$\{errors\} category overviews failed`/,
-    path
-  );
-}
+const generator = readFileSync("scripts/lib/legacy-ai-content.ts", "utf8");
+assert.match(
+  generator,
+  /if \(errors > 0\)\s+emitWarningAnnotation\(\s*`AI generation failed: \$\{errors\} package summaries failed`/
+);
+assert.match(
+  generator,
+  /if \(errors > 0\)\s+emitWarningAnnotation\(\s*`AI generation failed: \$\{errors\} category overviews failed`/
+);
 assert.match(
   readFileSync("scripts/lib/legacy-ai-content.ts", "utf8"),
   /if \(e instanceof BudgetExceededError\) \{\n\s+emitWarningAnnotation\(\s*`AI budget exhausted: /

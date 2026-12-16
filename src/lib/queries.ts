@@ -56,14 +56,17 @@ const getCachedEnrichments = once(async (): Promise<EnrichmentMaps> => {
         name: s.categories.name,
       })
       .from(s.packageCategories)
-      .innerJoin(s.categories, eq(s.packageCategories.categoryId, s.categories.id)),
+      .innerJoin(s.categories, eq(s.packageCategories.categoryId, s.categories.id))
+      .orderBy(asc(s.packageCategories.categoryId)),
     db
       .select({
         packageId: s.dailyDownloads.packageId,
         total: sql`cast(sum(${s.dailyDownloads.downloads}) as bigint)`.mapWith(Number),
       })
       .from(s.dailyDownloads)
-      .where(sql`${s.dailyDownloads.day} >= current_date - 7`)
+      .where(
+        sql`${s.dailyDownloads.day} > (select max(${s.dailyDownloads.day}) from ${s.dailyDownloads}) - 7`
+      )
       .groupBy(s.dailyDownloads.packageId),
   ]);
 
@@ -97,14 +100,16 @@ const getCachedEnrichments = once(async (): Promise<EnrichmentMaps> => {
   return { github, bundle, ai, categories, weeklyDownloads };
 });
 
-const getCachedPackages = once(() => db.select().from(s.packages));
-const getCachedComparisons = once(() => db.select().from(s.comparisons));
+const getCachedPackages = once(() => db.select().from(s.packages).orderBy(asc(s.packages.name)));
+const getCachedComparisons = once(() =>
+  db.select().from(s.comparisons).orderBy(asc(s.comparisons.slug))
+);
 const getCachedPkgCats = once(() =>
   db.select().from(s.packageCategories).orderBy(asc(s.packageCategories.rank))
 );
 const getCachedCategories = once(async () => {
   const [allCats, allPkgCats] = await Promise.all([
-    db.select().from(s.categories),
+    db.select().from(s.categories).orderBy(asc(s.categories.slug)),
     getCachedPkgCats(),
   ]);
   const usedCategoryIds = new Set(allPkgCats.map((pc) => pc.categoryId));
@@ -298,7 +303,8 @@ export async function getAllCategoriesWithData(): Promise<CategoryPageData[]> {
         packageAName: pkgMap.get(c.packageAId)?.name ?? "",
         packageBName: pkgMap.get(c.packageBId)?.name ?? "",
         totalDownloads: combinedPopularity(c, maps).totalDownloads,
-      }));
+      }))
+      .sort((a, b) => b.totalDownloads - a.totalDownloads);
 
     return {
       slug: cat.slug,

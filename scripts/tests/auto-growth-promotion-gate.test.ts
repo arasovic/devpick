@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 
 const weekly = readFileSync(".github/workflows/weekly-discovery.yml", "utf8");
 const nightly = readFileSync(".github/workflows/nightly-update.yml", "utf8");
-const bundle = readFileSync(".github/workflows/weekly-bundle-local.yml", "utf8");
 const approval = readFileSync("scripts/approve-packages.ts", "utf8");
 const validator = readFileSync("scripts/validate-seed-promotion.ts", "utf8");
 const finalization = readFileSync("scripts/lib/candidate-decision-finalization.ts", "utf8");
@@ -74,7 +73,6 @@ assert.match(
 assert.match(closeFinalization, /buildClosedCandidateDecisionFinalization/);
 assert.match(closeFinalization, /closed PR finalization did not match every candidate decision/);
 assert.match(nightly, /pnpm validate:seed-promotion -- --base-ref "\$BASE_REF"/);
-assert.match(validator, /findInvalidCandidateApprovals\(addedPackages, rows\)/);
 assert.match(validator, /buildCandidateDecisionFinalization\(candidateReport, new Date\(\)\)/);
 assert.match(
   validator,
@@ -155,7 +153,7 @@ for (let index = 1; index < orderedSteps.length; index++) {
   );
 }
 
-for (const workflow of [weekly, nightly, bundle]) {
+for (const workflow of [weekly, nightly]) {
   assert.match(
     workflow,
     /concurrency:\n  group: db-writer\n  cancel-in-progress: false\n  queue: max/
@@ -196,6 +194,14 @@ assert.match(seedSource, /ON CONFLICT \(slug\) DO UPDATE/);
 assert.equal(seedSource.match(/INSERT INTO/g)?.length, 5);
 assert.doesNotMatch(seedSource, /await db\s*\.insert/);
 
-assert.doesNotMatch(nightly, /continue-on-error/);
+for (const stepName of [
+  "Install pinned npm for local bundle measurement",
+  "Collect bundle size data (local esbuild fallback)",
+]) {
+  const stepStart = nightly.indexOf(`- name: ${stepName}`);
+  const stepEnd = nightly.indexOf("\n      - name:", stepStart + 1);
+  assert.match(nightly.slice(stepStart, stepEnd), /continue-on-error: true/);
+}
+assert.equal(nightly.match(/continue-on-error/g)?.length, 2);
 assert.doesNotMatch(nightly, /run:[^\n]*\|\| true/);
 assert.doesNotMatch(nightly, /if: always\(\)/);

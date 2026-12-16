@@ -12,6 +12,7 @@ import {
 } from "../lib/legacy-ai-response-schemas";
 import { generateWithGroundingValidation } from "../lib/grounding-verification";
 import type { GroundingSource } from "../lib/package-grounding";
+import { assertKnownGenerationArgs } from "../lib/ai-generation-support";
 
 const claim = {
   packageName: "pkg",
@@ -65,15 +66,21 @@ assert.equal(legacyCategoryOverviewSchema.safeParse({ overview: "x" }).success, 
 const generatorSource = readFileSync("scripts/generate-ai-content.ts", "utf8");
 const legacyGeneratorSource = readFileSync("scripts/lib/legacy-ai-content.ts", "utf8");
 const nightlyWorkflow = readFileSync(".github/workflows/nightly-update.yml", "utf8");
-assert.match(generatorSource, /db\.select\(\)\.from\(packageGrounding\)/);
-assert.match(generatorSource, /groundingByPackageId/);
-assert.match(generatorSource, /packageFacts/);
-assert.match(generatorSource, /groundingFingerprint: input\.fingerprint/);
-assert.match(generatorSource, /generateGroundedContent/);
-assert.doesNotMatch(generatorSource, /groundedFacts: data\.groundingClaims/);
-assert.doesNotMatch(generatorSource, /generateWithGroundingValidation/);
-assert.match(generatorSource, /runLegacyAiGeneration/);
-assert.match(generatorSource, /--legacy/);
+assert.match(generatorSource, /assertKnownGenerationArgs\(process\.argv\.slice\(2\)\)/);
+assert.match(generatorSource, /await runLegacyAiGeneration\(\)/);
+assert.doesNotThrow(() =>
+  assertKnownGenerationArgs([
+    "--",
+    "--yes",
+    "--legacy",
+    "--only=comparisons,packages",
+    "--tier=fast",
+  ])
+);
+assert.throws(() => assertKnownGenerationArgs(["--dryrun", "--yes"]), /Unknown argument: --dryrun/);
+assert.throws(() => assertKnownGenerationArgs(["--force"]), /Unknown argument: --force/);
+assert.throws(() => assertKnownGenerationArgs(["--only=comparison"]), /--only accepts/);
+assert.throws(() => assertKnownGenerationArgs(["--only="]), /--only accepts/);
 assert.match(legacyGeneratorSource, /generateWithContentValidation/);
 assert.doesNotMatch(legacyGeneratorSource, /generateWithGroundingValidation/);
 assert.doesNotMatch(legacyGeneratorSource, /packageGrounding/);
@@ -93,21 +100,11 @@ assert.match(
   /const pairsCreated = DRY_RUN \? 0 : await ensureComparisonPairs/
 );
 assert.match(legacyGeneratorSource, /const estimateModels = TIER_FILTER/);
-assert.match(
-  generatorSource,
-  /const pairsCreated = DRY_RUN \? 0 : await ensureComparisonPairs\(db\)/
-);
-assert.match(generatorSource, /const MAX_GROUNDED_GENERATION_CALLS = 3/);
-assert.match(generatorSource, /const MAX_GROUNDING_VERIFICATION_CALLS = 2/);
-assert.match(generatorSource, /estimateGroundedItemCost/);
-assert.match(generatorSource, /maxOutputTokens: 3_500/);
 
 assert.doesNotMatch(legacyGeneratorSource, /resolveModel\(\)\.model/);
 assert.match(legacyGeneratorSource, /resolveLegacyModel\(\[pkg\.name\]\)\.model/);
 assert.match(legacyGeneratorSource, /resolveLegacyModel\(memberNames\.get\(category\.id\)/);
 
-const refreshWorkflow = readFileSync(".github/workflows/facts-first-refresh.yml", "utf8");
-const generateWorkflow = readFileSync(".github/workflows/facts-first-generate.yml", "utf8");
 const npmStep = nightlyWorkflow.indexOf("- name: Collect npm data");
 const githubStep = nightlyWorkflow.indexOf("- name: Collect GitHub data");
 const generationStep = nightlyWorkflow.indexOf("- name: Generate AI content");
@@ -116,9 +113,6 @@ const npmStepBody = nightlyWorkflow.slice(npmStep, githubStep);
 const githubStepBody = nightlyWorkflow.slice(githubStep, generationStep);
 assert.doesNotMatch(npmStepBody, /GITHUB_TOKEN:/);
 assert.match(githubStepBody, /GITHUB_TOKEN: \$\{\{ secrets\.GH_PAT_TOKEN \}\}/);
-assert.doesNotMatch(nightlyWorkflow, /Refresh verified package facts/);
-assert.doesNotMatch(nightlyWorkflow, /run_facts_first/);
-assert.doesNotMatch(nightlyWorkflow, /AI_FACT_BUDGET_LIMIT/);
 assert.match(nightlyWorkflow, /AI_BUDGET_LIMIT: "1\.50"/);
 assert.match(nightlyWorkflow, /node-version: 22/);
 const auditStep = nightlyWorkflow.indexOf("- name: Audit and fix metric violations");
@@ -130,34 +124,6 @@ assert.match(
 assert.match(generationStepBody, /--legacy/);
 assert.doesNotMatch(nightlyWorkflow, /(?:ANTHROPIC|GEMINI|OPENAI|DEEPSEEK)_API_KEY/);
 assert.match(nightlyWorkflow, /OPENROUTER_API_KEY: \$\{\{ secrets\.OPENROUTER_API_KEY \}\}/);
-
-for (const workflow of [refreshWorkflow, generateWorkflow]) {
-  assert.match(workflow, /workflow_dispatch/);
-  assert.doesNotMatch(workflow, /schedule:|pull_request:/);
-  assert.match(workflow, /run_facts_first/);
-  assert.match(
-    workflow,
-    /github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'/
-  );
-  assert.doesNotMatch(workflow, /- name: Deploy/);
-  assert.doesNotMatch(workflow, /deploy:site|deploy:mcp/);
-}
-assert.match(refreshWorkflow, /refresh:facts/);
-assert.doesNotMatch(refreshWorkflow, /generate-ai-content/);
-assert.doesNotMatch(refreshWorkflow, /pnpm build/);
-assert.match(refreshWorkflow, /AI_FACT_BUDGET_LIMIT: \$\{\{ inputs\.fact_budget \}\}/);
-assert.match(generateWorkflow, /generate-ai-content\.ts --yes --facts-first$/m);
-assert.doesNotMatch(generateWorkflow, /--legacy/);
-assert.doesNotMatch(generateWorkflow, /refresh:facts/);
-assert.match(
-  generateWorkflow,
-  /report-ai-content-counts\.ts before \.rollout-content-before\.json/
-);
-assert.match(generateWorkflow, /report-ai-content-counts\.ts after \.rollout-content-before\.json/);
-assert.match(generateWorkflow, /- name: Report content counts after\n        if: always\(\)/);
-assert.match(generateWorkflow, /audit:comparisons:fix/);
-assert.match(generateWorkflow, /pnpm build/);
-assert.match(generateWorkflow, /AI_BUDGET_LIMIT: \$\{\{ inputs\.ai_budget \}\}/);
 
 function generation<T>(data: T, promptTokens = 1, completionTokens = 2) {
   return { data, model: "test-model", usage: { promptTokens, completionTokens } };
@@ -350,3 +316,13 @@ assert.match(
 );
 assert.match(legacyGeneratorSource, /content validation failed \(finish=\$\{first\.finishReason\}/);
 assert.match(legacyGeneratorSource, /retry failed validation \(finish=\$\{retry\.finishReason\}/);
+
+assert.match(
+  legacyGeneratorSource,
+  /allCats\.filter\(\(c\) => !c\.description \|\| isExpired\(c\) \|\| isModelStale\(c\)\)/
+);
+assert.match(
+  legacyGeneratorSource,
+  /const isExpired = [^;]*!category\.generatedAt \|\| Date\.now\(\) - category\.generatedAt\.getTime\(\) >= CATEGORY_MAX_AGE_MS;/
+);
+assert.equal(legacyGeneratorSource.match(/await dbRetry\(\(\) =>/g)?.length, 3);

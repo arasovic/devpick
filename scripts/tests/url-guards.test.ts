@@ -29,3 +29,24 @@ assert.deepEqual(parseGithubUrl("https://github.com/withastro/astro.git"), {
   repo: "astro",
 });
 assert.equal(parseGithubUrl("git@example.com:owner/repo.git"), null);
+for (const [url, owner, repo] of [
+  ["vercel/next.js", "vercel", "next.js"],
+  ["github:moment/moment", "moment", "moment"],
+  ["git+ssh://git@github.com/owner/repo.git", "owner", "repo"],
+  ["ssh://git@github.com/owner/repo.git", "owner", "repo"],
+  ["git://github.com/owner/repo.git", "owner", "repo"],
+  ["https://www.github.com/owner/repo", "owner", "repo"],
+  ["https://github.com/owner/repo/tree/main/packages/pkg", "owner", "repo"],
+  ["git+https://github.com/owner/repo.git#main", "owner", "repo"],
+  ["https://github.com/owner/repo.github.io", "owner", "repo.github.io"],
+]) {
+  assert.deepEqual(parseGithubUrl(url), { owner, repo }, url);
+}
+for (const url of [
+  "https://gitlab.com/owner/repo",
+  "https://github.com.evil.example/owner/repo",
+  "https://evil.example/github.com/owner/repo",
+  "gitlab:owner/repo",
+]) {
+  assert.equal(parseGithubUrl(url), null, url);
+}

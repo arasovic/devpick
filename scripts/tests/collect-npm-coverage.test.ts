@@ -107,15 +107,19 @@ assert.match(
   collector,
   /emitWarningAnnotation\(\s*`npm registry metadata failed: \$\{name\} HTTP \$\{res\.status\}/
 );
+const packageDates = readFileSync("scripts/lib/npm-package-dates.ts", "utf8");
 assert.match(
-  collector,
+  packageDates,
   /emitWarningAnnotation\(\s*`npm publish dates failed: \$\{name\} HTTP \$\{res\.status\}/
 );
 assert.match(
   collector,
-  /const versionChanged = registry !== null && pkg\.latestVersion !== registry\.version;\n\s+if \(!pkg\.firstPublished \|\| !pkg\.lastPublished \|\| versionChanged\) \{\n\s+const dates = await fetchPackageDates\(pkg\.name\)\.catch\(/
+  /const versionChanged = registry !== null && pkg\.latestVersion !== registry\.version;\n\s+if \(!pkg\.firstPublished \|\| !pkg\.lastPublished \|\| versionChanged\) \{\n\s+const version = registry\?\.version \?\? pkg\.latestVersion \?\? "";\n\s+const dates = await fetchPackageDates\(pkg\.name, version\)\.catch\(/
 );
-assert.match(collector, /parseNpmPackageDates\(await readTopLevelJsonField\(res, "time"\)\)/);
+assert.match(
+  packageDates,
+  /parseNpmPackageDates\(await readTopLevelJsonField\(res, "time"\), version\)/
+);
 assert.match(
   collector,
   /for \(let i = 0;[\s\S]*?\n\s+}\n\s+dailyComplete\+\+;\n\n\s+const monthlyDaily/
@@ -158,7 +162,8 @@ const packumentDates = parseNpmPackageDates(
       })
     ),
     "time"
-  )
+  ),
+  "1.0.0"
 );
-assert.equal(packumentDates.created.toISOString(), "2020-01-01T00:00:00.000Z");
-assert.equal(packumentDates.modified.toISOString(), "2026-12-01T00:00:00.000Z");
+assert.equal(packumentDates.firstPublished.toISOString(), "2020-01-01T00:00:00.000Z");
+assert.equal(packumentDates.lastPublished.toISOString(), "2020-01-01T00:00:00.000Z");

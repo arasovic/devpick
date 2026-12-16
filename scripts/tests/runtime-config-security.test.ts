@@ -11,11 +11,8 @@ assert.equal(packageJson.engines?.node, `${pinnedNodeMajor}.x`);
 
 for (const workflowFile of [
   ".github/workflows/ci.yml",
-  ".github/workflows/facts-first-generate.yml",
-  ".github/workflows/facts-first-refresh.yml",
   ".github/workflows/nightly-update.yml",
   ".github/workflows/weekly-discovery.yml",
-  ".github/workflows/weekly-bundle-local.yml",
 ]) {
   assert.match(
     readFileSync(workflowFile, "utf8"),
@@ -33,8 +30,6 @@ assert.equal(parseBudgetLimit("1.50"), 1.5);
 for (const invalid of ["", "0", "-1", "invalid", "Infinity", "NaN"]) {
   assert.throws(() => parseBudgetLimit(invalid), /AI_BUDGET_LIMIT/);
 }
-assert.equal(parseBudgetLimit(undefined, "AI_FACT_BUDGET_LIMIT", "0.50"), 0.5);
-assert.throws(() => parseBudgetLimit("0", "AI_FACT_BUDGET_LIMIT", "0.50"), /AI_FACT_BUDGET_LIMIT/);
 
 assert.equal(
   process.versions.node.split(".")[0],

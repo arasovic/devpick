@@ -4,6 +4,7 @@ import {
   needsLocalMeasurement,
   needsRemoteMeasurement,
   orderForRemoteMeasurement,
+  shouldCacheInstallFailure,
 } from "../lib/bundle-local-targets";
 
 const failCutoff = new Date("2026-10-29T00:00:00Z");
@@ -32,6 +33,14 @@ assert.equal(
 const oldFailure = { version: "8.0.0-rc.29", source: "local-esbuild-failed", fetchedAt: old };
 assert.equal(needsLocalMeasurement(oldFailure, "8.0.0-rc.29", failCutoff, false), true);
 
+assert.equal(shouldCacheInstallFailure(undefined), true);
+assert.equal(
+  shouldCacheInstallFailure(oldFailure),
+  true,
+  "an expired failure is refreshed so the 7-day backoff restarts"
+);
+assert.equal(shouldCacheInstallFailure(measured), false, "measured data is never overwritten");
+
 assert.equal(needsRemoteMeasurement(undefined, "1.0.0", failCutoff), true);
 assert.equal(needsRemoteMeasurement(measured, "1.0.0", failCutoff), false);
 assert.equal(needsRemoteMeasurement(measured, "1.1.0", failCutoff), true);
@@ -56,10 +65,17 @@ assert.match(
   /for \(const pkg of orderForRemoteMeasurement\(allPackages, bundleStatByPackage\)\) \{/
 );
 assert.match(remoteCollector, /emitWarningAnnotation\(\s*`Bundle stats write failed: /);
+const localCollector = readFileSync("scripts/collect-bundle-local.ts", "utf8");
 assert.match(
-  readFileSync("scripts/collect-bundle-local.ts", "utf8"),
+  localCollector,
   /✗ DB write`, err\);\n\s+emitWarningAnnotation\(\s*`Bundle stats write failed: /
 );
+assert.match(
+  localCollector,
+  /emitWarningAnnotation\(`Local bundle measurement skipped: [^\n]*\n\s+if \(!shouldCacheInstallFailure\(pkg\.stat\)\) \{\n\s+failed\+\+;\n\s+continue;\n\s+\}\n\s+\}\n\s+const result = measured \?\? FAILED_RESULT;/,
+  "an install failure is cached as a 7-day failure unless it would overwrite measured data"
+);
+assert.match(localCollector, /await npmInstall\(pkg\.name, pkg\.latestVersion, dir\);\n/);
 
 const stats = new Map([
   [1, { version: "1.0.0", source: "local-esbuild-failed", fetchedAt: recent }],

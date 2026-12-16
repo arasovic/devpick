@@ -1,13 +1,7 @@
 import assert from "node:assert/strict";
-import {
-  buildSourceSpans,
-  MAX_SOURCE_SPAN_CHARS,
-  resolveSourceSpans,
-  SPAN_ALGORITHM_VERSION,
-} from "../lib/source-spans";
+import { buildSourceSpans, MAX_SOURCE_SPAN_CHARS } from "../lib/source-spans";
 import type { GroundingSource } from "../lib/package-grounding";
 
-assert.equal(SPAN_ALGORITHM_VERSION, "v1");
 assert.equal(MAX_SOURCE_SPAN_CHARS, 1_600);
 
 const source: GroundingSource = {
@@ -24,19 +18,6 @@ assert.ok(first.length >= 3);
 assert.ok(first.every((span) => span.text.length <= MAX_SOURCE_SPAN_CHARS));
 assert.ok(first.every((span, index) => span.ordinal === index));
 assert.ok(first.every((span) => /^span-\d{4}-[a-f0-9]{12}$/u.test(span.id)));
-assert.deepEqual(resolveSourceSpans(first, [first[1]!.id]), {
-  valid: true,
-  spans: [first[1]],
-});
-assert.deepEqual(resolveSourceSpans(first, ["span-9999-deadbeefdead"]), {
-  valid: false,
-  missingIds: ["span-9999-deadbeefdead"],
-});
-assert.deepEqual(resolveSourceSpans(first, [first[0]!.id, first[0]!.id]), {
-  valid: false,
-  missingIds: [first[0]!.id],
-});
-assert.deepEqual(resolveSourceSpans(first, []), { valid: true, spans: [] });
 
 const fenced: GroundingSource = {
   packageName: "tool",

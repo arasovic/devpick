@@ -129,17 +129,29 @@ assert.throws(
   /schema invalid/
 );
 
+const packumentTime = {
+  created: "2020-01-01T00:00:00.000Z",
+  "1.0.0": "2020-01-01T00:00:00.000Z",
+  "2.0.0": "2026-01-02T03:04:05.000Z",
+  "2.1.0-next.1": "2026-03-01T00:00:00.000Z",
+  modified: "2026-03-02T00:00:00.000Z",
+  unpublished: { time: "2026-03-03T00:00:00.000Z", versions: ["1.5.0"] },
+};
 assert.deepEqual(
-  parseNpmPackageDates({
-    time: { created: "2020-01-01T00:00:00.000Z", modified: "2026-01-02T03:04:05.000Z" },
-  }),
+  parseNpmPackageDates({ time: packumentTime }, "2.0.0"),
   {
-    created: new Date("2020-01-01T00:00:00.000Z"),
-    modified: new Date("2026-01-02T03:04:05.000Z"),
-  }
+    firstPublished: new Date("2020-01-01T00:00:00.000Z"),
+    lastPublished: new Date("2026-01-02T03:04:05.000Z"),
+  },
+  "lastPublished is the latest version's publish time, not a newer prerelease or document edit"
+);
+assert.deepEqual(
+  parseNpmPackageDates({ time: packumentTime }, "9.9.9").lastPublished,
+  new Date("2026-03-02T00:00:00.000Z"),
+  "a version missing from time falls back to modified"
 );
 assert.throws(
-  () => parseNpmPackageDates({ time: { created: "not-a-date", modified: "2026-01-01" } }),
+  () => parseNpmPackageDates({ time: { created: "not-a-date", modified: "2026-01-01" } }, "1.0.0"),
   /schema invalid/
 );
 

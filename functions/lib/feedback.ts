@@ -43,6 +43,7 @@ export interface FeedbackDependencies<TDb = FeedbackDb> {
 
 const maxBodyBytes = 8 * 1_024;
 const telegramDailyCap = 50;
+const feedbackDailyCap = 200;
 
 const defaultDependencies: FeedbackDependencies<FeedbackDb> = {
   generateRequestId: () => `fb_${crypto.randomUUID()}`,
@@ -143,9 +144,13 @@ export async function handleFeedbackRequest<TDb = FeedbackDb>(
 
   const db = deps.createDb(env.DATABASE_URL);
 
-  let limitStatus: "ok" | "limited";
+  let limited: boolean;
   try {
-    limitStatus = await deps.assertRateLimit(db, ipHash);
+    limited = (await deps.assertRateLimit(db, ipHash)) === "limited";
+    if (!limited && (await deps.countRecentFeedback(db)) >= feedbackDailyCap) {
+      deps.logError("feedback_daily_cap_reached", { request_id: requestId });
+      limited = true;
+    }
   } catch (error) {
     deps.logError("feedback_rate_limit_failed", {
       request_id: requestId,
@@ -154,7 +159,7 @@ export async function handleFeedbackRequest<TDb = FeedbackDb>(
     return buildJsonResponse(503, "temporarily_unavailable", requestId);
   }
 
-  if (limitStatus === "limited") {
+  if (limited) {
     return buildJsonResponse(429, "rate_limited", requestId);
   }
 

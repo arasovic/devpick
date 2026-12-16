@@ -1,6 +1,7 @@
 import type { McpServerFactory } from "@modelcontextprotocol/server";
 import type { CreateMcpHandlerOptions } from "agents/mcp/server";
 import { readBoundedBody } from "../../../functions/lib/bounded-body";
+import { rateLimitKey } from "../../../functions/lib/feedback-store";
 import { createNeonMcpDataSource } from "./data";
 import { createMcpDb } from "./db";
 import type { Env } from "./env";
@@ -33,8 +34,15 @@ export function createWorkerFetch<TContext>(createMcpHandler: McpHandlerFactory<
     const createDocument = publicDocuments[new URL(request.url).pathname];
     if (createDocument) return withPublicCors(publicDocumentResponse(request, createDocument));
 
+    const rateLimit =
+      request.method === "POST" &&
+      (await env.MCP_RATE_LIMITER?.limit({
+        key: rateLimitKey(request.headers.get("cf-connecting-ip") ?? ""),
+      }));
+    if (rateLimit && !rateLimit.success) return jsonRpcError(429, -32000, "Too many requests");
+
     const boundedRequest = await withBoundedBody(request);
-    if (!boundedRequest) return withPublicCors(payloadTooLargeResponse());
+    if (boundedRequest instanceof Response) return boundedRequest;
 
     const serverFactory = () => {
       const db = createMcpDb(requireDatabaseUrl(env));
@@ -68,16 +76,19 @@ function publicDocumentResponse(request: Request, createDocument: () => unknown)
   );
 }
 
-async function withBoundedBody(request: Request): Promise<Request | null> {
+async function withBoundedBody(request: Request): Promise<Request | Response> {
   if (request.method !== "POST" || !request.body) return request;
   const body = await readBoundedBody(request, MAX_REQUEST_BODY_BYTES);
-  return body && new Request(request, { body });
+  if (!body) return jsonRpcError(413, -32600, "Request body too large");
+  if ((await body.text()).trimStart().startsWith("[")) {
+    return jsonRpcError(400, -32600, "Batch requests are not supported");
+  }
+  return new Request(request, { body });
 }
 
-function payloadTooLargeResponse(): Response {
-  return Response.json(
-    { jsonrpc: "2.0", error: { code: -32600, message: "Request body too large" }, id: null },
-    { status: 413 }
+function jsonRpcError(status: number, code: number, message: string): Response {
+  return withPublicCors(
+    Response.json({ jsonrpc: "2.0", error: { code, message }, id: null }, { status })
   );
 }
 

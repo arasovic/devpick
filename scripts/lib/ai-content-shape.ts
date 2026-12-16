@@ -117,7 +117,7 @@ function rejectHtmlLikeContent(violations: string[], field: string, value: strin
   }
 }
 
-export function validateComparisonContentShape(
+function validateComparisonContentShape(
   content: ComparisonContent,
   pkgA: PackageData,
   pkgB: PackageData

@@ -1,5 +1,5 @@
 import * as readline from "node:readline";
-import { desc, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { makeComparisonSlug } from "../../src/lib/comparison-slug";
 import {
   bundleStats,
@@ -24,14 +24,7 @@ export interface GenerationArgs {
   only: Set<string>;
 }
 
-const GENERATION_FLAGS = new Set([
-  "--",
-  "--dry-run",
-  "--force-regenerate",
-  "--yes",
-  "--legacy",
-  "--facts-first",
-]);
+const GENERATION_FLAGS = new Set(["--", "--dry-run", "--force-regenerate", "--yes", "--legacy"]);
 const ONLY_VALUES = new Set(["comparisons", "packages", "categories"]);
 
 export function assertKnownGenerationArgs(args: string[]): void {
@@ -85,7 +78,7 @@ export async function confirm(message: string, yes: boolean): Promise<boolean> {
   });
 }
 
-async function dbRetry<T>(fn: () => Promise<T>, retries = 2): Promise<T> {
+export async function dbRetry<T>(fn: () => Promise<T>, retries = 2): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     try {
       return await fn();
@@ -106,20 +99,20 @@ export async function getWeeklyDownloadMap(
   const rows = await db
     .select({
       packageId: dailyDownloads.packageId,
-      downloads: dailyDownloads.downloads,
+      downloads: sql<number>`sum(${dailyDownloads.downloads})`.mapWith(Number),
     })
     .from(dailyDownloads)
-    .where(inArray(dailyDownloads.packageId, packageIds))
-    .orderBy(dailyDownloads.packageId, desc(dailyDownloads.day));
+    .where(
+      and(
+        inArray(dailyDownloads.packageId, packageIds),
+        sql`${dailyDownloads.day} > (select max(day) from daily_downloads) - 7`
+      )
+    )
+    .groupBy(dailyDownloads.packageId);
 
   const totals = new Map<number, number>();
-  const counts = new Map<number, number>();
   for (const row of rows) {
-    if (row.packageId === null) continue;
-    const count = counts.get(row.packageId) ?? 0;
-    if (count >= 7) continue;
-    counts.set(row.packageId, count + 1);
-    totals.set(row.packageId, (totals.get(row.packageId) ?? 0) + row.downloads);
+    if (row.packageId !== null) totals.set(row.packageId, row.downloads);
   }
   return totals;
 }

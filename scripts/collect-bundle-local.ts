@@ -11,12 +11,17 @@ import { packages, bundleStats } from "../src/lib/schema";
 import { sql } from "drizzle-orm";
 import { delay } from "./lib/api";
 import {
+  assertBundleNpmVersion,
   getBundleInstallArgs,
   getBundleInstallEnv,
   isFile,
   resolvePackageEntryPath,
 } from "./lib/bundle-local-hardening";
-import { FAIL_CACHE_DAYS, needsLocalMeasurement } from "./lib/bundle-local-targets";
+import {
+  FAIL_CACHE_DAYS,
+  needsLocalMeasurement,
+  shouldCacheInstallFailure,
+} from "./lib/bundle-local-targets";
 import { emitWarningAnnotation } from "./lib/step-summary";
 
 const NODE_BUILTINS = builtinModules.flatMap((name) =>
@@ -50,9 +55,9 @@ async function getTargetPackages() {
 
   const statsMap = new Map(existingStats.map((s) => [s.packageId, s]));
 
-  return allPkgs.filter((pkg) =>
-    needsLocalMeasurement(statsMap.get(pkg.id), pkg.latestVersion, failCutoff, isForce)
-  );
+  return allPkgs
+    .map((pkg) => ({ ...pkg, stat: statsMap.get(pkg.id) }))
+    .filter((pkg) => needsLocalMeasurement(pkg.stat, pkg.latestVersion, failCutoff, isForce));
 }
 
 function createTempDir(): string {
@@ -65,17 +70,12 @@ function cleanupTempDir(dir: string) {
   } catch {}
 }
 
-async function npmInstall(name: string, dir: string): Promise<boolean> {
-  try {
-    await execFileAsync("npm", getBundleInstallArgs(name), {
-      cwd: dir,
-      timeout: 60_000,
-      env: getBundleInstallEnv(process.env),
-    });
-    return true;
-  } catch {
-    return false;
-  }
+async function npmInstall(name: string, version: string | null, dir: string): Promise<void> {
+  await execFileAsync("npm", getBundleInstallArgs(name, version), {
+    cwd: dir,
+    timeout: 60_000,
+    env: getBundleInstallEnv(process.env),
+  });
 }
 
 function resolveEntryPoint(name: string, dir: string): string | null {
@@ -169,6 +169,13 @@ interface BundleLocalResult {
   source: string;
 }
 
+const FAILED_RESULT: BundleLocalResult = {
+  minSizeBytes: null,
+  gzipSizeBytes: null,
+  installSizeBytes: null,
+  source: "local-esbuild-failed",
+};
+
 async function processPackage(pkg: {
   id: number;
   name: string;
@@ -177,14 +184,7 @@ async function processPackage(pkg: {
   const dir = createTempDir();
 
   try {
-    if (!(await npmInstall(pkg.name, dir))) {
-      return {
-        minSizeBytes: null,
-        gzipSizeBytes: null,
-        installSizeBytes: null,
-        source: "local-esbuild-failed",
-      };
-    }
+    await npmInstall(pkg.name, pkg.latestVersion, dir);
 
     const entry = resolveEntryPoint(pkg.name, dir);
 
@@ -223,12 +223,7 @@ async function processPackage(pkg: {
       }
     }
 
-    return {
-      minSizeBytes: null,
-      gzipSizeBytes: null,
-      installSizeBytes: null,
-      source: "local-esbuild-failed",
-    };
+    return FAILED_RESULT;
   } finally {
     cleanupTempDir(dir);
   }
@@ -280,6 +275,8 @@ async function main() {
     return;
   }
 
+  assertBundleNpmVersion((await execFileAsync("npm", ["--version"])).stdout);
+
   if (targets.length === 0) {
     console.info("Nothing to process.");
     return;
@@ -303,13 +300,17 @@ async function main() {
       })
     );
 
-    for (const { pkg, result, error } of results) {
+    for (const { pkg, result: measured, error } of results) {
       processed++;
-      if (error || !result) {
-        failed++;
+      if (error || !measured) {
         console.error(`  [${processed}/${targets.length}] ${pkg.name} ✗`, error?.message);
-        continue;
+        emitWarningAnnotation(`Local bundle measurement skipped: ${pkg.name} ${error?.message}`);
+        if (!shouldCacheInstallFailure(pkg.stat)) {
+          failed++;
+          continue;
+        }
       }
+      const result = measured ?? FAILED_RESULT;
 
       try {
         await persistResult(pkg, result);

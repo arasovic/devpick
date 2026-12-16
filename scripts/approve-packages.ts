@@ -22,7 +22,6 @@ interface CandidateEntry {
   discoverySource: string;
   repositoryUrl: string | null;
   decision: string;
-  categoryOverride?: string;
   rejectionReason?: "filter_override";
 }
 
@@ -179,7 +178,7 @@ async function main() {
     actualApproved = approved.filter((c) => !filtered.includes(c));
 
     for (const c of actualApproved) {
-      const categorySlug = c.categoryOverride ?? c.suggestedCategory;
+      const categorySlug = c.suggestedCategory;
       const category = seedData.categories.find((cat) => cat.slug === categorySlug);
       if (!category) {
         throw new Error(`Unknown category ${categorySlug} for ${c.name}`);
@@ -325,8 +324,7 @@ async function main() {
 
   const approvedRows = actualApproved
     .map(
-      (c) =>
-        `| \`${c.name}\` | ${c.categoryOverride ?? c.suggestedCategory} | ${c.weeklyDownloads.toLocaleString()}/wk |`
+      (c) => `| \`${c.name}\` | ${c.suggestedCategory} | ${c.weeklyDownloads.toLocaleString()}/wk |`
     )
     .join("\n");
 
