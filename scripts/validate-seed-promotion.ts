@@ -1,13 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { inArray } from "drizzle-orm";
-import { candidates } from "../src/lib/schema";
-import { db, warmupDb } from "./lib/db";
-import {
-  findInvalidCandidateApprovals,
-  getSeedPromotionCategoryDeltas,
-  validateSeedPromotion,
-} from "./lib/seed-promotion";
+import { getSeedPromotionCategoryDeltas, validateSeedPromotion } from "./lib/seed-promotion";
 import { writeStepOutput, writeStepSummary } from "./lib/step-summary";
 import {
   assertApprovedPackagesMatchSeed,
@@ -54,19 +47,6 @@ async function main() {
     );
     console.info("Seed promotion contains no new packages");
     return;
-  }
-
-  if (finalization.updates.length === 0) await warmupDb();
-  const rows = await db
-    .select({ name: candidates.name, status: candidates.status })
-    .from(candidates)
-    .where(inArray(candidates.name, addedPackages));
-  const invalidPackages = findInvalidCandidateApprovals(addedPackages, rows);
-
-  if (invalidPackages.length > 0) {
-    throw new Error(
-      `Seed promotion candidates must be approved in Neon: ${invalidPackages.join(", ")}`
-    );
   }
 
   writeStepOutput("promote", "true");

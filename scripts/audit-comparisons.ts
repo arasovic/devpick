@@ -26,7 +26,7 @@ async function main() {
     sql`SELECT package_id, gzip_size_bytes FROM bundle_stats WHERE package_id = ANY(${[...packageIds]})`,
     sql`SELECT package_id, cast(sum(downloads) as integer) as total
         FROM daily_downloads
-        WHERE day >= current_date - 7
+        WHERE day > (SELECT max(day) FROM daily_downloads) - 7
         GROUP BY package_id`,
   ]);
 

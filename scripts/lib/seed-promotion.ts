@@ -132,16 +132,3 @@ export function getSeedPromotionCategoryDeltas(
     ];
   });
 }
-
-interface CandidateApproval {
-  name: string;
-  status: string;
-}
-
-export function findInvalidCandidateApprovals(
-  addedPackages: string[],
-  candidateRows: CandidateApproval[]
-): string[] {
-  const statuses = new Map(candidateRows.map((row) => [row.name, row.status]));
-  return addedPackages.filter((name) => statuses.get(name) !== "approved");
-}

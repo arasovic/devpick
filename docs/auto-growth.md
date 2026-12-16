@@ -23,7 +23,7 @@ Closing an automation PR without merging runs the discard path. Decisions includ
 | Merge validation and atomic Neon seed     | GitHub Actions                 | Immediately after a package-adding merge |
 | Full collection, build, and deploy        | GitHub Actions                 | After promotion and daily at 03:00 UTC   |
 
-The five database-writing workflows (`nightly-update`, `weekly-discovery`, `weekly-bundle-local`, `facts-first-generate`, `facts-first-refresh`) share the `db-writer` concurrency group with `queue: max`. One run executes at a time and queued runs are retained.
+The two database-writing workflows (`nightly-update`, `weekly-discovery`) share the `db-writer` concurrency group with `queue: max`. One run executes at a time and queued runs are retained.
 
 ## Weekly automation
 
@@ -84,14 +84,13 @@ Merging the same-repository `automation/weekly-discovery` PR into `main` starts 
 3. allows no category metadata changes, removals, duplicate memberships, or more than three additions;
 4. requires every approved package name and target category in the report to exactly match seed additions;
 5. atomically finalizes every approve, reject, and blocklist decision in Neon while allowing safe workflow reruns;
-6. verifies every added package has `approved` candidate status in Neon;
-7. rejects any category that would exceed the 12-package limit;
-8. writes the actual category coverage delta to the Actions summary;
-9. seeds only the packages added by that PR, runs all seed writes in one Neon transaction, and fails immediately on an error;
-10. collects npm, GitHub, remote bundle, and local bundle data;
-11. generates AI content and audits metrics;
-12. builds and verifies the site;
-13. deploys to Cloudflare Pages and submits IndexNow URLs.
+6. rejects any category that would exceed the 12-package limit;
+7. writes the actual category coverage delta to the Actions summary;
+8. seeds only the packages added by that PR, runs all seed writes in one Neon transaction, and fails immediately on an error;
+9. collects npm, GitHub, remote bundle, and local bundle data;
+10. generates AI content and audits metrics;
+11. builds and verifies the site;
+12. deploys to Cloudflare Pages and submits IndexNow URLs.
 
 The merge-triggered job only accepts a merged PR targeting `main`, from `automation/weekly-discovery`, in the same repository. It does not use `pull_request_target`.
 
@@ -159,7 +158,7 @@ An open automation PR fails the run at the precheck. Zero candidates can also me
 
 ### Merge did not deploy
 
-Inspect the merge-triggered `nightly-update.yml` run. A scope violation, invalid seed delta, missing Neon approval status, seed failure, collector failure, build failure, or deploy failure stops downstream steps.
+Inspect the merge-triggered `nightly-update.yml` run. A scope violation, invalid seed delta, candidate decision finalization mismatch, seed failure, collector failure, build failure, or deploy failure stops downstream steps.
 
 ```bash
 gh run list --workflow nightly-update.yml --event pull_request --limit 10

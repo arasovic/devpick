@@ -36,6 +36,27 @@ const runtimeResponse = await applySecurityHeaders(
 );
 assert.equal(runtimeResponse.headers.get("link")?.includes("</llms.txt>"), true);
 
+const functionRoutes = JSON.parse(readFileSync("public/_routes.json", "utf8"));
+assert.deepEqual(functionRoutes.include, ["/*"]);
+assert.deepEqual(functionRoutes.exclude, [
+  "/_astro/*",
+  "/assets/*",
+  "/fonts/*",
+  "/og/*",
+  "/favicon.ico",
+  "/favicon.svg",
+  "/favicon-16x16.png",
+  "/favicon-32x32.png",
+  "/favicon-48x48.png",
+  "/apple-touch-icon.png",
+  "/android-chrome-192x192.png",
+  "/android-chrome-512x512.png",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/site.webmanifest",
+]);
+assert.match(staticHeaders, /\/fonts\/\*\n  Cache-Control: public, max-age=31536000, immutable/);
+
 assert.match(llmsSource, /## Agent surface \(MCP\)/);
 assert.match(llmsSource, /https:\/\/dp-mcp\.arasmehmet\.com\/mcp/);
 for (const toolName of [
@@ -332,17 +353,6 @@ try {
   );
   assert.equal(await apiRootResponse.text(), "api");
   assert.equal(apiRootResponse.headers.get("vary"), null);
-
-  const astroAssetResponse = await onRequest(
-    createMiddlewareContext(
-      new Request("https://dp.arasmehmet.com/_astro/client.js", {
-        headers: { accept: "text/markdown" },
-      }),
-      new Response("asset", { headers: { "content-type": "application/javascript" } })
-    )
-  );
-  assert.equal(await astroAssetResponse.text(), "asset");
-  assert.equal(astroAssetResponse.headers.get("vary"), null);
 } finally {
   globalThis.fetch = originalFetch;
 }

@@ -304,15 +304,4 @@ Retaining a shadow elsewhere needs a documented purpose.
 
 ## 11. The six rules
 
-Mirrored in `AGENTS.md` under "Design System Discipline".
-
-1. **Side-by-side discipline.** Combined cross-package values are forbidden on comparison pages. Use per-package values, parallel columns, or an explicit ratio or delta. Ecosystem aggregations such as category footprint are permitted because they are not comparisons.
-2. **Typography is semantic.** Numbers use `type-mono` or `type-mono-strong`. Headlines use `type-display` (`type-display-italic` for `vs.`). Eyebrows use `type-eyebrow` or `type-eyebrow-scarlet`. Body uses `type-body`. Ask "is this a number, a name, or a label?" and use the matching style; do not mix.
-3. **Closed semantic palette.** Three accents only: `text-amber`, `text-scarlet`, `text-go`. A fourth accent signals a hierarchy problem.
-4. **1px rules, not borders.** No `rounded-*`, `shadow-*` (gameplay exception, section 10) or `backdrop-blur-*`. Separate components with `border-rule` / `border-rule-dark`, or `border-dotted border-rule` for inner row separators.
-5. **Verdict block construction.** Use `<VerdictBlock>` only: 1px rule, eyebrow, body. No left bars, tints or boxes. The two-callout variants use `bg-go` and `bg-scarlet`.
-6. **Sealed status vocabulary.** `ACTIVE`, `STALE`, `DEPRECATED`, derived through `getPackageStatus()` in `src/lib/status.ts`. New statuses need system-level review.
-
-### Forbidden Tailwind utilities
-
-The full list is in `AGENTS.md`. In short: `stone-*`, `zinc-*`, `amber-N`, `emerald-*`, `red-N`, `blue-*`, `accent-*` and `surface-*` colors; any `rounded-*`, `shadow-*` (gameplay exception) or `backdrop-blur-*`; `transition-*` and `duration-*`; `font-extrabold`, `tracking-tight` and `font-mono` (use `type-mono`).
+The six rules and the forbidden Tailwind utilities live in `AGENTS.md` under "Design System Discipline".

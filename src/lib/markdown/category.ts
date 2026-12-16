@@ -7,7 +7,6 @@ export function renderCategoryMarkdown(category: CategoryPageData): string {
   const packages = [...category.packages].sort(
     (a, b) => (b.weeklyDownloads ?? 0) - (a.weeklyDownloads ?? 0)
   );
-  const comparisons = [...category.comparisons].sort((a, b) => b.totalDownloads - a.totalDownloads);
 
   const lines = [
     `# ${text(category.name)}`,
@@ -31,9 +30,9 @@ export function renderCategoryMarkdown(category: CategoryPageData): string {
     );
   }
 
-  if (comparisons.length > 0) {
+  if (category.comparisons.length > 0) {
     lines.push("", "## Comparisons in this category", "");
-    for (const comparison of comparisons) {
+    for (const comparison of category.comparisons) {
       lines.push(
         `- ${text(comparison.packageAName)} vs ${text(comparison.packageBName)}: ${absoluteUrl(`/${comparison.slug}`)}`
       );

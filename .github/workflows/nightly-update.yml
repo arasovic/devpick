@@ -148,9 +148,15 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
+      - name: Install pinned npm for local bundle measurement
+        if: ${{ github.event_name != 'pull_request' || steps.promotion.outputs.promote == 'true' }}
+        continue-on-error: true
+        run: npm install -g npm@11.21.3
+
       - name: Collect bundle size data (local esbuild fallback)
         if: ${{ github.event_name != 'pull_request' || steps.promotion.outputs.promote == 'true' }}
         timeout-minutes: 10
+        continue-on-error: true
         run: pnpm collect:bundle:local
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}

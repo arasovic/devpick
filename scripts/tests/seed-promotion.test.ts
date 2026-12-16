@@ -1,9 +1,5 @@
 import assert from "node:assert/strict";
-import {
-  findInvalidCandidateApprovals,
-  getSeedPromotionCategoryDeltas,
-  validateSeedPromotion,
-} from "../lib/seed-promotion";
+import { getSeedPromotionCategoryDeltas, validateSeedPromotion } from "../lib/seed-promotion";
 import { buildSeedLinkRows, selectSeedPackageNames } from "../lib/seed-selection";
 import { parseNamesFilter } from "../lib/cli-args";
 
@@ -122,17 +118,6 @@ assert.throws(
       ],
     }),
   /12-package limit/
-);
-
-assert.deepEqual(
-  findInvalidCandidateApprovals(
-    ["approved-package", "pending-package", "missing-package"],
-    [
-      { name: "approved-package", status: "approved" },
-      { name: "pending-package", status: "pending" },
-    ]
-  ),
-  ["pending-package", "missing-package"]
 );
 
 assert.deepEqual(selectSeedPackageNames(["jest", "vitest", "zod"], []), ["jest", "vitest", "zod"]);

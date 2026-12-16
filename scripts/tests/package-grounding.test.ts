@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { getTableColumns } from "drizzle-orm";
 import {
-  buildCategoryFingerprint,
-  buildComparisonFingerprint,
   buildPackageFingerprint,
   hashGroundingText,
   MAX_PROMPT_GROUNDING_CHARS,
@@ -20,27 +18,6 @@ assert.notEqual(hashGroundingText("same"), hashGroundingText("changed"));
 const packageFingerprint = buildPackageFingerprint("source-hash", "editorial-hash");
 assert.equal(packageFingerprint, buildPackageFingerprint("source-hash", "editorial-hash"));
 assert.notEqual(packageFingerprint, buildPackageFingerprint("new-source", "editorial-hash"));
-
-assert.equal(
-  buildComparisonFingerprint(["beta", "alpha"], "context"),
-  buildComparisonFingerprint(["alpha", "beta"], "context")
-);
-assert.equal(
-  buildCategoryFingerprint(
-    [
-      { packageId: 2, fingerprint: "b" },
-      { packageId: 1, fingerprint: "a" },
-    ],
-    "ctx"
-  ),
-  buildCategoryFingerprint(
-    [
-      { packageId: 1, fingerprint: "a" },
-      { packageId: 2, fingerprint: "b" },
-    ],
-    "ctx"
-  )
-);
 
 assert.ok(getTableColumns(packageGrounding).sourceHash);
 assert.ok(getTableColumns(packageAiContent).groundingFingerprint);

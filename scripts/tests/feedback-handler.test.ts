@@ -230,13 +230,35 @@ await expectJson(
 }
 
 {
-  const { deps, calls } = createDependencies({ assertRateLimit: async () => "limited" });
+  const { deps, calls, logs } = createDependencies({ assertRateLimit: async () => "limited" });
   await expectJson(
     await handleFeedbackRequest(createFeedbackRequest(validPayload), validEnv, deps),
     429,
     { ok: false, error: "rate_limited", request_id: "fb_test" }
   );
   assert.deepEqual(calls, ["getClientIp", "hash:203.0.113.10:test-secret", "createDb"]);
+  assert.deepEqual(logs, []);
+}
+
+{
+  const { deps, calls, logs, inserted } = createDependencies({
+    countRecentFeedback: async () => 200,
+  });
+  await expectJson(
+    await handleFeedbackRequest(createFeedbackRequest(validPayload), validEnv, deps),
+    429,
+    { ok: false, error: "rate_limited", request_id: "fb_test" }
+  );
+  assert.equal(inserted.length, 0);
+  assert.deepEqual(calls, [
+    "getClientIp",
+    "hash:203.0.113.10:test-secret",
+    "createDb",
+    "rate:hashed-ip",
+  ]);
+  assert.deepEqual(logs, [
+    { event: "feedback_daily_cap_reached", details: { request_id: "fb_test" } },
+  ]);
 }
 
 {
@@ -289,6 +311,7 @@ await expectJson(
     "hash:203.0.113.10:test-secret",
     "createDb",
     "rate:hashed-ip",
+    "countRecent",
     "insert:hashed-ip",
     "countRecent",
     "buildTelegram:123:fb_test:inaccuracy",
@@ -348,9 +371,12 @@ await expectJson(
 }
 
 {
+  let countCalls = 0;
   const { deps, calls, logs, inserted } = createDependencies({
     countRecentFeedback: async () => {
-      throw new Error("count failed");
+      countCalls += 1;
+      if (countCalls > 1) throw new Error("count failed");
+      return 1;
     },
   });
   await expectJson(

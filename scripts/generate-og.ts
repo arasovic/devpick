@@ -2,7 +2,7 @@ import "dotenv/config";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { sql } from "drizzle-orm";
+import { asc, sql } from "drizzle-orm";
 import { db, warmupDb } from "./lib/db";
 import * as s from "../src/lib/schema";
 import { renderOgImage } from "../src/lib/og";
@@ -134,7 +134,7 @@ async function fetchOgData() {
           total: sql`cast(sum(${s.dailyDownloads.downloads}) as bigint)`.mapWith(Number),
         })
         .from(s.dailyDownloads)
-        .where(sql`${s.dailyDownloads.day} >= current_date - 7`)
+        .where(sql`${s.dailyDownloads.day} > (SELECT max(day) FROM daily_downloads) - 7`)
         .groupBy(s.dailyDownloads.packageId),
       db
         .select({
@@ -157,7 +157,8 @@ async function fetchOgData() {
           packageId: s.packageCategories.packageId,
           categoryId: s.packageCategories.categoryId,
         })
-        .from(s.packageCategories),
+        .from(s.packageCategories)
+        .orderBy(asc(s.packageCategories.categoryId)),
     ]);
 
   const pkgMap = new Map(packages.map((p) => [p.id, p]));
@@ -305,8 +306,10 @@ async function main() {
     const pkgIdSet = new Set(pkgIds);
     const comparisonCount = data.comparisons.filter(
       (c) =>
-        (c.packageAId != null && pkgIdSet.has(c.packageAId)) ||
-        (c.packageBId != null && pkgIdSet.has(c.packageBId))
+        c.packageAId != null &&
+        c.packageBId != null &&
+        pkgIdSet.has(c.packageAId) &&
+        pkgIdSet.has(c.packageBId)
     ).length;
 
     const props = {

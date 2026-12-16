@@ -1,11 +1,5 @@
 import { readFileSync, existsSync } from "fs";
 import { resolve } from "path";
-import {
-  baseModelName,
-  roleModelPolicySchema,
-  type AiRole,
-  type RoleModelPolicy,
-} from "./ai-model-policy";
 
 export const REASONING_EFFORTS = ["none", "low", "medium", "high"] as const;
 export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
@@ -21,7 +15,6 @@ type ModelRef = string | ProviderConfig;
 
 interface AiOverrides {
   models: Record<string, ModelRef>;
-  roles?: Partial<Record<AiRole, RoleModelPolicy>>;
   packages: Record<string, { tier?: string; context?: string }>;
   comparisons: Record<string, { context?: string }>;
   categories: Record<string, { context?: string }>;
@@ -64,22 +57,6 @@ export function loadOverrides(): AiOverrides {
   return cached;
 }
 
-export type RolePolicyDiscovery =
-  | { ok: true; policy: RoleModelPolicy }
-  | { ok: false; code: "role_policy_unconfigured" };
-
-export function resolveRolePolicy(
-  role: AiRole,
-  mode: "dry-run" | "execution"
-): RolePolicyDiscovery {
-  const policy = loadOverrides().roles?.[role];
-  if (!policy) {
-    if (mode === "dry-run") return { ok: false, code: "role_policy_unconfigured" };
-    throw new Error(`Role policy unconfigured for ${role}`);
-  }
-  return { ok: true, policy: roleModelPolicySchema.parse(policy) };
-}
-
 export function getPackageOverride(name: string) {
   return loadOverrides().packages[name];
 }
@@ -116,6 +93,11 @@ export function resolveModel(tier?: string): ResolvedModel {
     throw new Error(`Unknown reasoning effort for ${tierKey}: ${ref.reasoningEffort}`);
   }
   return { model: ref.model, baseURL: ref.baseURL, apiKey, reasoningEffort: ref.reasoningEffort };
+}
+
+function baseModelName(model: string): string {
+  const slash = model.lastIndexOf("/");
+  return slash === -1 ? model : model.slice(slash + 1);
 }
 
 export function sameModel(a: string | null | undefined, b: string): boolean {

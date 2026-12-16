@@ -175,18 +175,3 @@ export function selectGroundingSections(
 export function buildPackageFingerprint(sourceHash: string, editorialHash: string): string {
   return hashParts("package", [sourceHash, editorialHash]);
 }
-
-export function buildComparisonFingerprint(sourceHashes: string[], context: string): string {
-  return hashParts("comparison", [[...sourceHashes].sort(), context]);
-}
-
-export function buildCategoryFingerprint(
-  packages: Array<{ packageId: number; fingerprint: string }>,
-  context: string
-): string {
-  const sortedPackages = [...packages].sort(
-    (left, right) =>
-      left.packageId - right.packageId || left.fingerprint.localeCompare(right.fingerprint)
-  );
-  return hashParts("category", [sortedPackages, context]);
-}

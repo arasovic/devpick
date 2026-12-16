@@ -50,6 +50,7 @@ import {
 import { delay, runWithConcurrency } from "./api";
 import {
   confirm,
+  dbRetry,
   elapsed,
   ensureComparisonPairs,
   filterStaleByTier,
@@ -58,6 +59,7 @@ import {
   parseGenerationArgs,
   type GenerationDb,
 } from "./ai-generation-support";
+import { CATEGORY_MAX_AGE_MS } from "./ai-staleness";
 import { emitWarningAnnotation } from "./step-summary";
 
 let db: GenerationDb;
@@ -186,7 +188,11 @@ async function findStaleCategories() {
   }
   const isModelStale = (category: (typeof allCats)[number]) =>
     !sameModel(category.aiModel, resolveLegacyModel(memberNames.get(category.id) ?? []).model);
-  const stale = FORCE ? allCats : allCats.filter((c) => !c.description || isModelStale(c));
+  const isExpired = (category: (typeof allCats)[number]) =>
+    !category.generatedAt || Date.now() - category.generatedAt.getTime() >= CATEGORY_MAX_AGE_MS;
+  const stale = FORCE
+    ? allCats
+    : allCats.filter((c) => !c.description || isExpired(c) || isModelStale(c));
   const modelStale = stale.filter((c) => c.description && isModelStale(c)).length;
   console.info(
     `  Stale categories: ${stale.length}/${allCats.length}${modelStale > 0 ? ` (${modelStale} model upgrade)` : ""} (${elapsed(t)})`
@@ -327,18 +333,20 @@ async function generateComparisons(
         const data = legacyComparisonContentSchema.parse(generated.data);
         const { model, usage } = generated;
 
-        await db
-          .update(comparisons)
-          .set({
-            verdictText: data.verdict,
-            comparisonData: data.criteria,
-            versionA: pkgARow.latestVersion,
-            versionB: pkgBRow.latestVersion,
-            aiModel: model,
-            generatedAt: new Date(),
-            updatedAt: new Date(),
-          })
-          .where(eq(comparisons.id, row.id));
+        await dbRetry(() =>
+          db
+            .update(comparisons)
+            .set({
+              verdictText: data.verdict,
+              comparisonData: data.criteria,
+              versionA: pkgARow.latestVersion,
+              versionB: pkgBRow.latestVersion,
+              aiModel: model,
+              generatedAt: new Date(),
+              updatedAt: new Date(),
+            })
+            .where(eq(comparisons.id, row.id))
+        );
 
         success++;
         const criteriaCount = Object.keys(data.criteria).length;
@@ -414,28 +422,30 @@ async function generatePackageSummaries(staleIds: number[]) {
       const data = legacyPackageSummarySchema.parse(generated.data);
       const { model, usage } = generated;
 
-      await db
-        .insert(packageAiContent)
-        .values({
-          packageId: pkgId,
-          summary: data.summary,
-          whenToUse: data.whenToUse,
-          whenNotToUse: data.whenNotToUse,
-          versionWhenGenerated: pkgRow.latestVersion,
-          aiModel: model,
-          generatedAt: new Date(),
-        })
-        .onConflictDoUpdate({
-          target: packageAiContent.packageId,
-          set: {
+      await dbRetry(() =>
+        db
+          .insert(packageAiContent)
+          .values({
+            packageId: pkgId,
             summary: data.summary,
             whenToUse: data.whenToUse,
             whenNotToUse: data.whenNotToUse,
             versionWhenGenerated: pkgRow.latestVersion,
             aiModel: model,
             generatedAt: new Date(),
-          },
-        });
+          })
+          .onConflictDoUpdate({
+            target: packageAiContent.packageId,
+            set: {
+              summary: data.summary,
+              whenToUse: data.whenToUse,
+              whenNotToUse: data.whenNotToUse,
+              versionWhenGenerated: pkgRow.latestVersion,
+              aiModel: model,
+              generatedAt: new Date(),
+            },
+          })
+      );
 
       success++;
       const stats = getUsageStats();
@@ -515,14 +525,16 @@ async function generateCategoryOverviews(
       const data = legacyCategoryOverviewSchema.parse(generated.data);
       const { model, usage } = generated;
 
-      await db
-        .update(categories)
-        .set({
-          description: data.overview,
-          aiModel: model,
-          generatedAt: new Date(),
-        })
-        .where(eq(categories.id, cat.id));
+      await dbRetry(() =>
+        db
+          .update(categories)
+          .set({
+            description: data.overview,
+            aiModel: model,
+            generatedAt: new Date(),
+          })
+          .where(eq(categories.id, cat.id))
+      );
 
       success++;
       const stats = getUsageStats();

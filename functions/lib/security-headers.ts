@@ -61,11 +61,6 @@ export async function applySecurityHeaders(
   applyRouteHeaders(request, headers);
   applyAgentReadinessHeaders(headers);
 
-  if (response.status === 101) {
-    for (const [name, value] of headers) response.headers.set(name, value);
-    return response;
-  }
-
   if (nullBodyStatuses.has(response.status)) {
     return new Response(null, {
       status: response.status,
@@ -103,10 +98,6 @@ function applyRouteHeaders(request: Request, headers: Headers): void {
 
   if (pathname === "/search-index.json") {
     headers.set("X-Robots-Tag", "noindex");
-  }
-
-  if (pathname.startsWith("/fonts/")) {
-    headers.set("Cache-Control", "public, max-age=31536000, immutable");
   }
 
   if (pathname === "/.well-known/agent-skills/index.json") {

@@ -146,38 +146,17 @@ function parseQuality(value: string): number | null {
 }
 
 function isSkippedPath(pathname: string): boolean {
-  if (
-    pathname === "/api" ||
-    pathname.startsWith("/api/") ||
-    pathname.startsWith("/.well-known/") ||
-    pathname.startsWith("/_astro/") ||
-    pathname.startsWith("/assets/") ||
-    pathname.startsWith("/fonts/") ||
-    pathname.startsWith("/og/") ||
-    pathname.startsWith("/og-preview/")
-  ) {
+  if (pathname === "/api" || pathname.startsWith("/api/") || pathname.startsWith("/.well-known/")) {
     return true;
   }
 
   if (
     pathname === "/_headers" ||
     pathname === "/_redirects" ||
-    pathname === "/build-info.json" ||
     pathname === "/search-index.json" ||
     pathname === "/robots.txt" ||
     pathname === "/llms.txt" ||
     pathname === "/sitemap-index.xml" ||
-    pathname === "/site.webmanifest" ||
-    pathname === "/favicon.ico" ||
-    pathname === "/favicon.svg" ||
-    pathname === "/favicon-16x16.png" ||
-    pathname === "/favicon-32x32.png" ||
-    pathname === "/favicon-48x48.png" ||
-    pathname === "/apple-touch-icon.png" ||
-    pathname === "/android-chrome-192x192.png" ||
-    pathname === "/android-chrome-512x512.png" ||
-    pathname === "/icon-192.png" ||
-    pathname === "/icon-512.png" ||
     pathname === "/c47f830764fd1fb3e21e38060d9b7854.txt"
   ) {
     return true;

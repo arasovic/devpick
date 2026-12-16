@@ -8,19 +8,6 @@ interface AnalyticsForwardingDecision {
 const BOT_USER_AGENT_PATTERN =
   /(bot|crawler|spider|scraper|crawling|headlesschrome|phantomjs|puppeteer|playwright|selenium|curl|wget|python-requests|go-http-client|httpclient)/i;
 
-const QUALITY_EVENTS = new Set([
-  "engaged_session",
-  "content_scroll",
-  "search",
-  "search_zero",
-  "outbound",
-  "support_click",
-  "catcher_start",
-  "catcher_over",
-  "not_found",
-  "theme_toggle",
-]);
-
 export function getAnalyticsForwardingDecision(
   request: Request,
   body: string
@@ -30,7 +17,7 @@ export function getAnalyticsForwardingDecision(
     return { forward: false, reason: "bot-user-agent" };
   }
 
-  if (isPageviewLike(body) && hasSparseBrowserHeaders(request)) {
+  if (!hasEventName(body) && hasSparseBrowserHeaders(request)) {
     return { forward: false, reason: "sparse-pageview-headers" };
   }
 
@@ -45,26 +32,10 @@ function hasSparseBrowserHeaders(request: Request): boolean {
   );
 }
 
-function isPageviewLike(body: string): boolean {
-  const eventName = readEventName(body);
-  return eventName === null || eventName === "$pageview" || eventName === "pageview";
-}
-
-function readEventName(body: string): string | null {
+function hasEventName(body: string): boolean {
   try {
-    const parsed = JSON.parse(body) as {
-      type?: unknown;
-      payload?: {
-        name?: unknown;
-      };
-      event_name?: unknown;
-    };
-    const name = parsed.payload?.name ?? parsed.event_name;
-    if (typeof name === "string") return name;
-    if (typeof parsed.type === "string" && QUALITY_EVENTS.has(parsed.type)) return parsed.type;
+    return typeof (JSON.parse(body) as { payload?: { name?: unknown } }).payload?.name === "string";
   } catch {
-    return null;
+    return false;
   }
-
-  return null;
 }

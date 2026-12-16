@@ -1,5 +1,6 @@
 export interface Env {
   DATABASE_URL?: string;
+  MCP_RATE_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> };
 }
 
 export function requireDatabaseUrl(env: Env): string {

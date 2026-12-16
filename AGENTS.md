@@ -45,7 +45,7 @@ Full spec: `docs/design-system.md`. Six iteration-resistant rules apply to ALL f
 
 ### Forbidden Tailwind utilities (codebase-wide)
 
-- Color: `text-stone-*`, `text-zinc-*`, `bg-stone-*`, `bg-zinc-*`, `text-amber-N` (use `text-amber` token), `bg-amber-N`, `text-emerald-*`, `bg-emerald-*`, `text-red-N`, `bg-red-N` (use `text-scarlet` / `bg-scarlet/10`), `text-blue-*`, `bg-blue-*`, `text-accent-*`, `bg-accent-*`, `bg-surface-*`
+- Color: the `stone-*`, `zinc-*`, `amber-N`, `emerald-*`, `red-N`, `blue-*`, `accent-*` and `surface-*` color families on any property (`text-`, `bg-`, `border-`, `ring-`, `fill-`, `divide-`, ...). Use the tokens instead: `text-amber`, `text-scarlet`, `bg-scarlet/10`.
 - Shape: any `rounded-*`, any `shadow-*` (gameplay exception only), any `backdrop-blur-*`
 - Motion: `transition-*`, `duration-*` (gameplay `animate-pulse` / `animate-bounce` allowed)
 - Layout: `font-extrabold`, `tracking-tight` (use `type-display` instead), `font-mono` (use `type-mono`)

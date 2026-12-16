@@ -12,7 +12,7 @@ import type {
   McpPackageStats,
   McpPackageSummary,
 } from "./data-source";
-import { makeComparisonSlug, packageRouteSlug } from "./package-slug";
+import { makeComparisonSlug } from "./package-slug";
 import type {
   ComparePackagesInput,
   GetPackageDetailsInput,
@@ -221,7 +221,9 @@ function weeklySubquery(db: McpDb) {
         .as("weekly_downloads"),
     })
     .from(s.dailyDownloads)
-    .where(sql`${s.dailyDownloads.day} >= current_date - 7`)
+    .where(
+      sql`${s.dailyDownloads.day} > (select max(${s.dailyDownloads.day}) from ${s.dailyDownloads}) - 7`
+    )
     .groupBy(s.dailyDownloads.packageId)
     .as("weekly_downloads");
 }
@@ -333,7 +335,7 @@ export function toPackageSummary(row: PackageSummaryRow): McpPackageSummary {
   return {
     name: row.name,
     displayName: row.displayName,
-    slug: packageRouteSlug(row.name),
+    slug: row.name,
     description: row.description,
     latestVersion: row.latestVersion,
     weeklyDownloads: Number(row.weeklyDownloads ?? 0),

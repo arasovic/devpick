@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { normalizeEvidenceText, type GroundingSource } from "./package-grounding";
 
-export const SPAN_ALGORITHM_VERSION = "v1";
 export const MAX_SOURCE_SPAN_CHARS = 1_600;
 
 export interface SourceSpan {
@@ -95,26 +94,4 @@ export function buildSourceSpans(source: GroundingSource): SourceSpan[] {
   }
   flush();
   return spans;
-}
-
-export function resolveSourceSpans(
-  spans: SourceSpan[],
-  spanIds: string[]
-): { valid: true; spans: SourceSpan[] } | { valid: false; missingIds: string[] } {
-  const byId = new Map(spans.map((span) => [span.id, span]));
-  const missingIds: string[] = [];
-  const resolved: SourceSpan[] = [];
-  const seen = new Set<string>();
-
-  for (const spanId of spanIds) {
-    const span = byId.get(spanId);
-    if (!span || seen.has(spanId)) {
-      missingIds.push(spanId);
-      continue;
-    }
-    seen.add(spanId);
-    resolved.push(span);
-  }
-
-  return missingIds.length > 0 ? { valid: false, missingIds } : { valid: true, spans: resolved };
 }

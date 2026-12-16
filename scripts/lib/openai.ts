@@ -14,15 +14,11 @@ const MODEL_PRICING_PER_MILLION: Record<string, { input: number; output: number 
 
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 
-export function parseBudgetLimit(
-  value: string | undefined,
-  name = "AI_BUDGET_LIMIT",
-  fallback = "1.50"
-): number {
-  const raw = value ?? fallback;
+export function parseBudgetLimit(value: string | undefined): number {
+  const raw = value ?? "1.50";
   const parsed = Number(raw);
   if (raw.trim() === "" || !Number.isFinite(parsed) || parsed <= 0) {
-    throw new Error(`${name} must be a positive finite number`);
+    throw new Error("AI_BUDGET_LIMIT must be a positive finite number");
   }
   return parsed;
 }
@@ -223,6 +219,7 @@ export async function callModel<T>(
           response.usage,
           schema
         );
+        if (choice?.finish_reason === "length") throw new Error("finish_reason=length");
         return { data, model, usage, finishReason: choice?.finish_reason ?? null };
       } catch (parseError) {
         if (parseError instanceof BudgetExceededError || choice?.finish_reason !== "length") {

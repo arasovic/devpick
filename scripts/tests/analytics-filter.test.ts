@@ -4,8 +4,9 @@ import { getAnalyticsForwardingDecision } from "../../functions/lib/analytics-fi
 const pageviewBody = JSON.stringify({
   type: "event",
   payload: {
-    name: "$pageview",
-    url: "https://dp.arasmehmet.com/react-vs-vue",
+    website: "test-website",
+    hostname: "dp.arasmehmet.com",
+    url: "/react-vs-vue",
   },
 });
 
@@ -14,13 +15,6 @@ const engagedBody = JSON.stringify({
   payload: {
     name: "engaged_session",
     url: "https://dp.arasmehmet.com/react-vs-vue",
-  },
-});
-
-const supportClickBody = JSON.stringify({
-  type: "support_click",
-  payload: {
-    url: "https://dp.arasmehmet.com/about",
   },
 });
 
@@ -89,12 +83,12 @@ assert.equal(
   true
 );
 
-assert.equal(
+assert.deepEqual(
   getAnalyticsForwardingDecision(
     request({
       "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/125 Safari/537.36",
     }),
-    supportClickBody
-  ).forward,
-  true
+    "{"
+  ),
+  { forward: false, reason: "sparse-pageview-headers" }
 );

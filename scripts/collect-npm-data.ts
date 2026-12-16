@@ -27,7 +27,6 @@ import {
 import {
   parseNpmBulkDownloadRange,
   parseNpmDownloadRange,
-  parseNpmPackageDates,
   parseNpmRegistryDocument,
   parseNpmRegistryPackage,
 } from "./lib/external-schemas";
@@ -39,6 +38,7 @@ import {
   readTopLevelJsonField,
 } from "./lib/grounding-collection";
 import { emitWarningAnnotation } from "./lib/step-summary";
+import { fetchPackageDates } from "./lib/npm-package-dates";
 
 const NPM_DOWNLOAD_REQUEST_INTERVAL_MS = 3000;
 const NPM_DOWNLOAD_ATTEMPTS = 5;
@@ -52,16 +52,6 @@ async function fetchRegistryData(name: string) {
     return null;
   }
   return parseNpmRegistryPackage(await res.json());
-}
-
-async function fetchPackageDates(name: string): Promise<{ created: Date; modified: Date } | null> {
-  const url = `https://registry.npmjs.org/${encodePackageName(name)}`;
-  const res = await fetchWithRetry(url, {}, 3, 30_000);
-  if (!res.ok) {
-    emitWarningAnnotation(`npm publish dates failed: ${name} HTTP ${res.status}`);
-    return null;
-  }
-  return parseNpmPackageDates(await readTopLevelJsonField(res, "time"));
 }
 
 async function fetchRegistryDocument(name: string) {
@@ -186,12 +176,12 @@ async function main() {
             latestVersion: registry.version ?? null,
             license: registry.license,
             homepage: registry.homepage ?? null,
-            repositoryUrl:
-              repoUrl
-                ?.replace(/^git\+/, "")
-                .replace(/\.git(#.*)?$/, "")
-                .replace(/^git:\/\//, "https://")
-                .replace(/^ssh:\/\/git@github\.com\//, "https://github.com/") ?? null,
+            repositoryUrl: github
+              ? `https://github.com/${github.owner}/${github.repo}`
+              : (repoUrl
+                  ?.replace(/^git\+/, "")
+                  .replace(/\.git(#.*)?$/, "")
+                  .replace(/^git:\/\//, "https://") ?? null),
             repositoryDirectory: registry.repositoryDirectory,
             githubOwner: github?.owner ?? null,
             githubRepo: github?.repo ?? null,
@@ -258,7 +248,8 @@ async function main() {
 
       const versionChanged = registry !== null && pkg.latestVersion !== registry.version;
       if (!pkg.firstPublished || !pkg.lastPublished || versionChanged) {
-        const dates = await fetchPackageDates(pkg.name).catch((error: unknown) => {
+        const version = registry?.version ?? pkg.latestVersion ?? "";
+        const dates = await fetchPackageDates(pkg.name, version).catch((error: unknown) => {
           emitWarningAnnotation(
             `npm publish dates failed: ${pkg.name} ${groundingFailureClass(error)}`
           );
@@ -266,10 +257,7 @@ async function main() {
         });
         if (dates) {
           fetchedDates = true;
-          await db
-            .update(packages)
-            .set({ firstPublished: dates.created, lastPublished: dates.modified })
-            .where(eq(packages.id, pkg.id));
+          await db.update(packages).set(dates).where(eq(packages.id, pkg.id));
         }
         await delay(500);
       }

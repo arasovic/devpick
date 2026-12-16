@@ -8,7 +8,7 @@ import {
   githubStats,
   dailyDownloads,
 } from "../src/lib/schema";
-import { eq, sql, gte } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { callModel, getUsageStats } from "./lib/openai";
 import {
   buildCandidateEvaluationPrompt,
@@ -91,13 +91,11 @@ async function main() {
     .select({ id: categories.id, slug: categories.slug, name: categories.name })
     .from(categories);
 
-  const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
   const weeklyDownloadRows = await db
     .select({ name: packages.name, total: sql<number>`sum(${dailyDownloads.downloads})` })
     .from(dailyDownloads)
     .innerJoin(packages, eq(packages.id, dailyDownloads.packageId))
-    .where(gte(dailyDownloads.day, sevenDaysAgo.toISOString().split("T")[0]))
+    .where(sql`${dailyDownloads.day} > (select max(day) from daily_downloads) - 7`)
     .groupBy(packages.name);
   const weeklyDownloadsByName = new Map(weeklyDownloadRows.map((row) => [row.name, row.total]));
 
@@ -295,9 +293,6 @@ async function main() {
       discoverySource: c.discoverySource,
       repositoryUrl: c.repositoryUrl ?? null,
       decision,
-      ...(decision === "approve" && d.categoryOverride
-        ? { categoryOverride: d.categoryOverride }
-        : {}),
     };
   };
 

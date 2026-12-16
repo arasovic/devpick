@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseSize } from "./api";
 import { MAX_RAW_README_CHARS } from "./package-grounding";
 
 const PG_INTEGER_MAX = 2_147_483_647;
@@ -124,14 +125,9 @@ const npmRegistryPackageSchema = z
     deprecated: value.deprecated,
   }));
 
-const npmPackageDatesSchema = z
-  .object({
-    time: z.object({ created: timestampSchema, modified: timestampSchema }),
-  })
-  .transform((value) => ({
-    created: new Date(value.time.created),
-    modified: new Date(value.time.modified),
-  }));
+const npmPackageDatesSchema = z.object({
+  time: z.looseObject({ created: timestampSchema, modified: timestampSchema }),
+});
 
 const npmRegistryDocumentSchema = z
   .object({ readme: z.string().max(MAX_RAW_README_CHARS).optional() })
@@ -220,17 +216,8 @@ const githubReadmeSchema = z
   .transform((value) => ({ text: value.content, url: value.html_url, size: value.size }));
 
 const bundleSizeStringSchema = z.string().refine((value) => {
-  const match = value.match(/^\s*([\d.]+)\s*(kB|MB|GB|B)\s*$/i);
-  if (!match) return false;
-  const amount = Number(match[1]);
-  const multipliers: Record<string, number> = {
-    b: 1,
-    kb: 1_000,
-    mb: 1_000_000,
-    gb: 1_000_000_000,
-  };
-  const bytes = Math.round(amount * multipliers[match[2].toLowerCase()]);
-  return Number.isInteger(bytes) && bytes >= 0 && bytes <= PG_INTEGER_MAX;
+  const bytes = parseSize(value);
+  return bytes !== null && bytes <= PG_INTEGER_MAX;
 });
 const bundlejsErrorSchema = z
   .object({ error: z.unknown() })
@@ -284,8 +271,13 @@ export function parseNpmRegistryDocument(value: unknown) {
   return parseExternal(npmRegistryDocumentSchema, value, "npm registry document");
 }
 
-export function parseNpmPackageDates(value: unknown) {
-  return parseExternal(npmPackageDatesSchema, value, "npm package dates");
+export function parseNpmPackageDates(value: unknown, version: string) {
+  const { time } = parseExternal(npmPackageDatesSchema, value, "npm package dates");
+  const versionPublished = timestampSchema.safeParse(time[version]);
+  return {
+    firstPublished: new Date(time.created),
+    lastPublished: new Date(versionPublished.success ? versionPublished.data : time.modified),
+  };
 }
 
 export function parseNpmPointDownload(value: unknown) {

@@ -9,7 +9,7 @@ import {
 } from "../../workers/mcp/src/data";
 import type { McpPackageSummary } from "../../workers/mcp/src/data-source";
 import type { McpDb } from "../../workers/mcp/src/db";
-import { makeComparisonSlug, packageRouteSlug } from "../../workers/mcp/src/package-slug";
+import { makeComparisonSlug } from "../../workers/mcp/src/package-slug";
 
 function summaryRow(overrides: Partial<PackageSummaryRow>): PackageSummaryRow {
   return {
@@ -73,7 +73,7 @@ assert.equal(
 
 for (const name of ["redux", "@tanstack/react-query", "lodash.merge"]) {
   const summary = toPackageSummary(summaryRow({ name }));
-  assert.equal(summary.slug, packageRouteSlug(name));
+  assert.equal(summary.slug, name);
   assert.equal(summary.slug, name);
   assert.equal(summary.url, `https://dp.arasmehmet.com/pkg/${name}`);
 }
@@ -150,6 +150,10 @@ const searchResults = await createNeonMcpDataSource(search.db).searchPackages({
 assert.equal(searchResults[0].weeklyDownloads, 2_500_000_000);
 assert.deepEqual(search.queries[0].params, ["%50\\%\\_off\\\\%", "%50\\%\\_off\\\\%", 5]);
 assert.match(search.queries[0].query, /as bigint/);
+assert.match(
+  search.queries[0].query,
+  /"daily_downloads"\."day" > \(select max\("daily_downloads"\."day"\) from "daily_downloads"\) - 7/
+);
 
 const tanstack = packageTableRow(10, "@tanstack/react-query", "100");
 const swr = packageTableRow(20, "swr", "50");

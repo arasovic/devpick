@@ -7,11 +7,14 @@ const entrypoints = [
   { file: "scripts/collect-github-data.ts" },
   { file: "scripts/collect-bundle-data.ts" },
   { file: "scripts/collect-bundle-local.ts", indirectDbAccess: "await getTargetPackages()" },
-  { file: "scripts/generate-ai-content.ts", indirectDbAccess: "await ensureComparisonPairs(db)" },
+  {
+    file: "scripts/lib/legacy-ai-content.ts",
+    entrypoint: "export async function runLegacyAiGeneration()",
+    indirectDbAccess: "await ensureComparisonPairs(db)",
+  },
   { file: "scripts/audit-comparisons.ts" },
   { file: "scripts/generate-og.ts", indirectDbAccess: "await fetchOgData()" },
   { file: "scripts/generate-sitemap-dates.ts" },
-  { file: "scripts/report-ai-content-counts.ts" },
   { file: "scripts/seed.ts" },
   { file: "scripts/evaluate-candidates.ts" },
   { file: "scripts/discover-packages.ts" },
@@ -21,10 +24,10 @@ function findAll(source: string, pattern: RegExp): number[] {
   return [...source.matchAll(pattern)].map((match) => match.index);
 }
 
-for (const { file, indirectDbAccess } of entrypoints) {
+for (const { file, entrypoint, indirectDbAccess } of entrypoints) {
   const source = readFileSync(file, "utf8");
-  const mainStart = source.indexOf("async function main()");
-  const mainEnd = source.lastIndexOf("main().catch");
+  const mainStart = source.indexOf(entrypoint ?? "async function main()");
+  const mainEnd = entrypoint ? source.length : source.lastIndexOf("main().catch");
   const mainBody = source.slice(mainStart, mainEnd);
   const warmupCall = mainBody.indexOf("warmupDb()");
   const dbAccesses = [...findAll(mainBody, /\bdb\s*\./g), ...findAll(mainBody, /\bsql\s*`/g)];

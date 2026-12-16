@@ -7,7 +7,7 @@ import {
   validatePackageSummaryContent,
 } from "../lib/ai-content-shape";
 import { validateMetricClaims, type PackageData } from "../lib/prompts";
-import { comparisonContentInputSchema, comparisonContentSchema } from "../lib/ai-response-schemas";
+import { comparisonContentSchema } from "../lib/ai-response-schemas";
 import { formatBulletList, formatProse } from "../../src/lib/format";
 
 const repeatedWords = (count: number) =>
@@ -71,10 +71,6 @@ assert.deepEqual(
 assert.deepEqual(validateCategoryOverviewContent({ overview: repeatedWords(80) }).valid, false);
 assert.deepEqual(validateCategoryOverviewContent({ overview: repeatedWords(160) }).valid, true);
 
-assert.deepEqual(comparisonContentInputSchema.parse({ verdict: 42, criteria: [] }), {
-  verdict: 42,
-  criteria: [],
-});
 assert.throws(() => comparisonContentSchema.parse({ verdict: 42, criteria: [] }));
 
 assert.equal(
@@ -190,10 +186,9 @@ assert.equal(corrected.maxTokens, 100);
 assert.match(corrected.user, /CONTENT SHAPE CORRECTION REQUIRED/);
 assert.match(corrected.user, /Regenerate the ENTIRE JSON response/);
 
-const generatorSource = readFileSync("scripts/generate-ai-content.ts", "utf8");
+const generatorSource = readFileSync("scripts/lib/legacy-ai-content.ts", "utf8");
 const groundingVerificationSource = readFileSync("scripts/lib/grounding-verification.ts", "utf8");
 
-assert.match(generatorSource, /generateGroundedContent/);
 assert.doesNotMatch(generatorSource, /generateWithGroundingValidation/);
 assert.match(generatorSource, /validateComparisonContent/);
 assert.match(generatorSource, /validatePackageSummaryContent/);
@@ -235,18 +230,29 @@ const starLeader: PackageData = { name: "beta", weeklyDownloads: 500, stars: 100
 for (const sentence of [
   "beta leads in downloads for teams getting started.",
   "beta leads in downloads among its stargazers.",
+  "beta leads in weekly downloads, especially among startups.",
+  "beta leads in downloads after a restart.",
+  "alpha is behind in downloads among startups.",
 ]) {
   assert.equal(
     validateMetricClaims(sentence, downloadLeader, starLeader).valid,
-    true,
-    `exemptions keep substring matching: ${sentence}`
+    false,
+    `exemptions match whole words only: ${sentence}`
   );
 }
+assert.equal(
+  validateMetricClaims(
+    "beta leads in GitHub stars, while alpha has more downloads.",
+    downloadLeader,
+    starLeader
+  ).valid,
+  true
+);
 assert.equal(
   validateMetricClaims(
     "vite leads as the faster bundler, though webpack still dominates downloads.",
     { name: "vite", weeklyDownloads: 100, gzipSizeBytes: 1000 },
     { name: "webpack", weeklyDownloads: 1000, gzipSizeBytes: 9000 }
   ).valid,
-  true
+  false
 );
