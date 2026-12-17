@@ -11,7 +11,7 @@ for (const [file, source] of [
   ["scripts/lib/ai-generation-support.ts", support],
   ["scripts/audit-comparisons.ts", audit],
 ]) {
-  assert.match(source, /\bweeklyDownloadsWindow\b/, file);
+  assert.match(source, /weeklyDownloadsWindow\)/, file);
   assert.doesNotMatch(source, /current_date/, file);
 }
 
