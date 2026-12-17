@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { getAllCategoriesWithData, getTopComparisons, getTopPackages } from "../lib/queries";
-import { absoluteUrl, finish, text } from "../lib/markdown/hub";
+import { finish, text } from "../lib/markdown/hub";
+import { absoluteUrl } from "../lib/url";
 import { formatCount } from "../lib/format";
 
 export const GET: APIRoute = async () => {

@@ -1,16 +1,8 @@
 import { formatBundleSizeValue, formatBytes, getBundleSizeDisplay } from "../format";
 import { getPackageStatusFromStats } from "../status";
 import type { PackagePageData } from "../types";
-import {
-  absoluteUrl,
-  bulletList,
-  finish,
-  isoDate,
-  metricNumber,
-  prose,
-  tableCell,
-  text,
-} from "./hub";
+import { absoluteUrl } from "../url";
+import { bulletList, finish, isoDate, metricNumber, prose, tableCell, text } from "./hub";
 
 export function renderPackageMarkdown(pkg: PackagePageData): string {
   const bundle = getBundleSizeDisplay(pkg.bundle, pkg.unpackedSize);

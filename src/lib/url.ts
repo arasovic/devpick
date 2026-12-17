@@ -31,3 +31,8 @@ export function isSafeInternalPath(url: string): boolean {
     return false;
   }
 }
+
+export function absoluteUrl(path: string): string {
+  if (path.startsWith("https://") || path.startsWith("http://")) return path;
+  return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+}

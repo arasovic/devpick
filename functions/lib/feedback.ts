@@ -6,11 +6,11 @@ import {
   type FeedbackInput,
 } from "./feedback-core";
 import { SITE_URL } from "../../src/lib/url";
+import { getClientIp } from "./client-ip";
 import {
   assertRateLimit,
   countRecentFeedback,
   createFeedbackDb,
-  getClientIp,
   hashClientIp,
   insertFeedback,
   markTelegramSent,

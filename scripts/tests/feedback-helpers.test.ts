@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { getClientIp, hashClientIp, rateLimitKey } from "../../functions/lib/feedback-store";
+import { getClientIp, rateLimitKey } from "../../functions/lib/client-ip";
+import { hashClientIp } from "../../functions/lib/feedback-store";
 import { buildTelegramMessage, sendTelegramNotification } from "../../functions/lib/telegram";
 import type { FeedbackInput } from "../../functions/lib/feedback-core";
 
