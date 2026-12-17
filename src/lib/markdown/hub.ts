@@ -1,5 +1,5 @@
 import { formatNumber } from "../format";
-import { SITE_URL } from "../url";
+import { absoluteUrl } from "../url";
 
 interface MarkdownLink {
   label: string;
@@ -52,11 +52,6 @@ export function markdownResponse(markdown: string): Response {
   return new Response(markdown, {
     headers: { "Content-Type": "text/markdown; charset=utf-8" },
   });
-}
-
-export function absoluteUrl(path: string): string {
-  if (path.startsWith("https://") || path.startsWith("http://")) return path;
-  return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
 export function text(value: string | number | null | undefined): string {

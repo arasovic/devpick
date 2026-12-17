@@ -1,16 +1,8 @@
 import { formatBundleSizeValue, getBundleSizeDisplay } from "../format";
 import { getPackageStatusFromStats } from "../status";
 import type { ComparisonPageData, PackageWithStats } from "../types";
-import {
-  absoluteUrl,
-  bulletList,
-  finish,
-  isoDate,
-  metricNumber,
-  prose,
-  tableCell,
-  text,
-} from "./hub";
+import { absoluteUrl } from "../url";
+import { bulletList, finish, isoDate, metricNumber, prose, tableCell, text } from "./hub";
 
 export function renderComparisonMarkdown(comparison: ComparisonPageData): string {
   const { packageA, packageB } = comparison;

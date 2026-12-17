@@ -1,7 +1,7 @@
 import type { McpServerFactory } from "@modelcontextprotocol/server";
 import type { CreateMcpHandlerOptions } from "agents/mcp/server";
 import { readBoundedBody } from "../../../functions/lib/bounded-body";
-import { rateLimitKey } from "../../../functions/lib/feedback-store";
+import { rateLimitKey } from "../../../functions/lib/client-ip";
 import { createNeonMcpDataSource } from "./data";
 import { createMcpDb } from "./db";
 import type { Env } from "./env";

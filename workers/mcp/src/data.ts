@@ -1,7 +1,7 @@
 import { and, asc, desc, DrizzleQueryError, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { extractCriteria } from "../../../src/lib/comparison-criteria";
 import { getBundleSizeDisplay } from "../../../src/lib/format";
-import { absoluteUrl } from "../../../src/lib/markdown/hub";
+import { absoluteUrl } from "../../../src/lib/url";
 import * as s from "../../../src/lib/schema";
 import { getPackageStatus } from "../../../src/lib/status";
 import type { McpDb } from "./db";

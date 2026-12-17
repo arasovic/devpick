@@ -1,7 +1,8 @@
 import { formatBundleSizeValue, getBundleSizeDisplay } from "../format";
 import { getPackageStatusFromStats } from "../status";
 import type { CategoryPageData } from "../types";
-import { absoluteUrl, finish, metricNumber, tableCell, text } from "./hub";
+import { absoluteUrl } from "../url";
+import { finish, metricNumber, tableCell, text } from "./hub";
 
 export function renderCategoryMarkdown(category: CategoryPageData): string {
   const packages = [...category.packages].sort(
