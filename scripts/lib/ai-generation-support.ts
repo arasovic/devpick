@@ -1,6 +1,7 @@
 import * as readline from "node:readline";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { makeComparisonSlug } from "../../src/lib/comparison-slug";
+import { packageCategoryOrder, weeklyDownloadsWindow } from "../../src/lib/downloads";
 import {
   bundleStats,
   categories,
@@ -102,12 +103,7 @@ export async function getWeeklyDownloadMap(
       downloads: sql<number>`sum(${dailyDownloads.downloads})`.mapWith(Number),
     })
     .from(dailyDownloads)
-    .where(
-      and(
-        inArray(dailyDownloads.packageId, packageIds),
-        sql`${dailyDownloads.day} > (select max(day) from daily_downloads) - 7`
-      )
-    )
+    .where(and(inArray(dailyDownloads.packageId, packageIds), weeklyDownloadsWindow))
     .groupBy(dailyDownloads.packageId);
 
   const totals = new Map<number, number>();
@@ -135,7 +131,8 @@ export async function getPackageData(
         .select({ name: categories.name })
         .from(packageCategories)
         .innerJoin(categories, eq(packageCategories.categoryId, categories.id))
-        .where(eq(packageCategories.packageId, pkgRow.id)),
+        .where(eq(packageCategories.packageId, pkgRow.id))
+        .orderBy(packageCategoryOrder),
     ])
   );
 

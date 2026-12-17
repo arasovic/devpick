@@ -1,6 +1,7 @@
 import { eq, asc, sql } from "drizzle-orm";
 import { extractCriteria } from "./comparison-criteria";
 import { db, warmupDb } from "./db";
+import { monthlyDownloadsWindow, packageCategoryOrder, weeklyDownloadsWindow } from "./downloads";
 import * as s from "./schema";
 import type {
   PackageWithStats,
@@ -57,16 +58,14 @@ const getCachedEnrichments = once(async (): Promise<EnrichmentMaps> => {
       })
       .from(s.packageCategories)
       .innerJoin(s.categories, eq(s.packageCategories.categoryId, s.categories.id))
-      .orderBy(asc(s.packageCategories.categoryId)),
+      .orderBy(packageCategoryOrder),
     db
       .select({
         packageId: s.dailyDownloads.packageId,
         total: sql`cast(sum(${s.dailyDownloads.downloads}) as bigint)`.mapWith(Number),
       })
       .from(s.dailyDownloads)
-      .where(
-        sql`${s.dailyDownloads.day} > (select max(${s.dailyDownloads.day}) from ${s.dailyDownloads}) - 7`
-      )
+      .where(weeklyDownloadsWindow)
       .groupBy(s.dailyDownloads.packageId),
   ]);
 
@@ -456,9 +455,7 @@ async function getMonthlyDownloads(): Promise<Map<number, MonthlyDownloadPoint[]
   const rows = await db
     .select()
     .from(s.monthlyDownloads)
-    .where(
-      sql`${s.monthlyDownloads.month} >= (date_trunc('month', current_date)::date - interval '12 months') and ${s.monthlyDownloads.month} < date_trunc('month', current_date)::date`
-    )
+    .where(monthlyDownloadsWindow)
     .orderBy(asc(s.monthlyDownloads.month));
 
   const result = new Map<number, MonthlyDownloadPoint[]>();

@@ -2,8 +2,9 @@ import "dotenv/config";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { asc, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { db, warmupDb } from "./lib/db";
+import { packageCategoryOrder, weeklyDownloadsWindow } from "../src/lib/downloads";
 import * as s from "../src/lib/schema";
 import { renderOgImage } from "../src/lib/og";
 import {
@@ -134,7 +135,7 @@ async function fetchOgData() {
           total: sql`cast(sum(${s.dailyDownloads.downloads}) as bigint)`.mapWith(Number),
         })
         .from(s.dailyDownloads)
-        .where(sql`${s.dailyDownloads.day} > (SELECT max(day) FROM daily_downloads) - 7`)
+        .where(weeklyDownloadsWindow)
         .groupBy(s.dailyDownloads.packageId),
       db
         .select({
@@ -158,7 +159,7 @@ async function fetchOgData() {
           categoryId: s.packageCategories.categoryId,
         })
         .from(s.packageCategories)
-        .orderBy(asc(s.packageCategories.categoryId)),
+        .orderBy(packageCategoryOrder),
     ]);
 
   const pkgMap = new Map(packages.map((p) => [p.id, p]));

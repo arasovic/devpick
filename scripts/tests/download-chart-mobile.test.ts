@@ -30,5 +30,4 @@ assert.match(
   chart,
   /onFocus=\{\(e\) => \{\s*if \(e\.currentTarget\.matches\(":focus-visible"\)\)\s*setHovered/
 );
-assert.match(queries, /date_trunc\('month', current_date\)::date - interval '12 months'/);
-assert.match(queries, /date_trunc\('month', current_date\)::date/);
+assert.match(queries, /\.where\(monthlyDownloadsWindow\)/);

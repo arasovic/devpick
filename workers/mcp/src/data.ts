@@ -1,5 +1,10 @@
 import { and, asc, desc, DrizzleQueryError, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { extractCriteria } from "../../../src/lib/comparison-criteria";
+import {
+  monthlyDownloadsWindow,
+  packageCategoryOrder,
+  weeklyDownloadsWindow,
+} from "../../../src/lib/downloads";
 import { getBundleSizeDisplay } from "../../../src/lib/format";
 import { absoluteUrl } from "../../../src/lib/markdown/hub";
 import * as s from "../../../src/lib/schema";
@@ -157,7 +162,7 @@ async function getPackageDetails(
       .from(s.packageCategories)
       .innerJoin(s.categories, eq(s.packageCategories.categoryId, s.categories.id))
       .where(eq(s.packageCategories.packageId, row.id))
-      .orderBy(asc(s.packageCategories.rank), asc(s.categories.name)),
+      .orderBy(packageCategoryOrder),
     db
       .select()
       .from(s.comparisons)
@@ -221,9 +226,7 @@ function weeklySubquery(db: McpDb) {
         .as("weekly_downloads"),
     })
     .from(s.dailyDownloads)
-    .where(
-      sql`${s.dailyDownloads.day} > (select max(${s.dailyDownloads.day}) from ${s.dailyDownloads}) - 7`
-    )
+    .where(weeklyDownloadsWindow)
     .groupBy(s.dailyDownloads.packageId)
     .as("weekly_downloads");
 }
@@ -316,13 +319,7 @@ async function getMonthlyDownloads(db: McpDb, packageId: number) {
       downloads: s.monthlyDownloads.downloads,
     })
     .from(s.monthlyDownloads)
-    .where(
-      and(
-        eq(s.monthlyDownloads.packageId, packageId),
-        sql`${s.monthlyDownloads.month} >= (date_trunc('month', current_date)::date - interval '12 months')`,
-        sql`${s.monthlyDownloads.month} < date_trunc('month', current_date)::date`
-      )
-    )
+    .where(and(eq(s.monthlyDownloads.packageId, packageId), monthlyDownloadsWindow))
     .orderBy(asc(s.monthlyDownloads.month));
 
   return rows.map((row) => ({

@@ -185,6 +185,16 @@ const profile = await createNeonMcpDataSource(details.db).getPackageDetails({ na
 assert.equal(profile.name, "redux");
 assert.equal(profile.ai, null);
 assert.equal(details.queries.filter(({ query }) => query.includes(' from "packages"')).length, 1);
+assert.ok(
+  details.queries.some(({ query }) =>
+    query.includes('order by "package_categories"."category_id" asc')
+  )
+);
+assert.ok(
+  details.queries.some(({ query }) =>
+    query.includes(`"monthly_downloads"."month" < date_trunc('month', current_date)::date`)
+  )
+);
 
 const failing = drizzle(
   (async () => {
