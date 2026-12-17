@@ -1,5 +1,8 @@
-import { sql, warmupDb } from "./lib/db";
+import { sql as drizzleSql } from "drizzle-orm";
+import { db, sql, warmupDb } from "./lib/db";
 import { validateMetricClaims, type PackageData } from "./lib/prompts";
+import { weeklyDownloadsWindow } from "../src/lib/downloads";
+import { dailyDownloads } from "../src/lib/schema";
 
 const FIX = process.argv.includes("--fix");
 
@@ -24,10 +27,14 @@ async function main() {
     sql`SELECT id, name, description, latest_version, license, unpacked_size FROM packages WHERE id = ANY(${[...packageIds]})`,
     sql`SELECT package_id, stars, forks, open_issues, last_push, topics FROM github_stats WHERE package_id = ANY(${[...packageIds]})`,
     sql`SELECT package_id, gzip_size_bytes FROM bundle_stats WHERE package_id = ANY(${[...packageIds]})`,
-    sql`SELECT package_id, cast(sum(downloads) as integer) as total
-        FROM daily_downloads
-        WHERE day > (SELECT max(day) FROM daily_downloads) - 7
-        GROUP BY package_id`,
+    db
+      .select({
+        packageId: dailyDownloads.packageId,
+        total: drizzleSql<number>`cast(sum(${dailyDownloads.downloads}) as integer)`,
+      })
+      .from(dailyDownloads)
+      .where(weeklyDownloadsWindow)
+      .groupBy(dailyDownloads.packageId),
   ]);
 
   const pkgMap = new Map<number, Record<string, unknown>>();
@@ -40,7 +47,7 @@ async function main() {
   for (const b of bundleRows) bundleMap.set(b.package_id, b);
 
   const dlMap = new Map<number, number>();
-  for (const d of downloadRows) dlMap.set(d.package_id, d.total);
+  for (const d of downloadRows) if (d.packageId !== null) dlMap.set(d.packageId, d.total);
 
   function buildPkgData(pkgId: number): PackageData | null {
     const pkg = pkgMap.get(pkgId);

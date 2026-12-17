@@ -292,6 +292,11 @@ const tests: TestDefinition[] = [
     tags: ["ai", "data"],
   },
   {
+    name: "download-rules",
+    file: "scripts/tests/download-rules.test.ts",
+    tags: ["data"],
+  },
+  {
     name: "og-name-truncation",
     file: "scripts/tests/og-name-truncation.test.ts",
     tags: ["og", "ui"],

@@ -120,10 +120,7 @@ assert.match(
 );
 assert.match(queries, /comparisonCount: allComparisons\.filter\(isPairedComparison\)\.length/);
 assert.match(queries, /for \(const comp of allComparisons\.filter\(isPairedComparison\)\)/);
-assert.match(
-  queries,
-  /\.day\} > \(select max\(\$\{s\.dailyDownloads\.day\}\) from \$\{s\.dailyDownloads\}\) - 7/
-);
+assert.match(queries, /\.where\(weeklyDownloadsWindow\)/);
 assert.doesNotMatch(queries, /current_date - 7/);
 assert.match(queries, /from\(s\.comparisons\)\.orderBy\(asc\(s\.comparisons\.slug\)\)/);
 

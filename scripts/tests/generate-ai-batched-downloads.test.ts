@@ -11,7 +11,7 @@ for (const [file, source] of [
   ["scripts/lib/ai-generation-support.ts", support],
   ["scripts/audit-comparisons.ts", audit],
 ]) {
-  assert.match(source, /day\}? > \(select max\(day\) from daily_downloads\) - 7/i, file);
+  assert.match(source, /\bweeklyDownloadsWindow\b/, file);
   assert.doesNotMatch(source, /current_date/, file);
 }
 
