@@ -25,6 +25,12 @@ assert.match(source, /"deepseek\/deepseek-v4\.1-flash": \{ input: 0\.6, output: 
 assert.match(source, /\.\.\.\(effort \? \{ reasoning: \{ effort \} \} : \{\}\)/);
 assert.match(source, /reasoning_tokens/);
 assert.match(source, /--mode=/);
+assert.match(source, /startsWith\("--mode="\)\)\?\.split\("="\)\[1\] \?\? "legacy";/);
+assert.match(source, /if \(modeArg !== "legacy" && modeArg !== "classification"\) \{\n\s+fail\(/);
+const modeGuard = source.indexOf('modeArg !== "legacy"');
+const yesGuard = source.indexOf("if (!yes)");
+const dbImport = source.indexOf('await import("../lib/db")');
+assert.ok(modeGuard >= 0 && modeGuard < yesGuard && yesGuard < dbImport);
 assert.match(source, /violations=\$\{JSON\.stringify\(violations\)\}/);
 assert.match(source, /legacyComparisonContentSchema/);
 assert.match(source, /modeArg === "classification"/);
@@ -34,22 +40,12 @@ assert.match(source, /Mislabeled classification sample/);
 assert.match(source, /printClassificationBreakdown\(results\);/);
 assert.match(source, /row\.details\.includes\("finish=length"\)/);
 assert.match(source, /Invalid JSON response finish=\$\{finishReason\}/);
-assert.match(
-  source,
-  /if \(promptMode === "legacy"\) return \{ validation: null, cost: accruedCost \}/
-);
 assert.match(source, /@rslint\/core/);
 assert.match(source, /ultracite/);
 assert.match(source, /@vercel\/remote-rush/);
 assert.match(source, /written in Rust\|Rust-based/i);
 assert.match(source, /Go\|typescript-go/i);
-assert.match(source, /validateGroundingEvidence/);
-assert.match(source, /buildGroundingVerificationPrompt/);
-assert.match(source, /groundingVerificationSchema\.safeParse/);
 assert.match(source, /process\.exitCode = 1/);
-assert.match(source, /buildPackageFingerprint/);
-assert.match(source, /aiContent\.groundingFingerprint !== expectedFingerprint/);
-assert.match(source, /grounding/i);
 assert.match(source, /maxCostLimit > MAX_ALLOWED_COST/);
 assert.doesNotMatch(source, /\.insert\(/);
 assert.doesNotMatch(source, /\.update\(/);

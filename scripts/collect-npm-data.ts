@@ -1,6 +1,6 @@
 import { db, warmupDb } from "./lib/db";
 import { parseNamesFilter } from "./lib/cli-args";
-import { packages, dailyDownloads, monthlyDownloads, packageGrounding } from "../src/lib/schema";
+import { packages, dailyDownloads, monthlyDownloads } from "../src/lib/schema";
 import { eq, sql } from "drizzle-orm";
 import {
   createRequestThrottle,
@@ -27,18 +27,10 @@ import {
 import {
   parseNpmBulkDownloadRange,
   parseNpmDownloadRange,
-  parseNpmRegistryDocument,
   parseNpmRegistryPackage,
 } from "./lib/external-schemas";
-import {
-  groundingFailureClass,
-  toExistingGrounding,
-  isKnownGroundingGap,
-  prepareGroundingSnapshot,
-  readTopLevelJsonField,
-} from "./lib/grounding-collection";
 import { emitWarningAnnotation } from "./lib/step-summary";
-import { fetchPackageDates } from "./lib/npm-package-dates";
+import { fetchPackageDates, groundingFailureClass } from "./lib/npm-package-dates";
 
 const NPM_DOWNLOAD_REQUEST_INTERVAL_MS = 3000;
 const NPM_DOWNLOAD_ATTEMPTS = 5;
@@ -52,13 +44,6 @@ async function fetchRegistryData(name: string) {
     return null;
   }
   return parseNpmRegistryPackage(await res.json());
-}
-
-async function fetchRegistryDocument(name: string) {
-  const url = `https://registry.npmjs.org/${encodePackageName(name)}`;
-  const res = await fetchWithRetry(url, {}, 3, 30_000);
-  if (!res.ok) throw new Error(`http_${res.status}`);
-  return parseNpmRegistryDocument(await readTopLevelJsonField(res, "readme"));
 }
 
 function requireCompleteDownloads(
@@ -130,8 +115,6 @@ async function main() {
   const downloadRange = getCombinedDownloadRange(dailyRange, monthlyRange);
   await warmupDb();
   const allRows = await db.select().from(packages);
-  const groundingRows = await db.select().from(packageGrounding);
-  const groundingByPackageId = new Map(groundingRows.map((row) => [row.packageId, row]));
   const allPackages = namesFilter ? allRows.filter((p) => namesFilter.has(p.name)) : allRows;
   if (namesFilter) {
     console.info(`Filtered to ${allPackages.length}/${allRows.length} packages via --names`);
@@ -149,9 +132,6 @@ async function main() {
   let versionChanges = 0;
   let dailyComplete = 0;
   let monthlyComplete = 0;
-  let groundingWrites = 0;
-  let groundingFailures = 0;
-  let knownGroundingFailures = 0;
 
   for (const pkg of allPackages) {
     try {
@@ -191,59 +171,6 @@ async function main() {
             updatedAt: new Date(),
           })
           .where(eq(packages.id, pkg.id));
-
-        const existingGrounding = toExistingGrounding(groundingByPackageId.get(pkg.id));
-        if (!existingGrounding || existingGrounding.packageVersion !== registry.version) {
-          try {
-            const document = await fetchRegistryDocument(pkg.name);
-            if (document.readme) {
-              const snapshot = prepareGroundingSnapshot({
-                packageId: pkg.id,
-                packageName: pkg.name,
-                version: registry.version,
-                npmReadme: {
-                  text: document.readme,
-                  url: `https://registry.npmjs.org/${encodePackageName(pkg.name)}`,
-                },
-                githubReadme: null,
-                existing: existingGrounding,
-              });
-              if (snapshot) {
-                await db
-                  .insert(packageGrounding)
-                  .values(snapshot)
-                  .onConflictDoUpdate({
-                    target: packageGrounding.packageId,
-                    set: {
-                      packageVersion: sql`excluded.package_version`,
-                      sourceKind: sql`excluded.source_kind`,
-                      sourceUrl: sql`excluded.source_url`,
-                      sourceText: sql`excluded.source_text`,
-                      sourceHash: sql`excluded.source_hash`,
-                      fetchedAt: sql`now()`,
-                    },
-                  });
-                groundingByPackageId.set(pkg.id, {
-                  id: groundingByPackageId.get(pkg.id)?.id ?? 0,
-                  ...snapshot,
-                  fetchedAt: new Date(),
-                });
-                groundingWrites++;
-              }
-            }
-          } catch (error) {
-            groundingFailures++;
-            const failureClass = groundingFailureClass(error);
-            if (isKnownGroundingGap(pkg.name, failureClass)) {
-              knownGroundingFailures++;
-              console.log(`  Known grounding gap: ${pkg.name} ${failureClass}`);
-            } else {
-              console.warn(
-                `::warning title=npm grounding collection failed::${pkg.name} ${failureClass}`
-              );
-            }
-          }
-        }
       }
 
       const versionChanged = registry !== null && pkg.latestVersion !== registry.version;
@@ -322,7 +249,7 @@ async function main() {
   const total = success + errors;
   const errorRate = total > 0 ? errors / total : 0;
   console.log(
-    `\nDone: ${success} success, ${errors} errors, ${versionChanges} version changes, ${groundingWrites} grounding writes, ${groundingFailures} grounding failures (${knownGroundingFailures} known; error rate: ${(errorRate * 100).toFixed(1)}%)`
+    `\nDone: ${success} success, ${errors} errors, ${versionChanges} version changes (error rate: ${(errorRate * 100).toFixed(1)}%)`
   );
 
   const coverageFailure = getDownloadCollectionFailure({

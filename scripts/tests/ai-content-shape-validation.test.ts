@@ -187,13 +187,10 @@ assert.match(corrected.user, /CONTENT SHAPE CORRECTION REQUIRED/);
 assert.match(corrected.user, /Regenerate the ENTIRE JSON response/);
 
 const generatorSource = readFileSync("scripts/lib/legacy-ai-content.ts", "utf8");
-const groundingVerificationSource = readFileSync("scripts/lib/grounding-verification.ts", "utf8");
 
-assert.doesNotMatch(generatorSource, /generateWithGroundingValidation/);
 assert.match(generatorSource, /validateComparisonContent/);
 assert.match(generatorSource, /validatePackageSummaryContent/);
 assert.match(generatorSource, /validateCategoryOverviewContent/);
-assert.match(groundingVerificationSource, /buildShapeCorrectionPrompt/);
 
 assert.equal(
   validateMetricClaims("beta leads when you start a new project from scratch.", packageA, packageB)

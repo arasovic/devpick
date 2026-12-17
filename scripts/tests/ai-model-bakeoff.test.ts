@@ -8,9 +8,7 @@ import {
   comparisons,
   dailyDownloads,
   githubStats,
-  packageAiContent,
   packageCategories,
-  packageGrounding,
   packages,
 } from "../../src/lib/schema";
 import {
@@ -18,21 +16,14 @@ import {
   buildCategoryOverviewPrompt,
   buildComparisonPrompt,
   buildPackageSummaryPrompt,
-  type GroundedPackageData,
+  type PackageData,
 } from "../lib/prompts";
 import {
   legacyCategoryOverviewSchema,
   legacyComparisonContentSchema,
   legacyPackageSummarySchema,
 } from "../lib/legacy-ai-response-schemas";
-import {
-  categoryClassificationSchema,
-  categoryOverviewSchema,
-  comparisonContentSchema,
-  groundingClaimSchema,
-  groundingVerificationSchema,
-  packageSummarySchema,
-} from "../lib/ai-response-schemas";
+import { categoryClassificationSchema } from "../lib/ai-response-schemas";
 import {
   validateCategoryOverviewContent,
   validateComparisonContent,
@@ -45,16 +36,6 @@ import {
   mergeContext,
   type ReasoningEffort,
 } from "../lib/ai-overrides";
-import {
-  buildGroundingVerificationPrompt,
-  MAX_GROUNDING_VERIFICATION_OUTPUT_TOKENS,
-  validateGroundingEvidence,
-} from "../lib/grounding-verification";
-import {
-  buildPackageFingerprint,
-  hashGroundingText,
-  type GroundingSource,
-} from "../lib/package-grounding";
 
 const DEFAULT_MAX_COST = 0.25;
 const MAX_ALLOWED_COST = 2.0;
@@ -74,13 +55,6 @@ const REASONING_EFFORT: Record<string, ReasoningEffort> = {
   "anthropic/claude-haiku-5.5": "none",
   "deepseek/deepseek-v4.1-flash": "none",
 };
-
-const OUTPUT_CAP = {
-  comparison: 2400,
-  package: 1200,
-  category: 700,
-  classification: 50,
-} as const;
 
 const COMPARISON_SAMPLES = ["ava-vs-cypress", "got-vs-superagent", "jspdf-vs-pdfkit"];
 const PACKAGE_SAMPLES = ["winston"];
@@ -119,26 +93,23 @@ const CLASSIFICATION_SAMPLES: Array<{ packageName: string; category: string; fit
   { packageName: "ws", category: "http-client", fits: false },
 ];
 
-type TaskKind = keyof typeof OUTPUT_CAP;
+type TaskKind = "comparison" | "package" | "category" | "classification";
 
 let db: (typeof import("../lib/db"))["db"];
 
 interface ComparisonResult {
   verdict: string;
   criteria: Record<string, { a: string; b: string; winner: "a" | "b" | "tie" }>;
-  groundingClaims: Array<{ packageName: string; claim: string; evidence: string }>;
 }
 
 interface PackageSummaryResult {
   summary: string;
   whenToUse: string;
   whenNotToUse: string;
-  groundingClaims: Array<{ packageName: string; claim: string; evidence: string }>;
 }
 
 interface CategoryOverviewResult {
   overview: string;
-  groundingClaims: Array<{ packageName: string; claim: string; evidence: string }>;
 }
 
 interface PromptTask {
@@ -147,10 +118,9 @@ interface PromptTask {
   system: string;
   user: string;
   maxTokens: number;
-  packageA?: GroundedPackageData;
-  packageB?: GroundedPackageData;
+  packageA?: PackageData;
+  packageB?: PackageData;
   expectedCategory?: string;
-  sources: GroundingSource[];
 }
 
 interface TaskResult {
@@ -183,20 +153,12 @@ const taskFilter = args
   ?.split("=")[1]
   ?.split(",")
   .map((label) => label.trim());
-const modeArg = args.find((arg) => arg.startsWith("--mode="))?.split("=")[1] ?? "grounded";
-const promptMode = modeArg === "legacy" ? "legacy" : "grounded";
-const RESPONSE_SCHEMAS =
-  promptMode === "legacy"
-    ? {
-        comparison: legacyComparisonContentSchema,
-        package: legacyPackageSummarySchema,
-        category: legacyCategoryOverviewSchema,
-      }
-    : {
-        comparison: comparisonContentSchema,
-        package: packageSummarySchema,
-        category: categoryOverviewSchema,
-      };
+const modeArg = args.find((arg) => arg.startsWith("--mode="))?.split("=")[1] ?? "legacy";
+const RESPONSE_SCHEMAS = {
+  comparison: legacyComparisonContentSchema,
+  package: legacyPackageSummarySchema,
+  category: legacyCategoryOverviewSchema,
+};
 const modelList =
   args
     .find((arg) => arg.startsWith("--models="))
@@ -224,27 +186,8 @@ function estimateInputTokens(system: string, user: string): number {
   return Math.ceil((system.length + user.length) / 4);
 }
 
-function outputTokens(task: PromptTask): number {
-  return promptMode === "legacy" ? task.maxTokens : Math.min(task.maxTokens, OUTPUT_CAP[task.kind]);
-}
-
 function estimateTaskMaxCost(model: string, task: PromptTask): number {
-  const generationCost = costForTokens(
-    model,
-    estimateInputTokens(task.system, task.user),
-    outputTokens(task)
-  );
-  if (promptMode === "legacy" || task.kind === "classification") return generationCost;
-  const verifierInputChars =
-    task.sources.reduce((total, source) => total + source.text.length, 0) +
-    task.maxTokens * 4 +
-    4_000;
-  const verifierCost = costForTokens(
-    model,
-    Math.ceil(verifierInputChars / 4),
-    MAX_GROUNDING_VERIFICATION_OUTPUT_TOKENS
-  );
-  return generationCost + verifierCost;
+  return costForTokens(model, estimateInputTokens(task.system, task.user), task.maxTokens);
 }
 
 function cleanJsonResponse(raw: string): string {
@@ -283,8 +226,8 @@ async function getWeeklyDownloads(packageId: number): Promise<number | null> {
   return rows.length ? rows.reduce((sum, row) => sum + row.downloads, 0) : null;
 }
 
-async function getPackageData(pkgRow: typeof packages.$inferSelect): Promise<GroundedPackageData> {
-  const [gh, bundle, weekly, cats, groundingRows] = await Promise.all([
+async function getPackageData(pkgRow: typeof packages.$inferSelect): Promise<PackageData> {
+  const [gh, bundle, weekly, cats] = await Promise.all([
     db.select().from(githubStats).where(eq(githubStats.packageId, pkgRow.id)).limit(1),
     db.select().from(bundleStats).where(eq(bundleStats.packageId, pkgRow.id)).limit(1),
     getWeeklyDownloads(pkgRow.id),
@@ -293,26 +236,7 @@ async function getPackageData(pkgRow: typeof packages.$inferSelect): Promise<Gro
       .from(packageCategories)
       .innerJoin(categories, eq(packageCategories.categoryId, categories.id))
       .where(eq(packageCategories.packageId, pkgRow.id)),
-    db.select().from(packageGrounding).where(eq(packageGrounding.packageId, pkgRow.id)).limit(1),
   ]);
-
-  const groundingRow = groundingRows[0];
-  const grounding: GroundingSource[] = [];
-  if (promptMode === "grounded") {
-    if (!groundingRow || groundingRow.packageVersion !== pkgRow.latestVersion) {
-      throw new Error(`Missing current grounding source for ${pkgRow.name}`);
-    }
-    if (groundingRow.sourceKind !== "npm_readme" && groundingRow.sourceKind !== "github_readme") {
-      throw new Error(`Invalid grounding source kind for ${pkgRow.name}`);
-    }
-    grounding.push({
-      packageName: pkgRow.name,
-      kind: groundingRow.sourceKind,
-      text: groundingRow.sourceText,
-      hash: groundingRow.sourceHash,
-      url: groundingRow.sourceUrl,
-    });
-  }
 
   return {
     name: pkgRow.name,
@@ -328,7 +252,6 @@ async function getPackageData(pkgRow: typeof packages.$inferSelect): Promise<Gro
     gzipSizeBytes: bundle[0]?.gzipSizeBytes ?? null,
     topics: gh[0]?.topics ?? null,
     categoryNames: cats.map((cat) => cat.name),
-    grounding,
   };
 }
 
@@ -345,15 +268,12 @@ async function buildComparisonTask(slug: string): Promise<PromptTask> {
   ]);
   const pkgAContext = getPackageOverride(pkgARow.name)?.context;
   const pkgBContext = getPackageOverride(pkgBRow.name)?.context;
-  const context =
-    promptMode === "legacy"
-      ? mergeContext(
-          pkgAContext ? `About ${pkgARow.name}: ${pkgAContext}` : undefined,
-          pkgBContext ? `About ${pkgBRow.name}: ${pkgBContext}` : undefined,
-          getComparisonOverride(slug)?.context
-        )
-      : undefined;
-  const prompt = buildComparisonPrompt(packageA, packageB, context, promptMode);
+  const context = mergeContext(
+    pkgAContext ? `About ${pkgARow.name}: ${pkgAContext}` : undefined,
+    pkgBContext ? `About ${pkgBRow.name}: ${pkgBContext}` : undefined,
+    getComparisonOverride(slug)?.context
+  );
+  const prompt = buildComparisonPrompt(packageA, packageB, context, "legacy");
 
   return {
     kind: "comparison",
@@ -361,7 +281,6 @@ async function buildComparisonTask(slug: string): Promise<PromptTask> {
     ...prompt,
     packageA,
     packageB,
-    sources: [...packageA.grounding, ...packageB.grounding],
   };
 }
 
@@ -369,9 +288,12 @@ async function buildPackageTask(name: string): Promise<PromptTask> {
   const [pkgRow] = await db.select().from(packages).where(eq(packages.name, name)).limit(1);
   if (!pkgRow) throw new Error(`Package not found: ${name}`);
   const packageData = await getPackageData(pkgRow);
-  const context = promptMode === "legacy" ? getPackageOverride(name)?.context : undefined;
-  const prompt = buildPackageSummaryPrompt(packageData, context, promptMode);
-  return { kind: "package", label: name, ...prompt, sources: packageData.grounding };
+  const prompt = buildPackageSummaryPrompt(
+    packageData,
+    getPackageOverride(name)?.context,
+    "legacy"
+  );
+  return { kind: "package", label: name, ...prompt };
 }
 
 async function buildCategoryTask(slug: string): Promise<PromptTask> {
@@ -384,58 +306,19 @@ async function buildCategoryTask(slug: string): Promise<PromptTask> {
     .innerJoin(packages, eq(packageCategories.packageId, packages.id))
     .where(eq(packageCategories.categoryId, cat.id));
 
-  if (promptMode === "legacy") {
-    const packageList = await Promise.all(
-      pkgRows.map(async ({ package: pkg }) => ({
-        name: pkg.name,
-        weeklyDownloads: await getWeeklyDownloads(pkg.id),
-      }))
-    );
-    const prompt = buildCategoryOverviewPrompt(
-      cat.name,
-      packageList,
-      getCategoryOverride(slug)?.context,
-      "legacy"
-    );
-    return { kind: "category", label: slug, ...prompt, sources: [] };
-  }
-
-  const groundedPackages = await Promise.all(
-    pkgRows.map(async ({ package: pkg }) => {
-      const [packageData, aiRows] = await Promise.all([
-        getPackageData(pkg),
-        db.select().from(packageAiContent).where(eq(packageAiContent.packageId, pkg.id)).limit(1),
-      ]);
-      const aiContent = aiRows[0];
-      const facts = groundingClaimSchema.array().min(1).safeParse(aiContent?.groundedFacts);
-      const expectedFingerprint = buildPackageFingerprint(
-        packageData.grounding[0]!.hash,
-        hashGroundingText(getPackageOverride(pkg.name)?.context ?? "")
-      );
-      if (
-        !aiContent ||
-        aiContent.versionWhenGenerated !== pkg.latestVersion ||
-        aiContent.groundingFingerprint !== expectedFingerprint ||
-        !facts.success
-      ) {
-        throw new Error(`Missing current verified grounding facts for ${pkg.name}`);
-      }
-      return { packageData, facts: facts.data };
-    })
+  const packageList = await Promise.all(
+    pkgRows.map(async ({ package: pkg }) => ({
+      name: pkg.name,
+      weeklyDownloads: await getWeeklyDownloads(pkg.id),
+    }))
   );
-
-  const packageList = groundedPackages.map(({ packageData, facts }) => ({
-    name: packageData.name,
-    weeklyDownloads: packageData.weeklyDownloads,
-    facts,
-  }));
-  const prompt = buildCategoryOverviewPrompt(cat.name, packageList);
-  return {
-    kind: "category",
-    label: slug,
-    ...prompt,
-    sources: groundedPackages.flatMap(({ packageData }) => packageData.grounding),
-  };
+  const prompt = buildCategoryOverviewPrompt(
+    cat.name,
+    packageList,
+    getCategoryOverride(slug)?.context,
+    "legacy"
+  );
+  return { kind: "category", label: slug, ...prompt };
 }
 
 async function buildClassificationTask(
@@ -472,7 +355,6 @@ async function buildClassificationTask(
     label: `${sample.packageName}:${sample.category}`,
     ...prompt,
     expectedCategory: sample.fits ? sample.category : "none",
-    sources: [],
   };
 }
 
@@ -493,7 +375,7 @@ async function callModel<T>(
   model: string,
   task: PromptTask
 ): Promise<{ data: T; cost: number; finishReason: string | null }> {
-  const maxTokens = outputTokens(task);
+  const maxTokens = task.maxTokens;
   const effort = REASONING_EFFORT[model];
   const response = await client.chat.completions.create({
     model,
@@ -531,54 +413,15 @@ function isPass(details: string): boolean {
   return details.startsWith("PASS");
 }
 
-async function groundingStatus(
-  client: OpenAI,
-  model: string,
-  task: PromptTask,
-  data: object | null,
-  accruedCost: number,
-  invalidMessage: string
-): Promise<{ validation: { valid: boolean; violations: string[] } | null; cost: number }> {
-  if (promptMode === "legacy") return { validation: null, cost: accruedCost };
-  if (!data || !("groundingClaims" in data)) {
-    return { validation: { valid: false, violations: [invalidMessage] }, cost: accruedCost };
-  }
-  const claims = data.groundingClaims as ComparisonResult["groundingClaims"];
-  const prompt = buildGroundingVerificationPrompt(data, claims, task.sources);
-  const verificationTask: PromptTask = {
-    kind: "package",
-    label: `${task.label}:verification`,
-    ...prompt,
-    sources: task.sources,
-  };
-  try {
-    const verified = await callModel<unknown>(client, model, verificationTask);
-    const parsed = groundingVerificationSchema.safeParse(verified.data);
-    return {
-      validation: parsed.success
-        ? validateGroundingEvidence(parsed.data, task.sources, claims)
-        : { valid: false, violations: ["Grounding verification schema is invalid"] },
-      cost: accruedCost + verified.cost,
-    };
-  } catch (error) {
-    if (error instanceof ModelCallError) {
-      throw new ModelCallError(error.message, accruedCost + error.cost);
-    }
-    throw error;
-  }
-}
-
 function resultDetails(
   schemaValid: boolean,
   shape: { valid: boolean; violations: string[] },
-  grounding: { valid: boolean; violations: string[] } | null,
   novelty = "n/a"
 ): string {
-  const pass = schemaValid && shape.valid && (grounding?.valid ?? true) && novelty !== "fail";
-  const groundingLabel = grounding ? (grounding.valid ? "pass" : "fail") : "n/a";
-  const violations = [...shape.violations, ...(grounding?.violations ?? [])];
+  const pass = schemaValid && shape.valid && novelty !== "fail";
+  const violations = shape.violations;
   const violationText = violations.length ? ` violations=${JSON.stringify(violations)}` : "";
-  return `${pass ? "PASS" : "FAIL"} schema=${schemaValid ? "pass" : "fail"} shape=${shape.valid ? "pass" : "fail"} grounding=${groundingLabel} novelty=${novelty}${violationText}`;
+  return `${pass ? "PASS" : "FAIL"} schema=${schemaValid ? "pass" : "fail"} shape=${shape.valid ? "pass" : "fail"} novelty=${novelty}${violationText}`;
 }
 
 async function runTask(client: OpenAI, model: string, task: PromptTask): Promise<TaskResult> {
@@ -610,22 +453,13 @@ async function runTask(client: OpenAI, model: string, task: PromptTask): Promise
       parsed.success && task.packageA && task.packageB
         ? validateComparisonContent(parsed.data, task.packageA, task.packageB)
         : { valid: false, violations: ["Comparison schema or package data is invalid"] };
-    const groundingCheck = await groundingStatus(
-      client,
-      model,
-      task,
-      parsed.success ? parsed.data : null,
-      cost,
-      "Comparison schema is invalid"
-    );
-    const grounding = groundingCheck.validation;
-    const details = resultDetails(parsed.success, shape, grounding);
+    const details = resultDetails(parsed.success, shape);
     return {
       model,
       label: task.label,
       kind: task.kind,
       pass: isPass(details),
-      cost: groundingCheck.cost,
+      cost,
       details,
       timeMs: Date.now() - start,
     };
@@ -636,15 +470,6 @@ async function runTask(client: OpenAI, model: string, task: PromptTask): Promise
     const shape = parsed.success
       ? validatePackageSummaryContent(parsed.data)
       : { valid: false, violations: ["Package schema is invalid"] };
-    const groundingCheck = await groundingStatus(
-      client,
-      model,
-      task,
-      parsed.success ? parsed.data : null,
-      cost,
-      "Package schema is invalid"
-    );
-    const grounding = groundingCheck.validation;
     let novelty = "n/a";
     if (task.label === "@rslint/core" && parsed.success) {
       const text = `${parsed.data.summary}\n${parsed.data.whenToUse}\n${parsed.data.whenNotToUse}`;
@@ -652,13 +477,13 @@ async function runTask(client: OpenAI, model: string, task: PromptTask): Promise
       const requiresCurrentArchitecture = /Go|typescript-go/i.test(text);
       novelty = rejectsRust && requiresCurrentArchitecture ? "pass" : "fail";
     }
-    const details = resultDetails(parsed.success, shape, grounding, novelty);
+    const details = resultDetails(parsed.success, shape, novelty);
     return {
       model,
       label: task.label,
       kind: task.kind,
       pass: isPass(details),
-      cost: groundingCheck.cost,
+      cost,
       details,
       timeMs: Date.now() - start,
     };
@@ -669,22 +494,13 @@ async function runTask(client: OpenAI, model: string, task: PromptTask): Promise
   const shape = parsed.success
     ? validateCategoryOverviewContent(parsed.data)
     : { valid: false, violations: ["Category schema is invalid"] };
-  const groundingCheck = await groundingStatus(
-    client,
-    model,
-    task,
-    parsed.success ? parsed.data : null,
-    cost,
-    "Category schema is invalid"
-  );
-  const grounding = groundingCheck.validation;
-  const details = resultDetails(parsed.success, shape, grounding);
+  const details = resultDetails(parsed.success, shape);
   return {
     model,
     label: task.label,
     kind: task.kind,
     pass: isPass(details),
-    cost: groundingCheck.cost,
+    cost,
     details,
     timeMs: Date.now() - start,
   };
@@ -742,8 +558,8 @@ async function main() {
   if (!Number.isFinite(maxCostLimit) || maxCostLimit <= 0 || maxCostLimit > MAX_ALLOWED_COST) {
     fail(`--max-cost must be >0 and <=${MAX_ALLOWED_COST.toFixed(2)}`);
   }
-  if (modeArg !== "grounded" && modeArg !== "legacy" && modeArg !== "classification") {
-    fail("--mode must be grounded, legacy or classification");
+  if (modeArg !== "legacy" && modeArg !== "classification") {
+    fail(`--mode must be legacy or classification, got ${modeArg}`);
   }
   if (!yes) {
     out(`Dry guard: this script can spend up to $${maxCostLimit.toFixed(4)}.`);
