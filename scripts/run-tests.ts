@@ -307,6 +307,11 @@ const tests: TestDefinition[] = [
     tags: ["ai", "security"],
   },
   {
+    name: "prompt-golden-hashes",
+    file: "scripts/tests/prompt-golden-hashes.test.ts",
+    tags: ["ai", "ci"],
+  },
+  {
     name: "prompts-live",
     file: "scripts/tests/prompts-live.test.ts",
     tags: ["ai", "live"],
