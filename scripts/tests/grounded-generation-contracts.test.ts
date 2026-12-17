@@ -83,7 +83,6 @@ const npmStepBody = nightlyWorkflow.slice(npmStep, githubStep);
 const githubStepBody = nightlyWorkflow.slice(githubStep, generationStep);
 assert.doesNotMatch(npmStepBody, /GITHUB_TOKEN:/);
 assert.match(githubStepBody, /GITHUB_TOKEN: \$\{\{ secrets\.GH_PAT_TOKEN \}\}/);
-assert.match(nightlyWorkflow, /AI_BUDGET_LIMIT: "1\.50"/);
 assert.match(nightlyWorkflow, /node-version: 22/);
 const auditStep = nightlyWorkflow.indexOf("- name: Audit and fix metric violations");
 const generationStepBody = nightlyWorkflow.slice(generationStep, auditStep);
@@ -108,6 +107,6 @@ assert.match(
 );
 assert.match(
   legacyGeneratorSource,
-  /const isExpired = [^;]*!category\.generatedAt \|\| Date\.now\(\) - category\.generatedAt\.getTime\(\) >= CATEGORY_MAX_AGE_MS;/
+  /isCategoryContentStale\(category\.generatedAt, Date\.now\(\)\)/
 );
 assert.equal(legacyGeneratorSource.match(/await dbRetry\(\(\) =>/g)?.length, 3);

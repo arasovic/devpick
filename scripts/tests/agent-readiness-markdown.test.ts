@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { onRequest } from "../../functions/_middleware";
 import { applySecurityHeaders } from "../../functions/lib/security-headers";
+import { toolNames } from "../../workers/mcp/src/tool-definitions";
 
 const robots = readFileSync("public/robots.txt", "utf8");
 const llmsSource = readFileSync("src/pages/llms.txt.ts", "utf8");
@@ -59,13 +60,7 @@ assert.match(staticHeaders, /\/fonts\/\*\n  Cache-Control: public, max-age=31536
 
 assert.match(llmsSource, /## Agent surface \(MCP\)/);
 assert.match(llmsSource, /https:\/\/dp-mcp\.arasmehmet\.com\/mcp/);
-for (const toolName of [
-  "search-packages",
-  "compare-packages",
-  "get-package-stats",
-  "get-trending",
-  "get-package-details",
-]) {
+for (const toolName of toolNames) {
   assert.match(llmsSource, new RegExp(escapeRegExp(toolName)));
 }
 

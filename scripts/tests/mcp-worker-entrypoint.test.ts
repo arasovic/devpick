@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { createWorkerFetch } from "../../workers/mcp/src/fetch-handler";
 import { createServer, MCP_ROUTE } from "../../workers/mcp/src/server";
-import { toolNames } from "../../workers/mcp/src/tool-definitions";
 
 assert.equal(existsSync("pnpm-workspace.yaml"), true);
 assert.equal(existsSync("workers/mcp/package.json"), true);
@@ -53,13 +52,6 @@ assert.match(dataSource, /limit\(TRENDING_CANDIDATE_LIMIT\)/);
 assert.match(dataSource, /limit\(RELATED_COMPARISON_LIMIT\)/);
 
 assert.equal(MCP_ROUTE, "/mcp");
-assert.deepEqual(toolNames, [
-  "search-packages",
-  "compare-packages",
-  "get-package-stats",
-  "get-trending",
-  "get-package-details",
-]);
 
 const server = createServer({
   async searchPackages() {

@@ -192,7 +192,4 @@ const homePage = readFileSync("src/pages/index.astro", "utf8");
 assert.match(homePage, /\{formatCount\(cat\.packageCount, "package"\)\}/);
 assert.doesNotMatch(homePage, /\{cat\.packageCount\} packages/);
 
-assert.match(
-  comparisonPage,
-  /\.sort\(\(x, y\) => y\.popularity - x\.popularity \|\| x\.slug\.localeCompare\(y\.slug\)\)\s*\.slice\(0, 8\)/
-);
+assert.match(comparisonPage, /relatedComparisons: findRelatedComparisons\(comp\)/);

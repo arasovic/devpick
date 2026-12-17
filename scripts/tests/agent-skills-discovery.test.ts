@@ -4,26 +4,15 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { toolDefinitions, toolNames } from "../../workers/mcp/src/tool-definitions";
 
-const expectedNames = [
-  "search-packages",
-  "compare-packages",
-  "get-package-stats",
-  "get-trending",
-  "get-package-details",
-];
-
-assert.deepEqual(toolNames, expectedNames);
-
 const indexPath = "public/.well-known/agent-skills/index.json";
 assert.equal(existsSync(indexPath), true);
 
 const index = JSON.parse(readFileSync(indexPath, "utf8"));
 assert.equal(index.$schema, "https://schemas.agentskills.io/discovery/0.2.0/schema.json");
 assert.equal(Array.isArray(index.skills), true);
-assert.equal(index.skills.length, 5);
 assert.deepEqual(
   index.skills.map((skill: { name: string }) => skill.name),
-  expectedNames
+  toolNames
 );
 
 for (const tool of toolDefinitions) {

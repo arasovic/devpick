@@ -8,7 +8,7 @@ interface TestDefinition {
   manual?: boolean;
 }
 
-const tests: TestDefinition[] = [
+export const tests: TestDefinition[] = [
   {
     name: "ai-content-shape",
     file: "scripts/tests/ai-content-shape-validation.test.ts",
@@ -18,6 +18,11 @@ const tests: TestDefinition[] = [
     name: "ai-runtime-schema",
     file: "scripts/tests/ai-runtime-schema.test.ts",
     tags: ["ai", "security"],
+  },
+  {
+    name: "ai-staleness",
+    file: "scripts/tests/ai-staleness.test.ts",
+    tags: ["ai", "data"],
   },
   {
     name: "ai-reasoning-effort",
@@ -356,6 +361,11 @@ const tests: TestDefinition[] = [
     name: "site-runtime-analytics",
     file: "scripts/tests/site-runtime-analytics.test.ts",
     tags: ["analytics"],
+  },
+  {
+    name: "related-comparisons",
+    file: "scripts/tests/related-comparisons.test.ts",
+    tags: ["seo", "ui"],
   },
   {
     name: "comparison-slug",

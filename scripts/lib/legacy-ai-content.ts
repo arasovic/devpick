@@ -59,7 +59,7 @@ import {
   parseGenerationArgs,
   type GenerationDb,
 } from "./ai-generation-support";
-import { CATEGORY_MAX_AGE_MS } from "./ai-staleness";
+import { isCategoryContentStale } from "./ai-staleness";
 import { emitWarningAnnotation } from "./step-summary";
 
 let db: GenerationDb;
@@ -189,7 +189,7 @@ async function findStaleCategories() {
   const isModelStale = (category: (typeof allCats)[number]) =>
     !sameModel(category.aiModel, resolveLegacyModel(memberNames.get(category.id) ?? []).model);
   const isExpired = (category: (typeof allCats)[number]) =>
-    !category.generatedAt || Date.now() - category.generatedAt.getTime() >= CATEGORY_MAX_AGE_MS;
+    isCategoryContentStale(category.generatedAt, Date.now());
   const stale = FORCE
     ? allCats
     : allCats.filter((c) => !c.description || isExpired(c) || isModelStale(c));

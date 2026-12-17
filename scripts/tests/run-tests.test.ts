@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { formatTestList, parseOptions } from "../run-tests.ts";
+import { formatTestList, parseOptions, tests } from "../run-tests.ts";
 
 const repoRoot = resolve(import.meta.dirname, "../..");
 const packageJson = JSON.parse(readFileSync(resolve(repoRoot, "package.json"), "utf8")) as {
@@ -33,3 +33,9 @@ assert.match(listOutput, /ai-content-shape/);
 assert.match(listOutput, /feedback-widget/);
 assert.match(listOutput, /ai-bakeoff\s+manual/);
 assert.equal(packageManagerSeparatedListOptions.list, true);
+
+const testFilesOnDisk = readdirSync(resolve(repoRoot, "scripts/tests"))
+  .filter((name) => /\.test\.tsx?$/.test(name))
+  .map((name) => `scripts/tests/${name}`)
+  .sort();
+assert.deepEqual(tests.map((test) => test.file).sort(), testFilesOnDisk);

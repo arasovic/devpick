@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { toolNames } from "../../workers/mcp/src/tool-definitions";
 
 const providerPath = "src/components/WebMCPProvider.astro";
 assert.equal(existsSync(providerPath), true);
@@ -20,13 +21,7 @@ assert.match(source, /"tools\/call"/);
 assert.match(source, /text\/event-stream/);
 assert.match(source, /application\/json/);
 assert.doesNotMatch(source, /\/tools\//);
-for (const toolName of [
-  "search-packages",
-  "compare-packages",
-  "get-package-stats",
-  "get-trending",
-  "get-package-details",
-]) {
+for (const toolName of toolNames) {
   assert.match(source, new RegExp(escapeRegExp(toolName)));
 }
 
