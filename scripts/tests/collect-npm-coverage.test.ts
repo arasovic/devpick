@@ -13,7 +13,7 @@ import {
 } from "../lib/npm-downloads";
 import { writeStepOutput } from "../lib/step-summary";
 import { parseNpmPackageDates } from "../lib/external-schemas";
-import { readTopLevelJsonField } from "../lib/grounding-collection";
+import { readTopLevelJsonField } from "../lib/npm-package-dates";
 
 function rangeDays(start: string, end: string) {
   const rows = [];
@@ -167,3 +167,58 @@ const packumentDates = parseNpmPackageDates(
 );
 assert.equal(packumentDates.firstPublished.toISOString(), "2020-01-01T00:00:00.000Z");
 assert.equal(packumentDates.lastPublished.toISOString(), "2020-01-01T00:00:00.000Z");
+
+function chunkedResponse(text: string, chunkSize: number): Response {
+  const bytes = new TextEncoder().encode(text);
+  return new Response(
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let offset = 0; offset < bytes.byteLength; offset += chunkSize) {
+          controller.enqueue(bytes.slice(offset, offset + chunkSize));
+        }
+        controller.close();
+      },
+    })
+  );
+}
+
+const packumentReadme = 'Ünïcode "quoted" \\ path, {braces} [brackets] and "readme": inside text';
+const packument = JSON.stringify({
+  name: "pkg",
+  description: 'mentions "readme": "decoy"',
+  versions: {
+    "1.0.0": { readme: "version decoy", nested: [{ readme: "deep decoy" }] },
+    "2.0.0": { "readme-extra": "x".repeat(200) },
+  },
+  readmeFilename: "README.md",
+  readme: packumentReadme,
+  users: { readme: true },
+});
+for (const chunkSize of [1, 2, 3, 7, 64, packument.length]) {
+  assert.deepEqual(
+    await readTopLevelJsonField(chunkedResponse(packument, chunkSize), "readme", 200),
+    { readme: packumentReadme },
+    `chunk size ${chunkSize}`
+  );
+}
+assert.ok(new TextEncoder().encode(packument).byteLength > 200);
+await assert.rejects(
+  readTopLevelJsonField(chunkedResponse(packument, 16), "readme", 20),
+  /response_too_large/
+);
+assert.deepEqual(
+  await readTopLevelJsonField(
+    chunkedResponse(JSON.stringify({ versions: { "1.0.0": { readme: "decoy" } } }), 5),
+    "readme"
+  ),
+  {}
+);
+assert.deepEqual(
+  await readTopLevelJsonField(chunkedResponse('{"readme": {"a": [1, 2]} , "b": 1}', 4), "readme"),
+  { readme: { a: [1, 2] } }
+);
+await assert.rejects(
+  readTopLevelJsonField(chunkedResponse(packument.slice(0, -1), 32), "readme"),
+  SyntaxError
+);
+await assert.rejects(readTopLevelJsonField(new Response(""), "readme"), SyntaxError);

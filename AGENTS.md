@@ -97,7 +97,7 @@ Single source of truth: `<Base contentWidth="X">` prop. Page-type → width:
 
 - Default generation model is `openai/gpt-6-luna` at reasoning effort `none` via OpenRouter. The effort must stay explicit. Do not switch generation models from intuition, provider marketing, or a single sample.
 - Before accepting any AI prompt/model change, run a fixed-sample live regression with an explicit cost cap: `pnpm test -- --name ai-bakeoff --manual -- --yes --max-cost=<cap>`.
-- Add `--mode=legacy` to test the legacy prompts the nightly sends. The default grounded mode needs current verified grounded facts for every sampled package.
+- The default mode is `--mode=legacy`. It tests the legacy prompts the nightly sends. Any other mode except `classification` exits with an error before any model call.
 - Add `--mode=classification` to test discovery category classification on 30 fixed samples (20 fitting and 10 wrong categories). The summary splits results into fitting, wrong, JSON failures and `finish=length` truncations.
 - Compare both quality and spend: verdict word count, criteria count, package bullets, category overview length, metric validation, JSON reliability, empty responses, and estimated/actual cost.
 - Current model decision from 2026-10-21: switch generation to `openai/gpt-6-luna` at reasoning effort `none`. `google/gemini-2.5-flash-lite` now gets 429s from OpenRouter's shared Google AI Studio pool (`limit_source: upstream_provider_shared_pool`), which devpick cannot fix. Results: `docs/research/generation-model-bakeoff-2026-10-21.md`.

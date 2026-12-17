@@ -50,23 +50,8 @@ const tests: TestDefinition[] = [
     tags: ["ai", "safety"],
   },
   {
-    name: "source-spans",
-    file: "scripts/tests/source-spans.test.ts",
-    tags: ["ai", "data", "security"],
-  },
-  {
     name: "package-grounding",
     file: "scripts/tests/package-grounding.test.ts",
-    tags: ["ai", "data", "security"],
-  },
-  {
-    name: "grounding-collection",
-    file: "scripts/tests/grounding-collection.test.ts",
-    tags: ["ai", "data", "security"],
-  },
-  {
-    name: "grounding-verification",
-    file: "scripts/tests/grounding-verification.test.ts",
     tags: ["ai", "data", "security"],
   },
   {
