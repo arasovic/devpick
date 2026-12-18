@@ -75,16 +75,6 @@ assert.deepEqual(
 const modernTools = await worker.fetch(modernRequest("tools/list"), env, ctx as never);
 assert.equal(modernTools.status, 200);
 const modernToolsRpc = await parseRpcResponse(modernTools);
-assert.deepEqual(
-  (modernToolsRpc.result as { tools: { name: string }[] }).tools.map((tool) => tool.name),
-  [
-    "search-packages",
-    "compare-packages",
-    "get-package-stats",
-    "get-trending",
-    "get-package-details",
-  ]
-);
 
 const listedTools = (
   modernToolsRpc.result as {

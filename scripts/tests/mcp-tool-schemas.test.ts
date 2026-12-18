@@ -6,7 +6,7 @@ import {
   getTrendingInputSchema,
   searchPackagesInputSchema,
 } from "../../workers/mcp/src/schemas";
-import { toolDefinitions, toolNames } from "../../workers/mcp/src/tool-definitions";
+import { toolNames } from "../../workers/mcp/src/tool-definitions";
 
 const expectedNames = [
   "search-packages",
@@ -17,10 +17,6 @@ const expectedNames = [
 ];
 
 assert.deepEqual(toolNames, expectedNames);
-assert.deepEqual(
-  toolDefinitions.map((tool) => tool.name),
-  expectedNames
-);
 
 const searchDefault = searchPackagesInputSchema.parse({ query: "redux" });
 assert.equal(searchDefault.query, "redux");

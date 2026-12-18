@@ -1,13 +1,6 @@
 import assert from "node:assert/strict";
 import { createWorkerFetch } from "../../workers/mcp/src/fetch-handler";
-
-const expectedToolNames = [
-  "search-packages",
-  "compare-packages",
-  "get-package-stats",
-  "get-trending",
-  "get-package-details",
-];
+import { toolNames } from "../../workers/mcp/src/tool-definitions";
 
 let handlerCalls = 0;
 const fetch = createWorkerFetch(() => {
@@ -49,7 +42,7 @@ assert.equal(healthJson.status, "ok");
 assert.equal(healthJson.name, "devpick-mcp");
 assert.equal(healthJson.version, "1.0.0");
 assert.equal(healthJson.mcpEndpoint, "https://dp-mcp.arasmehmet.com/mcp");
-assert.deepEqual(healthJson.tools, expectedToolNames);
+assert.deepEqual(healthJson.tools, toolNames);
 
 const healthHead = await fetch(
   new Request("https://dp-mcp.arasmehmet.com/health", { method: "HEAD" }),
@@ -92,7 +85,7 @@ assert.equal(document.paths["/mcp"].post.summary, "MCP Streamable HTTP endpoint"
 assert.equal(document["x-mcp"].endpoint, "https://dp-mcp.arasmehmet.com/mcp");
 assert.deepEqual(
   document["x-mcp"].tools.map((tool: { name: string }) => tool.name),
-  expectedToolNames
+  toolNames
 );
 assert.equal(Boolean(document.components.schemas.SearchPackagesInput), true);
 assert.equal(Boolean(document.components.schemas.ComparePackagesInput), true);

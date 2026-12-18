@@ -19,12 +19,7 @@ import {
 import { getPackageStatusFromStats } from "../lib/status";
 import type { ComparisonPageData, MonthlyDownloadPoint } from "../lib/types";
 import { SITE_URL } from "../lib/url";
-
-interface RelatedComparison {
-  slug: string;
-  aName: string;
-  bName: string;
-}
+import { createRelatedComparisonsLookup, type RelatedComparison } from "../lib/related-comparisons";
 
 export async function getStaticPaths() {
   const [allComparisons, allDownloads] = await Promise.all([
@@ -32,42 +27,17 @@ export async function getStaticPaths() {
     getCachedMonthlyDownloads(),
   ]);
 
-  const compsByPkg = new Map<string, (RelatedComparison & { popularity: number })[]>();
-  for (const comp of allComparisons) {
-    const item = {
-      slug: comp.slug,
-      aName: comp.packageA.name,
-      bName: comp.packageB.name,
-      popularity: (comp.packageA.weeklyDownloads ?? 0) + (comp.packageB.weeklyDownloads ?? 0),
-    };
-    for (const name of [comp.packageA.name, comp.packageB.name]) {
-      const list = compsByPkg.get(name) ?? [];
-      list.push(item);
-      compsByPkg.set(name, list);
-    }
-  }
+  const findRelatedComparisons = createRelatedComparisonsLookup(allComparisons);
 
-  return allComparisons.map((comp) => {
-    const related = new Map<string, RelatedComparison & { popularity: number }>();
-    for (const name of [comp.packageA.name, comp.packageB.name]) {
-      for (const c of compsByPkg.get(name) ?? []) {
-        if (c.slug !== comp.slug) related.set(c.slug, c);
-      }
-    }
-
-    return {
-      params: { comparison: comp.slug },
-      props: {
-        comparison: comp,
-        downloadsA: allDownloads.get(comp.packageA.id) ?? [],
-        downloadsB: allDownloads.get(comp.packageB.id) ?? [],
-        relatedComparisons: [...related.values()]
-          .sort((x, y) => y.popularity - x.popularity || x.slug.localeCompare(y.slug))
-          .slice(0, 8)
-          .map(({ slug, aName, bName }) => ({ slug, aName, bName })),
-      },
-    };
-  });
+  return allComparisons.map((comp) => ({
+    params: { comparison: comp.slug },
+    props: {
+      comparison: comp,
+      downloadsA: allDownloads.get(comp.packageA.id) ?? [],
+      downloadsB: allDownloads.get(comp.packageB.id) ?? [],
+      relatedComparisons: findRelatedComparisons(comp),
+    },
+  }));
 }
 
 interface Props {

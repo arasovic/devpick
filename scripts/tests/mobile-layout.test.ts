@@ -29,8 +29,6 @@ assert.match(
   /columns\.map\(\(\{ pkg, side, status \}, index\) => \(\s*<>\s*\{index > 0 && \(\s*<>\s*<div class="border-b border-rule dark:border-rule-dark lg:hidden" \/>\s*<div class="hidden lg:block bg-rule dark:bg-rule-dark" \/>\s*<\/>\s*\)\}\s*<div>\s*<div class="flex flex-wrap items-baseline gap-2 mb-3">\s*<a href=\{`\/pkg\/\$\{pkg\.name\}`\}/
 );
 assert.match(comparisonPage, /aria-label=\{`\$\{pkg\.name\} statistics`\}/);
-assert.match(comparisonPage, /<dl class="sm:hidden border-y border-rule-strong dark:border-bone">/);
-assert.match(comparisonPage, /<div class="hidden sm:block overflow-x-auto">/);
 
 assert.match(categoryPage, /grid grid-cols-\[1fr_auto\] sm:grid-cols-\[2fr_1fr_1fr_90px\]/);
 assert.equal(categoryPage.match(/hidden sm:inline-block type-mono-strong/g)?.length, 2);

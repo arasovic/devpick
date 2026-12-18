@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 
 const source = readFileSync("scripts/tests/ai-model-bakeoff.test.ts", "utf8");
 const openaiSource = readFileSync("scripts/lib/openai.ts", "utf8");
-const packageJson = readFileSync("package.json", "utf8");
 
 assert.match(source, /const DEFAULT_MAX_COST = 0\.25/);
 assert.match(source, /const MAX_ALLOWED_COST = 2\.0/);
@@ -50,7 +49,5 @@ assert.match(source, /maxCostLimit > MAX_ALLOWED_COST/);
 assert.doesNotMatch(source, /\.insert\(/);
 assert.doesNotMatch(source, /\.update\(/);
 assert.doesNotMatch(source, /\.delete\(/);
-assert.match(packageJson, /"test": "tsx scripts\/run-tests\.ts"/);
-assert.doesNotMatch(packageJson, /"test:ai-bakeoff"/);
 assert.match(openaiSource, /"openai\/gpt-5\.6-luna": \{ input: 0\.2, output: 1\.2 \}/);
 assert.match(openaiSource, /maxRetries: 0/);

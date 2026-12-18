@@ -74,7 +74,6 @@ assert.equal(
 for (const name of ["redux", "@tanstack/react-query", "lodash.merge"]) {
   const summary = toPackageSummary(summaryRow({ name }));
   assert.equal(summary.slug, name);
-  assert.equal(summary.slug, name);
   assert.equal(summary.url, `https://dp.arasmehmet.com/pkg/${name}`);
 }
 
