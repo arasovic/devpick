@@ -4,25 +4,33 @@ export type BundleStatSnapshot = {
   version: string | null;
   source: string | null;
   fetchedAt: Date | null;
+  minSizeBytes: number | null;
 };
 
 export function needsLocalMeasurement(
   stat: BundleStatSnapshot | undefined,
   latestVersion: string | null,
+  unpackedSize: number | null,
   failCutoff: Date,
   force: boolean
 ): boolean {
   if (!stat) return true;
   if (force) return true;
   if (latestVersion && stat.version !== latestVersion) return true;
+  if (isStubBundle(stat.minSizeBytes, unpackedSize)) return true;
   if (stat.source === "local-esbuild-failed") {
     return stat.fetchedAt ? new Date(stat.fetchedAt) < failCutoff : true;
   }
   return false;
 }
 
-export function shouldCacheInstallFailure(stat: BundleStatSnapshot | undefined): boolean {
-  return !stat || stat.source === "local-esbuild-failed";
+export function shouldCacheInstallFailure(
+  stat: BundleStatSnapshot | undefined,
+  unpackedSize: number | null
+): boolean {
+  return (
+    !stat || stat.source === "local-esbuild-failed" || isStubBundle(stat.minSizeBytes, unpackedSize)
+  );
 }
 
 export function needsRemoteMeasurement(

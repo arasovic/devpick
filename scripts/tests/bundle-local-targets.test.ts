@@ -14,35 +14,74 @@ const failCutoff = new Date("2026-10-29T00:00:00Z");
 const recent = new Date("2026-10-31T00:00:00Z");
 const old = new Date("2026-10-20T00:00:00Z");
 
-assert.equal(needsLocalMeasurement(undefined, "1.0.0", failCutoff, false), true);
+const unpacked = 100_000;
+assert.equal(needsLocalMeasurement(undefined, "1.0.0", unpacked, failCutoff, false), true);
 
-const measured = { version: "1.0.0", source: "local-esbuild", fetchedAt: recent };
-assert.equal(needsLocalMeasurement(measured, "1.0.0", failCutoff, false), false);
-assert.equal(needsLocalMeasurement(measured, "1.1.0", failCutoff, false), true);
-assert.equal(needsLocalMeasurement(measured, "1.0.0", failCutoff, true), true);
+const measured = {
+  version: "1.0.0",
+  source: "local-esbuild",
+  fetchedAt: recent,
+  minSizeBytes: 12_000,
+};
+assert.equal(needsLocalMeasurement(measured, "1.0.0", unpacked, failCutoff, false), false);
+assert.equal(needsLocalMeasurement(measured, "1.1.0", unpacked, failCutoff, false), true);
+assert.equal(needsLocalMeasurement(measured, "1.0.0", unpacked, failCutoff, true), true);
 
-const recentFailure = { version: "8.0.0-rc.29", source: "local-esbuild-failed", fetchedAt: recent };
+const recentFailure = {
+  version: "8.0.0-rc.29",
+  source: "local-esbuild-failed",
+  fetchedAt: recent,
+  minSizeBytes: null,
+};
 assert.equal(
-  needsLocalMeasurement(recentFailure, "8.0.0-rc.29", failCutoff, false),
+  needsLocalMeasurement(recentFailure, "8.0.0-rc.29", unpacked, failCutoff, false),
   false,
   "a recent failure for the same version stays cached"
 );
 assert.equal(
-  needsLocalMeasurement(recentFailure, "8.0.0-rc.30", failCutoff, false),
+  needsLocalMeasurement(recentFailure, "8.0.0-rc.30", unpacked, failCutoff, false),
   true,
   "a new version must be retried even while an older version's failure is cached"
 );
 
-const oldFailure = { version: "8.0.0-rc.29", source: "local-esbuild-failed", fetchedAt: old };
-assert.equal(needsLocalMeasurement(oldFailure, "8.0.0-rc.29", failCutoff, false), true);
+const oldFailure = { ...recentFailure, fetchedAt: old };
+assert.equal(needsLocalMeasurement(oldFailure, "8.0.0-rc.29", unpacked, failCutoff, false), true);
 
-assert.equal(shouldCacheInstallFailure(undefined), true);
+const storedStub = { version: "1.0.4", source: "bundlejs", fetchedAt: recent, minSizeBytes: 124 };
+const healedStub = { ...storedStub, source: "local-install", minSizeBytes: null };
 assert.equal(
-  shouldCacheInstallFailure(oldFailure),
+  needsLocalMeasurement(storedStub, "1.0.4", 6_970_000, failCutoff, false),
+  true,
+  "a stored stub bundle is re-measured even when the version is unchanged"
+);
+assert.equal(
+  needsLocalMeasurement(healedStub, "1.0.4", 6_970_000, failCutoff, false),
+  false,
+  "a healed row without a min size stays put"
+);
+assert.equal(
+  needsLocalMeasurement(storedStub, "1.0.4", null, failCutoff, false),
+  false,
+  "a missing unpacked size cannot judge a stub"
+);
+
+assert.equal(shouldCacheInstallFailure(undefined, unpacked), true);
+assert.equal(
+  shouldCacheInstallFailure(oldFailure, unpacked),
   true,
   "an expired failure is refreshed so the 7-day backoff restarts"
 );
-assert.equal(shouldCacheInstallFailure(measured), false, "measured data is never overwritten");
+assert.equal(
+  shouldCacheInstallFailure(measured, unpacked),
+  false,
+  "measured data is never overwritten"
+);
+assert.equal(
+  shouldCacheInstallFailure(storedStub, 6_970_000),
+  true,
+  "a stored stub bundle is replaced by the failure"
+);
+assert.equal(shouldCacheInstallFailure(storedStub, null), false);
 
 assert.equal(needsRemoteMeasurement(undefined, "1.0.0", failCutoff), true);
 assert.equal(needsRemoteMeasurement(measured, "1.0.0", failCutoff), false);
@@ -75,14 +114,14 @@ assert.match(
 );
 assert.match(
   localCollector,
-  /emitWarningAnnotation\(`Local bundle measurement skipped: [^\n]*\n\s+if \(!shouldCacheInstallFailure\(pkg\.stat\)\) \{\n\s+failed\+\+;\n\s+continue;\n\s+\}\n\s+\}\n\s+const result = measured \?\? FAILED_RESULT;/,
+  /emitWarningAnnotation\(`Local bundle measurement skipped: [^\n]*\n\s+if \(!shouldCacheInstallFailure\(pkg\.stat, pkg\.unpackedSize\)\) \{\n\s+failed\+\+;\n\s+continue;\n\s+\}\n\s+\}\n\s+const result = measured \?\? FAILED_RESULT;/,
   "an install failure is cached as a 7-day failure unless it would overwrite measured data"
 );
 assert.match(localCollector, /await npmInstall\(pkg\.name, pkg\.latestVersion, dir\);\n/);
 
 const stats = new Map([
-  [1, { version: "1.0.0", source: "local-esbuild-failed", fetchedAt: recent }],
-  [2, { version: "2.0.0", source: "bundlejs", fetchedAt: recent }],
+  [1, { version: "1.0.0", source: "local-esbuild-failed", fetchedAt: recent, minSizeBytes: null }],
+  [2, { version: "2.0.0", source: "bundlejs", fetchedAt: recent, minSizeBytes: 9_000 }],
 ]);
 assert.deepEqual(
   orderForRemoteMeasurement([{ id: 1 }, { id: 2 }, { id: 3 }], stats).map((pkg) => pkg.id),

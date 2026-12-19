@@ -52,6 +52,7 @@ async function getTargetPackages() {
       version: bundleStats.version,
       source: bundleStats.source,
       fetchedAt: bundleStats.fetchedAt,
+      minSizeBytes: bundleStats.minSizeBytes,
     })
     .from(bundleStats);
 
@@ -59,7 +60,9 @@ async function getTargetPackages() {
 
   return allPkgs
     .map((pkg) => ({ ...pkg, stat: statsMap.get(pkg.id) }))
-    .filter((pkg) => needsLocalMeasurement(pkg.stat, pkg.latestVersion, failCutoff, isForce));
+    .filter((pkg) =>
+      needsLocalMeasurement(pkg.stat, pkg.latestVersion, pkg.unpackedSize, failCutoff, isForce)
+    );
 }
 
 function createTempDir(): string {
@@ -309,7 +312,7 @@ async function main() {
       if (error || !measured) {
         console.error(`  [${processed}/${targets.length}] ${pkg.name} ✗`, error?.message);
         emitWarningAnnotation(`Local bundle measurement skipped: ${pkg.name} ${error?.message}`);
-        if (!shouldCacheInstallFailure(pkg.stat)) {
+        if (!shouldCacheInstallFailure(pkg.stat, pkg.unpackedSize)) {
           failed++;
           continue;
         }
