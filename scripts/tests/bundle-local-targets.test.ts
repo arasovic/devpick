@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  isStubBundle,
   needsLocalMeasurement,
   needsRemoteMeasurement,
   orderForRemoteMeasurement,
+  rejectStubBundle,
   shouldCacheInstallFailure,
 } from "../lib/bundle-local-targets";
+import { runProviderFallback } from "../lib/provider-fallback";
 
 const failCutoff = new Date("2026-10-29T00:00:00Z");
 const recent = new Date("2026-10-31T00:00:00Z");
@@ -85,4 +88,56 @@ assert.deepEqual(
   orderForRemoteMeasurement([{ id: 1 }, { id: 2 }, { id: 3 }], stats).map((pkg) => pkg.id),
   [2, 3, 1],
   "local failures are retried after every other package so they cannot starve the time budget"
+);
+
+const stubs = [
+  { name: "bulma", minSizeBytes: 124, unpackedSize: 6_970_000 },
+  { name: "oxlint", minSizeBytes: 50, unpackedSize: 2_450_000 },
+  { name: "cypress", minSizeBytes: 247, unpackedSize: 3_960_000 },
+  { name: "@heroicons/react", minSizeBytes: 321, unpackedSize: 3_690_000 },
+  { name: "@atlaskit/pragmatic-drag-and-drop", minSizeBytes: 31, unpackedSize: 488_000 },
+  { name: "empty entry", minSizeBytes: 0, unpackedSize: 10_000 },
+];
+for (const { name, minSizeBytes, unpackedSize } of stubs) {
+  assert.equal(isStubBundle(minSizeBytes, unpackedSize), true, `${name} is a stub bundle`);
+}
+assert.equal(isStubBundle(474, 23_400), false, "@linaria/core is a real tiny library");
+assert.equal(isStubBundle(124, null), false, "a missing unpacked size cannot judge a stub");
+assert.equal(isStubBundle(null, 6_970_000), false, "a missing min size cannot judge a stub");
+
+const bulmaResult = { minSizeBytes: 124, source: "bundlejs" };
+const realResult = { minSizeBytes: 474, source: "bundlephobia" };
+const noMinResult = { minSizeBytes: null, source: "bundlejs" };
+const bulmaFallbackResult = { minSizeBytes: 250_000, source: "bundlephobia" };
+assert.equal(rejectStubBundle(bulmaResult, 6_970_000), null);
+assert.equal(rejectStubBundle(realResult, 23_400), realResult);
+assert.equal(rejectStubBundle(noMinResult, 6_970_000), noMinResult);
+assert.equal(rejectStubBundle(null, 6_970_000), null);
+
+const noProviderError = () => assert.fail("no provider should throw");
+assert.equal(
+  await runProviderFallback(
+    async () => rejectStubBundle(bulmaResult, 6_970_000),
+    async () => rejectStubBundle(bulmaFallbackResult, 6_970_000),
+    noProviderError
+  ),
+  bulmaFallbackResult,
+  "a stub from the primary provider falls back to the secondary provider"
+);
+assert.equal(
+  await runProviderFallback(
+    async () => rejectStubBundle(bulmaResult, 6_970_000),
+    async () => rejectStubBundle({ ...bulmaResult, source: "bundlephobia" }, 6_970_000),
+    noProviderError
+  ),
+  null,
+  "a stub from every provider stores nothing"
+);
+assert.equal(
+  await runProviderFallback(
+    async () => rejectStubBundle(noMinResult, 6_970_000),
+    async () => assert.fail("a primary result without min size is kept"),
+    noProviderError
+  ),
+  noMinResult
 );

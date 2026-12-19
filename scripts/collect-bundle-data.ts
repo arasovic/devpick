@@ -9,6 +9,7 @@ import {
   FAIL_CACHE_DAYS,
   needsRemoteMeasurement,
   orderForRemoteMeasurement,
+  rejectStubBundle,
 } from "./lib/bundle-local-targets";
 import { emitWarningAnnotation } from "./lib/step-summary";
 
@@ -102,10 +103,13 @@ async function main() {
       }
 
       const result = await runProviderFallback(
-        () => tryBundlejs(pkg.name),
+        async () => rejectStubBundle(await tryBundlejs(pkg.name), pkg.unpackedSize),
         async () => {
           await delay(200);
-          return tryBundlephobia(pkg.name, pkg.latestVersion);
+          return rejectStubBundle(
+            await tryBundlephobia(pkg.name, pkg.latestVersion),
+            pkg.unpackedSize
+          );
         },
         (provider, error) =>
           console.warn(
