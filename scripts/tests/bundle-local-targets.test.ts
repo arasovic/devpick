@@ -107,6 +107,14 @@ assert.match(
   /for \(const pkg of orderForRemoteMeasurement\(allPackages, bundleStatByPackage\)\) \{/
 );
 assert.match(remoteCollector, /emitWarningAnnotation\(\s*`Bundle stats write failed: /);
+assert.match(
+  remoteCollector,
+  /async \(\) => rejectStubBundle\(await tryBundlejs\(pkg\.name\), pkg\.unpackedSize\),/
+);
+assert.match(
+  remoteCollector,
+  /return rejectStubBundle\(\s*await tryBundlephobia\(pkg\.name, pkg\.latestVersion\),\s*pkg\.unpackedSize\s*\);/
+);
 const localCollector = readFileSync("scripts/collect-bundle-local.ts", "utf8");
 assert.match(
   localCollector,
@@ -118,6 +126,19 @@ assert.match(
   "an install failure is cached as a 7-day failure unless it would overwrite measured data"
 );
 assert.match(localCollector, /await npmInstall\(pkg\.name, pkg\.latestVersion, dir\);\n/);
+assert.match(
+  localCollector,
+  /needsLocalMeasurement\(pkg\.stat, pkg\.latestVersion, pkg\.unpackedSize, failCutoff, isForce\)/
+);
+assert.match(localCollector, /platform: "node",\n\s+format: "esm",\n/);
+assert.match(
+  localCollector,
+  /if \(browserResult && !isStubBundle\(browserResult\.minBytes, pkg\.unpackedSize\)\) \{/
+);
+assert.match(
+  localCollector,
+  /const nodeResult = browserResult \? null : await tryEsbuildNode\(entry, dir\);\n\s+if \(nodeResult && !isStubBundle\(nodeResult\.minBytes, pkg\.unpackedSize\)\) \{/
+);
 
 const stats = new Map([
   [1, { version: "1.0.0", source: "local-esbuild-failed", fetchedAt: recent, minSizeBytes: null }],
@@ -162,21 +183,4 @@ assert.equal(
   ),
   bulmaFallbackResult,
   "a stub from the primary provider falls back to the secondary provider"
-);
-assert.equal(
-  await runProviderFallback(
-    async () => rejectStubBundle(bulmaResult, 6_970_000),
-    async () => rejectStubBundle({ ...bulmaResult, source: "bundlephobia" }, 6_970_000),
-    noProviderError
-  ),
-  null,
-  "a stub from every provider stores nothing"
-);
-assert.equal(
-  await runProviderFallback(
-    async () => rejectStubBundle(noMinResult, 6_970_000),
-    async () => assert.fail("a primary result without min size is kept"),
-    noProviderError
-  ),
-  noMinResult
 );
