@@ -408,10 +408,11 @@
       "name": "Search",
       "packages": [
         "algoliasearch",
-        "fuse.js",
-        "minisearch",
         "flexsearch",
-        "meilisearch"
+        "fuse.js",
+        "meilisearch",
+        "minisearch",
+        "pagefind"
       ]
     },
     {
