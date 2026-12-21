@@ -19,6 +19,7 @@ import {
 } from "./lib/bundle-local-hardening";
 import {
   FAIL_CACHE_DAYS,
+  isStubBundle,
   needsLocalMeasurement,
   shouldCacheInstallFailure,
 } from "./lib/bundle-local-targets";
@@ -41,6 +42,7 @@ async function getTargetPackages() {
       id: packages.id,
       name: packages.name,
       latestVersion: packages.latestVersion,
+      unpackedSize: packages.unpackedSize,
     })
     .from(packages);
 
@@ -50,6 +52,7 @@ async function getTargetPackages() {
       version: bundleStats.version,
       source: bundleStats.source,
       fetchedAt: bundleStats.fetchedAt,
+      minSizeBytes: bundleStats.minSizeBytes,
     })
     .from(bundleStats);
 
@@ -57,7 +60,9 @@ async function getTargetPackages() {
 
   return allPkgs
     .map((pkg) => ({ ...pkg, stat: statsMap.get(pkg.id) }))
-    .filter((pkg) => needsLocalMeasurement(pkg.stat, pkg.latestVersion, failCutoff, isForce));
+    .filter((pkg) =>
+      needsLocalMeasurement(pkg.stat, pkg.latestVersion, pkg.unpackedSize, failCutoff, isForce)
+    );
 }
 
 function createTempDir(): string {
@@ -126,6 +131,7 @@ async function tryEsbuildNode(
       bundle: true,
       minify: true,
       platform: "node",
+      format: "esm",
       write: false,
       outdir: join(dir, "out"),
       external: NODE_BUILTINS,
@@ -180,6 +186,7 @@ async function processPackage(pkg: {
   id: number;
   name: string;
   latestVersion: string | null;
+  unpackedSize: number | null;
 }): Promise<BundleLocalResult> {
   const dir = createTempDir();
 
@@ -190,7 +197,7 @@ async function processPackage(pkg: {
 
     if (entry) {
       const browserResult = await tryEsbuildBrowser(entry, dir);
-      if (browserResult) {
+      if (browserResult && !isStubBundle(browserResult.minBytes, pkg.unpackedSize)) {
         return {
           minSizeBytes: browserResult.minBytes,
           gzipSizeBytes: browserResult.gzipBytes,
@@ -199,8 +206,8 @@ async function processPackage(pkg: {
         };
       }
 
-      const nodeResult = await tryEsbuildNode(entry, dir);
-      if (nodeResult) {
+      const nodeResult = browserResult ? null : await tryEsbuildNode(entry, dir);
+      if (nodeResult && !isStubBundle(nodeResult.minBytes, pkg.unpackedSize)) {
         return {
           minSizeBytes: nodeResult.minBytes,
           gzipSizeBytes: nodeResult.gzipBytes,
@@ -305,7 +312,7 @@ async function main() {
       if (error || !measured) {
         console.error(`  [${processed}/${targets.length}] ${pkg.name} ✗`, error?.message);
         emitWarningAnnotation(`Local bundle measurement skipped: ${pkg.name} ${error?.message}`);
-        if (!shouldCacheInstallFailure(pkg.stat)) {
+        if (!shouldCacheInstallFailure(pkg.stat, pkg.unpackedSize)) {
           failed++;
           continue;
         }
