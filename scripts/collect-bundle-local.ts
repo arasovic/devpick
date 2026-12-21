@@ -250,7 +250,6 @@ async function persistResult(
       minSizeBytes: result.minSizeBytes,
       gzipSizeBytes: result.gzipSizeBytes,
       installSizeBytes: result.installSizeBytes,
-      dependencyCount: null,
       source: result.source,
     })
     .onConflictDoUpdate({
@@ -260,7 +259,6 @@ async function persistResult(
         minSizeBytes: sql`excluded.min_size_bytes`,
         gzipSizeBytes: sql`excluded.gzip_size_bytes`,
         installSizeBytes: sql`excluded.install_size_bytes`,
-        dependencyCount: sql`excluded.dependency_count`,
         source: sql`excluded.source`,
         fetchedAt: sql`now()`,
       },

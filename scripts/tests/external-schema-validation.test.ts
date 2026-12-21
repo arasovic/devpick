@@ -24,6 +24,9 @@ assert.deepEqual(
       directory: "packages/pkg",
     },
     dist: { unpackedSize: 1234 },
+    dependencies: { react: "^19.0.0", zod: "^4.0.0" },
+    optionalDependencies: { fsevents: "^2.0.0" },
+    peerDependencies: { typescript: "^5.0.0" },
     keywords: ["example", "test"],
     deprecated: null,
   }),
@@ -35,6 +38,7 @@ assert.deepEqual(
     repositoryUrl: "git+https://github.com/example/pkg.git",
     repositoryDirectory: "packages/pkg",
     unpackedSize: 1234,
+    dependencyCount: 2,
     keywords: ["example", "test"],
     deprecated: null,
   }
@@ -53,6 +57,7 @@ assert.deepEqual(
     repositoryUrl: null,
     repositoryDirectory: "github.com/example/pkg",
     unpackedSize: null,
+    dependencyCount: 0,
     keywords: null,
     deprecated: null,
   }
@@ -75,6 +80,7 @@ assert.deepEqual(
     repositoryUrl: "git+https://github.com/mdx-js/mdx.git",
     repositoryDirectory: "packages/react",
     unpackedSize: null,
+    dependencyCount: 0,
     keywords: null,
     deprecated: null,
   }
@@ -258,14 +264,13 @@ assert.throws(
 assert.deepEqual(
   parseBundlejsResponse({
     size: { rawUncompressedSize: 1000, rawCompressedSize: 400 },
-    installSize: { total: "2 kB", packages: ["a", "b"] },
+    installSize: { total: "2 kB" },
     version: "example@1.0.0",
   }),
   {
     minSizeBytes: 1000,
     gzipSizeBytes: 400,
     installSize: "2 kB",
-    dependencyCount: 2,
     version: "1.0.0",
   }
 );
@@ -275,10 +280,11 @@ assert.throws(
   /schema invalid/
 );
 
-assert.deepEqual(
-  parseBundlephobiaResponse({ size: 1000, gzip: 400, dependencyCount: 2, version: "1.0.0" }),
-  { minSizeBytes: 1000, gzipSizeBytes: 400, dependencyCount: 2, version: "1.0.0" }
-);
+assert.deepEqual(parseBundlephobiaResponse({ size: 1000, gzip: 400, version: "1.0.0" }), {
+  minSizeBytes: 1000,
+  gzipSizeBytes: 400,
+  version: "1.0.0",
+});
 assert.throws(() => parseBundlephobiaResponse({ size: -1 }), /schema invalid/);
 
 const longLicense = "L".repeat(300);
@@ -297,7 +303,6 @@ assert.deepEqual(
       minSizeBytes: 1000,
       gzipSizeBytes: 400,
       installSize: null,
-      dependencyCount: 2,
       version: "1.0.0",
     }),
     (provider) => providerErrors.push(provider)
@@ -306,7 +311,6 @@ assert.deepEqual(
     minSizeBytes: 1000,
     gzipSizeBytes: 400,
     installSize: null,
-    dependencyCount: 2,
     version: "1.0.0",
   }
 );

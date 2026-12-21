@@ -81,8 +81,8 @@ const bundleDisplay = getBundleSizeDisplay(pkg.bundle, pkg.unpackedSize);
 if (bundleDisplay) statItems.push({ label: bundleDisplay.label, value: bundleDisplay.value });
 if (bundleDisplay && bundleDisplay.label !== "Publish Size" && pkg.unpackedSize != null)
   statItems.push({ label: "Unpacked Size", value: formatBytes(pkg.unpackedSize) });
-if (pkg.bundle?.dependencyCount != null)
-  statItems.push({ label: "Dependencies", value: String(pkg.bundle.dependencyCount) });
+if (pkg.dependencyCount != null)
+  statItems.push({ label: "Dependencies", value: String(pkg.dependencyCount) });
 if (pkg.lastPublished != null)
   statItems.push({ label: "Last Updated", value: timeAgo(pkg.lastPublished) });
 

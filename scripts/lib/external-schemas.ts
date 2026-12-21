@@ -110,6 +110,7 @@ const npmRegistryPackageSchema = z
       .nullable()
       .optional()
       .transform((value) => value ?? null),
+    dependencies: z.record(z.string(), z.unknown()).nullish(),
     keywords: nullableStringArray,
     deprecated: npmDeprecatedSchema,
   })
@@ -121,6 +122,7 @@ const npmRegistryPackageSchema = z
     repositoryUrl: value.repository?.url ?? null,
     repositoryDirectory: value.repository?.directory ?? null,
     unpackedSize: value.dist?.unpackedSize ?? null,
+    dependencyCount: Object.keys(value.dependencies ?? {}).length,
     keywords: value.keywords,
     deprecated: value.deprecated,
   }));
@@ -229,10 +231,7 @@ const bundlejsResponseSchema = z
       rawCompressedSize: nullablePgIntegerSchema,
     }),
     installSize: z
-      .object({
-        total: bundleSizeStringSchema,
-        packages: z.array(z.union([z.string(), z.tuple([z.string(), z.string()])])),
-      })
+      .object({ total: bundleSizeStringSchema })
       .nullable()
       .optional()
       .transform((value) => value ?? null),
@@ -245,7 +244,6 @@ const bundlejsResponseSchema = z
     minSizeBytes: value.size.rawUncompressedSize,
     gzipSizeBytes: value.size.rawCompressedSize,
     installSize: value.installSize?.total ?? null,
-    dependencyCount: value.installSize?.packages.length ?? null,
     version: value.version,
   }));
 
@@ -253,13 +251,11 @@ const bundlephobiaResponseSchema = z
   .object({
     size: pgIntegerSchema,
     gzip: nullablePgIntegerSchema,
-    dependencyCount: nullablePgIntegerSchema,
     version: nullableString(100),
   })
   .transform((value) => ({
     minSizeBytes: value.size,
     gzipSizeBytes: value.gzip,
-    dependencyCount: value.dependencyCount,
     version: value.version,
   }));
 

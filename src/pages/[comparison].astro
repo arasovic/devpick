@@ -158,12 +158,12 @@ if (showUnpacked && (pkgA.unpackedSize != null || pkgB.unpackedSize != null)) {
   });
 }
 
-if (pkgA.bundle?.dependencyCount != null || pkgB.bundle?.dependencyCount != null) {
+if (pkgA.dependencyCount != null || pkgB.dependencyCount != null) {
   stats.push({
     label: "Dependencies",
-    a: pkgA.bundle?.dependencyCount != null ? String(pkgA.bundle.dependencyCount) : null,
-    b: pkgB.bundle?.dependencyCount != null ? String(pkgB.bundle.dependencyCount) : null,
-    winner: winner(pkgA.bundle?.dependencyCount, pkgB.bundle?.dependencyCount, "lower"),
+    a: pkgA.dependencyCount != null ? String(pkgA.dependencyCount) : null,
+    b: pkgB.dependencyCount != null ? String(pkgB.dependencyCount) : null,
+    winner: winner(pkgA.dependencyCount, pkgB.dependencyCount, "lower"),
   });
 }
 

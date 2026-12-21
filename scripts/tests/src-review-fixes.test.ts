@@ -18,6 +18,7 @@ function makePackage(overrides: Partial<PackageWithStats> = {}): PackageWithStat
     homepage: null,
     repositoryUrl: null,
     unpackedSize: 50_000,
+    dependencyCount: null,
     deprecated: null,
     firstPublished: null,
     lastPublished: null,
@@ -62,11 +63,11 @@ assert.equal(isSameExternalPage("https://owner.dev/", null), false);
 
 const installSized = makePackage({
   name: "beta",
+  dependencyCount: 0,
   bundle: {
     minSizeBytes: null,
     gzipSizeBytes: null,
     installSizeBytes: 466_000_000,
-    dependencyCount: 3,
     source: null,
   },
   ai: { summary: "Beta summary.", whenToUse: "- Large apps\n- Teams", whenNotToUse: null },
@@ -97,10 +98,10 @@ assert.match(
 const packageMarkdown = renderPackageMarkdown({ ...publishSized, relatedComparisons: [] });
 assert.match(packageMarkdown, /^> Alpha summary\.$/m);
 assert.doesNotMatch(packageMarkdown, /Unpacked size/);
-assert.match(
-  renderPackageMarkdown({ ...installSized, relatedComparisons: [] }),
-  /\| Unpacked size \| 50\.0 kB \|/
-);
+assert.match(packageMarkdown, /\| Dependencies \| Unknown \|/);
+const installSizedMarkdown = renderPackageMarkdown({ ...installSized, relatedComparisons: [] });
+assert.match(installSizedMarkdown, /\| Unpacked size \| 50\.0 kB \|/);
+assert.match(installSizedMarkdown, /\| Dependencies \| 0 \|/);
 
 assert.match(
   renderCategoryMarkdown({
