@@ -8,6 +8,7 @@ export interface PackageWithStats {
   homepage: string | null;
   repositoryUrl: string | null;
   unpackedSize: number | null;
+  dependencyCount: number | null;
   deprecated: string | null;
   firstPublished: Date | null;
   lastPublished: Date | null;
@@ -24,7 +25,6 @@ export interface PackageWithStats {
     minSizeBytes: number | null;
     gzipSizeBytes: number | null;
     installSizeBytes: number | null;
-    dependencyCount: number | null;
     source: string | null;
   } | null;
   ai: {

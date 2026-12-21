@@ -222,3 +222,4 @@ await assert.rejects(
   SyntaxError
 );
 await assert.rejects(readTopLevelJsonField(new Response(""), "readme"), SyntaxError);
+assert.match(collector, /dependencyCount: registry\.dependencyCount,/);

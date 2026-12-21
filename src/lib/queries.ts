@@ -159,6 +159,7 @@ function assemblePackage(pkg: PackageRow, maps: EnrichmentMaps): PackageWithStat
     homepage: pkg.homepage,
     repositoryUrl: pkg.repositoryUrl,
     unpackedSize: pkg.unpackedSize,
+    dependencyCount: pkg.dependencyCount,
     deprecated: pkg.deprecated,
     firstPublished: pkg.firstPublished,
     lastPublished: pkg.lastPublished,
@@ -178,7 +179,6 @@ function assemblePackage(pkg: PackageRow, maps: EnrichmentMaps): PackageWithStat
           minSizeBytes: bu.minSizeBytes,
           gzipSizeBytes: bu.gzipSizeBytes,
           installSizeBytes: bu.installSizeBytes,
-          dependencyCount: bu.dependencyCount,
           source: bu.source,
         }
       : null,

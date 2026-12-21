@@ -12,9 +12,9 @@ export const GET: APIRoute = async () => {
       {
         heading: "Data sources",
         rows: [
-          "npm Registry: downloads, versions, dates, license, and package metadata",
+          "npm Registry: downloads, versions, dates, license, dependency counts, and package metadata",
           "GitHub REST API: stars, forks, issues, repository status, and activity",
-          "Local esbuild measurements: bundle size and dependency counts",
+          "Local esbuild measurements: bundle size",
           "Build-time generated verdicts grounded in collected metrics",
         ],
       },

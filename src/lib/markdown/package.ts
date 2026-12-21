@@ -33,7 +33,7 @@ export function renderPackageMarkdown(pkg: PackagePageData): string {
   }
 
   lines.push(
-    `| Dependencies | ${metricNumber(pkg.bundle?.dependencyCount)} |`,
+    `| Dependencies | ${metricNumber(pkg.dependencyCount)} |`,
     `| Last commit | ${tableCell(isoDate(pkg.github?.lastPush))} |`,
     "",
     "## About",

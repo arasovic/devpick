@@ -166,6 +166,7 @@ async function main() {
             githubOwner: github?.owner ?? null,
             githubRepo: github?.repo ?? null,
             unpackedSize: registry.unpackedSize,
+            dependencyCount: registry.dependencyCount,
             registryKeywords: registry.keywords ?? null,
             deprecated: registry.deprecated ?? null,
             updatedAt: new Date(),

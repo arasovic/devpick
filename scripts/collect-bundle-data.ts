@@ -17,7 +17,6 @@ type BundleResult = {
   minSizeBytes: number | null;
   gzipSizeBytes: number | null;
   installSizeBytes: number | null;
-  dependencyCount: number | null;
   version: string | null;
   source: string;
 };
@@ -34,7 +33,6 @@ async function tryBundlejs(name: string): Promise<BundleResult | null> {
     minSizeBytes: data.minSizeBytes,
     gzipSizeBytes: data.gzipSizeBytes,
     installSizeBytes: data.installSize ? parseSize(data.installSize) : null,
-    dependencyCount: data.dependencyCount,
     version: data.version,
     source: "bundlejs",
   };
@@ -52,7 +50,6 @@ async function tryBundlephobia(name: string, version: string | null): Promise<Bu
     minSizeBytes: data.minSizeBytes,
     gzipSizeBytes: data.gzipSizeBytes,
     installSizeBytes: null,
-    dependencyCount: data.dependencyCount ?? null,
     version: data.version ?? null,
     source: "bundlephobia",
   };
@@ -134,7 +131,6 @@ async function main() {
           minSizeBytes: result.minSizeBytes,
           gzipSizeBytes: result.gzipSizeBytes,
           installSizeBytes: result.installSizeBytes,
-          dependencyCount: result.dependencyCount,
           source: result.source,
         })
         .onConflictDoUpdate({
@@ -144,7 +140,6 @@ async function main() {
             minSizeBytes: sql`excluded.min_size_bytes`,
             gzipSizeBytes: sql`excluded.gzip_size_bytes`,
             installSizeBytes: sql`excluded.install_size_bytes`,
-            dependencyCount: sql`excluded.dependency_count`,
             source: sql`excluded.source`,
             fetchedAt: sql`now()`,
           },
