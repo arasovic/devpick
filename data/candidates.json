@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-15T01:23:32.132Z",
-  "batch": "eval:6a333912-add1-4f31-92b0-3d80eb47af20",
+  "generatedAt": "2026-12-21T14:00:11.100Z",
+  "batch": "eval:a7365298-3cac-4a76-9a7d-ba70f6d4e24f",
   "stats": {
     "totalCandidates": 3,
     "existingPackages": 0,
@@ -8,39 +8,39 @@
   },
   "candidates": [
     {
-      "name": "glide-mq",
-      "description": "High-performance message queue for Node.js with AI-native primitives - built on Valkey/Redis with Rust NAPI bindings",
-      "suggestedCategory": "queue",
-      "weeklyDownloads": 144235,
-      "stars": 97,
+      "name": "pagefind",
+      "description": "Implement search on any static website.",
+      "suggestedCategory": "search",
+      "weeklyDownloads": 4787508,
+      "stars": 5636,
       "npmPopularity": 100,
       "npmQuality": 100,
       "discoverySource": "npm_search",
-      "repositoryUrl": "https://github.com/avifenesh/glide-mq",
+      "repositoryUrl": "https://github.com/Pagefind/pagefind",
+      "decision": "approve"
+    },
+    {
+      "name": "run",
+      "description": "Secure QuickJS-backed JavaScript runtime with host functions and continuations",
+      "suggestedCategory": "runtime",
+      "weeklyDownloads": 2738322,
+      "stars": 129,
+      "npmPopularity": 100,
+      "npmQuality": 100,
+      "discoverySource": "npm_search",
+      "repositoryUrl": "https://github.com/vercel-labs/run",
       "decision": "reject"
     },
     {
-      "name": "@boringnode/queue",
-      "description": "A simple and efficient queue system for Node.js applications",
-      "suggestedCategory": "queue",
-      "weeklyDownloads": 35112,
-      "stars": 168,
+      "name": "@dcl-regenesislabs/js-runtime",
+      "description": "JavaScript runtime definitions for Decentraland environments",
+      "suggestedCategory": "runtime",
+      "weeklyDownloads": 13807,
+      "stars": 1,
       "npmPopularity": 100,
       "npmQuality": 100,
       "discoverySource": "npm_search",
-      "repositoryUrl": "https://github.com/boringnode/queue",
-      "decision": "reject"
-    },
-    {
-      "name": "@vendure/job-queue-plugin",
-      "description": "This plugin provides the `BullMQJobQueuePlugin` which uses Redis via BullMQ to power the Vendure job queue.",
-      "suggestedCategory": "queue",
-      "weeklyDownloads": 16405,
-      "stars": 8647,
-      "npmPopularity": 100,
-      "npmQuality": 100,
-      "discoverySource": "npm_search",
-      "repositoryUrl": "https://github.com/vendurehq/vendure",
+      "repositoryUrl": "https://github.com/decentraland/dcl-one",
       "decision": "reject"
     }
   ]
