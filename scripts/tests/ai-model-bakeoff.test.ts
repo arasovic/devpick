@@ -19,11 +19,11 @@ import {
   type PackageData,
 } from "../lib/prompts";
 import {
-  legacyCategoryOverviewSchema,
-  legacyComparisonContentSchema,
-  legacyPackageSummarySchema,
-} from "../lib/legacy-ai-response-schemas";
-import { categoryClassificationSchema } from "../lib/ai-response-schemas";
+  categoryClassificationSchema,
+  categoryOverviewSchema,
+  comparisonContentSchema,
+  packageSummarySchema,
+} from "../lib/ai-response-schemas";
 import {
   validateCategoryOverviewContent,
   validateComparisonContent,
@@ -155,9 +155,9 @@ const taskFilter = args
   .map((label) => label.trim());
 const modeArg = args.find((arg) => arg.startsWith("--mode="))?.split("=")[1] ?? "legacy";
 const RESPONSE_SCHEMAS = {
-  comparison: legacyComparisonContentSchema,
-  package: legacyPackageSummarySchema,
-  category: legacyCategoryOverviewSchema,
+  comparison: comparisonContentSchema,
+  package: packageSummarySchema,
+  category: categoryOverviewSchema,
 };
 const modelList =
   args
