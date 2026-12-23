@@ -8,7 +8,7 @@ import {
 } from "../src/lib/schema";
 import { sql } from "drizzle-orm";
 import { fetchWithRetry, delay, encodePackageName, parseGithubUrl } from "./lib/api";
-import { buildCategoryClassificationPrompt } from "./lib/prompts";
+import { buildCategoryClassificationPrompt } from "./lib/candidate-prompts";
 import { callModel, getUsageStats } from "./lib/openai";
 import { resolveModel } from "./lib/ai-overrides";
 import { categoryClassificationSchema } from "./lib/ai-response-schemas";

@@ -14,7 +14,7 @@ import {
   buildCandidateEvaluationPrompt,
   type CandidateForEval,
   type CategoryContext,
-} from "./prompts";
+} from "./candidate-prompts";
 
 const MAX_BAKEOFF_COST = 1;
 

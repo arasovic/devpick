@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import {
   buildCandidateEvaluationPrompt,
   buildCategoryClassificationPrompt,
+} from "../lib/candidate-prompts";
+import { sanitizePromptMetadata } from "../lib/prompt-metadata";
+import {
   buildCategoryOverviewPrompt,
   buildComparisonPrompt,
   buildPackageSummaryPrompt,
-  sanitizePromptMetadata,
 } from "../lib/prompts";
 import { buildComparisonContext } from "../lib/ai-overrides";
 

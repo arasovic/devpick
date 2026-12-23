@@ -11,8 +11,8 @@ import {
   packageCategories,
   packages,
 } from "../../src/lib/schema";
+import { buildCategoryClassificationPrompt } from "../lib/candidate-prompts";
 import {
-  buildCategoryClassificationPrompt,
   buildCategoryOverviewPrompt,
   buildComparisonPrompt,
   buildPackageSummaryPrompt,

@@ -4,11 +4,13 @@ import { buildShapeCorrectionPrompt } from "../lib/ai-content-shape";
 import {
   buildCandidateEvaluationPrompt,
   buildCategoryClassificationPrompt,
+  type CandidateForEval,
+  type CategoryContext,
+} from "../lib/candidate-prompts";
+import {
   buildCategoryOverviewPrompt,
   buildComparisonPrompt,
   buildPackageSummaryPrompt,
-  type CandidateForEval,
-  type CategoryContext,
   type PackageData,
 } from "../lib/prompts";
 
