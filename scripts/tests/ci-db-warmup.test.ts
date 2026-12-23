@@ -9,7 +9,7 @@ const entrypoints = [
   { file: "scripts/collect-bundle-local.ts", indirectDbAccess: "await getTargetPackages()" },
   {
     file: "scripts/lib/ai-content-generation.ts",
-    entrypoint: "export async function runLegacyAiGeneration()",
+    entrypoint: "export async function runAiContentGeneration()",
     indirectDbAccess: "await ensureComparisonPairs(db)",
   },
   { file: "scripts/audit-comparisons.ts" },

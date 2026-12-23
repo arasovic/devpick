@@ -7,7 +7,7 @@ import {
   validatePackageSummaryContent,
 } from "../lib/ai-content-shape";
 import { validateMetricClaims, type PackageData } from "../lib/prompts";
-import { legacyComparisonContentSchema } from "../lib/legacy-ai-response-schemas";
+import { comparisonContentSchema } from "../lib/ai-response-schemas";
 import { formatBulletList, formatProse } from "../../src/lib/format";
 
 const repeatedWords = (count: number) =>
@@ -71,7 +71,7 @@ assert.deepEqual(
 assert.deepEqual(validateCategoryOverviewContent({ overview: repeatedWords(80) }).valid, false);
 assert.deepEqual(validateCategoryOverviewContent({ overview: repeatedWords(160) }).valid, true);
 
-assert.throws(() => legacyComparisonContentSchema.parse({ verdict: 42, criteria: [] }));
+assert.throws(() => comparisonContentSchema.parse({ verdict: 42, criteria: [] }));
 
 assert.equal(
   validateComparisonContent(

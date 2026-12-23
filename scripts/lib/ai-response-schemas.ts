@@ -39,3 +39,40 @@ export function createEvaluationResponseSchema(
     summary: z.string(),
   });
 }
+
+export const comparisonContentInputSchema = z.object({
+  verdict: z.unknown().optional(),
+  criteria: z.unknown().optional(),
+});
+
+export const comparisonContentSchema = z.object({
+  verdict: z.string(),
+  criteria: z.record(
+    z.string(),
+    z.object({
+      a: z.string(),
+      b: z.string(),
+      winner: z.enum(["a", "b", "tie"]),
+    })
+  ),
+});
+
+export const packageSummaryInputSchema = z.object({
+  summary: z.unknown().optional(),
+  whenToUse: z.unknown().optional(),
+  whenNotToUse: z.unknown().optional(),
+});
+
+export const packageSummarySchema = z.object({
+  summary: z.string(),
+  whenToUse: z.string(),
+  whenNotToUse: z.string(),
+});
+
+export const categoryOverviewInputSchema = z.object({
+  overview: z.unknown().optional(),
+});
+
+export const categoryOverviewSchema = z.object({
+  overview: z.string(),
+});
