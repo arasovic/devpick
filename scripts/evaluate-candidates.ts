@@ -14,7 +14,7 @@ import {
   buildCandidateEvaluationPrompt,
   type CandidateForEval,
   type CategoryContext,
-} from "./lib/prompts";
+} from "./lib/candidate-prompts";
 import { resolveModel } from "./lib/ai-overrides";
 import { writeFileSync } from "fs";
 import { resolve } from "path";
