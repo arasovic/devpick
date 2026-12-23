@@ -2,12 +2,14 @@ import "dotenv/config";
 import { readFileSync } from "node:fs";
 import { buildClosedCandidateDecisionFinalization } from "./lib/candidate-decision-finalization";
 import { persistCandidateStatusUpdates } from "./lib/candidate-status-persistence";
+import { db, warmupDb } from "./lib/db";
 import { writeStepSummary } from "./lib/step-summary";
 
 async function main() {
   const report = JSON.parse(readFileSync("data/candidates.json", "utf8"));
   const finalization = buildClosedCandidateDecisionFinalization(report, new Date());
   const finalizedCount = await persistCandidateStatusUpdates(
+    { db, warmupDb },
     finalization.updates,
     finalization.revision,
     "closed PR finalization did not match every candidate decision"

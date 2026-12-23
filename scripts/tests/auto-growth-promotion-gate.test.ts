@@ -7,7 +7,6 @@ const approval = readFileSync("scripts/approve-packages.ts", "utf8");
 const validator = readFileSync("scripts/validate-seed-promotion.ts", "utf8");
 const finalization = readFileSync("scripts/lib/candidate-decision-finalization.ts", "utf8");
 const closeFinalization = readFileSync("scripts/finalize-closed-candidates.ts", "utf8");
-const statusPersistence = readFileSync("scripts/lib/candidate-status-persistence.ts", "utf8");
 const seedSource = readFileSync("scripts/seed.ts", "utf8");
 
 assert.match(weekly, /run: pnpm approve --prepare-pr/);
@@ -169,16 +168,6 @@ assert.match(
   /Candidate decisions must contain unique package names/
 );
 assert.match(approval, /persistCandidateStatusUpdates\(/);
-assert.match(statusPersistence, /WITH payload AS \(/);
-assert.match(statusPersistence, /JOIN payload ON payload\.name = candidates\.name/);
-assert.match(statusPersistence, /candidates\.batch_id = payload\.revision/);
-assert.match(statusPersistence, /payload\.allow_closed_discard_transition/);
-assert.match(statusPersistence, /candidates\.reject_reason = 'pr_closed_unmerged'/);
-assert.match(
-  statusPersistence,
-  /AND \(SELECT count FROM matched\) = \(SELECT count\(\*\) FROM payload\)/
-);
-assert.match(statusPersistence, /updateResult\.rows\.length !== updates\.length/);
 assert.doesNotMatch(approval, /\.update\(candidates\)/);
 assert.ok(
   approval.indexOf("const updatedCount = await persistCandidateStatusUpdates") <

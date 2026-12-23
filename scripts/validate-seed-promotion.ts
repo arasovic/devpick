@@ -7,6 +7,7 @@ import {
   buildCandidateDecisionFinalization,
 } from "./lib/candidate-decision-finalization";
 import { persistCandidateStatusUpdates } from "./lib/candidate-status-persistence";
+import { db, warmupDb } from "./lib/db";
 
 async function main() {
   const args = process.argv.slice(2);
@@ -31,6 +32,7 @@ async function main() {
 
   if (finalization.updates.length > 0) {
     const finalizedCount = await persistCandidateStatusUpdates(
+      { db, warmupDb },
       finalization.updates,
       finalization.revision,
       "candidate decision finalization did not match every report row",
