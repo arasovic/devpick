@@ -7,39 +7,39 @@ import {
   getPackageData,
   getWeeklyDownloadMap,
   type GenerationDb,
-} from "../lib/ai-generation-support";
-import { buildCategoryClassificationPrompt } from "../lib/candidate-prompts";
+} from "../lib/ai/ai-generation-support";
+import { buildCategoryClassificationPrompt } from "../lib/discovery/candidate-prompts";
 import {
   buildCategoryOverviewPrompt,
   buildComparisonPrompt,
   buildPackageSummaryPrompt,
   type PackageData,
-} from "../lib/prompts";
+} from "../lib/ai/prompts";
 import {
   categoryClassificationSchema,
   categoryOverviewSchema,
   comparisonContentSchema,
   packageSummarySchema,
-} from "../lib/ai-response-schemas";
+} from "../lib/ai/ai-response-schemas";
 import {
   validateCategoryOverviewContent,
   validateComparisonContent,
   validatePackageSummaryContent,
-} from "../lib/ai-content-shape";
+} from "../lib/ai/ai-content-shape";
 import {
   getCategoryOverride,
   getComparisonOverride,
   getPackageOverride,
   mergeContext,
   type ReasoningEffort,
-} from "../lib/ai-overrides";
+} from "../lib/ai/ai-overrides";
 import {
   costForTokens,
   estimateInputTokens,
   exceedsCostCap,
   parseModelBakeoffOptions,
   type ModelBakeoffOptions,
-} from "../lib/model-bakeoff";
+} from "../lib/ai/model-bakeoff";
 
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 

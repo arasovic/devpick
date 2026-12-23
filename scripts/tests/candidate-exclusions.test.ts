@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildCandidateExclusionSets, loadBlocklist } from "../lib/candidate-exclusions";
+import { buildCandidateExclusionSets, loadBlocklist } from "../lib/discovery/candidate-exclusions";
 
 const { candidateNames, blockedNames } = buildCandidateExclusionSets(
   [

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseBudgetLimit } from "../lib/openai";
+import { parseBudgetLimit } from "../lib/ai/openai";
 
 const packageJson = JSON.parse(readFileSync("package.json", "utf8")) as {
   engines?: { node?: string };

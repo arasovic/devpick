@@ -3,8 +3,8 @@ import {
   assertApprovedPackagesMatchSeed,
   buildCandidateDecisionFinalization,
   buildClosedCandidateDecisionFinalization,
-} from "../lib/candidate-decision-finalization";
-import { buildCandidateStatusPersistencePayload } from "../lib/candidate-status-updates";
+} from "../lib/discovery/candidate-decision-finalization";
+import { buildCandidateStatusPersistencePayload } from "../lib/discovery/candidate-status-updates";
 
 const reviewedAt = new Date("2026-07-13T00:00:00.000Z");
 const revision = "eval:00000000-0000-4000-8000-000000000001";

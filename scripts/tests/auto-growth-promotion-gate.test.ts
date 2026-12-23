@@ -5,7 +5,10 @@ const weekly = readFileSync(".github/workflows/weekly-discovery.yml", "utf8");
 const nightly = readFileSync(".github/workflows/nightly-update.yml", "utf8");
 const approval = readFileSync("scripts/approve-packages.ts", "utf8");
 const validator = readFileSync("scripts/validate-seed-promotion.ts", "utf8");
-const finalization = readFileSync("scripts/lib/candidate-decision-finalization.ts", "utf8");
+const finalization = readFileSync(
+  "scripts/lib/discovery/candidate-decision-finalization.ts",
+  "utf8"
+);
 const closeFinalization = readFileSync("scripts/finalize-closed-candidates.ts", "utf8");
 const seedSource = readFileSync("scripts/seed.ts", "utf8");
 
@@ -164,7 +167,7 @@ assert.match(approval, /buildCandidateStatusUpdates\(/);
 assert.match(approval, /if \(!preparePr\) \{/);
 assert.match(approval, /Prepared: data\/candidates\.json/);
 assert.match(
-  readFileSync("scripts/lib/candidate-status-updates.ts", "utf8"),
+  readFileSync("scripts/lib/discovery/candidate-status-updates.ts", "utf8"),
   /Candidate decisions must contain unique package names/
 );
 assert.match(approval, /persistCandidateStatusUpdates\(/);

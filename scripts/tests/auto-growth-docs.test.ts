@@ -5,11 +5,14 @@ const englishGuide = readFileSync("docs/auto-growth.md", "utf8");
 const weeklyWorkflow = readFileSync(".github/workflows/weekly-discovery.yml", "utf8");
 const nightlyWorkflow = readFileSync(".github/workflows/nightly-update.yml", "utf8");
 const discoverySource = readFileSync("scripts/discover-packages.ts", "utf8");
-const targetingSource = readFileSync("scripts/lib/discovery-targeting.ts", "utf8");
-const evaluationSelectionSource = readFileSync("scripts/lib/evaluation-selection.ts", "utf8");
+const targetingSource = readFileSync("scripts/lib/discovery/discovery-targeting.ts", "utf8");
+const evaluationSelectionSource = readFileSync(
+  "scripts/lib/discovery/evaluation-selection.ts",
+  "utf8"
+);
 const promotionSource = readFileSync("scripts/validate-seed-promotion.ts", "utf8");
 const closeFinalizationSource = readFileSync("scripts/finalize-closed-candidates.ts", "utf8");
-const openAiSource = readFileSync("scripts/lib/openai.ts", "utf8");
+const openAiSource = readFileSync("scripts/lib/ai/openai.ts", "utf8");
 const modelConfig = JSON.parse(readFileSync("data/ai-overrides.json", "utf8"));
 
 assert.match(weeklyWorkflow, /cron: "0 6 \* \* 1"/);

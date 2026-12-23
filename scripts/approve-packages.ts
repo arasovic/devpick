@@ -2,15 +2,15 @@ import "dotenv/config";
 import { readFileSync, writeFileSync, existsSync } from "fs";
 import { resolve } from "path";
 import { execSync, execFileSync } from "child_process";
-import { FILTER_LABELS, filterCandidate } from "./lib/package-filter";
+import { FILTER_LABELS, filterCandidate } from "./lib/discovery/package-filter";
 import { writeStepOutput, writeStepSummary, emitWarningAnnotation } from "./lib/step-summary";
-import { parseApprovalOptions } from "./lib/approval-options";
-import { runApprovalProduction } from "./lib/approval-production";
-import { buildCandidateStatusUpdates } from "./lib/candidate-status-updates";
-import { persistCandidateStatusUpdates } from "./lib/candidate-status-persistence";
+import { parseApprovalOptions } from "./lib/discovery/approval-options";
+import { runApprovalProduction } from "./lib/discovery/approval-production";
+import { buildCandidateStatusUpdates } from "./lib/discovery/candidate-status-updates";
+import { persistCandidateStatusUpdates } from "./lib/discovery/candidate-status-persistence";
 import { db, warmupDb } from "./lib/db";
-import { MAX_PACKAGES_PER_CATEGORY } from "./lib/discovery-targeting";
-import { loadBlocklist } from "./lib/candidate-exclusions";
+import { MAX_PACKAGES_PER_CATEGORY } from "./lib/discovery/discovery-targeting";
+import { loadBlocklist } from "./lib/discovery/candidate-exclusions";
 
 interface CandidateEntry {
   name: string;

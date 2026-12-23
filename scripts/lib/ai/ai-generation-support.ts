@@ -1,7 +1,7 @@
 import * as readline from "node:readline";
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { makeComparisonSlug } from "../../src/lib/comparison-slug";
-import { packageCategoryOrder, weeklyDownloadsWindow } from "../../src/lib/downloads";
+import { makeComparisonSlug } from "../../../src/lib/comparison-slug";
+import { packageCategoryOrder, weeklyDownloadsWindow } from "../../../src/lib/downloads";
 import {
   bundleStats,
   categories,
@@ -10,12 +10,12 @@ import {
   githubStats,
   packageCategories,
   packages,
-} from "../../src/lib/schema";
+} from "../../../src/lib/schema";
 import { getEffectiveTier, getPackageOverride } from "./ai-overrides";
-import { delay } from "./api";
+import { delay } from "../api";
 import type { PackageData } from "./prompts";
 
-export type GenerationDb = (typeof import("./db"))["db"];
+export type GenerationDb = (typeof import("../db"))["db"];
 
 export interface GenerationArgs {
   dryRun: boolean;

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { isCategoryContentStale } from "../lib/ai-staleness";
+import { isCategoryContentStale } from "../lib/ai/ai-staleness";
 
 const now = Date.UTC(2026, 11, 17);
 const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;

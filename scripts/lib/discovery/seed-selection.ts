@@ -1,4 +1,4 @@
-import { parseNamesArgument } from "./cli-args";
+import { parseNamesArgument } from "../cli-args";
 
 export function selectSeedPackageNames(allPackageNames: string[], args: string[]): string[] {
   const namesArgument = parseNamesArgument(args);

@@ -1,18 +1,18 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { buildShapeCorrectionPrompt } from "../lib/ai-content-shape";
+import { buildShapeCorrectionPrompt } from "../lib/ai/ai-content-shape";
 import {
   buildCandidateEvaluationPrompt,
   buildCategoryClassificationPrompt,
   type CandidateForEval,
   type CategoryContext,
-} from "../lib/candidate-prompts";
+} from "../lib/discovery/candidate-prompts";
 import {
   buildCategoryOverviewPrompt,
   buildComparisonPrompt,
   buildPackageSummaryPrompt,
   type PackageData,
-} from "../lib/prompts";
+} from "../lib/ai/prompts";
 
 interface Prompt {
   system: string;

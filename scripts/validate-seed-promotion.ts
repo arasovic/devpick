@@ -1,12 +1,15 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { getSeedPromotionCategoryDeltas, validateSeedPromotion } from "./lib/seed-promotion";
+import {
+  getSeedPromotionCategoryDeltas,
+  validateSeedPromotion,
+} from "./lib/discovery/seed-promotion";
 import { writeStepOutput, writeStepSummary } from "./lib/step-summary";
 import {
   assertApprovedPackagesMatchSeed,
   buildCandidateDecisionFinalization,
-} from "./lib/candidate-decision-finalization";
-import { persistCandidateStatusUpdates } from "./lib/candidate-status-persistence";
+} from "./lib/discovery/candidate-decision-finalization";
+import { persistCandidateStatusUpdates } from "./lib/discovery/candidate-status-persistence";
 import { db, warmupDb } from "./lib/db";
 
 async function main() {

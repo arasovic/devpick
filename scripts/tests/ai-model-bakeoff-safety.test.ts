@@ -6,7 +6,7 @@ import {
   estimateInputTokens,
   exceedsCostCap,
   parseModelBakeoffOptions,
-} from "../lib/model-bakeoff";
+} from "../lib/ai/model-bakeoff";
 
 const harness = "scripts/tests/ai-model-bakeoff.test.ts";
 

@@ -1,5 +1,5 @@
 export const MAX_PACKAGES_PER_CATEGORY = 12;
-import { parsePositiveInteger } from "./cli-args";
+import { parsePositiveInteger } from "../cli-args";
 export const DEFAULT_DISCOVERY_CATEGORY_BUDGET = 12;
 export const DEFAULT_DISCOVERY_DETAIL_BUDGET = 60;
 export const MAX_DISCOVERY_SEARCH_TERMS_PER_CATEGORY = 2;

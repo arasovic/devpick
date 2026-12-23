@@ -4,7 +4,7 @@ import {
   parseEvaluationOptions,
   selectEvaluationDecisions,
   type EvaluationDecision,
-} from "../lib/evaluation-selection";
+} from "../lib/discovery/evaluation-selection";
 
 assert.deepEqual(parseEvaluationOptions([], undefined, 3), { dryRun: false, maxApprove: 3 });
 assert.deepEqual(parseEvaluationOptions(["--", "--dry-run", "--max", "2"], "4", 3), {

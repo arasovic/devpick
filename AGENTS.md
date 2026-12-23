@@ -91,6 +91,7 @@ Single source of truth: `<Base contentWidth="X">` prop. Page-type → width:
 - Handle missing data gracefully — never show empty pages
 - Client-side search with Fuse.js (no server-side search)
 - All comparison slugs alphabetically ordered (redux-vs-zustand, not zustand-vs-redux)
+- `scripts/lib` is grouped by domain: `ai/`, `collect/`, `discovery/`. A module used by more than one domain and owned by none stays at the root. `discovery/` may import from `ai/`; no other import crosses domains.
 - Workflow scripts must be portable across macOS/BSD and Linux. Avoid GNU-only CLI flags such as `grep -P`; prefer Node for structured extraction, and do not hardcode generated chunk filenames like `sitemap-0.xml`.
 
 ## AI Content Rules

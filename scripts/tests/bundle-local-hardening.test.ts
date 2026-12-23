@@ -8,7 +8,7 @@ import {
   getBundleInstallEnv,
   isFile,
   resolvePackageEntryPath,
-} from "../lib/bundle-local-hardening";
+} from "../lib/collect/bundle-local-hardening";
 
 const packageRoot = join(process.cwd(), "node_modules", "example");
 const existingPaths = new Set([

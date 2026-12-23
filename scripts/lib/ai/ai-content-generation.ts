@@ -6,7 +6,7 @@ import {
   packageAiContent,
   categories,
   packageCategories,
-} from "../../src/lib/schema";
+} from "../../../src/lib/schema";
 import {
   callModel,
   validateModel,
@@ -47,7 +47,7 @@ import {
   sameModel,
   type ResolvedModel,
 } from "./ai-overrides";
-import { delay, runWithConcurrency } from "./api";
+import { delay, runWithConcurrency } from "../api";
 import {
   confirm,
   dbRetry,
@@ -60,7 +60,7 @@ import {
   type GenerationDb,
 } from "./ai-generation-support";
 import { isCategoryContentStale } from "./ai-staleness";
-import { emitWarningAnnotation } from "./step-summary";
+import { emitWarningAnnotation } from "../step-summary";
 
 let db: GenerationDb;
 
@@ -556,7 +556,7 @@ async function generateCategoryOverviews(
 }
 
 export async function runAiContentGeneration() {
-  const { db: lazyDb, warmupDb } = await import("./db");
+  const { db: lazyDb, warmupDb } = await import("../db");
   db = lazyDb;
   const mainStart = Date.now();
   console.info("=== AI Content Generation ===");

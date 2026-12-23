@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { readFileSync } from "node:fs";
-import { buildClosedCandidateDecisionFinalization } from "./lib/candidate-decision-finalization";
-import { persistCandidateStatusUpdates } from "./lib/candidate-status-persistence";
+import { buildClosedCandidateDecisionFinalization } from "./lib/discovery/candidate-decision-finalization";
+import { persistCandidateStatusUpdates } from "./lib/discovery/candidate-status-persistence";
 import { db, warmupDb } from "./lib/db";
 import { writeStepSummary } from "./lib/step-summary";
 
