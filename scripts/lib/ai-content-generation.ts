@@ -30,13 +30,13 @@ import {
   type PackageSummaryContent,
 } from "./ai-content-shape";
 import {
-  legacyCategoryOverviewInputSchema,
-  legacyCategoryOverviewSchema,
-  legacyComparisonContentInputSchema,
-  legacyComparisonContentSchema,
-  legacyPackageSummaryInputSchema,
-  legacyPackageSummarySchema,
-} from "./legacy-ai-response-schemas";
+  categoryOverviewInputSchema,
+  categoryOverviewSchema,
+  comparisonContentInputSchema,
+  comparisonContentSchema,
+  packageSummaryInputSchema,
+  packageSummarySchema,
+} from "./ai-response-schemas";
 import {
   loadOverrides,
   buildComparisonContext,
@@ -72,7 +72,7 @@ const {
   only: ONLY,
 } = parseGenerationArgs(process.argv.slice(2));
 
-function resolveLegacyModel(packageNames: string[]): ResolvedModel {
+function resolveGenerationModel(packageNames: string[]): ResolvedModel {
   return resolveModel(getEffectiveTier(packageNames));
 }
 
@@ -121,7 +121,7 @@ async function findStaleComparisons() {
   const packageFor = (id: number | null) => (id === null ? undefined : pkgMap.get(id));
   const isModelStale = (row: (typeof rows)[number]) => {
     const names = [packageFor(row.packageAId)?.name, packageFor(row.packageBId)?.name];
-    const expectedModel = resolveLegacyModel(names.filter((name) => name !== undefined)).model;
+    const expectedModel = resolveGenerationModel(names.filter((name) => name !== undefined)).model;
     return !sameModel(row.aiModel, expectedModel);
   };
 
@@ -158,7 +158,7 @@ async function findStalePackages() {
     .filter((pkg) => {
       const ai = existingMap.get(pkg.id);
       if (FORCE || !ai) return true;
-      if (!sameModel(ai.aiModel, resolveLegacyModel([pkg.name]).model)) {
+      if (!sameModel(ai.aiModel, resolveGenerationModel([pkg.name]).model)) {
         modelStale++;
         return true;
       }
@@ -187,7 +187,7 @@ async function findStaleCategories() {
     memberNames.set(categoryId, [...(memberNames.get(categoryId) ?? []), name]);
   }
   const isModelStale = (category: (typeof allCats)[number]) =>
-    !sameModel(category.aiModel, resolveLegacyModel(memberNames.get(category.id) ?? []).model);
+    !sameModel(category.aiModel, resolveGenerationModel(memberNames.get(category.id) ?? []).model);
   const isExpired = (category: (typeof allCats)[number]) =>
     isCategoryContentStale(category.generatedAt, Date.now());
   const stale = FORCE
@@ -301,7 +301,7 @@ async function generateComparisons(
         const [pkgARow] = await db.select().from(packages).where(eq(packages.id, row.packageAId!));
         const [pkgBRow] = await db.select().from(packages).where(eq(packages.id, row.packageBId!));
 
-        const modelConfig = resolveLegacyModel([pkgARow.name, pkgBRow.name]);
+        const modelConfig = resolveGenerationModel([pkgARow.name, pkgBRow.name]);
         const context = buildComparisonContext(row.slug, pkgARow.name, pkgBRow.name);
         console.info(
           `  [${i + 1}/${totalThisRound}] ${row.slug} — ${modelConfig.model}${context ? " +context" : ""}`
@@ -316,7 +316,7 @@ async function generateComparisons(
         const generated = await generateWithContentValidation<ComparisonContent>(
           prompt,
           modelConfig,
-          legacyComparisonContentInputSchema,
+          comparisonContentInputSchema,
           (content) => validateComparisonContent(content, pkgAData, pkgBData),
           `[${i + 1}/${totalThisRound}] ${row.slug}`
         );
@@ -330,7 +330,7 @@ async function generateComparisons(
           return;
         }
 
-        const data = legacyComparisonContentSchema.parse(generated.data);
+        const data = comparisonContentSchema.parse(generated.data);
         const { model, usage } = generated;
 
         await dbRetry(() =>
@@ -395,7 +395,7 @@ async function generatePackageSummaries(staleIds: number[]) {
       const [pkgRow] = await db.select().from(packages).where(eq(packages.id, pkgId));
 
       const override = getPackageOverride(pkgRow.name);
-      const modelConfig = resolveLegacyModel([pkgRow.name]);
+      const modelConfig = resolveGenerationModel([pkgRow.name]);
       console.info(
         `  [${i + 1}/${staleIds.length}] ${pkgRow.name} — ${modelConfig.model}${override?.context ? " +context" : ""}`
       );
@@ -405,7 +405,7 @@ async function generatePackageSummaries(staleIds: number[]) {
       const generated = await generateWithContentValidation<PackageSummaryContent>(
         prompt,
         modelConfig,
-        legacyPackageSummaryInputSchema,
+        packageSummaryInputSchema,
         validatePackageSummaryContent,
         `[${i + 1}/${staleIds.length}] ${pkgRow.name}`
       );
@@ -419,7 +419,7 @@ async function generatePackageSummaries(staleIds: number[]) {
         continue;
       }
 
-      const data = legacyPackageSummarySchema.parse(generated.data);
+      const data = packageSummarySchema.parse(generated.data);
       const { model, usage } = generated;
 
       await dbRetry(() =>
@@ -495,7 +495,7 @@ async function generateCategoryOverviews(
       }));
 
       const catOverride = getCategoryOverride(cat.slug);
-      const modelConfig = resolveLegacyModel(pkgRows.map((p) => p.name));
+      const modelConfig = resolveGenerationModel(pkgRows.map((p) => p.name));
       console.info(
         `  [${i + 1}/${staleCats.length}] ${cat.slug} — ${pkgRows.length} pkgs, ${modelConfig.model}${catOverride?.context ? " +context" : ""}`
       );
@@ -503,7 +503,7 @@ async function generateCategoryOverviews(
       const generated = await generateWithContentValidation<CategoryOverviewContent>(
         prompt,
         modelConfig,
-        legacyCategoryOverviewInputSchema,
+        categoryOverviewInputSchema,
         validateCategoryOverviewContent,
         `[${i + 1}/${staleCats.length}] ${cat.slug}`
       );
@@ -517,7 +517,7 @@ async function generateCategoryOverviews(
         continue;
       }
 
-      const data = legacyCategoryOverviewSchema.parse(generated.data);
+      const data = categoryOverviewSchema.parse(generated.data);
       const { model, usage } = generated;
 
       await dbRetry(() =>
@@ -555,7 +555,7 @@ async function generateCategoryOverviews(
   return { success, errors };
 }
 
-export async function runLegacyAiGeneration() {
+export async function runAiContentGeneration() {
   const { db: lazyDb, warmupDb } = await import("./db");
   db = lazyDb;
   const mainStart = Date.now();

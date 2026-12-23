@@ -7,7 +7,7 @@ import {
   validatePackageSummaryContent,
 } from "../lib/ai-content-shape";
 import { validateMetricClaims, type PackageData } from "../lib/prompts";
-import { legacyComparisonContentSchema } from "../lib/legacy-ai-response-schemas";
+import { comparisonContentSchema } from "../lib/ai-response-schemas";
 import { formatBulletList, formatProse } from "../../src/lib/format";
 
 const repeatedWords = (count: number) =>
@@ -71,7 +71,7 @@ assert.deepEqual(
 assert.deepEqual(validateCategoryOverviewContent({ overview: repeatedWords(80) }).valid, false);
 assert.deepEqual(validateCategoryOverviewContent({ overview: repeatedWords(160) }).valid, true);
 
-assert.throws(() => legacyComparisonContentSchema.parse({ verdict: 42, criteria: [] }));
+assert.throws(() => comparisonContentSchema.parse({ verdict: 42, criteria: [] }));
 
 assert.equal(
   validateComparisonContent(
@@ -186,7 +186,7 @@ assert.equal(corrected.maxTokens, 100);
 assert.match(corrected.user, /CONTENT SHAPE CORRECTION REQUIRED/);
 assert.match(corrected.user, /Regenerate the ENTIRE JSON response/);
 
-const generatorSource = readFileSync("scripts/lib/legacy-ai-content.ts", "utf8");
+const generatorSource = readFileSync("scripts/lib/ai-content-generation.ts", "utf8");
 
 assert.match(generatorSource, /validateComparisonContent/);
 assert.match(generatorSource, /validatePackageSummaryContent/);

@@ -31,7 +31,7 @@ const yesGuard = source.indexOf("if (!yes)");
 const dbImport = source.indexOf('await import("../lib/db")');
 assert.ok(modeGuard >= 0 && modeGuard < yesGuard && yesGuard < dbImport);
 assert.match(source, /violations=\$\{JSON\.stringify\(violations\)\}/);
-assert.match(source, /legacyComparisonContentSchema/);
+assert.match(source, /comparisonContentSchema/);
 assert.match(source, /modeArg === "classification"/);
 assert.match(source, /categoryClassificationSchema\.safeParse/);
 assert.match(source, /const pass = finishReason === "stop" && correct;/);
