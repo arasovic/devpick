@@ -15,7 +15,7 @@ for (const [file, source] of [
   assert.doesNotMatch(source, /current_date/, file);
 }
 
-const legacyGenerator = readFileSync("scripts/lib/legacy-ai-content.ts", "utf8");
+const legacyGenerator = readFileSync("scripts/lib/ai-content-generation.ts", "utf8");
 assert.match(legacyGenerator, /const weeklyDownloadsByPackage = await getWeeklyDownloadMap\(/);
 assert.doesNotMatch(legacyGenerator, /getWeeklyDownloads\(/);
 assert.doesNotMatch(legacyGenerator, /function getWeeklyDownloadMap/);

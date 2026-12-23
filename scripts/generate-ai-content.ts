@@ -1,5 +1,5 @@
 import { assertKnownGenerationArgs } from "./lib/ai-generation-support";
-import { runLegacyAiGeneration } from "./lib/legacy-ai-content";
+import { runLegacyAiGeneration } from "./lib/ai-content-generation";
 
 async function main() {
   assertKnownGenerationArgs(process.argv.slice(2));
