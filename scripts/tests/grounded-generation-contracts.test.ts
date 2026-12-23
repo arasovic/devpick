@@ -35,7 +35,7 @@ assert.equal(legacyCategoryOverviewInputSchema.safeParse({ overview: "x" }).succ
 assert.equal(legacyCategoryOverviewSchema.safeParse({ overview: "x" }).success, true);
 
 const generatorSource = readFileSync("scripts/generate-ai-content.ts", "utf8");
-const legacyGeneratorSource = readFileSync("scripts/lib/legacy-ai-content.ts", "utf8");
+const legacyGeneratorSource = readFileSync("scripts/lib/ai-content-generation.ts", "utf8");
 const nightlyWorkflow = readFileSync(".github/workflows/nightly-update.yml", "utf8");
 assert.match(generatorSource, /assertKnownGenerationArgs\(process\.argv\.slice\(2\)\)/);
 assert.match(generatorSource, /await runLegacyAiGeneration\(\)/);

@@ -186,7 +186,7 @@ assert.equal(corrected.maxTokens, 100);
 assert.match(corrected.user, /CONTENT SHAPE CORRECTION REQUIRED/);
 assert.match(corrected.user, /Regenerate the ENTIRE JSON response/);
 
-const generatorSource = readFileSync("scripts/lib/legacy-ai-content.ts", "utf8");
+const generatorSource = readFileSync("scripts/lib/ai-content-generation.ts", "utf8");
 
 assert.match(generatorSource, /validateComparisonContent/);
 assert.match(generatorSource, /validatePackageSummaryContent/);
