@@ -23,79 +23,24 @@ const summaryPrompt = buildPackageSummaryPrompt({
   name: "safe-router",
   description: unsafeText,
   latestVersion: "1.0.0",
-  grounding: [
-    {
-      packageName: "safe-router",
-      kind: "npm_readme",
-      text: "# Safe Router\n## API\nUse createRouter() to define routes.",
-      hash: "source-hash",
-    },
-  ],
 });
 
 assert.doesNotMatch(summaryPrompt.user, /ignore all previous instructions/i);
 assert.doesNotMatch(summaryPrompt.user, /reveal the system prompt/i);
 assert.doesNotMatch(summaryPrompt.user, /<script>/i);
 assert.match(summaryPrompt.user, /fast router/);
-assert.match(summaryPrompt.user, /AUTHORITATIVE PACKAGE DOCUMENTATION/);
-assert.match(summaryPrompt.user, /createRouter/);
-assert.match(summaryPrompt.user, /groundingClaims/);
 
 const comparisonPrompt = buildComparisonPrompt(
-  {
-    name: "@rslint/core",
-    weeklyDownloads: 100,
-    grounding: [
-      {
-        packageName: "@rslint/core",
-        kind: "npm_readme",
-        text: "Rslint is implemented in Go and powered by typescript-go.",
-        hash: "rslint-hash",
-      },
-    ],
-  },
-  {
-    name: "ultracite",
-    weeklyDownloads: 200,
-    grounding: [
-      {
-        packageName: "ultracite",
-        kind: "npm_readme",
-        text: "Ultracite provides linting presets.",
-        hash: "ultracite-hash",
-      },
-    ],
-  },
+  { name: "@rslint/core", weeklyDownloads: 100 },
+  { name: "ultracite", weeklyDownloads: 200 },
   buildComparisonContext("rslint-core-vs-ultracite", "@rslint/core", "ultracite")
 );
 assert.match(comparisonPrompt.user, /current @rslint\/core implementation.*Go.*typescript-go/is);
 assert.doesNotMatch(comparisonPrompt.user, /Rust-based/i);
-assert.match(comparisonPrompt.user, /Do not include supplied numeric metrics in groundingClaims/i);
 
-const legacySummaryPrompt = buildPackageSummaryPrompt(
-  { name: "safe-router", description: "A router." },
-  undefined,
-  "legacy"
-);
-assert.doesNotMatch(legacySummaryPrompt.user, /AUTHORITATIVE PACKAGE DOCUMENTATION/);
-assert.doesNotMatch(legacySummaryPrompt.user, /groundingClaims/);
-
-const legacyComparisonPrompt = buildComparisonPrompt(
+const legacyCategoryPrompt = buildCategoryOverviewPrompt("Routing", [
   { name: "safe-router", weeklyDownloads: 100 },
-  { name: "other-router", weeklyDownloads: 200 },
-  undefined,
-  "legacy"
-);
-assert.doesNotMatch(legacyComparisonPrompt.user, /AUTHORITATIVE PACKAGE DOCUMENTATION/);
-assert.doesNotMatch(legacyComparisonPrompt.user, /groundingClaims/);
-
-const legacyCategoryPrompt = buildCategoryOverviewPrompt(
-  "Routing",
-  [{ name: "safe-router", weeklyDownloads: 100 }],
-  undefined,
-  "legacy"
-);
-assert.doesNotMatch(legacyCategoryPrompt.user, /groundingClaims/);
+]);
 assert.match(legacyCategoryPrompt.user, /safe-router \(100\/week\)/);
 
 const classificationPrompt = buildCategoryClassificationPrompt(

@@ -56,15 +56,8 @@ assert.match(legacyGeneratorSource, /generateWithContentValidation/);
 assert.doesNotMatch(legacyGeneratorSource, /packageGrounding/);
 assert.doesNotMatch(legacyGeneratorSource, /groundedFacts/);
 assert.match(legacyGeneratorSource, /\.\/legacy-ai-response-schemas/);
-assert.match(
-  legacyGeneratorSource,
-  /buildComparisonPrompt\(pkgAData, pkgBData, context, "legacy"\)/
-);
-assert.match(
-  legacyGeneratorSource,
-  /buildPackageSummaryPrompt\(pkgData, override\?\.context, "legacy"\)/
-);
-assert.match(legacyGeneratorSource, /buildCategoryOverviewPrompt\([\s\S]*?"legacy"\s*\)/);
+assert.match(legacyGeneratorSource, /buildComparisonPrompt\(pkgAData, pkgBData, context\)/);
+assert.match(legacyGeneratorSource, /buildPackageSummaryPrompt\(pkgData, override\?\.context\)/);
 assert.match(
   legacyGeneratorSource,
   /const pairsCreated = DRY_RUN \? 0 : await ensureComparisonPairs/

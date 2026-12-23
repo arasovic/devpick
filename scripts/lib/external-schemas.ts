@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { parseSize } from "./api";
-import { MAX_RAW_README_CHARS } from "./package-grounding";
 
 const PG_INTEGER_MAX = 2_147_483_647;
 const pgIntegerSchema = z.number().int().min(0).max(PG_INTEGER_MAX);
@@ -131,10 +130,6 @@ const npmPackageDatesSchema = z.object({
   time: z.looseObject({ created: timestampSchema, modified: timestampSchema }),
 });
 
-const npmRegistryDocumentSchema = z
-  .object({ readme: z.string().max(MAX_RAW_README_CHARS).optional() })
-  .transform((value) => ({ readme: value.readme ?? null }));
-
 const npmPointDownloadSchema = z.object({ downloads: pgIntegerSchema });
 const npmDownloadRangeSchema = z
   .object({
@@ -188,35 +183,6 @@ const githubRepositorySchema = z
     archived: value.archived,
   }));
 
-function decodeBase64Utf8(value: string): string | null {
-  const compact = value.replace(/\s+/gu, "");
-  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u.test(compact)) {
-    return null;
-  }
-
-  try {
-    const bytes = Buffer.from(compact, "base64");
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    return null;
-  }
-}
-
-const githubReadmeContentSchema = z
-  .string()
-  .max(Math.ceil((MAX_RAW_README_CHARS * 4) / 3) + 10_000)
-  .refine((value) => decodeBase64Utf8(value) !== null, "README content must be valid base64 UTF-8")
-  .transform((value) => decodeBase64Utf8(value) ?? "");
-const githubReadmeSchema = z
-  .object({
-    content: githubReadmeContentSchema,
-    encoding: z.literal("base64"),
-    html_url: z.url().max(1000).nullable(),
-    size: z.number().int().min(0).max(MAX_RAW_README_CHARS),
-  })
-  .refine((value) => value.content.length <= MAX_RAW_README_CHARS, "README text is too large")
-  .transform((value) => ({ text: value.content, url: value.html_url, size: value.size }));
-
 const bundleSizeStringSchema = z.string().refine((value) => {
   const bytes = parseSize(value);
   return bytes !== null && bytes <= PG_INTEGER_MAX;
@@ -263,10 +229,6 @@ export function parseNpmRegistryPackage(value: unknown) {
   return parseExternal(npmRegistryPackageSchema, value, "npm registry package");
 }
 
-export function parseNpmRegistryDocument(value: unknown) {
-  return parseExternal(npmRegistryDocumentSchema, value, "npm registry document");
-}
-
 export function parseNpmPackageDates(value: unknown, version: string) {
   const { time } = parseExternal(npmPackageDatesSchema, value, "npm package dates");
   const versionPublished = timestampSchema.safeParse(time[version]);
@@ -294,10 +256,6 @@ export function parseNpmSearchResponse(value: unknown) {
 
 export function parseGitHubRepository(value: unknown) {
   return parseExternal(githubRepositorySchema, value, "GitHub repository");
-}
-
-export function parseGitHubReadme(value: unknown) {
-  return parseExternal(githubReadmeSchema, value, "GitHub README");
 }
 
 export function parseBundlejsResponse(value: unknown) {

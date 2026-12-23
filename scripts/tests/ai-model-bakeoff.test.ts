@@ -273,7 +273,7 @@ async function buildComparisonTask(slug: string): Promise<PromptTask> {
     pkgBContext ? `About ${pkgBRow.name}: ${pkgBContext}` : undefined,
     getComparisonOverride(slug)?.context
   );
-  const prompt = buildComparisonPrompt(packageA, packageB, context, "legacy");
+  const prompt = buildComparisonPrompt(packageA, packageB, context);
 
   return {
     kind: "comparison",
@@ -288,11 +288,7 @@ async function buildPackageTask(name: string): Promise<PromptTask> {
   const [pkgRow] = await db.select().from(packages).where(eq(packages.name, name)).limit(1);
   if (!pkgRow) throw new Error(`Package not found: ${name}`);
   const packageData = await getPackageData(pkgRow);
-  const prompt = buildPackageSummaryPrompt(
-    packageData,
-    getPackageOverride(name)?.context,
-    "legacy"
-  );
+  const prompt = buildPackageSummaryPrompt(packageData, getPackageOverride(name)?.context);
   return { kind: "package", label: name, ...prompt };
 }
 
@@ -315,8 +311,7 @@ async function buildCategoryTask(slug: string): Promise<PromptTask> {
   const prompt = buildCategoryOverviewPrompt(
     cat.name,
     packageList,
-    getCategoryOverride(slug)?.context,
-    "legacy"
+    getCategoryOverride(slug)?.context
   );
   return { kind: "category", label: slug, ...prompt };
 }
