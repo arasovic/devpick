@@ -2,7 +2,7 @@ import "dotenv/config";
 import { readFileSync, writeFileSync, existsSync } from "fs";
 import { resolve } from "path";
 import { execSync, execFileSync } from "child_process";
-import { filterCandidate, formatFilterReason } from "./lib/package-filter";
+import { FILTER_LABELS, filterCandidate } from "./lib/package-filter";
 import { writeStepOutput, writeStepSummary, emitWarningAnnotation } from "./lib/step-summary";
 import { parseApprovalOptions } from "./lib/approval-options";
 import { runApprovalProduction } from "./lib/approval-production";
@@ -170,7 +170,7 @@ async function main() {
       }
       const reason = filterCandidate(c.name, c.description, existingNames);
       if (reason) {
-        console.log(`  ⚠ ${c.name} → BLOCKED by smart filter (${formatFilterReason(reason)})`);
+        console.log(`  ⚠ ${c.name} → BLOCKED by smart filter (${FILTER_LABELS[reason]})`);
         filtered.push(c);
       }
     }

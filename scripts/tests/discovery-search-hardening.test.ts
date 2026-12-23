@@ -14,7 +14,7 @@ import {
   shouldWarnAboutDiscoveryRequests,
   shouldWarnAboutDiscoverySearch,
 } from "../lib/discovery-search";
-import { MAX_RETRY_DELAY_MS, fetchWithRetry, getRetryDelayMs } from "../lib/api";
+import { MAX_RETRY_DELAY_MS, fetchWithRetry, getRetryDelayMs, githubHeaders } from "../lib/api";
 
 assert.equal(DISCOVERY_DETAILS_DELAY_MS, 2500);
 assert.equal(DISCOVERY_SEARCH_DELAY_MS, 2500);
@@ -186,3 +186,6 @@ assert.deepEqual(independentPackageResponses.downloads, {
 assert.equal(shouldWarnAboutDiscoveryGithubStars(404), false);
 assert.equal(shouldWarnAboutDiscoveryGithubStars(403), true);
 assert.equal(shouldWarnAboutDiscoveryGithubStars(500), true);
+
+assert.equal(githubHeaders("test-token").Authorization, "Bearer test-token");
+assert.equal("Authorization" in githubHeaders(undefined), false);

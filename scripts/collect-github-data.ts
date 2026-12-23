@@ -2,7 +2,7 @@ import { db, warmupDb } from "./lib/db";
 import { parseNamesFilter } from "./lib/cli-args";
 import { packages, githubStats } from "../src/lib/schema";
 import { and, isNotNull, sql } from "drizzle-orm";
-import { delay, fetchWithRetry } from "./lib/api";
+import { delay, fetchWithRetry, githubHeaders } from "./lib/api";
 import { parseGitHubRepository } from "./lib/external-schemas";
 import { emitWarningAnnotation } from "./lib/step-summary";
 
@@ -13,10 +13,7 @@ if (!GITHUB_TOKEN) {
   process.exit(1);
 }
 
-const headers: HeadersInit = {
-  Accept: "application/vnd.github+json",
-  Authorization: `Bearer ${GITHUB_TOKEN}`,
-};
+const headers = githubHeaders(GITHUB_TOKEN);
 
 async function main() {
   const namesFilter = parseNamesFilter(process.argv.slice(2));

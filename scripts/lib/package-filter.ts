@@ -84,13 +84,26 @@ const STANDALONE_SIGNALS = [
   /\bfull[- ]?stack\b/i,
 ];
 
-export type FilterReason =
-  | "vendor_scope"
-  | "infra_suffix"
-  | "infra_description"
-  | "sub_package"
-  | "low_star_ratio"
-  | null;
+const MIN_NPM_SCORE = 0.3;
+const MIN_WEEKLY_DOWNLOADS = 10_000;
+
+export const FILTER_LABELS = {
+  types_package: "@types/* package",
+  vendor_scope: "Vendor/platform SDK",
+  infra_suffix: "Infra suffix",
+  infra_description: "Infra description",
+  sub_package: "Sub-package of existing",
+  low_popularity: `Low popularity (<${MIN_NPM_SCORE})`,
+  low_quality: `Low quality (<${MIN_NPM_SCORE})`,
+  already_exists: "Already in packages",
+  already_candidate: "Already a candidate",
+  blocked: "Blocklisted/rejected",
+  deprecated: "Deprecated",
+  low_downloads: `Low downloads (<${MIN_WEEKLY_DOWNLOADS / 1000}K/wk)`,
+  low_star_ratio: "Inflated downloads",
+};
+
+export type FilterReason = keyof typeof FILTER_LABELS;
 
 function getScope(name: string): string | null {
   if (!name.startsWith("@")) return null;
@@ -142,7 +155,7 @@ function isSubPackageOf(candidateName: string, existingNames: Set<string>): bool
   return false;
 }
 
-function hasLowStarRatio(weeklyDownloads: number, stars: number | null): boolean {
+export function hasLowStarRatio(weeklyDownloads: number, stars: number | null): boolean {
   if (stars === null) return false;
   if (weeklyDownloads < 100_000) return false;
   const ratio = stars / (weeklyDownloads / 1000);
@@ -152,10 +165,8 @@ function hasLowStarRatio(weeklyDownloads: number, stars: number | null): boolean
 export function filterCandidate(
   name: string,
   description: string,
-  existingNames: Set<string>,
-  weeklyDownloads?: number,
-  stars?: number | null
-): FilterReason {
+  existingNames: Set<string>
+): FilterReason | null {
   if (isVendorScope(name)) return "vendor_scope";
 
   if (hasInfraSuffix(name) && !hasStandaloneSignal(description)) {
@@ -168,30 +179,27 @@ export function filterCandidate(
 
   if (isSubPackageOf(name, existingNames)) return "sub_package";
 
-  if (
-    weeklyDownloads !== undefined &&
-    stars !== undefined &&
-    hasLowStarRatio(weeklyDownloads, stars ?? null)
-  ) {
-    return "low_star_ratio";
-  }
-
   return null;
 }
 
-export function formatFilterReason(reason: FilterReason): string {
-  switch (reason) {
-    case "vendor_scope":
-      return "vendor/platform SDK scope";
-    case "infra_suffix":
-      return "infrastructure package (suffix)";
-    case "infra_description":
-      return "infrastructure package (description)";
-    case "sub_package":
-      return "sub-package of existing";
-    case "low_star_ratio":
-      return "inflated downloads (low star ratio)";
-    default:
-      return "unknown";
-  }
+export function filterSearchResult(
+  result: { name: string; description: string; popularity: number; quality: number },
+  known: { existingNames: Set<string>; candidateNames: Set<string>; blockedNames: Set<string> }
+): FilterReason | null {
+  if (result.name.startsWith("@types/")) return "types_package";
+  if (known.existingNames.has(result.name)) return "already_exists";
+  if (known.candidateNames.has(result.name)) return "already_candidate";
+  if (known.blockedNames.has(result.name)) return "blocked";
+  if (result.popularity < MIN_NPM_SCORE) return "low_popularity";
+  if (result.quality < MIN_NPM_SCORE) return "low_quality";
+  return filterCandidate(result.name, result.description, known.existingNames);
+}
+
+export function filterPackageDetails(details: {
+  deprecated?: string;
+  weeklyDownloads: number;
+}): FilterReason | null {
+  if (details.deprecated) return "deprecated";
+  if (details.weeklyDownloads < MIN_WEEKLY_DOWNLOADS) return "low_downloads";
+  return null;
 }

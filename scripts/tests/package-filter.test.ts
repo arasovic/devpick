@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
-import { filterCandidate, formatFilterReason } from "../lib/package-filter";
+import {
+  filterCandidate,
+  filterPackageDetails,
+  filterSearchResult,
+  hasLowStarRatio,
+} from "../lib/package-filter";
 
 const existing = new Set(["redux", "vite", "ws"]);
 
@@ -32,14 +37,28 @@ assert.equal(filterCandidate("ws-extra", "Short base names are ignored", existin
 assert.equal(filterCandidate("redux", "The package itself", existing), null);
 assert.equal(filterCandidate("reduxish", "A prefix without a separator", existing), null);
 
-assert.equal(
-  filterCandidate("left-padder", "String padding", existing, 1_000_000, 4),
-  "low_star_ratio"
-);
-assert.equal(filterCandidate("left-padder", "String padding", existing, 1_000_000, 5), null);
-assert.equal(filterCandidate("left-padder", "String padding", existing, 99_999, 0), null);
-assert.equal(filterCandidate("left-padder", "String padding", existing, 1_000_000, null), null);
-assert.equal(filterCandidate("left-padder", "String padding", existing, 1_000_000), null);
+assert.equal(hasLowStarRatio(1_000_000, 4), true);
+assert.equal(hasLowStarRatio(1_000_000, 5), false);
+assert.equal(hasLowStarRatio(99_999, 0), false);
+assert.equal(hasLowStarRatio(1_000_000, null), false);
 
-assert.equal(formatFilterReason("vendor_scope"), "vendor/platform SDK scope");
-assert.equal(formatFilterReason(null), "unknown");
+const known = {
+  existingNames: existing,
+  candidateNames: new Set(["seen", "banned"]),
+  blockedNames: new Set(["banned", "spam"]),
+};
+const searchReason = (name: string, popularity = 0.3, quality = 0.3) =>
+  filterSearchResult({ name, description: "String padding", popularity, quality }, known);
+
+assert.equal(searchReason("left-padder"), null);
+assert.equal(searchReason("@types/left-padder"), "types_package");
+assert.equal(searchReason("redux", 0, 0), "already_exists");
+assert.equal(searchReason("banned", 0, 0), "already_candidate");
+assert.equal(searchReason("spam", 0, 0), "blocked");
+assert.equal(searchReason("left-padder", 0.29, 0), "low_popularity");
+assert.equal(searchReason("left-padder", 0.3, 0.29), "low_quality");
+assert.equal(searchReason("@aws-sdk/client-s3"), "vendor_scope");
+
+assert.equal(filterPackageDetails({ weeklyDownloads: 10_000 }), null);
+assert.equal(filterPackageDetails({ weeklyDownloads: 9_999 }), "low_downloads");
+assert.equal(filterPackageDetails({ deprecated: "use x", weeklyDownloads: 0 }), "deprecated");
