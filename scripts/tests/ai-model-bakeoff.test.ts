@@ -1,16 +1,13 @@
 import "dotenv/config";
 import OpenAI from "openai";
 import { jsonrepair } from "jsonrepair";
-import { eq, desc } from "drizzle-orm";
+import { eq } from "drizzle-orm";
+import { categories, comparisons, packageCategories, packages } from "../../src/lib/schema";
 import {
-  bundleStats,
-  categories,
-  comparisons,
-  dailyDownloads,
-  githubStats,
-  packageCategories,
-  packages,
-} from "../../src/lib/schema";
+  getPackageData,
+  getWeeklyDownloadMap,
+  type GenerationDb,
+} from "../lib/ai-generation-support";
 import { buildCategoryClassificationPrompt } from "../lib/candidate-prompts";
 import {
   buildCategoryOverviewPrompt,
@@ -36,19 +33,15 @@ import {
   mergeContext,
   type ReasoningEffort,
 } from "../lib/ai-overrides";
+import {
+  costForTokens,
+  estimateInputTokens,
+  exceedsCostCap,
+  parseModelBakeoffOptions,
+  type ModelBakeoffOptions,
+} from "../lib/model-bakeoff";
 
-const DEFAULT_MAX_COST = 0.25;
-const MAX_ALLOWED_COST = 2.0;
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
-const DEFAULT_MODELS = ["google/gemini-2.5-flash-lite", "openai/gpt-5.6-luna"];
-
-const MODEL_PRICING: Record<string, { input: number; output: number }> = {
-  "google/gemini-2.5-flash-lite": { input: 0.1, output: 0.4 },
-  "openai/gpt-5.6-luna": { input: 0.2, output: 1.2 },
-  "openai/gpt-6-luna": { input: 0.2, output: 1.0 },
-  "anthropic/claude-haiku-5.5": { input: 0.11, output: 0.55 },
-  "deepseek/deepseek-v4.1-flash": { input: 0.6, output: 2.4 },
-};
 
 const REASONING_EFFORT: Record<string, ReasoningEffort> = {
   "openai/gpt-6-luna": "none",
@@ -95,7 +88,8 @@ const CLASSIFICATION_SAMPLES: Array<{ packageName: string; category: string; fit
 
 type TaskKind = "comparison" | "package" | "category" | "classification";
 
-let db: (typeof import("../lib/db"))["db"];
+let db: GenerationDb;
+let options: ModelBakeoffOptions;
 
 interface ComparisonResult {
   verdict: string;
@@ -143,29 +137,11 @@ class ModelCallError extends Error {
   }
 }
 
-const args = process.argv.slice(2);
-const yes = args.includes("--yes");
-const maxCostLimit = Number(
-  args.find((arg) => arg.startsWith("--max-cost="))?.split("=")[1] ?? DEFAULT_MAX_COST
-);
-const taskFilter = args
-  .find((arg) => arg.startsWith("--tasks="))
-  ?.split("=")[1]
-  ?.split(",")
-  .map((label) => label.trim());
-const modeArg = args.find((arg) => arg.startsWith("--mode="))?.split("=")[1] ?? "legacy";
 const RESPONSE_SCHEMAS = {
   comparison: comparisonContentSchema,
   package: packageSummarySchema,
   category: categoryOverviewSchema,
 };
-const modelList =
-  args
-    .find((arg) => arg.startsWith("--models="))
-    ?.split("=")[1]
-    ?.split(",")
-    .map((model) => model.trim())
-    .filter(Boolean) ?? DEFAULT_MODELS;
 
 function out(text = "") {
   process.stdout.write(`${text}\n`);
@@ -174,20 +150,6 @@ function out(text = "") {
 function fail(message: string): never {
   process.stderr.write(`${message}\n`);
   process.exit(1);
-}
-
-function costForTokens(model: string, promptTokens: number, completionTokens: number): number {
-  const pricing = MODEL_PRICING[model];
-  if (!pricing) throw new Error(`Missing bake-off pricing for ${model}`);
-  return (promptTokens * pricing.input + completionTokens * pricing.output) / 1_000_000;
-}
-
-function estimateInputTokens(system: string, user: string): number {
-  return Math.ceil((system.length + user.length) / 4);
-}
-
-function estimateTaskMaxCost(model: string, task: PromptTask): number {
-  return costForTokens(model, estimateInputTokens(task.system, task.user), task.maxTokens);
 }
 
 function cleanJsonResponse(raw: string): string {
@@ -215,46 +177,6 @@ function parseJson<T>(raw: string): T {
   }
 }
 
-async function getWeeklyDownloads(packageId: number): Promise<number | null> {
-  const rows = await db
-    .select({ downloads: dailyDownloads.downloads })
-    .from(dailyDownloads)
-    .where(eq(dailyDownloads.packageId, packageId))
-    .orderBy(desc(dailyDownloads.day))
-    .limit(7);
-
-  return rows.length ? rows.reduce((sum, row) => sum + row.downloads, 0) : null;
-}
-
-async function getPackageData(pkgRow: typeof packages.$inferSelect): Promise<PackageData> {
-  const [gh, bundle, weekly, cats] = await Promise.all([
-    db.select().from(githubStats).where(eq(githubStats.packageId, pkgRow.id)).limit(1),
-    db.select().from(bundleStats).where(eq(bundleStats.packageId, pkgRow.id)).limit(1),
-    getWeeklyDownloads(pkgRow.id),
-    db
-      .select({ name: categories.name })
-      .from(packageCategories)
-      .innerJoin(categories, eq(packageCategories.categoryId, categories.id))
-      .where(eq(packageCategories.packageId, pkgRow.id)),
-  ]);
-
-  return {
-    name: pkgRow.name,
-    description: pkgRow.description,
-    latestVersion: pkgRow.latestVersion,
-    license: pkgRow.license,
-    weeklyDownloads: weekly,
-    stars: gh[0]?.stars ?? null,
-    forks: gh[0]?.forks ?? null,
-    openIssues: gh[0]?.openIssues ?? null,
-    lastPush: gh[0]?.lastPush ?? null,
-    unpackedSize: pkgRow.unpackedSize,
-    gzipSizeBytes: bundle[0]?.gzipSizeBytes ?? null,
-    topics: gh[0]?.topics ?? null,
-    categoryNames: cats.map((cat) => cat.name),
-  };
-}
-
 async function buildComparisonTask(slug: string): Promise<PromptTask> {
   const [row] = await db.select().from(comparisons).where(eq(comparisons.slug, slug)).limit(1);
   if (!row) throw new Error(`Comparison not found: ${slug}`);
@@ -262,9 +184,10 @@ async function buildComparisonTask(slug: string): Promise<PromptTask> {
   const [pkgARow] = await db.select().from(packages).where(eq(packages.id, row.packageAId!));
   const [pkgBRow] = await db.select().from(packages).where(eq(packages.id, row.packageBId!));
   if (!pkgARow || !pkgBRow) throw new Error(`Comparison packages not found: ${slug}`);
+  const weeklyDownloads = await getWeeklyDownloadMap(db, [pkgARow.id, pkgBRow.id]);
   const [packageA, packageB] = await Promise.all([
-    getPackageData(pkgARow),
-    getPackageData(pkgBRow),
+    getPackageData(db, pkgARow, weeklyDownloads),
+    getPackageData(db, pkgBRow, weeklyDownloads),
   ]);
   const pkgAContext = getPackageOverride(pkgARow.name)?.context;
   const pkgBContext = getPackageOverride(pkgBRow.name)?.context;
@@ -287,7 +210,8 @@ async function buildComparisonTask(slug: string): Promise<PromptTask> {
 async function buildPackageTask(name: string): Promise<PromptTask> {
   const [pkgRow] = await db.select().from(packages).where(eq(packages.name, name)).limit(1);
   if (!pkgRow) throw new Error(`Package not found: ${name}`);
-  const packageData = await getPackageData(pkgRow);
+  const weeklyDownloads = await getWeeklyDownloadMap(db, [pkgRow.id]);
+  const packageData = await getPackageData(db, pkgRow, weeklyDownloads);
   const prompt = buildPackageSummaryPrompt(packageData, getPackageOverride(name)?.context);
   return { kind: "package", label: name, ...prompt };
 }
@@ -297,17 +221,19 @@ async function buildCategoryTask(slug: string): Promise<PromptTask> {
   if (!cat) throw new Error(`Category not found: ${slug}`);
 
   const pkgRows = await db
-    .select({ package: packages })
+    .select({ id: packages.id, name: packages.name })
     .from(packageCategories)
     .innerJoin(packages, eq(packageCategories.packageId, packages.id))
     .where(eq(packageCategories.categoryId, cat.id));
 
-  const packageList = await Promise.all(
-    pkgRows.map(async ({ package: pkg }) => ({
-      name: pkg.name,
-      weeklyDownloads: await getWeeklyDownloads(pkg.id),
-    }))
+  const weeklyDownloads = await getWeeklyDownloadMap(
+    db,
+    pkgRows.map((pkg) => pkg.id)
   );
+  const packageList = pkgRows.map((pkg) => ({
+    name: pkg.name,
+    weeklyDownloads: weeklyDownloads.get(pkg.id) ?? null,
+  }));
   const prompt = buildCategoryOverviewPrompt(
     cat.name,
     packageList,
@@ -354,7 +280,7 @@ async function buildClassificationTask(
 }
 
 async function buildTasks(): Promise<PromptTask[]> {
-  if (modeArg === "classification") {
+  if (options.mode === "classification") {
     return Promise.all(CLASSIFICATION_SAMPLES.map(buildClassificationTask));
   }
   return [
@@ -505,7 +431,7 @@ function printSummary(results: TaskResult[], spent: number) {
   out("\nSUMMARY");
   out("Model                              Pass  Tasks  Cost      Avg s");
   out("-".repeat(68));
-  for (const model of modelList) {
+  for (const model of options.models) {
     const rows = results.filter((result) => result.model === model);
     if (!rows.length) continue;
     const pass = rows.filter((row) => row.pass).length;
@@ -516,7 +442,7 @@ function printSummary(results: TaskResult[], spent: number) {
     );
   }
   printClassificationBreakdown(results);
-  out(`\nTotal spent: $${spent.toFixed(4)} / $${maxCostLimit.toFixed(4)}`);
+  out(`\nTotal spent: $${spent.toFixed(4)} / $${options.maxCost.toFixed(4)}`);
 }
 
 function printClassificationBreakdown(results: TaskResult[]) {
@@ -528,7 +454,7 @@ function printClassificationBreakdown(results: TaskResult[]) {
   const passed = (rows: TaskResult[]) => `${rows.filter((row) => row.pass).length}/${rows.length}`;
   const header = "Model                              Positive  Negative  JSON fail  Truncated";
   let printedHeader = false;
-  for (const model of modelList) {
+  for (const model of options.models) {
     const rows = results.filter((row) => row.model === model && row.kind === "classification");
     if (!rows.length) continue;
     if (!printedHeader) {
@@ -550,14 +476,9 @@ function printClassificationBreakdown(results: TaskResult[]) {
 }
 
 async function main() {
-  if (!Number.isFinite(maxCostLimit) || maxCostLimit <= 0 || maxCostLimit > MAX_ALLOWED_COST) {
-    fail(`--max-cost must be >0 and <=${MAX_ALLOWED_COST.toFixed(2)}`);
-  }
-  if (modeArg !== "legacy" && modeArg !== "classification") {
-    fail(`--mode must be legacy or classification, got ${modeArg}`);
-  }
-  if (!yes) {
-    out(`Dry guard: this script can spend up to $${maxCostLimit.toFixed(4)}.`);
+  options = parseModelBakeoffOptions(process.argv.slice(2));
+  if (!options.approved) {
+    out(`Dry guard: this script can spend up to $${options.maxCost.toFixed(4)}.`);
     out("Run with --yes to execute model calls.");
     return;
   }
@@ -574,20 +495,21 @@ async function main() {
     maxRetries: 0,
   });
   const tasks = (await buildTasks()).filter(
-    (task) => !taskFilter || taskFilter.includes(task.label)
+    (task) => !options.tasks || options.tasks.includes(task.label)
   );
   const results: TaskResult[] = [];
   let spent = 0;
 
   out(
-    `AI model bake-off: ${modelList.length} models, ${tasks.length} tasks, mode=${modeArg}, max $${maxCostLimit.toFixed(4)}`
+    `AI model bake-off: ${options.models.length} models, ${tasks.length} tasks, mode=${options.mode}, max $${options.maxCost.toFixed(4)}`
   );
 
-  for (const model of modelList) {
+  for (const model of options.models) {
     for (const task of tasks) {
-      const maxCost = estimateTaskMaxCost(model, task);
-      if (spent + maxCost > maxCostLimit) {
-        out(`SKIP ${model} ${task.label}: projected max would exceed $${maxCostLimit.toFixed(4)}`);
+      if (exceedsCostCap(model, task, spent, options.maxCost)) {
+        out(
+          `SKIP ${model} ${task.label}: projected max would exceed $${options.maxCost.toFixed(4)}`
+        );
         continue;
       }
 
@@ -636,7 +558,7 @@ async function main() {
   }
 
   printSummary(results, spent);
-  const expectedResults = modelList.length * tasks.length;
+  const expectedResults = options.models.length * tasks.length;
   if (results.length !== expectedResults || results.some((result) => !result.pass)) {
     process.exitCode = 1;
   }

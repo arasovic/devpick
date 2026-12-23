@@ -8,6 +8,7 @@ import { parseApprovalOptions } from "./lib/approval-options";
 import { runApprovalProduction } from "./lib/approval-production";
 import { buildCandidateStatusUpdates } from "./lib/candidate-status-updates";
 import { persistCandidateStatusUpdates } from "./lib/candidate-status-persistence";
+import { db, warmupDb } from "./lib/db";
 import { MAX_PACKAGES_PER_CATEGORY } from "./lib/discovery-targeting";
 import { loadBlocklist } from "./lib/candidate-exclusions";
 
@@ -234,6 +235,7 @@ async function main() {
         new Date()
       );
       const updatedCount = await persistCandidateStatusUpdates(
+        { db, warmupDb },
         statusUpdates,
         report.batch,
         "candidate DB updates did not match every decision"

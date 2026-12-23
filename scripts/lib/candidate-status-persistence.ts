@@ -1,11 +1,16 @@
-import { sql } from "drizzle-orm";
-import { db, warmupDb } from "./db";
+import { sql, type SQL } from "drizzle-orm";
 import {
   buildCandidateStatusPersistencePayload,
   type CandidateStatusUpdate,
 } from "./candidate-status-updates";
 
+interface StatusDatabase {
+  db: { execute(query: SQL): PromiseLike<{ rows: unknown[] }> };
+  warmupDb: () => Promise<void>;
+}
+
 export async function persistCandidateStatusUpdates(
+  { db, warmupDb }: StatusDatabase,
   updates: CandidateStatusUpdate[],
   revision: string,
   failureMessage: string,
@@ -16,7 +21,7 @@ export async function persistCandidateStatusUpdates(
   const statusPayload = JSON.stringify(
     buildCandidateStatusPersistencePayload(updates, revision, allowClosedDiscardTransition)
   );
-  const updateResult = await db.execute<{ name: string }>(sql`
+  const updateResult = await db.execute(sql`
     WITH payload AS (
       SELECT *
       FROM jsonb_to_recordset(${statusPayload}::jsonb)

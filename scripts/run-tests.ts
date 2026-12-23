@@ -202,6 +202,11 @@ export const tests: TestDefinition[] = [
     tags: ["data", "ci", "security"],
   },
   {
+    name: "candidate-status-persistence",
+    file: "scripts/tests/candidate-status-persistence.test.ts",
+    tags: ["data", "ci", "security"],
+  },
+  {
     name: "criteria-mobile",
     file: "scripts/tests/comparison-criteria-mobile.test.ts",
     tags: ["ui"],

@@ -1,14 +1,7 @@
 import { db } from "../lib/db";
-import {
-  packages,
-  comparisons,
-  categories,
-  packageCategories,
-  githubStats,
-  bundleStats,
-  dailyDownloads,
-} from "../../src/lib/schema";
-import { eq, desc } from "drizzle-orm";
+import { packages, comparisons, categories, packageCategories } from "../../src/lib/schema";
+import { eq } from "drizzle-orm";
+import { getPackageData, getWeeklyDownloadMap } from "../lib/ai-generation-support";
 import { callModel, getUsageStats } from "../lib/openai";
 import {
   categoryOverviewSchema,
@@ -53,46 +46,6 @@ function bulletCount(text: string): number {
   return text.split("\n").filter((l) => l.trim().startsWith("- ")).length;
 }
 
-async function getWeeklyDownloads(packageId: number): Promise<number | null> {
-  const rows = await db
-    .select({ downloads: dailyDownloads.downloads })
-    .from(dailyDownloads)
-    .where(eq(dailyDownloads.packageId, packageId))
-    .orderBy(desc(dailyDownloads.day))
-    .limit(7);
-  if (rows.length === 0) return null;
-  return rows.reduce((sum, r) => sum + r.downloads, 0);
-}
-
-async function getPackageData(pkgRow: typeof packages.$inferSelect) {
-  const [gh, bundle, weekly, cats] = await Promise.all([
-    db.select().from(githubStats).where(eq(githubStats.packageId, pkgRow.id)).limit(1),
-    db.select().from(bundleStats).where(eq(bundleStats.packageId, pkgRow.id)).limit(1),
-    getWeeklyDownloads(pkgRow.id),
-    db
-      .select({ name: categories.name })
-      .from(packageCategories)
-      .innerJoin(categories, eq(packageCategories.categoryId, categories.id))
-      .where(eq(packageCategories.packageId, pkgRow.id)),
-  ]);
-
-  return {
-    name: pkgRow.name,
-    description: pkgRow.description,
-    latestVersion: pkgRow.latestVersion,
-    license: pkgRow.license,
-    weeklyDownloads: weekly,
-    stars: gh[0]?.stars ?? null,
-    forks: gh[0]?.forks ?? null,
-    openIssues: gh[0]?.openIssues ?? null,
-    lastPush: gh[0]?.lastPush ?? null,
-    unpackedSize: pkgRow.unpackedSize,
-    gzipSizeBytes: bundle[0]?.gzipSizeBytes ?? null,
-    topics: gh[0]?.topics ?? null,
-    categoryNames: cats.map((c) => c.name),
-  };
-}
-
 function divider(title: string) {
   console.log(`\n${"═".repeat(60)}`);
   console.log(`  ${title}`);
@@ -113,9 +66,10 @@ async function testComparison(slug: string, modelOverride?: string) {
     ? { model: modelOverride }
     : resolveModel(getEffectiveTier([pkgARow.name, pkgBRow.name]));
 
+  const weeklyDownloads = await getWeeklyDownloadMap(db, [pkgARow.id, pkgBRow.id]);
   const [pkgAData, pkgBData] = await Promise.all([
-    getPackageData(pkgARow),
-    getPackageData(pkgBRow),
+    getPackageData(db, pkgARow, weeklyDownloads),
+    getPackageData(db, pkgBRow, weeklyDownloads),
   ]);
 
   const compOverride = getComparisonOverride(slug);
@@ -175,7 +129,8 @@ async function testPackage(name: string, modelOverride?: string) {
 
   const override = getPackageOverride(name);
   const modelConfig = modelOverride ? { model: modelOverride } : resolveModel(override?.tier);
-  const pkgData = await getPackageData(pkgRow);
+  const weeklyDownloads = await getWeeklyDownloadMap(db, [pkgRow.id]);
+  const pkgData = await getPackageData(db, pkgRow, weeklyDownloads);
   const prompt = buildPackageSummaryPrompt(pkgData, override?.context);
 
   divider(`PACKAGE: ${name} [${modelConfig.model}]`);
@@ -223,12 +178,14 @@ async function testCategory(slug: string, modelOverride?: string) {
     .innerJoin(packages, eq(packageCategories.packageId, packages.id))
     .where(eq(packageCategories.categoryId, cat.id));
 
-  const packageList = await Promise.all(
-    pkgRows.map(async (p) => ({
-      name: p.name,
-      weeklyDownloads: await getWeeklyDownloads(p.id),
-    }))
+  const weeklyDownloads = await getWeeklyDownloadMap(
+    db,
+    pkgRows.map((p) => p.id)
   );
+  const packageList = pkgRows.map((p) => ({
+    name: p.name,
+    weeklyDownloads: weeklyDownloads.get(p.id) ?? null,
+  }));
 
   const modelConfig = modelOverride
     ? { model: modelOverride }
