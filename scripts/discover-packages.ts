@@ -7,7 +7,7 @@ import {
   dailyDownloads,
 } from "../src/lib/schema";
 import { sql } from "drizzle-orm";
-import { fetchWithRetry, delay, encodePackageName, parseGithubUrl } from "./lib/api";
+import { fetchWithRetry, delay, encodePackageName, githubHeaders, parseGithubUrl } from "./lib/api";
 import { buildCategoryClassificationPrompt } from "./lib/candidate-prompts";
 import { callModel, getUsageStats } from "./lib/openai";
 import { resolveModel } from "./lib/ai-overrides";
@@ -19,7 +19,13 @@ import {
   parseNpmRegistryPackage,
   parseNpmSearchResponse,
 } from "./lib/external-schemas";
-import { filterCandidate } from "./lib/package-filter";
+import {
+  FILTER_LABELS,
+  type FilterReason,
+  filterPackageDetails,
+  filterSearchResult,
+  hasLowStarRatio,
+} from "./lib/package-filter";
 import { writeFileSync } from "fs";
 import { resolve } from "path";
 import { emitWarningAnnotation, writeStepSummary } from "./lib/step-summary";
@@ -142,24 +148,6 @@ interface CandidateEntry {
   decision: string;
 }
 
-interface FilterStats {
-  typesPackage: number;
-  vendorScope: number;
-  infraSuffix: number;
-  infraDescription: number;
-  subPackage: number;
-  lowPopularity: number;
-  lowQuality: number;
-  alreadyExists: number;
-  alreadyCandidate: number;
-  blocked: number;
-  registryFailed: number;
-  deprecated: number;
-  lowDownloads: number;
-  lowStarRatio: number;
-  passed: number;
-}
-
 function getWeekId(): string {
   const now = new Date();
   const target = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
@@ -239,13 +227,10 @@ async function fetchGithubStars(
   const parsed = parseGithubUrl(repoUrl);
   if (!parsed) return { stars: null, outcome: null };
 
-  const headers: Record<string, string> = {
-    Accept: "application/vnd.github.v3+json",
-  };
-  if (GITHUB_TOKEN) headers.Authorization = `Bearer ${GITHUB_TOKEN}`;
-
   const [response] = await Promise.allSettled([
-    fetchWithRetry(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}`, { headers }),
+    fetchWithRetry(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}`, {
+      headers: githubHeaders(GITHUB_TOKEN),
+    }),
   ]);
   if (
     response.status === "fulfilled" &&
@@ -260,25 +245,20 @@ async function fetchGithubStars(
   return { stars: result.data?.stars ?? null, outcome: result.outcome };
 }
 
-function printFilterStats(stats: FilterStats) {
+function printFilterStats(
+  counts: Map<FilterReason, number>,
+  registryFailed: number,
+  passed: number
+) {
+  const printCount = (label: string, count: number) =>
+    console.info(`  ${`${label}:`.padEnd(24)} ${count}`);
   console.info("\nFilter breakdown:");
-  if (stats.typesPackage > 0) console.info(`  @types/* package:        ${stats.typesPackage}`);
-  if (stats.vendorScope > 0) console.info(`  Vendor/platform SDK:     ${stats.vendorScope}`);
-  if (stats.infraSuffix > 0) console.info(`  Infra suffix:            ${stats.infraSuffix}`);
-  if (stats.infraDescription > 0)
-    console.info(`  Infra description:       ${stats.infraDescription}`);
-  if (stats.subPackage > 0) console.info(`  Sub-package of existing: ${stats.subPackage}`);
-  if (stats.lowPopularity > 0) console.info(`  Low popularity (<0.3):   ${stats.lowPopularity}`);
-  if (stats.lowQuality > 0) console.info(`  Low quality (<0.3):      ${stats.lowQuality}`);
-  if (stats.alreadyExists > 0) console.info(`  Already in packages:     ${stats.alreadyExists}`);
-  if (stats.alreadyCandidate > 0)
-    console.info(`  Already a candidate:     ${stats.alreadyCandidate}`);
-  if (stats.blocked > 0) console.info(`  Blocklisted/rejected:    ${stats.blocked}`);
-  if (stats.registryFailed > 0) console.info(`  Registry details failed: ${stats.registryFailed}`);
-  if (stats.deprecated > 0) console.info(`  Deprecated:              ${stats.deprecated}`);
-  if (stats.lowDownloads > 0) console.info(`  Low downloads (<10K/wk): ${stats.lowDownloads}`);
-  if (stats.lowStarRatio > 0) console.info(`  Inflated downloads:      ${stats.lowStarRatio}`);
-  console.info(`  Passed all filters:      ${stats.passed}`);
+  for (const [reason, label] of Object.entries(FILTER_LABELS)) {
+    const count = counts.get(reason as FilterReason);
+    if (count) printCount(label, count);
+  }
+  if (registryFailed > 0) printCount("Registry details failed", registryFailed);
+  printCount("Passed all filters", passed);
 }
 
 async function main() {
@@ -426,23 +406,10 @@ ${targetingRows || "| — | — | — | — | — |"}
 
 **Budgets:** ${targetCategories.length} categories · ${targetPlan.searchTasks.length} npm queries · ${detailBudget} candidate enrichments`;
 
-  const filterStats: FilterStats = {
-    typesPackage: 0,
-    vendorScope: 0,
-    infraSuffix: 0,
-    infraDescription: 0,
-    subPackage: 0,
-    lowPopularity: 0,
-    lowQuality: 0,
-    alreadyExists: 0,
-    alreadyCandidate: 0,
-    blocked: 0,
-    registryFailed: 0,
-    deprecated: 0,
-    lowDownloads: 0,
-    lowStarRatio: 0,
-    passed: 0,
-  };
+  const filterCounts = new Map<FilterReason, number>();
+  const countFiltered = (reason: FilterReason) =>
+    filterCounts.set(reason, (filterCounts.get(reason) ?? 0) + 1);
+  let registryFailed = 0;
 
   let rawCount = 0;
   let dedupCount = 0;
@@ -490,44 +457,14 @@ ${targetingRows || "| — | — | — | — | — |"}
   for (const result of orderedSearchResults) {
     const name = result.package.name;
 
-    if (name.startsWith("@types/")) {
-      filterStats.typesPackage++;
-      continue;
-    }
-    if (existingNames.has(name)) {
-      filterStats.alreadyExists++;
-      continue;
-    }
-    if (candidateNames.has(name)) {
-      filterStats.alreadyCandidate++;
-      continue;
-    }
-    if (blockedNames.has(name)) {
-      filterStats.blocked++;
-      continue;
-    }
-    if (result.score.detail.popularity < 0.3) {
-      filterStats.lowPopularity++;
-      continue;
-    }
-    if (result.score.detail.quality < 0.3) {
-      filterStats.lowQuality++;
-      continue;
-    }
-
     const description = result.package.description ?? "";
-    const smartFilter = filterCandidate(name, description, existingNames);
-    if (smartFilter) {
-      const key = (
-        {
-          vendor_scope: "vendorScope",
-          infra_suffix: "infraSuffix",
-          infra_description: "infraDescription",
-          sub_package: "subPackage",
-          low_star_ratio: "lowStarRatio",
-        } as const
-      )[smartFilter];
-      filterStats[key]++;
+    const { popularity, quality } = result.score.detail;
+    const reason = filterSearchResult(
+      { name, description, popularity, quality },
+      { existingNames, candidateNames, blockedNames }
+    );
+    if (reason) {
+      countFiltered(reason);
       continue;
     }
 
@@ -535,8 +472,8 @@ ${targetingRows || "| — | — | — | — | — |"}
       name,
       description,
       keywords: result.package.keywords ?? [],
-      npmPopularity: Math.round(result.score.detail.popularity * 100),
-      npmQuality: Math.round(result.score.detail.quality * 100),
+      npmPopularity: Math.round(popularity * 100),
+      npmQuality: Math.round(quality * 100),
       repositoryUrl: result.package.links?.repository ?? null,
       sourceCategories: result.sourceCategories,
     });
@@ -579,18 +516,14 @@ ${targetingRows || "| — | — | — | — | — |"}
     recordDiscoveryRequestOutcome(registryStats, registryOutcome);
     recordDiscoveryRequestOutcome(downloadStats, downloadOutcome);
     if (!details) {
-      filterStats.registryFailed++;
+      registryFailed++;
       continue;
     }
-    if (details.deprecated) {
-      filterStats.deprecated++;
-      console.info(`  ✗ ${candidate.name} → deprecated`);
-      continue;
-    }
-    if (details.weeklyDownloads < 10_000) {
-      filterStats.lowDownloads++;
+    const detailsReason = filterPackageDetails(details);
+    if (detailsReason) {
+      countFiltered(detailsReason);
       console.info(
-        `  ✗ ${candidate.name} → ${details.weeklyDownloads.toLocaleString()}/wk (below 10K threshold)`
+        `  ✗ ${candidate.name} → ${FILTER_LABELS[detailsReason]} (${details.weeklyDownloads.toLocaleString()}/wk)`
       );
       continue;
     }
@@ -600,22 +533,13 @@ ${targetingRows || "| — | — | — | — | — |"}
     if (github?.outcome) recordDiscoveryRequestOutcome(githubStats, github.outcome);
     const stars = github?.stars ?? null;
 
-    const starCheck = filterCandidate(
-      candidate.name,
-      candidate.description,
-      existingNames,
-      details.weeklyDownloads,
-      stars
-    );
-    if (starCheck === "low_star_ratio") {
-      filterStats.lowStarRatio++;
+    if (hasLowStarRatio(details.weeklyDownloads, stars)) {
+      countFiltered("low_star_ratio");
       console.info(
         `  ✗ ${candidate.name} → ${details.weeklyDownloads.toLocaleString()}/wk but only ${stars?.toLocaleString() ?? 0} stars (inflated downloads)`
       );
       continue;
     }
-
-    filterStats.passed++;
 
     detailedCandidates.push({
       ...candidate,
@@ -645,7 +569,7 @@ ${targetingRows || "| — | — | — | — | — |"}
     emitWarningAnnotation(warning);
   }
 
-  printFilterStats(filterStats);
+  printFilterStats(filterCounts, registryFailed, detailedCandidates.length);
   console.info(`\nDetailed candidates: ${detailedCandidates.length}`);
 
   const classifiedCandidates: CandidateEntry[] = [];
@@ -901,7 +825,7 @@ ${formatDiscoveryRequestSummary("GitHub stars", githubStats)}
 | Deduplicated results | ${dedupCount} |
 | Pre-filter candidates | ${filteredCandidates.length} |
 | Candidate enrichments attempted | ${registryStats.total} |
-| Smart-filter passed | ${filterStats.passed} |
+| Smart-filter passed | ${detailedCandidates.length} |
 | AI classified | ${classifiedCandidates.length} |
 | AI errors | ${aiErrors} |
 | AI no-category | ${aiSkippedNoCategory} |

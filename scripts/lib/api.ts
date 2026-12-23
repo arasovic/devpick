@@ -65,6 +65,13 @@ export async function runWithConcurrency<T>(
   if (rejected) throw rejected.reason;
 }
 
+export function githubHeaders(token: string | undefined): Record<string, string> {
+  return {
+    Accept: "application/vnd.github+json",
+    ...(token && { Authorization: `Bearer ${token}` }),
+  };
+}
+
 export function encodePackageName(name: string): string {
   return name.replaceAll("/", "%2f");
 }

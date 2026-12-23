@@ -31,8 +31,9 @@ assert.match(
   /if \(shouldWarnAboutDiscoveryRequests\(githubStats\)\) \{[\s\S]*?emitWarningAnnotation\(warning\);/
 );
 assert.match(discovery, /formatDiscoveryRequestSummary\("GitHub stars", githubStats\)/);
-assert.ok(
-  discovery.indexOf("(below 10K threshold)") < discovery.indexOf("await fetchGithubStars(repoUrl)"),
+assert.match(
+  discovery,
+  /filterPackageDetails\(details\);[\s\S]*?await fetchGithubStars\(repoUrl\)/,
   "GitHub stars are fetched only for candidates that pass the deprecation and download checks"
 );
 
