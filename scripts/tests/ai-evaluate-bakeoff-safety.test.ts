@@ -40,8 +40,8 @@ assert.deepEqual(pr25.human, {
   "@carbon/icons-react": "approve",
 });
 
-const pr22Chunks = buildBatchChunks(fixture, pr22);
-const pr25Chunks = buildBatchChunks(fixture, pr25);
+const pr22Chunks = buildBatchChunks(pr22);
+const pr25Chunks = buildBatchChunks(pr25);
 assert.deepEqual(
   pr22Chunks.map((chunk) => chunk.names.length),
   [14]

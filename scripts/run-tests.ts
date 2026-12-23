@@ -252,6 +252,11 @@ export const tests: TestDefinition[] = [
     tags: ["ai", "data", "ci"],
   },
   {
+    name: "evaluate-candidates-run",
+    file: "scripts/tests/evaluate-candidates-run.test.ts",
+    tags: ["ai", "data", "ci", "safety"],
+  },
+  {
     name: "external-schema-validation",
     file: "scripts/tests/external-schema-validation.test.ts",
     tags: ["data", "security"],

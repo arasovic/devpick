@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { db, warmupDb } from "./lib/db";
+import { fileURLToPath } from "node:url";
 import {
   candidates,
   packages,
@@ -8,6 +8,7 @@ import {
   githubStats,
   dailyDownloads,
 } from "../src/lib/schema";
+import { weeklyDownloadsWindow } from "../src/lib/downloads";
 import { eq, sql } from "drizzle-orm";
 import { callModel, getUsageStats } from "./lib/openai";
 import {
@@ -37,10 +38,18 @@ interface EvalResponse {
   summary: string;
 }
 
-async function main() {
+export interface EvaluationDeps {
+  args: string[];
+  db: (typeof import("./lib/db"))["db"];
+  warmupDb: () => Promise<void>;
+  callModel: typeof callModel;
+  writeReport: (path: string, contents: string) => void;
+}
+
+export async function run({ args, db, warmupDb, callModel, writeReport }: EvaluationDeps) {
   const startTime = Date.now();
   const { dryRun, maxApprove } = parseEvaluationOptions(
-    process.argv.slice(2),
+    args,
     process.env.MAX_AUTO_APPROVE,
     DEFAULT_MAX_APPROVE
   );
@@ -92,10 +101,13 @@ async function main() {
     .from(categories);
 
   const weeklyDownloadRows = await db
-    .select({ name: packages.name, total: sql<number>`sum(${dailyDownloads.downloads})` })
+    .select({
+      name: packages.name,
+      total: sql<number>`sum(${dailyDownloads.downloads})`.mapWith(Number),
+    })
     .from(dailyDownloads)
     .innerJoin(packages, eq(packages.id, dailyDownloads.packageId))
-    .where(sql`${dailyDownloads.day} > (select max(day) from daily_downloads) - 7`)
+    .where(weeklyDownloadsWindow)
     .groupBy(packages.name);
   const weeklyDownloadsByName = new Map(weeklyDownloadRows.map((row) => [row.name, row.total]));
 
@@ -141,12 +153,7 @@ async function main() {
   try {
     for (const [index, chunk] of candidateChunks.entries()) {
       const chunkNames = [...chunk.values()].flat().map((candidate) => candidate.name);
-      const prompt = buildCandidateEvaluationPrompt(
-        chunk,
-        categoryContexts,
-        maxApprove,
-        allCategories
-      );
+      const prompt = buildCandidateEvaluationPrompt(chunk, categoryContexts, maxApprove);
       const evaluationSchema = createEvaluationResponseSchema(new Set(chunkNames), categorySlugs);
       const { data, model, usage } = await callModel(
         prompt.system,
@@ -313,7 +320,7 @@ async function main() {
   };
 
   const reportPath = resolve("data/candidates.json");
-  writeFileSync(reportPath, JSON.stringify(report, null, 2) + "\n");
+  writeReport(reportPath, JSON.stringify(report, null, 2) + "\n");
   console.log(`\nReport: data/candidates.json`);
 
   const duration = ((Date.now() - startTime) / 1000).toFixed(1);
@@ -356,8 +363,17 @@ ${topRows}
 `);
 }
 
-main().catch((err) => {
-  console.error(`\n[FATAL] Evaluation failed: ${err.message}`);
-  if (err.stack) console.error(err.stack);
-  process.exit(1);
-});
+if (fileURLToPath(import.meta.url) === process.argv[1]) {
+  const { db, warmupDb } = await import("./lib/db");
+  run({
+    args: process.argv.slice(2),
+    db,
+    warmupDb,
+    callModel,
+    writeReport: writeFileSync,
+  }).catch((err) => {
+    console.error(`\n[FATAL] Evaluation failed: ${err.message}`);
+    if (err.stack) console.error(err.stack);
+    process.exit(1);
+  });
+}

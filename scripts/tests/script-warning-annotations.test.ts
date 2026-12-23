@@ -42,9 +42,3 @@ assert.match(
   approval,
   /for \(const c of approved\) \{\n\s+if \(existingNames\.has\(c\.name\)\) \{\n\s+throw new Error\(\s*`\$\{c\.name\} is approved but already in data\/seed-packages\.json/
 );
-
-const evaluation = readFileSync("scripts/evaluate-candidates.ts", "utf8");
-assert.match(
-  evaluation,
-  /if \(missingCandidates\.length > 0\) \{[\s\S]*?emitWarningAnnotation\(\s*`Evaluation returned no decision for/
-);

@@ -6,7 +6,6 @@ const weeklyWorkflow = readFileSync(".github/workflows/weekly-discovery.yml", "u
 const nightlyWorkflow = readFileSync(".github/workflows/nightly-update.yml", "utf8");
 const discoverySource = readFileSync("scripts/discover-packages.ts", "utf8");
 const targetingSource = readFileSync("scripts/lib/discovery-targeting.ts", "utf8");
-const evaluationSource = readFileSync("scripts/evaluate-candidates.ts", "utf8");
 const evaluationSelectionSource = readFileSync("scripts/lib/evaluation-selection.ts", "utf8");
 const promotionSource = readFileSync("scripts/validate-seed-promotion.ts", "utf8");
 const closeFinalizationSource = readFileSync("scripts/finalize-closed-candidates.ts", "utf8");
@@ -44,20 +43,13 @@ assert.match(
 assert.doesNotMatch(discoverySource, /for \(const row of dbRows\)/);
 assert.match(evaluationSelectionSource, /export const MIN_SCORE = 70;/);
 assert.match(evaluationSelectionSource, /export const DEFAULT_MAX_APPROVE = 3;/);
-assert.match(evaluationSource, /jsonb_to_recordset/);
-assert.match(evaluationSource, /candidates\.status = 'pending'/);
-assert.match(evaluationSource, /did not match every pending candidate/);
 assert.match(promotionSource, /buildCandidateDecisionFinalization/);
 assert.match(promotionSource, /assertApprovedPackagesMatchSeed/);
 assert.match(promotionSource, /getSeedPromotionCategoryDeltas/);
 assert.match(promotionSource, /Candidate decisions finalized/);
 assert.match(closeFinalizationSource, /buildClosedCandidateDecisionFinalization/);
 assert.match(closeFinalizationSource, /persistCandidateStatusUpdates/);
-assert.match(evaluationSource, /const evaluationRevision = `eval:\$\{randomUUID\(\)\}`/);
-assert.match(evaluationSource, /batch_id = payload\.revision/);
-assert.match(evaluationSource, /await callModel\(/);
 assert.match(evaluationSelectionSource, /export const MAX_CANDIDATES_PER_CALL = 20;/);
-assert.match(evaluationSource, /createEvaluationResponseSchema\(new Set\(chunkNames\)/);
 assert.doesNotMatch(openAiSource, /AI_MODEL|FALLBACK_MODEL|generateJSON/);
 assert.match(discoverySource, /const classificationModel = resolveModel\(\);/);
 assert.match(discoverySource, /categoryClassificationSchema,\n\s+classificationModel\n/);

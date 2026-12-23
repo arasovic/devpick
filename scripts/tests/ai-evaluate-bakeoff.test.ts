@@ -53,7 +53,7 @@ function describeError(cause: unknown): string {
 async function main(): Promise<void> {
   const options = parseBakeoffOptions(process.argv.slice(2));
   const fixture = evaluationFixtureSchema.parse(JSON.parse(await readFile(fixturePath, "utf8")));
-  const chunks = fixture.batches.flatMap((batch) => buildBatchChunks(fixture, batch));
+  const chunks = fixture.batches.flatMap((batch) => buildBatchChunks(batch));
   const projected = options.variants.reduce(
     (total, variant) =>
       total +

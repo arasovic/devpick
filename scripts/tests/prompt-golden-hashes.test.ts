@@ -285,8 +285,7 @@ const prompts: Record<string, Prompt> = {
   "evaluation/mixed-categories": buildCandidateEvaluationPrompt(
     evaluationCandidates,
     evaluationContexts,
-    3,
-    classificationCategories
+    3
   ),
 };
 
