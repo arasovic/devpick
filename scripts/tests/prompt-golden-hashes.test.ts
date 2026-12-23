@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { buildShapeCorrectionPrompt } from "../lib/ai-content-shape";
-import type { GroundingSource } from "../lib/package-grounding";
 import {
   buildCandidateEvaluationPrompt,
   buildCategoryClassificationPrompt,
   buildCategoryOverviewPrompt,
   buildComparisonPrompt,
-  buildCorrectionPrompt,
   buildPackageSummaryPrompt,
   type CandidateForEval,
   type CategoryContext,
@@ -221,51 +219,19 @@ const evaluationContexts = new Map<string, CategoryContext>([
   ],
 ]);
 
-const tanstackGrounding: GroundingSource[] = [
-  {
-    packageName: "@tanstack/react-router",
-    kind: "npm_readme",
-    text: "# TanStack Router\n## Overview\nA fully type-safe router for React.\n## API\nUse createRouter() and createRootRoute() to build the route tree.",
-    hash: "fixture-hash-tanstack",
-  },
-];
-
-const reactRouterGrounding: GroundingSource[] = [
-  {
-    packageName: "react-router",
-    kind: "github_readme",
-    text: "# React Router\n## Overview\nA multi-strategy router for React.\n## Usage\nUse createBrowserRouter() with RouterProvider.",
-    hash: "fixture-hash-react-router",
-  },
-];
-
 const shapeViolations = [
   "verdict has 412 words, expected at least 550",
   "criteria has 9 entries, expected 12-16",
 ];
-const metricViolations = [
-  "WRONG: Text claims @tanstack/react-router leads in downloads, but react-router actually leads (15.0M vs 1.2M)",
-];
 
-const legacyComparisonFull = buildComparisonPrompt(
-  tanstackRouter,
-  reactRouter,
-  undefined,
-  "legacy"
-);
+const legacyComparisonFull = buildComparisonPrompt(tanstackRouter, reactRouter);
 const legacyComparisonWithContext = buildComparisonPrompt(
   tanstackRouter,
   reactRouter,
-  comparisonContext,
-  "legacy"
-);
-const legacySummary = buildPackageSummaryPrompt(tanstackRouter, undefined, "legacy");
-const legacyCategory = buildCategoryOverviewPrompt("Routing", categoryList, undefined, "legacy");
-const groundedComparison = buildComparisonPrompt(
-  { ...tanstackRouter, grounding: tanstackGrounding },
-  { ...reactRouter, grounding: reactRouterGrounding },
   comparisonContext
 );
+const legacySummary = buildPackageSummaryPrompt(tanstackRouter);
+const legacyCategory = buildCategoryOverviewPrompt("Routing", categoryList);
 
 const prompts: Record<string, Prompt> = {
   "classification/full": buildCategoryClassificationPrompt(
@@ -289,26 +255,18 @@ const prompts: Record<string, Prompt> = {
   "legacy/comparison/full": legacyComparisonFull,
   "legacy/comparison/swapped-unequal-forks": buildComparisonPrompt(
     { ...reactRouter, forks: 10_400 },
-    tanstackRouter,
-    undefined,
-    "legacy"
+    tanstackRouter
   ),
   "legacy/comparison/full-with-context": legacyComparisonWithContext,
-  "legacy/comparison/sparse": buildComparisonPrompt(
-    sparsePackage,
-    partialPackage,
-    undefined,
-    "legacy"
-  ),
+  "legacy/comparison/sparse": buildComparisonPrompt(sparsePackage, partialPackage),
   "legacy/summary/full": legacySummary,
-  "legacy/summary/with-context": buildPackageSummaryPrompt(reactRouter, summaryContext, "legacy"),
-  "legacy/summary/sparse": buildPackageSummaryPrompt(sparsePackage, undefined, "legacy"),
+  "legacy/summary/with-context": buildPackageSummaryPrompt(reactRouter, summaryContext),
+  "legacy/summary/sparse": buildPackageSummaryPrompt(sparsePackage),
   "legacy/category/full": legacyCategory,
   "legacy/category/with-context": buildCategoryOverviewPrompt(
     "Routing",
     categoryList,
-    categoryContext,
-    "legacy"
+    categoryContext
   ),
   "legacy/shape-correction/comparison": buildShapeCorrectionPrompt(
     legacyComparisonWithContext,
@@ -327,47 +285,6 @@ const prompts: Record<string, Prompt> = {
     evaluationContexts,
     3,
     classificationCategories
-  ),
-  "metric-correction/legacy-comparison": buildCorrectionPrompt(
-    legacyComparisonFull,
-    metricViolations
-  ),
-  "grounded/comparison/with-context": groundedComparison,
-  "grounded/summary/with-context": buildPackageSummaryPrompt(
-    { ...reactRouter, grounding: reactRouterGrounding },
-    summaryContext
-  ),
-  "grounded/category/with-context": buildCategoryOverviewPrompt(
-    "Routing",
-    [
-      {
-        name: "@tanstack/react-router",
-        weeklyDownloads: 1_234_567,
-        facts: [
-          {
-            packageName: "@tanstack/react-router",
-            claim: "Routes are built with createRootRoute()",
-            evidence: "Use createRouter() and createRootRoute() to build the route tree.",
-          },
-        ],
-      },
-      {
-        name: "react-router",
-        weeklyDownloads: null,
-        facts: [
-          {
-            packageName: "react-router",
-            claim: "Routers render through RouterProvider",
-            evidence: "Use createBrowserRouter() with RouterProvider.",
-          },
-        ],
-      },
-    ],
-    categoryContext
-  ),
-  "grounded/metric-correction/comparison": buildCorrectionPrompt(
-    groundedComparison,
-    metricViolations
   ),
 };
 
@@ -435,26 +352,6 @@ const expected: Record<string, { maxTokens: number; sha256: string }> = {
   "evaluation/mixed-categories": {
     maxTokens: 600,
     sha256: "2314a99cfa5a118bbd532e0dcfeec0e8b542735366f6eb03da4a2bd70b26e4ee",
-  },
-  "metric-correction/legacy-comparison": {
-    maxTokens: 3500,
-    sha256: "ce71da179db371f773deeb8930e3796a91c84f57520e4ae259f635de269d6fa8",
-  },
-  "grounded/comparison/with-context": {
-    maxTokens: 3500,
-    sha256: "716185badb3783d09a95d7611fb0b7aee93ce408a42ed536c099b8448a84dc12",
-  },
-  "grounded/summary/with-context": {
-    maxTokens: 1500,
-    sha256: "a4ca181bd8f49d254d8b9689c6352f607bf469eb123eb632bb408a12f8808653",
-  },
-  "grounded/category/with-context": {
-    maxTokens: 600,
-    sha256: "690eda551cd76a25e2d2b12b91cb89a132502634e50be81530133bd416913d76",
-  },
-  "grounded/metric-correction/comparison": {
-    maxTokens: 3500,
-    sha256: "b953068d75a9dc1b610e454f901c069e39f2ece423bb4feffc5d3227588d82af",
   },
 };
 

@@ -2,13 +2,11 @@ import assert from "node:assert/strict";
 import {
   parseBundlejsResponse,
   parseBundlephobiaResponse,
-  parseGitHubReadme,
   parseGitHubRepository,
   parseNpmDownloadRange,
   parseNpmPackageDates,
   parseNpmPointDownload,
   parseNpmRegistryPackage,
-  parseNpmRegistryDocument,
   parseNpmSearchResponse,
 } from "../lib/external-schemas";
 import { runProviderFallback } from "../lib/provider-fallback";
@@ -161,10 +159,6 @@ assert.throws(
   /schema invalid/
 );
 
-assert.deepEqual(parseNpmRegistryDocument({ readme: "# Package" }), { readme: "# Package" });
-assert.deepEqual(parseNpmRegistryDocument({}), { readme: null });
-assert.throws(() => parseNpmRegistryDocument({ readme: 42 }), /schema invalid/);
-
 assert.deepEqual(parseNpmPointDownload({ downloads: 42 }), { downloads: 42 });
 assert.throws(() => parseNpmPointDownload({ downloads: -1 }), /schema invalid/);
 
@@ -232,34 +226,6 @@ assert.throws(
   /schema invalid/
 );
 assert.throws(() => parseGitHubRepository({ stargazers_count: 2_147_483_648 }), /schema invalid/);
-
-assert.deepEqual(
-  parseGitHubReadme({
-    content: Buffer.from("# Package\nTyped API ✓").toString("base64"),
-    encoding: "base64",
-    html_url: "https://github.com/example/pkg/blob/main/README.md",
-    size: 23,
-  }),
-  {
-    text: "# Package\nTyped API ✓",
-    url: "https://github.com/example/pkg/blob/main/README.md",
-    size: 23,
-  }
-);
-assert.throws(
-  () => parseGitHubReadme({ content: "plain", encoding: "utf-8", html_url: null, size: 5 }),
-  /schema invalid/
-);
-assert.throws(
-  () =>
-    parseGitHubReadme({
-      content: "eA==",
-      encoding: "base64",
-      html_url: null,
-      size: 200_001,
-    }),
-  /schema invalid/
-);
 
 assert.deepEqual(
   parseBundlejsResponse({

@@ -2,10 +2,7 @@ import assert from "node:assert/strict";
 import { z } from "zod";
 import {
   categoryClassificationSchema,
-  comparisonContentSchema,
   createEvaluationResponseSchema,
-  groundingClaimSchema,
-  groundingVerificationSchema,
 } from "../lib/ai-response-schemas";
 import {
   assertRequestBudget,
@@ -49,26 +46,6 @@ assert.throws(
     ),
   /schema invalid/
 );
-
-const groundingClaim = {
-  packageName: "@rslint/core",
-  claim: "Rslint uses typescript-go for typed linting.",
-  evidence: "Powered by typescript-go",
-};
-assert.deepEqual(groundingClaimSchema.parse(groundingClaim), groundingClaim);
-assert.throws(() => groundingClaimSchema.parse({ ...groundingClaim, evidence: "" }));
-assert.deepEqual(
-  groundingVerificationSchema.parse({ supported: true, claims: [groundingClaim], violations: [] }),
-  { supported: true, claims: [groundingClaim], violations: [] }
-);
-assert.throws(() =>
-  groundingVerificationSchema.parse({
-    supported: true,
-    claims: [groundingClaim],
-    violations: ["Unsupported claim"],
-  })
-);
-assert.throws(() => comparisonContentSchema.parse({ verdict: "Verdict", criteria: {} }));
 const usageAfterInvalidResponse = getUsageStats();
 assert.equal(usageAfterInvalidResponse.promptTokens - usageBeforeInvalidResponse.promptTokens, 100);
 assert.equal(
