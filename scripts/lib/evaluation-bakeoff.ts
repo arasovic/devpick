@@ -192,10 +192,7 @@ export interface EvaluationChunk {
   maxTokens: number;
 }
 
-export function buildBatchChunks(
-  fixture: EvaluationFixture,
-  batch: FixtureBatch
-): EvaluationChunk[] {
+export function buildBatchChunks(batch: FixtureBatch): EvaluationChunk[] {
   const byCategory = new Map<string, CandidateForEval[]>();
   for (const category of batch.categories) {
     const members = batch.candidates.filter(
@@ -207,12 +204,7 @@ export function buildBatchChunks(
     batch.categories.map((category) => [category.slug, category])
   );
   return chunkCandidatesByCategory(byCategory, MAX_CANDIDATES_PER_CALL).map((chunk, index) => {
-    const prompt = buildCandidateEvaluationPrompt(
-      chunk,
-      contexts,
-      DEFAULT_MAX_APPROVE,
-      fixture.allCategories
-    );
+    const prompt = buildCandidateEvaluationPrompt(chunk, contexts, DEFAULT_MAX_APPROVE);
     return {
       batchId: batch.id,
       index,

@@ -81,11 +81,7 @@ const evaluationPrompt = buildCandidateEvaluationPrompt(
       },
     ],
   ]),
-  3,
-  [
-    { slug: "runtime", name: "Runtime" },
-    { slug: "validation", name: "Validation" },
-  ]
+  3
 );
 
 assert.match(evaluationPrompt.user, /suggested slug: runtime/);
@@ -110,8 +106,7 @@ const tenCandidateEvaluationPrompt = buildCandidateEvaluationPrompt(
     ],
   ]),
   new Map([["runtime", { slug: "runtime", name: "Runtime", existingPackages: [] }]]),
-  3,
-  [{ slug: "runtime", name: "Runtime" }]
+  3
 );
 
 assert.ok(

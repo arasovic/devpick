@@ -16,7 +16,6 @@ const entrypoints = [
   { file: "scripts/generate-og.ts", indirectDbAccess: "await fetchOgData()" },
   { file: "scripts/generate-sitemap-dates.ts" },
   { file: "scripts/seed.ts" },
-  { file: "scripts/evaluate-candidates.ts" },
   { file: "scripts/discover-packages.ts" },
 ];
 

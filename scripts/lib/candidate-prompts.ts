@@ -63,16 +63,10 @@ export interface CategoryContext {
   }[];
 }
 
-export interface AvailableCategory {
-  slug: string;
-  name: string;
-}
-
 export function buildCandidateEvaluationPrompt(
   candidatesByCategory: Map<string, CandidateForEval[]>,
   categoryContexts: Map<string, CategoryContext>,
-  maxApprovals: number,
-  _availableCategories: AvailableCategory[]
+  maxApprovals: number
 ): { system: string; user: string; maxTokens: number } {
   const system = `You are the package curator for devpick.co, an npm package comparison platform. Your job: decide which candidate packages to ADD to the site. Be highly selective — only approve packages that provide genuine, distinct value for developers comparing tools. Respond in English only. Output valid JSON.`;
 

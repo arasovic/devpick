@@ -40,11 +40,4 @@ const copies = ["src", "scripts", "functions", "workers"].flatMap((root) =>
     .filter((file) => weeklyWindowCopy.test(readFileSync(file, "utf8")))
 );
 
-assert.ok(copies.includes("src/lib/downloads.ts"));
-assert.ok(copies.includes("scripts/evaluate-candidates.ts"));
-assert.deepEqual(
-  copies.filter(
-    (file) => file !== "src/lib/downloads.ts" && file !== "scripts/evaluate-candidates.ts"
-  ),
-  []
-);
+assert.deepEqual(copies, ["src/lib/downloads.ts"]);
