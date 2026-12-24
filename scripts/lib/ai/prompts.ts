@@ -338,7 +338,7 @@ ${packageClaimRules}
 
 export function buildCategoryOverviewPrompt(
   categoryName: string,
-  packageList: Array<Pick<PackageData, "name" | "description" | "weeklyDownloads">>,
+  packageList: Array<Pick<PackageData, "name" | "description" | "weeklyDownloads" | "deprecated">>,
   context?: string
 ) {
   const system = `You are a senior developer writing category overviews for devpick, a developer tools comparison website. Write concisely and objectively. Respond in English only. Output valid JSON.`;
@@ -348,9 +348,12 @@ export function buildCategoryOverviewPrompt(
     .toSorted((a, b) => (b.weeklyDownloads ?? 0) - (a.weeklyDownloads ?? 0))
     .map(
       (p) =>
-        `  - ${sanitizePromptMetadata(p.name, 120)}${p.description ? `: ${sanitizePromptMetadata(p.description, 500)}` : ""}`
+        `  - ${sanitizePromptMetadata(p.name, 120)}${p.deprecated ? " (deprecated)" : ""}${p.description ? `: ${sanitizePromptMetadata(p.description, 500)}` : ""}`
     )
     .join("\n");
+  const deprecationRule = packageList.some((p) => p.deprecated)
+    ? "\n- Say which packages are deprecated and do not recommend them for new projects."
+    : "";
 
   const contextBlock = context
     ? `\n═══ ADDITIONAL CONTEXT ═══\n${context}\nIncorporate this context into your overview where relevant. Do not ignore it.\n`
@@ -378,7 +381,7 @@ Return JSON in this exact structure:
 ${sourceRule}
 ${writingRules}
 - ONLY mention the packages named above. Do NOT reference ANY other packages, tools, libraries, or frameworks, except the platforms they are built for.
-- Do NOT rank the packages.
+- Do NOT rank the packages.${deprecationRule}
 - Do NOT use bullet points, lists, or markdown formatting.
 - Do NOT include promotional language or subjective superlatives.
 

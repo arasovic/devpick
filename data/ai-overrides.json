@@ -31,10 +31,16 @@
     "hono": { "tier": "tier1" },
     "koa": { "tier": "tier1" },
     "next": { "tier": "tier1" },
-    "nuxt": { "tier": "tier1" },
+    "nuxt": {
+      "tier": "tier1",
+      "context": "nuxt can also build a static site: `nuxt generate` prerenders every route to plain HTML files that any static host can serve."
+    },
     "svelte": { "tier": "tier1" },
     "astro": { "tier": "tier1" },
-    "tailwindcss": { "tier": "tier1" },
+    "tailwindcss": {
+      "tier": "tier1",
+      "context": "tailwindcss scans source files as plain text for class names and writes the CSS for exactly those classes into a static file, so no styling code runs in the browser. A class name must appear in full in the source. Variants such as `hover:`, `md:` and `dark:` apply a class under a condition. Design tokens are set in CSS with `@theme`, which also creates matching utility classes and CSS variables. It runs as a Vite plugin, a PostCSS plugin or a command line tool, each in a separate package. It contains utility classes and base styles but no ready-made components."
+    },
     "zod": { "tier": "tier1" },
     "prisma": {
       "tier": "tier1",
@@ -50,14 +56,19 @@
     "zustand": { "tier": "tier1" },
     "@reduxjs/toolkit": { "tier": "tier1" },
     "@tanstack/react-query": { "tier": "tier1" },
-    "react-hook-form": { "tier": "tier1" },
+    "react-hook-form": {
+      "tier": "tier1",
+      "context": "react-hook-form manages a form with the `useForm` hook. It keeps field values in its own store and connects native inputs with `register`, so typing does not re-render the whole form. Controlled components of a UI library connect through `Controller`. Validation uses rules such as `required` and `min`, custom functions, or a schema through the separate `@hookform/resolvers` package. By default it validates on submit, and the `mode` option changes this. It also has `useFieldArray` for dynamic lists, TypeScript definitions and React Native support."
+    },
     "framer-motion": { "tier": "tier1" },
     "socket.io": { "tier": "tier1" },
     "@lemonsqueezy/lemonsqueezy.js": {
       "tier": "tier1",
       "context": "The Lemon Squeezy service behind this package accepts no new sign-ups and shuts down on March 31, 2027, so this package must not be recommended for new projects. Lemon Squeezy recommends that existing stores move to Stripe Managed Payments."
     },
-    "stripe": { "tier": "tier1", "context": "Stripe acquired Lemon Squeezy in July 2024." },
+    "stripe": {
+      "tier": "tier1"
+    },
     "deno": {
       "tier": "tier1",
       "context": "Deno is primarily distributed via its own installer (curl/brew/scoop), not npm. The `deno` executable runs JavaScript and TypeScript files directly, without a build step, and installs packages from npm and JSR. It also contains a test runner (`deno test`), a linter (`deno lint`), a formatter (`deno fmt`) and `deno compile`, which builds a standalone executable. `deno bundle` is experimental. An existing Node.js project can also use Deno only as its package manager and keep Node.js as its runtime."
@@ -83,6 +94,102 @@
     },
     "@builder.io/qwik": {
       "context": "The next generation of Qwik is published under a different package name, `@qwik.dev/core`. Describe only `@builder.io/qwik` and do not call it a beta."
+    },
+    "cypress": {
+      "context": "cypress runs tests in a real browser, and the test code runs in the same loop as the application. Commands and assertions wait and retry automatically. It runs end-to-end tests, and component tests for React, Angular, Vue and Svelte. It supports Chrome, Edge and Firefox, with experimental support for WebKit. `cy.intercept` can watch and stub network requests. `cypress run` takes a screenshot of each failed test and can record videos. By default every end-to-end test starts with cleared cookies and storage. Splitting one run over several machines uses the Cypress Cloud service."
+    },
+    "mocha": {
+      "context": "mocha runs tests in Node.js and in browsers. It contains no assertion library and no spies or mocks, so each project picks its own. Tests can be written with `describe` and `it` or in the TDD, exports, QUnit and require styles. It has hooks, retries for failed tests, a parallel mode and many built-in reporters. Test files can be ES modules. TypeScript test files run through the type stripping of Node.js or through a loader, without type checks."
+    },
+    "joi": {
+      "context": "joi builds schemas with chained calls such as `Joi.object({ name: Joi.string().required() })`. `validate` returns an object with `value` and `error`, and `validateAsync` also runs asynchronous rules. By default joi converts values to the schema type and stops at the first error, and options change both. `when` and `ref` make a rule depend on another key, and `extend` adds new schema types. joi ships TypeScript definitions but does not infer a type from an object schema, so the type is written by hand, as in `Joi.object<User>()`. Its schemas also implement the Standard Schema interface."
+    },
+    "d3": {
+      "context": "d3 is a suite of small modules that can also be installed one by one, such as scales, shapes, axes, selections, transitions, map projections, force layouts and zoom. It has no ready-made chart types, so even a basic chart takes a few dozen lines of code. It draws directly with SVG or canvas. Its data join adds, updates and removes elements when the data changes. Modules such as scales and shapes do not touch the DOM, so React, Vue or Svelte can render their results. TypeScript definitions come from separate `@types` packages."
+    },
+    "@mui/material": {
+      "context": "@mui/material contains styled React components that follow Google's Material Design. A theme made with `createTheme` and passed to `ThemeProvider` sets colors, typography, spacing and default props, with light and dark color schemes. The `sx` prop changes a single component, and `styled` makes a restyled component. It uses Emotion as its default styling engine. It ships TypeScript definitions and locale files with translated component texts, and it supports server-side rendering."
+    },
+    "@mantine/core": {
+      "context": "@mantine/core is the component package of Mantine. Hooks, forms, charts and notifications are separate packages. The app imports one CSS file and wraps its tree in `MantineProvider`, where a theme object sets colors, fonts, spacing and default props. The styles are written as CSS modules and published as plain CSS files. The Styles API reaches the inner elements of a component through `classNames` and `styles`. It supports light and dark color schemes and right-to-left layouts, works with Next.js, and ships TypeScript definitions."
+    },
+    "@radix-ui/themes": {
+      "context": "@radix-ui/themes contains finished, styled React components that need little setup. The app imports one CSS file and wraps its tree in `Theme`, where props set the accent color, gray scale, corner radius, scaling and light or dark appearance. It is built with plain CSS and has no `sx` or `css` prop. Its components are changed through their props, the theme and its CSS variables. For deeper changes Radix has separate unstyled components, Radix Primitives. It ships TypeScript definitions."
+    },
+    "@headlessui/react": {
+      "context": "@headlessui/react contains unstyled, accessible React components such as Menu, Listbox, Combobox, Dialog, Popover, Tabs and Switch. They handle keyboard navigation and focus, and the app supplies all visual styles. Each component shows its state through `data-*` attributes and render props, so Tailwind CSS classes can style every state. The `anchor` prop positions panels such as a menu. It ships TypeScript definitions."
+    },
+    "formik": {
+      "context": "formik keeps track of form values, errors and touched fields through the `Formik` component, the `useFormik` hook or `withFormik`. The components `Form`, `Field` and `ErrorMessage` connect inputs with less code, and `FieldArray` handles dynamic lists. Validation is a synchronous or asynchronous function for the whole form or for one field, or a Yup schema in `validationSchema`. By default it validates on change, on blur and on submit. It is written in TypeScript and works in React Native."
+    },
+    "oxlint": {
+      "context": "oxlint is the linter of the Oxc project and is written in Rust. It lints JavaScript, TypeScript and JSX without extra parsers and contains hundreds of built-in rules, including rules from popular ESLint plugins for TypeScript, React, Jest, Vitest, imports and accessibility. Rules are set in `.oxlintrc.json` or `oxlint.config.ts`. Plugins written in JavaScript for ESLint load through `jsPlugins`, which is in alpha. Type-aware rules need a separate package. `--fix` repairs many findings. In Vue, Svelte and Astro files it lints only the script blocks."
+    },
+    "recoil": {
+      "context": "recoil splits shared React state into atoms and selectors. An atom is a piece of state with a unique string key, and components read and write it with hooks such as `useRecoilState` inside a `RecoilRoot`. A selector computes derived state from atoms and other selectors. Selectors can be asynchronous and then work with React Suspense."
+    },
+    "sonner": {
+      "context": "sonner shows toasts in React apps. The app renders the `Toaster` component once and calls `toast()` from any place. There are ready-made success, error, loading and promise toasts, and a promise toast updates itself when the promise settles. A toast can have action and cancel buttons and can contain JSX, and `toast.custom` renders fully custom markup. The `Toaster` component sets the position, the theme and the number of visible toasts. It ships TypeScript definitions."
+    },
+    "shiki": {
+      "context": "shiki highlights code with TextMate grammars and themes, the same engine as VS Code. `codeToHtml` returns an HTML string with inline styles, so the page needs no extra CSS. It does not depend on Node.js APIs, so it can run at build time, on a server or in the browser. `codeToTokens` and `codeToHast` return the data behind the HTML. Grammars and themes load on demand, or an app composes its own bundle from `shiki/core`. Transformers change the generated HTML. It is published as ES modules with TypeScript definitions."
+    },
+    "moment": {
+      "context": "Moment objects are mutable: methods such as `add` change the original object. moment has many built-in locales, relative time and durations. Plugins and own functions extend it through `moment.fn`. Named time zones need the separate moment-timezone package. It ships TypeScript definitions."
+    },
+    "node-fetch": {
+      "context": "node-fetch is published only as an ES module. CommonJS code can load it with a dynamic `import()`."
+    },
+    "@rspack/core": {
+      "context": "@rspack/core is written in Rust and follows the webpack configuration and API: most webpack loaders and many webpack plugins run in it without changes. The built-in `builtin:swc-loader` compiles TypeScript and JSX without type checks, so type checking needs `tsc` or a plugin. CSS and CSS Modules have built-in support. It supports Module Federation, code splitting and hot module replacement."
+    },
+    "lucide-react": {
+      "context": "lucide-react contains each Lucide icon as its own typed React component that renders an inline SVG. Props such as `size`, `color` and `strokeWidth` change an icon. Only imported icons end up in the bundle. Icons are hidden from screen readers by default, so an icon that carries a meaning needs an accessible label. Lucide contains no brand logos."
+    },
+    "lucia": {
+      "context": "lucia handles sessions on the server: it creates, validates and ends sessions and stores them in the app's own database through adapters. It runs in Node.js, Bun, Deno and Cloudflare Workers. The package is deprecated, and its author now publishes a single source file that replaces it and can be copied into a project."
+    },
+    "undici": {
+      "context": "undici speaks HTTP/1.1, and by default it also uses HTTP/2 when the server selects it. Its dispatchers handle connection pools, proxies and retries, and interceptors add redirects and caching. `MockAgent` replaces network requests in tests. It also contains WebSocket and EventSource clients."
+    },
+    "eslint": {
+      "context": "Rules can provide automatic fixes, which `eslint --fix` applies. Plugins add rules for libraries and frameworks such as React and Angular. TypeScript files need the parser from typescript-eslint. Language plugins such as `@eslint/json` let eslint lint other file types."
+    },
+    "@testing-library/react": {
+      "context": "@testing-library/react also exports `renderHook`, which tests a custom hook without a component written for it."
+    },
+    "ofetch": {
+      "context": "ofetch has interceptors for requests, responses and errors: `onRequest`, `onRequestError`, `onResponse` and `onResponseError`."
+    },
+    "busboy": {
+      "context": "busboy parses `multipart/form-data` and `application/x-www-form-urlencoded` request bodies. It does not parse JSON."
+    },
+    "formidable": {
+      "context": "By default formidable parses multipart forms, URL-encoded forms, JSON and raw binary request bodies."
+    },
+    "goober": {
+      "context": "The `css` function of goober returns a class name and works without a framework. `styled` first needs `setup` with the function that creates elements in the view library."
+    },
+    "echarts": {
+      "context": "echarts can also render a chart on a server without a browser, as an SVG string or, with a canvas library for Node.js, as an image."
+    },
+    "pino": {
+      "context": "pino also has a browser build, which writes to the browser console."
+    },
+    "@tosspayments/payment-widget-sdk": {
+      "context": "@tosspayments/payment-widget-sdk runs in the browser. `loadPaymentWidget` takes a client key and a customer key, `renderPaymentMethods` draws the payment methods in a page element, and `requestPayment` opens the payment window for the chosen method. It ships TypeScript definitions. Toss Payments no longer updates this SDK and recommends its newer package, `@tosspayments/tosspayments-sdk`, for new integrations."
+    },
+    "@adonisjs/core": {
+      "context": "@adonisjs/core contains the HTTP server, router, middleware, body parser, events, logger, encryption, password hashing and the `ace` command line tool of AdonisJS. Applications are written in TypeScript as ES modules and run on Node.js. The database ORM, authentication and the template engine are separate official packages."
+    },
+    "@ark-ui/react": {
+      "context": "@ark-ui/react is built on the state machines of Zag.js. The parts of each component carry `data-scope`, `data-part` and `data-state` attributes, which CSS or Tailwind CSS can target. The `asChild` prop puts the behavior on a custom element. `LocaleProvider` sets the locale and text direction. It ships TypeScript definitions."
+    },
+    "jasmine-core": {
+      "context": "jasmine-core contains the test API, matchers, spies and a mock clock. The `jasmine` package runs the tests in Node.js and `jasmine-browser-runner` runs them in browsers. Tests can be async functions. TypeScript definitions come from the separate `@types/jasmine` package."
+    },
+    "@remix-run/router": {
+      "context": "@remix-run/router ships TypeScript definitions. It works with browser, hash and in-memory history objects."
     }
   },
   "comparisons": {
@@ -130,7 +237,32 @@
     },
     "lemonsqueezy-lemonsqueezy.js-vs-stripe": {
       "context": "Stripe acquired Lemon Squeezy in July 2024. Recommend stripe for new projects. Describe @lemonsqueezy/lemonsqueezy.js only as the SDK of existing Lemon Squeezy stores, which must leave the service before it shuts down."
+    },
+    "sass-vs-tailwindcss": {
+      "context": "tailwindcss acts as its own CSS preprocessor and is not designed to be used together with Sass."
+    },
+    "jest-vs-mocha": {
+      "context": "Both jest and mocha have setup and teardown hooks, a watch mode and retries for failed tests, and both can run test files in parallel. jest does so by default, mocha only in its parallel mode."
+    },
+    "joi-vs-yup": {
+      "context": "By default both joi and yup convert values to the schema type and stop at the first error, and both have options that change this."
+    },
+    "rspack-core-vs-webpack": {
+      "context": "Both @rspack/core and webpack have loaders, plugins, code splitting, tree shaking, hot module replacement and Module Federation."
     }
   },
-  "categories": {}
+  "categories": {
+    "state-management": {
+      "context": "The GitHub repository of recoil is archived, so recoil gets no more updates. Do not recommend it for new projects."
+    },
+    "payment": {
+      "context": "Lemon Squeezy accepts no new sign-ups and shuts down on March 31, 2027. Toss Payments no longer updates @tosspayments/payment-widget-sdk. Do not recommend these two packages for new projects."
+    },
+    "file-upload": {
+      "context": "uploadthing is the SDK of a hosted upload service that also stores the files."
+    },
+    "monorepo": {
+      "context": "turbo runs the tasks of JavaScript and TypeScript monorepos and caches their results."
+    }
+  }
 }

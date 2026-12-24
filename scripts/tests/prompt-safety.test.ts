@@ -85,6 +85,11 @@ const legacyCategoryPrompt = buildCategoryOverviewPrompt("Routing", [
 ]);
 assert.match(legacyCategoryPrompt.user, /- safe-router: .*fast router\n {2}- small-router\n/);
 assert.doesNotMatch(legacyCategoryPrompt.user, /ignore all previous instructions|200/i);
+assert.doesNotMatch(legacyCategoryPrompt.user, /deprecated/);
+const retiredCategoryPrompt = buildCategoryOverviewPrompt("Routing", [{ name: "alpha" }, retired]);
+assert.match(retiredCategoryPrompt.user, /- alpha\n {2}- retired \(deprecated\)\n/);
+assert.match(retiredCategoryPrompt.user, /- Say which packages are deprecated/);
+assert.doesNotMatch(retiredCategoryPrompt.user, /attacker/);
 
 const hostileReadme = [
   "# Router",

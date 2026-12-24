@@ -2,6 +2,8 @@ import { z } from "zod";
 
 export const MAX_CRITERION_NAME_CHARS = 180;
 
+const publishedText = z.string().transform((text) => text.replace(/[ \t]*—[ \t]*/g, ", "));
+
 export const categoryClassificationSchema = z.object({
   category: z.string().min(1),
   confidence: z.enum(["low", "medium", "high"]),
@@ -46,12 +48,12 @@ export const comparisonContentInputSchema = z.object({
 });
 
 export const comparisonContentSchema = z.object({
-  verdict: z.string(),
+  verdict: publishedText,
   criteria: z.record(
     z.string(),
     z.object({
-      a: z.string(),
-      b: z.string(),
+      a: publishedText,
+      b: publishedText,
     })
   ),
 });
@@ -63,9 +65,9 @@ export const packageSummaryInputSchema = z.object({
 });
 
 export const packageSummarySchema = z.object({
-  summary: z.string(),
-  whenToUse: z.string(),
-  whenNotToUse: z.string(),
+  summary: publishedText,
+  whenToUse: publishedText,
+  whenNotToUse: publishedText,
 });
 
 export const categoryOverviewInputSchema = z.object({
@@ -73,5 +75,5 @@ export const categoryOverviewInputSchema = z.object({
 });
 
 export const categoryOverviewSchema = z.object({
-  overview: z.string(),
+  overview: publishedText,
 });

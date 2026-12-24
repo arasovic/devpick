@@ -45,15 +45,19 @@ export function safeJsonLd(obj: Record<string, unknown>): string {
   return JSON.stringify(obj).replace(/</g, "\\u003c");
 }
 
+export function formatInline(text: string): string {
+  return escapeHtml(text).replace(/`([^`\n]+)`/g, '<code class="type-mono">$1</code>');
+}
+
 export function formatProse(text: string): string {
-  const escaped = escapeHtml(text);
+  const escaped = formatInline(text);
   const paragraphs = escaped.split(/\n\n+/).filter((p) => p.trim());
   if (paragraphs.length <= 1) return `<p>${escaped.trim()}</p>`;
   return paragraphs.map((p) => `<p>${p.trim()}</p>`).join("");
 }
 
 export function formatBulletList(text: string): string {
-  const escaped = escapeHtml(text);
+  const escaped = formatInline(text);
   const items = escaped.split("\n").filter((s) => s.trim());
   if (items.length <= 1) return `<p>${escaped.replace(/^[-•*]\s*/, "").trim()}</p>`;
   return (

@@ -24,6 +24,7 @@ import {
   packageSummarySchema,
 } from "../lib/ai/ai-response-schemas";
 import {
+  dropUnsupportedCriteria,
   validateCategoryOverviewContent,
   validateComparisonContent,
   validatePackageSummaryContent,
@@ -244,7 +245,12 @@ async function buildCategoryTask(slug: string): Promise<PromptTask> {
   if (!cat) throw new Error(`Category not found: ${slug}`);
 
   const pkgRows = await db
-    .select({ id: packages.id, name: packages.name, description: packages.description })
+    .select({
+      id: packages.id,
+      name: packages.name,
+      description: packages.description,
+      deprecated: packages.deprecated,
+    })
     .from(packageCategories)
     .innerJoin(packages, eq(packageCategories.packageId, packages.id))
     .where(eq(packageCategories.categoryId, cat.id));
@@ -256,6 +262,7 @@ async function buildCategoryTask(slug: string): Promise<PromptTask> {
   const packageList = pkgRows.map((pkg) => ({
     name: pkg.name,
     description: pkg.description,
+    deprecated: pkg.deprecated,
     weeklyDownloads: weeklyDownloads.get(pkg.id) ?? null,
   }));
   const prompt = buildCategoryOverviewPrompt(
@@ -423,7 +430,12 @@ async function runTask(
   const { data, ...generation } = await generateWithCorrection(
     task,
     (content) => validateShape(task, content),
-    (prompt) => callModel(client, model, task.label, prompt),
+    async (prompt) => {
+      const response = await callModel(client, model, task.label, prompt);
+      return task.kind === "comparison"
+        ? { ...response, data: dropUnsupportedCriteria(response.data) }
+        : response;
+    },
     (prompt, firstCost) => {
       if (!exceedsCostCap(model, prompt, spent + firstCost, options.maxCost)) return true;
       out(
