@@ -177,7 +177,7 @@ assert.equal(comparison.comparisonAvailable, true);
 assert.equal(comparison.slug, "swr-vs-tanstack-react-query");
 assert.equal(comparison.packageA.name, "@tanstack/react-query");
 assert.equal(comparison.packageB.name, "swr");
-assert.equal(comparison.criteria?.caching.winner, "a");
+assert.deepEqual(comparison.criteria, { caching: { a: "Query", b: "SWR" } });
 
 const details = fakeDb({ packages: [packageTableRow(1, "redux", "10")] });
 const profile = await createNeonMcpDataSource(details.db).getPackageDetails({ name: "redux" });

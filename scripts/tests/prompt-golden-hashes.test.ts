@@ -29,13 +29,11 @@ const longDescription =
 const tanstackRouter: PackageData = {
   name: "@tanstack/react-router",
   description: longDescription,
-  latestVersion: "1.120.3",
   license: "MIT",
   weeklyDownloads: 1_234_567,
   stars: 9_876,
   forks: 812,
   openIssues: 98,
-  lastPush: new Date("2026-03-01T23:30:00.000Z"),
   unpackedSize: 850_000,
   gzipSizeBytes: 12_345,
   topics: ["react", "router", "typescript", "<b>ssr</b>"],
@@ -45,13 +43,11 @@ const tanstackRouter: PackageData = {
 const reactRouter: PackageData = {
   name: "react-router",
   description: "Declarative routing for React web applications.",
-  latestVersion: "7.6.0",
   license: "MIT",
   weeklyDownloads: 15_000_000,
   stars: 54_321,
   forks: 812,
   openIssues: 140,
-  lastPush: new Date("2026-02-14T08:05:00.000Z"),
   unpackedSize: 2_100_000,
   gzipSizeBytes: 980,
   topics: ["react", "routing"],
@@ -61,13 +57,11 @@ const reactRouter: PackageData = {
 const sparsePackage: PackageData = {
   name: "tiny-router",
   description: null,
-  latestVersion: null,
   license: null,
   weeklyDownloads: null,
   stars: null,
   forks: null,
   openIssues: null,
-  lastPush: null,
   unpackedSize: null,
   gzipSizeBytes: null,
   topics: null,
@@ -77,13 +71,11 @@ const sparsePackage: PackageData = {
 const partialPackage: PackageData = {
   name: "micro-router",
   description: "A 1 kB hash router.",
-  latestVersion: "0.3.1",
   license: null,
   weeklyDownloads: 42,
   stars: null,
   forks: null,
   openIssues: null,
-  lastPush: null,
   unpackedSize: 3_200,
   gzipSizeBytes: null,
   topics: [],
@@ -113,9 +105,13 @@ const summaryContext = "v7 merges Remix framework features into react-router.";
 const categoryContext = "Focus on client-side routers for React.";
 
 const categoryList = [
-  { name: "@tanstack/react-router", weeklyDownloads: 1_234_567 },
-  { name: "react-router", weeklyDownloads: 15_000_000 },
-  { name: "wouter", weeklyDownloads: null },
+  {
+    name: "@tanstack/react-router",
+    description: tanstackRouter.description,
+    weeklyDownloads: 1_234_567,
+  },
+  { name: "react-router", description: reactRouter.description, weeklyDownloads: 15_000_000 },
+  { name: "wouter", description: null, weeklyDownloads: null },
 ];
 
 const classificationCategories = [
@@ -222,8 +218,8 @@ const evaluationContexts = new Map<string, CategoryContext>([
 ]);
 
 const shapeViolations = [
-  "verdict has 412 words, expected at least 550",
-  "criteria has 9 entries, expected 12-16",
+  "verdict has 98 words, expected at least 120",
+  "criteria has 2 entries, expected 3-10",
 ];
 
 const legacyComparisonFull = buildComparisonPrompt(tanstackRouter, reactRouter);
@@ -261,6 +257,16 @@ const prompts: Record<string, Prompt> = {
   ),
   "legacy/comparison/full-with-context": legacyComparisonWithContext,
   "legacy/comparison/sparse": buildComparisonPrompt(sparsePackage, partialPackage),
+  "legacy/comparison/readme": buildComparisonPrompt(
+    {
+      ...tanstackRouter,
+      readme: {
+        prose: "Router: Exposes createRouter() and typed links.",
+        example: "const router = createRouter({ routeTree });",
+      },
+    },
+    reactRouter
+  ),
   "legacy/summary/full": legacySummary,
   "legacy/summary/with-context": buildPackageSummaryPrompt(reactRouter, summaryContext),
   "legacy/summary/sparse": buildPackageSummaryPrompt(sparsePackage),
@@ -275,11 +281,11 @@ const prompts: Record<string, Prompt> = {
     shapeViolations
   ),
   "legacy/shape-correction/summary": buildShapeCorrectionPrompt(legacySummary, [
-    "summary has 180 words, expected at least 250",
-    "whenToUse has 3 bullet points, expected 5-8",
+    "summary has 60 words, expected at least 70",
+    "whenToUse has 1 bullet points, expected 2-6",
   ]),
   "legacy/shape-correction/category": buildShapeCorrectionPrompt(legacyCategory, [
-    "overview has 90 words, expected at least 150",
+    "overview has 70 words, expected at least 80",
     "overview contains HTML-like content",
   ]),
   "evaluation/mixed-categories": buildCandidateEvaluationPrompt(
@@ -303,52 +309,56 @@ const expected: Record<string, { maxTokens: number; sha256: string }> = {
     sha256: "cfa77489856d1541c8bf8a51affabdaa9b6b0c5258dfd251f7ae8100ccaa7818",
   },
   "legacy/comparison/swapped-unequal-forks": {
-    maxTokens: 3500,
-    sha256: "41c86a052a579124479ba7617ea59033dbf582c5568c8cc83243357f7fff98d7",
+    maxTokens: 2000,
+    sha256: "9992790f7d2e4499850a0a17f4db1c46bbef7f253c763381203534355c4d4f3d",
   },
   "legacy/comparison/full": {
-    maxTokens: 3500,
-    sha256: "597adb198db9bd85768249fdd25df8b588d790777701cd0bcb47319f0bc79eee",
+    maxTokens: 2000,
+    sha256: "c5a1c225c511279e50452b9ae65f107a03459f92029baada484e0a73ec2dfd97",
   },
   "legacy/comparison/full-with-context": {
-    maxTokens: 3500,
-    sha256: "64cf7aad6ed773ec7c041a434639c0a7145ecea716396ea6443eb6a44653641f",
+    maxTokens: 2000,
+    sha256: "406a502836799519b0308c49b85d7b601d8c947be96e3bffaa331c54253cac5d",
   },
   "legacy/comparison/sparse": {
-    maxTokens: 3500,
-    sha256: "68dc46ae1bc8467fae4afeb6386013ca9d290a55befb87efc5a829c80539d982",
+    maxTokens: 2000,
+    sha256: "f92c19aeea1a64523c3a5cffa2337c8ca2c2dc7446126e7fa7959b963a5b1b2f",
+  },
+  "legacy/comparison/readme": {
+    maxTokens: 2000,
+    sha256: "3c9faf6e8cd9757c6d1cecc8ea1f4bf6a0bf60affdd0c9f487ae536b1fece9af",
   },
   "legacy/summary/full": {
     maxTokens: 1500,
-    sha256: "ac2ec992462555ebf8618da78582c0aadc6b84404675854f967773a55899e593",
+    sha256: "75660d758040cf056ce270eac0a5d559e92b891f7980cdd9d1d9cf5ab7370168",
   },
   "legacy/summary/with-context": {
     maxTokens: 1500,
-    sha256: "0aa50a2ed39e4caeb41187d1798cc1936cb0a06e5158a8ad023ca7732ddbcf86",
+    sha256: "d403d0e5c2a57fc1509ba17ada2c36edf570167cf29c1c04aa49851ce1a2f5e4",
   },
   "legacy/summary/sparse": {
     maxTokens: 1500,
-    sha256: "ec2614aa8494b951990f452ca86ef3b774c50f928a7446ed140fa8eb190fbbc0",
+    sha256: "a6f4b8b0fc1d0907dfe33fed596360a20d1105e8019ddec9c83aacd4d01d8469",
   },
   "legacy/category/full": {
     maxTokens: 600,
-    sha256: "ee04e015087f6a5271ebc40b1684a0e4584f423a06c3333144dbab73ec1b85d5",
+    sha256: "53fb60e499a5ab18fda784cb92f32c7546933d56650fafe045b7382aecba4940",
   },
   "legacy/category/with-context": {
     maxTokens: 600,
-    sha256: "97642dac2ff81799feed0d66cade828b9d31369ddb147cf37a15ad5a2708a5a2",
+    sha256: "1fd3f118656e0fd35fd63abb354e4cfc7d38984ebed2536e367c502249fb349b",
   },
   "legacy/shape-correction/comparison": {
-    maxTokens: 3500,
-    sha256: "09cc782b25ccba6e88e33b18b4a722c15c28916d53595063ee5d7c9771325713",
+    maxTokens: 2000,
+    sha256: "b198c7d9f0de27072641222431e1ad6e950a82a38451f19fad01e6d30c33cb4c",
   },
   "legacy/shape-correction/summary": {
     maxTokens: 1500,
-    sha256: "4fa74303d92b2c0172c1c3713f1964ad084a7a40e3c062ccd0a5fa6eb46376b5",
+    sha256: "1c01588525d8d137f3262fdd6fec6e5d905c61d8f81a8e7d67a3f87387aa27f8",
   },
   "legacy/shape-correction/category": {
     maxTokens: 600,
-    sha256: "fa9ae1729ea78cf64291352fe4ff2e7b66ffda54d330121920473e838c88dd9b",
+    sha256: "a0718f499763c29248ebeee82c8cff99e9f4d7b95ce12132256f6c33feb0ece1",
   },
   "evaluation/mixed-categories": {
     maxTokens: 600,

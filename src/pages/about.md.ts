@@ -15,7 +15,7 @@ export const GET: APIRoute = async () => {
           "npm Registry: downloads, versions, dates, license, dependency counts, and package metadata",
           "GitHub REST API: stars, forks, issues, repository status, and activity",
           "bundlejs and Bundlephobia APIs, with local esbuild builds as fallback: bundle size",
-          "Build-time generated verdicts grounded in collected metrics",
+          "Verdicts written at build time by a language model, based on each package's README and general knowledge about the package",
         ],
       },
       {

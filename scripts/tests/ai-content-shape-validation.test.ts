@@ -5,6 +5,7 @@ import {
   validateCategoryOverviewContent,
   validateComparisonContent,
   validatePackageSummaryContent,
+  type ComparisonContent,
 } from "../lib/ai/ai-content-shape";
 import { validateMetricClaims, type PackageData } from "../lib/ai/prompts";
 import { comparisonContentSchema } from "../lib/ai/ai-response-schemas";
@@ -25,53 +26,221 @@ const packageB: PackageData = {
   stars: 50,
 };
 
-const validCriteria = Object.fromEntries(
-  Array.from({ length: 12 }, (_, i) => [
-    `Criterion ${i + 1}`,
-    { a: "Focused API surface", b: "Broader integration surface", winner: "tie" },
-  ])
-);
+const criteria = (count: number) =>
+  Object.fromEntries(
+    Array.from({ length: count }, (_, i) => [
+      `Criterion ${i + 1}`,
+      { a: "Focused API surface", b: "Broader integration surface" },
+    ])
+  );
+const validCriteria = criteria(3);
+const bullets = (count: number) => Array.from({ length: count }, () => "- One").join("\n");
+const validateComparison = (content: ComparisonContent) =>
+  validateComparisonContent(content, packageA, packageB);
 
-assert.deepEqual(
-  validateComparisonContent(
-    { verdict: repeatedWords(120), criteria: { Runtime: validCriteria["Criterion 1"] } },
-    packageA,
-    packageB
-  ).valid,
-  false
-);
+for (const [words, criteriaCount, valid] of [
+  [120, 3, true],
+  [120, 10, true],
+  [119, 3, false],
+  [120, 2, false],
+  [120, 11, false],
+] as const) {
+  assert.equal(
+    validateComparison({ verdict: repeatedWords(words), criteria: criteria(criteriaCount) }).valid,
+    valid,
+    `${words} words, ${criteriaCount} criteria`
+  );
+}
+for (const [words, useCount, notUseCount, valid] of [
+  [70, 2, 6, true],
+  [69, 2, 6, false],
+  [70, 1, 6, false],
+  [70, 2, 7, false],
+] as const) {
+  assert.equal(
+    validatePackageSummaryContent({
+      summary: repeatedWords(words),
+      whenToUse: bullets(useCount),
+      whenNotToUse: bullets(notUseCount),
+    }).valid,
+    valid,
+    `${words} words, ${useCount}/${notUseCount} bullets`
+  );
+}
+assert.equal(validateCategoryOverviewContent({ overview: repeatedWords(79) }).valid, false);
+assert.equal(validateCategoryOverviewContent({ overview: repeatedWords(80) }).valid, true);
 
-assert.deepEqual(
-  validateComparisonContent(
-    { verdict: repeatedWords(560), criteria: validCriteria },
-    packageA,
-    packageB
-  ).valid,
-  true
-);
+const overviewWith = (sentence: string) =>
+  validateCategoryOverviewContent({ overview: `${repeatedWords(80)}. ${sentence}` });
+for (const sentence of [
+  "The supplied data does not specify plugin support.",
+  "The supplied data does not provide a migration guide or compatibility details.",
+  "The data does not provide execution benchmarks.",
+  "React-specific integration is not established by the supplied data.",
+  "According to its README, alpha targets browsers.",
+  "The package description emphasizes speed.",
+  "Its description does not establish a server transport.",
+  "Migration steps are not documented.",
+  "No streaming details are given.",
+  "API style is not specified here.",
+  "TypeScript support is unspecified.",
+  "The supplied license field is MIT.",
+  "alpha has 1.2M weekly downloads.",
+  "beta has 12,400 stars.",
+  "alpha has fewer open issues.",
+  "bullmq’s excerpt emphasizes Redis-backed queue features.",
+  "The excerpt focuses on builds and does not identify a state API.",
+  "A storage configuration model is not established.",
+  "No route middleware API is established.",
+  "koa is smaller by the supplied measurements.",
+  "These measurements alone do not establish runtime performance.",
+  "The README example uses useState to update a counter.",
+  "The ESLint README’s `defineConfig` API illustrates its configuration style.",
+  "koa’s first example uses `app.use()` with a handler.",
+  "The example uses useState for component state.",
+  "Example expresses the interface with JSX",
+  "cac is described as a simple CLI framework.",
+  "Described as an immutable date wrapper",
+  "It is explicitly positioned as a headless editor.",
+  "The descriptions distinguish two API styles.",
+  "Its topics include authentication and sessions.",
+  "Its listed gzip bundle size leaves the renderer out.",
+  "The package facts do not establish a basis to compare their APIs.",
+  "These facts do not indicate a licensing distinction.",
+  "The documentation also lists APIs for HTTP servers.",
+  "The supplied uploadthing material establishes its upload focus.",
+  "The supplied documentation for each is organized around chart setup.",
+  "Its stated runtime support includes browsers.",
+  "Uses schema standards for validation; the provided API description does not center inferred application types",
+  "bullmq’s supplied example uses a Queue API, but does not specify its module-format constraints.",
+  "The supplied usage demonstrates the Queue API without specifying module-format constraints",
+  "react’s supplied example uses createRoot from its separate browser renderer.",
+  "Plugin and JavaScript APIs with stated TypeScript support",
+  "The unpacked package is 359.1 kB.",
+  "It adds only 1.2 MB to an install.",
+  "The core is under 300 bytes.",
+  "alpha is at 5.1.1.",
+  "The v5 release changed the API.",
+  "alpha version 5 is current.",
+]) {
+  assert.equal(overviewWith(sentence).valid, false, sentence);
+}
+for (const sentence of [
+  "The form validates the provided data before submit.",
+  "It reads from a data source through adapters.",
+  "The tool covers metadata extraction for images.",
+  "It fills the form with the provided data.",
+  "The chart is drawn from the supplied data.",
+  "It runs a supplied callback for each user-supplied example.",
+  "The provided API accepts a schema for a given usage pattern.",
+  "The provided example app covers routing.",
+  "The plugin supplies data that does not come from the cache.",
+  "Stale data does not block rendering.",
+  "Keys not specified in the schema are stripped.",
+  "When no locale is specified, the runtime default applies.",
+  "No data is sent to a server.",
+  "It rewrites package metadata during a release.",
+  "The renderer supports GitHub-flavored Markdown.",
+  "- If Vercel credentials and team details are not available, use a cache provider that does not require Vercel authorization.",
+  "Messages are buffered if the connection is not established.",
+  "The client retries when a session is not established.",
+  "Calls wait until the connection is not established anymore.",
+  "The handshake fails and the connection is not established.",
+  "It adds code excerpts to assertion output.",
+  "It suits an established codebase.",
+  "alpha’s example app runs in the browser.",
+  "Tooltips are positioned around the reference element.",
+  "Each route is described by a schema object.",
+  "Its topics support wildcard subscriptions.",
+  "Schemas are described in TypeScript.",
+  "It negotiates HTTP/2 and falls back to HTTP/1.1.",
+  "It signs OAuth 2.0 requests over TLS 1.3.",
+  "The output targets ES2020.",
+  "It runs on Node.js 18, Node.js 14.18.0 and Node.js version 20.",
+  "It is the Node.js SDK for the Auth0 Management API v2.",
+  "It calls Blogger through the Blogger v3 client.",
+  "It is built on V8 and tuned for v8 inlining.",
+  "The server listens on 127.0.0.1.",
+]) {
+  assert.deepEqual(overviewWith(sentence).violations, [], sentence);
+}
 
-assert.deepEqual(
+const leak = "The provided data does not specify it.";
+for (const { violations } of [
+  validateComparison({ verdict: `${repeatedWords(120)} ${leak}`, criteria: validCriteria }),
+  validateComparison({
+    verdict: repeatedWords(120),
+    criteria: { ...validCriteria, "API Detail in Supplied Data": validCriteria["Criterion 1"] },
+  }),
+  validateComparison({
+    verdict: repeatedWords(120),
+    criteria: { ...validCriteria, API: { a: leak, b: "Focused" } },
+  }),
+  validateComparison({
+    verdict: repeatedWords(120),
+    criteria: { ...validCriteria, API: { a: "Focused", b: leak } },
+  }),
   validatePackageSummaryContent({
-    summary: repeatedWords(120),
-    whenToUse: "- One\n- Two\n- Three",
-    whenNotToUse: "- One\n- Two\n- Three",
-  }).valid,
-  false
-);
-
-assert.deepEqual(
+    summary: `${repeatedWords(70)} ${leak}`,
+    whenToUse: bullets(2),
+    whenNotToUse: bullets(2),
+  }),
   validatePackageSummaryContent({
-    summary: repeatedWords(260),
-    whenToUse: "- One\n- Two\n- Three\n- Four\n- Five",
-    whenNotToUse: "- One\n- Two\n- Three\n- Four\n- Five",
-  }).valid,
-  true
-);
+    summary: repeatedWords(70),
+    whenToUse: `${bullets(2)} ${leak}`,
+    whenNotToUse: bullets(2),
+  }),
+  validatePackageSummaryContent({
+    summary: repeatedWords(70),
+    whenToUse: bullets(2),
+    whenNotToUse: `${bullets(2)} ${leak}`,
+  }),
+]) {
+  assert.equal(violations.length, 1);
+  assert.match(violations[0], /mentions its source, missing information or popularity counts/);
+}
 
-assert.deepEqual(validateCategoryOverviewContent({ overview: repeatedWords(80) }).valid, false);
-assert.deepEqual(validateCategoryOverviewContent({ overview: repeatedWords(160) }).valid, true);
+for (const [sentence, valid] of [
+  ["Package A suits browsers.", false],
+  ["In package B the server is optional.", false],
+  ["The first package suits browsers.", false],
+  ["That makes Clerk’s package a better fit.", true],
+] as const) {
+  assert.equal(
+    validateComparison({
+      verdict: `${repeatedWords(120)}. ${sentence}`,
+      criteria: validCriteria,
+    }).valid,
+    valid,
+    sentence
+  );
+}
+
+for (const { violations } of [
+  overviewWith("alpha has 12,400 stars and 1.2M weekly downloads."),
+  overviewWith("alpha 5.1.1 is 12.5 kB."),
+  validateComparisonContent(
+    { verdict: `${repeatedWords(120)}. beta leads in downloads.`, criteria: validCriteria },
+    { ...packageA, weeklyDownloads: 1234 },
+    packageB
+  ),
+  validateComparison({
+    verdict: repeatedWords(120),
+    criteria: { ...validCriteria, "Bundle Size (3.2 kB)": { a: "", b: "Small" } },
+  }),
+]) {
+  assert.ok(violations.length > 0);
+  assert.doesNotMatch(violations.join("\n"), /\d/, "no measured number reaches the retry prompt");
+}
 
 assert.throws(() => comparisonContentSchema.parse({ verdict: 42, criteria: [] }));
+assert.deepEqual(
+  comparisonContentSchema.parse({
+    verdict: "x",
+    criteria: { API: { a: "Fluent", b: "Functional", winner: "a" } },
+  }).criteria,
+  { API: { a: "Fluent", b: "Functional" } }
+);
 
 assert.equal(
   validateComparisonContent(
@@ -178,13 +347,14 @@ assert.equal(
 );
 
 const corrected = buildShapeCorrectionPrompt({ system: "system", user: "user", maxTokens: 100 }, [
-  "verdict has 120 words, expected at least 550",
+  "verdict has 98 words, expected at least 120",
 ]);
 
 assert.equal(corrected.system, "system");
 assert.equal(corrected.maxTokens, 100);
 assert.match(corrected.user, /CONTENT SHAPE CORRECTION REQUIRED/);
 assert.match(corrected.user, /Regenerate the ENTIRE JSON response/);
+assert.doesNotMatch(corrected.user, /size claim|facts above/);
 
 const generatorSource = readFileSync("scripts/lib/ai/ai-content-generation.ts", "utf8");
 

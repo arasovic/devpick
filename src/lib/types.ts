@@ -48,7 +48,6 @@ export interface PackagePageData extends PackageWithStats {
 export interface ComparisonCriterion {
   a: string;
   b: string;
-  winner: "a" | "b" | "tie";
 }
 
 export interface ComparisonPageData {

@@ -25,7 +25,7 @@ import {
 
 interface ComparisonResult {
   verdict: string;
-  criteria: Record<string, { a: string; b: string; winner: "a" | "b" | "tie" }>;
+  criteria: Record<string, { a: string; b: string }>;
 }
 
 interface PackageSummaryResult {
@@ -101,7 +101,7 @@ async function testComparison(slug: string, modelOverride?: string) {
   console.log(data.verdict);
   console.log(`\nCRITERIA (${criteriaCount}):`);
   for (const [name, val] of Object.entries(data.criteria)) {
-    console.log(`  ${name}: a="${val.a}" | b="${val.b}" | winner=${val.winner}`);
+    console.log(`  ${name}: a="${val.a}" | b="${val.b}"`);
   }
   console.log(`\nVALIDATION: ${validation.valid ? "PASS" : "FAIL"}`);
   if (!validation.valid) {
@@ -173,7 +173,7 @@ async function testCategory(slug: string, modelOverride?: string) {
   }
 
   const pkgRows = await db
-    .select({ id: packages.id, name: packages.name })
+    .select({ id: packages.id, name: packages.name, description: packages.description })
     .from(packageCategories)
     .innerJoin(packages, eq(packageCategories.packageId, packages.id))
     .where(eq(packageCategories.categoryId, cat.id));
@@ -184,6 +184,7 @@ async function testCategory(slug: string, modelOverride?: string) {
   );
   const packageList = pkgRows.map((p) => ({
     name: p.name,
+    description: p.description,
     weeklyDownloads: weeklyDownloads.get(p.id) ?? null,
   }));
 

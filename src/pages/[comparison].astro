@@ -333,29 +333,19 @@ const description = truncateAtSentence(
                 {name}
               </dt>
               <dd class="grid gap-3">
-                <div
-                  class={`border-l-2 pl-3 ${c.winner === "a" ? "border-go" : "border-rule dark:border-rule-dark"}`}
-                >
+                <div class="border-l-2 pl-3 border-rule dark:border-rule-dark">
                   <div class="type-mono-strong text-[10px] uppercase mb-1 break-words">
                     <span class="opacity-70">{pkgA.name}</span>
-                    {c.winner === "a" && <span class="ml-1 text-go">✓</span>}
                   </div>
-                  <div
-                    class={`type-body text-[13.5px] break-words ${c.winner === "a" ? "text-go" : "text-ink dark:text-bone"}`}
-                  >
+                  <div class="type-body text-[13.5px] break-words text-ink dark:text-bone">
                     {c.a}
                   </div>
                 </div>
-                <div
-                  class={`border-l-2 pl-3 ${c.winner === "b" ? "border-go" : "border-rule dark:border-rule-dark"}`}
-                >
+                <div class="border-l-2 pl-3 border-rule dark:border-rule-dark">
                   <div class="type-mono-strong text-[10px] uppercase mb-1 break-words">
                     <span class="opacity-70">{pkgB.name}</span>
-                    {c.winner === "b" && <span class="ml-1 text-go">✓</span>}
                   </div>
-                  <div
-                    class={`type-body text-[13.5px] break-words ${c.winner === "b" ? "text-go" : "text-ink dark:text-bone"}`}
-                  >
+                  <div class="type-body text-[13.5px] break-words text-ink dark:text-bone">
                     {c.b}
                   </div>
                 </div>
@@ -385,18 +375,8 @@ const description = truncateAtSentence(
               {criteriaEntries.map(([name, c]) => (
                 <tr class="border-b border-dotted border-rule dark:border-rule-dark last:border-b-0">
                   <td class="type-body text-[13.5px] py-2 pr-4">{name}</td>
-                  <td
-                    class={`type-body text-[13.5px] py-2 pr-4 ${c.winner === "a" ? "text-go" : "text-ink dark:text-bone"}`}
-                  >
-                    {c.winner === "a" && <span class="mr-1">✓</span>}
-                    {c.a}
-                  </td>
-                  <td
-                    class={`type-body text-[13.5px] py-2 ${c.winner === "b" ? "text-go" : "text-ink dark:text-bone"}`}
-                  >
-                    {c.winner === "b" && <span class="mr-1">✓</span>}
-                    {c.b}
-                  </td>
+                  <td class="type-body text-[13.5px] py-2 pr-4 text-ink dark:text-bone">{c.a}</td>
+                  <td class="type-body text-[13.5px] py-2 text-ink dark:text-bone">{c.b}</td>
                 </tr>
               ))}
             </tbody>

@@ -89,8 +89,9 @@ const breadcrumbLd = safeJsonLd({
         <li class="flex items-start gap-3">
           <span class="mt-1.5 h-1.5 w-1.5 shrink-0 bg-amber"></span>
           <span
-            ><strong class="text-ink dark:text-bone">AI Verdicts</strong> · comparison summaries generated
-            by an OpenRouter-hosted language model at build time, grounded in the collected data</span
+            ><strong class="text-ink dark:text-bone">AI Verdicts</strong> · texts written by an OpenRouter-hosted
+            language model at build time, based on each package's README and general knowledge about the
+            package</span
           >
         </li>
       </ul>
@@ -101,8 +102,8 @@ const breadcrumbLd = safeJsonLd({
       <p class="mb-4 type-body text-[16px] leading-[1.65] text-ink dark:text-bone">
         All data is collected automatically through a nightly pipeline. Download counts and GitHub
         statistics are refreshed every day; bundle sizes are measured again whenever a package ships
-        a new version. AI-generated content is produced at build time and grounded in the actual
-        metrics, not invented from thin air.
+        a new version. AI-generated texts are written at build time from each package's README and
+        widely known facts about it. Download counts, stars, and sizes come from the collected data.
       </p>
       <p class="type-body text-[16px] leading-[1.65] text-ink dark:text-bone">
         Comparisons are organized alphabetically (e.g., "redux-vs-zustand," not "zustand-vs-redux")

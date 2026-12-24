@@ -14,6 +14,7 @@ import {
 import { getEffectiveTier, getPackageOverride } from "./ai-overrides";
 import { delay } from "../api";
 import type { PackageData } from "./prompts";
+import { loadReadmeExcerpt, type ReadmeExcerpt } from "./readme-excerpt";
 
 export type GenerationDb = (typeof import("../db"))["db"];
 
@@ -115,8 +116,27 @@ export async function getWeeklyDownloadMap(
 
 export type PackageRowForData = Pick<
   typeof packages.$inferSelect,
-  "id" | "name" | "description" | "latestVersion" | "license" | "unpackedSize"
+  | "id"
+  | "name"
+  | "description"
+  | "latestVersion"
+  | "license"
+  | "unpackedSize"
+  | "deprecated"
+  | "githubOwner"
+  | "githubRepo"
 >;
+
+const readmeByPackageVersion = new Map<string, Promise<ReadmeExcerpt>>();
+
+function loadReadmeOnce(pkgRow: PackageRowForData): Promise<ReadmeExcerpt> {
+  const key = `${pkgRow.name}@${pkgRow.latestVersion}`;
+  const cached = readmeByPackageVersion.get(key);
+  if (cached) return cached;
+  const readme = loadReadmeExcerpt(pkgRow);
+  readmeByPackageVersion.set(key, readme);
+  return readme;
+}
 
 export async function getPackageData(
   db: GenerationDb,
@@ -139,17 +159,18 @@ export async function getPackageData(
   return {
     name: pkgRow.name,
     description: pkgRow.description,
-    latestVersion: pkgRow.latestVersion,
     license: pkgRow.license,
     weeklyDownloads: weeklyDownloadsByPackage.get(pkgRow.id) ?? null,
     stars: gh[0]?.stars ?? null,
     forks: gh[0]?.forks ?? null,
     openIssues: gh[0]?.openIssues ?? null,
-    lastPush: gh[0]?.lastPush ?? null,
     unpackedSize: pkgRow.unpackedSize,
     gzipSizeBytes: bundle[0]?.gzipSizeBytes ?? null,
     topics: gh[0]?.topics ?? null,
     categoryNames: cats.map((c) => c.name),
+    deprecated: pkgRow.deprecated,
+    archived: gh[0]?.archived ?? null,
+    readme: await loadReadmeOnce(pkgRow),
   };
 }
 

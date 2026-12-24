@@ -1,14 +1,13 @@
+import { buildShapeCorrectionPrompt, type ContentValidationResult } from "./ai-content-shape";
+import { REASONING_EFFORTS, type ReasoningEffort } from "./ai-overrides";
+import { getModelPricing } from "./openai";
+
 const DEFAULT_MAX_COST = 0.25;
 const MAX_ALLOWED_COST = 2.0;
-const DEFAULT_MODELS = ["google/gemini-2.5-flash-lite", "openai/gpt-5.6-luna"];
+const DEFAULT_MODELS = ["openai/gpt-6-luna"];
+const VALUE_OPTIONS = ["--max-cost", "--models", "--tasks", "--mode", "--effort", "--out"];
 
-const MODEL_PRICING: Record<string, { input: number; output: number }> = {
-  "google/gemini-2.5-flash-lite": { input: 0.1, output: 0.4 },
-  "openai/gpt-5.6-luna": { input: 0.2, output: 1.2 },
-  "openai/gpt-6-luna": { input: 0.2, output: 1.0 },
-  "anthropic/claude-haiku-5.5": { input: 0.11, output: 0.55 },
-  "deepseek/deepseek-v4.1-flash": { input: 0.6, output: 2.4 },
-};
+const REASONING_TOKEN_ALLOWANCE = 16_000;
 
 export interface ModelBakeoffOptions {
   approved: boolean;
@@ -16,6 +15,8 @@ export interface ModelBakeoffOptions {
   models: string[];
   tasks: string[] | undefined;
   mode: "legacy" | "classification";
+  effort: ReasoningEffort;
+  outFile: string | undefined;
 }
 
 function readOption(args: string[], name: string): string | undefined {
@@ -23,6 +24,13 @@ function readOption(args: string[], name: string): string | undefined {
 }
 
 export function parseModelBakeoffOptions(args: string[]): ModelBakeoffOptions {
+  const unknown = args.find(
+    (arg) =>
+      arg !== "--" &&
+      arg !== "--yes" &&
+      !VALUE_OPTIONS.some((option) => arg.startsWith(`${option}=`))
+  );
+  if (unknown !== undefined) throw new Error(`Unknown argument: ${unknown}`);
   const maxCost = Number(readOption(args, "--max-cost") ?? DEFAULT_MAX_COST);
   if (!Number.isFinite(maxCost) || maxCost <= 0 || maxCost > MAX_ALLOWED_COST) {
     throw new Error(`--max-cost must be >0 and <=${MAX_ALLOWED_COST.toFixed(2)}`);
@@ -31,6 +39,13 @@ export function parseModelBakeoffOptions(args: string[]): ModelBakeoffOptions {
   if (mode !== "legacy" && mode !== "classification") {
     throw new Error(`--mode must be legacy or classification, got ${mode}`);
   }
+  const effortOption = readOption(args, "--effort") ?? "none";
+  const effort = REASONING_EFFORTS.find((name) => name === effortOption);
+  if (!effort) {
+    throw new Error(`--effort must be ${REASONING_EFFORTS.join(", ")}, got ${effortOption}`);
+  }
+  const outFile = readOption(args, "--out");
+  if (outFile === "") throw new Error("--out needs a file path");
   return {
     approved: args.includes("--yes"),
     maxCost,
@@ -43,6 +58,8 @@ export function parseModelBakeoffOptions(args: string[]): ModelBakeoffOptions {
       ?.split(",")
       .map((label) => label.trim()),
     mode,
+    effort,
+    outFile,
   };
 }
 
@@ -51,9 +68,16 @@ export function costForTokens(
   promptTokens: number,
   completionTokens: number
 ): number {
-  const pricing = MODEL_PRICING[model];
-  if (!pricing) throw new Error(`Missing bake-off pricing for ${model}`);
-  return (promptTokens * pricing.input + completionTokens * pricing.output) / 1_000_000;
+  const pricing = getModelPricing(model);
+  return promptTokens * pricing.input + completionTokens * pricing.output;
+}
+
+export function withReasoningAllowance<T extends { maxTokens: number }>(
+  prompt: T,
+  effort: ReasoningEffort
+): T {
+  if (effort === "none") return prompt;
+  return { ...prompt, maxTokens: prompt.maxTokens + REASONING_TOKEN_ALLOWANCE };
 }
 
 export function estimateInputTokens(system: string, user: string): number {
@@ -72,4 +96,87 @@ export function exceedsCostCap(
     task.maxTokens
   );
   return spent + projected > maxCost;
+}
+
+export interface BakeoffPrompt {
+  system: string;
+  user: string;
+  maxTokens: number;
+}
+
+export interface BakeoffUsage {
+  cost: number;
+  promptTokens: number;
+  completionTokens: number;
+}
+
+export interface BakeoffResponse extends BakeoffUsage {
+  data: object;
+  finishReason: string | null;
+}
+
+export class ModelCallError extends Error {
+  constructor(
+    message: string,
+    public usage: BakeoffUsage = { cost: 0, promptTokens: 0, completionTokens: 0 }
+  ) {
+    super(message);
+    this.name = "ModelCallError";
+  }
+}
+
+export interface CorrectedGeneration extends BakeoffUsage {
+  data: object;
+  violations: string[];
+  corrected: boolean;
+  firstViolations: string[];
+}
+
+function addUsage(first: BakeoffUsage, second: BakeoffUsage): BakeoffUsage {
+  return {
+    cost: first.cost + second.cost,
+    promptTokens: first.promptTokens + second.promptTokens,
+    completionTokens: first.completionTokens + second.completionTokens,
+  };
+}
+
+export async function generateWithCorrection(
+  prompt: BakeoffPrompt,
+  validate: (data: object) => ContentValidationResult,
+  call: (prompt: BakeoffPrompt) => Promise<BakeoffResponse>,
+  canAfford: (prompt: BakeoffPrompt, spent: number) => boolean
+): Promise<CorrectedGeneration> {
+  const first = await call(prompt);
+  const firstViolations = validate(first.data).violations;
+  const uncorrected = {
+    cost: first.cost,
+    promptTokens: first.promptTokens,
+    completionTokens: first.completionTokens,
+    data: first.data,
+    violations: firstViolations,
+    corrected: false,
+    firstViolations,
+  };
+  if (!firstViolations.length) return uncorrected;
+
+  const correctionPrompt = buildShapeCorrectionPrompt(prompt, firstViolations);
+  if (!canAfford(correctionPrompt, first.cost)) return uncorrected;
+  try {
+    const second = await call(correctionPrompt);
+    return {
+      ...addUsage(first, second),
+      data: second.data,
+      violations: validate(second.data).violations,
+      corrected: true,
+      firstViolations,
+    };
+  } catch (error) {
+    if (!(error instanceof ModelCallError)) throw error;
+    return {
+      ...uncorrected,
+      ...addUsage(first, error.usage),
+      violations: [...firstViolations, `Correction call failed: ${error.message}`],
+      corrected: true,
+    };
+  }
 }

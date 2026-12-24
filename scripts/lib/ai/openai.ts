@@ -10,6 +10,8 @@ const MODEL_PRICING_PER_MILLION: Record<string, { input: number; output: number 
   "openai/gpt-5.6-luna": { input: 0.2, output: 1.2 },
   "openai/gpt-4.1": { input: 2, output: 8 },
   "google/gemini-2.5-flash-lite": { input: 0.1, output: 0.4 },
+  "anthropic/claude-haiku-5.5": { input: 0.1, output: 0.5 },
+  "deepseek/deepseek-v4.1-flash": { input: 0.13, output: 0.59 },
 };
 
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
