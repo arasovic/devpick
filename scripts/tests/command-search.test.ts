@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import type { SearchIndexItem } from "../../src/lib/types";
 import {
-  createSearchFuse,
+  createSearchIndex,
   createZeroResultTracker,
   searchItems,
 } from "../../src/components/search.tsx";
+import SearchCommand from "../../src/components/SearchCommand.tsx";
 
 const base = readFileSync("src/layouts/Base.astro", "utf8");
 const command = readFileSync("src/components/SearchCommand.tsx", "utf8");
@@ -19,7 +22,9 @@ assert.doesNotMatch(base, /<SearchBar client:idle variant="nav" \/>/);
 assert.match(command, /showTrigger = true/);
 assert.match(command, /\{showTrigger && \(/);
 assert.match(command, /<kbd className=/);
-assert.match(command, /⌘ K/);
+assert.match(command, /useSyncExternalStore\(/);
+assert.match(command, /"Ctrl K"/);
+assert.match(renderToStaticMarkup(createElement(SearchCommand)), /<kbd[^>]*>⌘ K<\/kbd>/);
 assert.match(command, /aria-keyshortcuts="Meta\+K Control\+K"/);
 assert.match(command, /role="dialog"/);
 assert.match(command, /aria-modal="true"/);
@@ -91,6 +96,78 @@ const fixture: SearchIndexItem[] = [
     url: "/pkg/yup",
   },
   {
+    type: "package",
+    name: "date-fns",
+    description: "Modern JavaScript date utility library",
+    categories: ["Date & Time"],
+    slug: "date-fns",
+    url: "/pkg/date-fns",
+  },
+  {
+    type: "package",
+    name: "dayjs",
+    description: "2KB immutable alternative to Moment.js",
+    categories: ["Date & Time"],
+    slug: "dayjs",
+    url: "/pkg/dayjs",
+  },
+  {
+    type: "package",
+    name: "formik",
+    description: "Build forms in React, without the tears",
+    categories: ["Form"],
+    slug: "formik",
+    url: "/pkg/formik",
+  },
+  {
+    type: "package",
+    name: "react-hook-form",
+    description: "Performant, flexible and extensible forms library with easy validation",
+    categories: ["Form"],
+    slug: "react-hook-form",
+    url: "/pkg/react-hook-form",
+  },
+  {
+    type: "package",
+    name: "next-auth",
+    description: "Authentication for Next.js",
+    categories: ["Auth"],
+    slug: "next-auth",
+    url: "/pkg/next-auth",
+  },
+  {
+    type: "package",
+    name: "next",
+    description: "The React Framework",
+    categories: ["Meta Framework"],
+    slug: "next",
+    url: "/pkg/next",
+  },
+  {
+    type: "package",
+    name: "drizzle-orm",
+    description: "Drizzle ORM package for SQL databases",
+    categories: ["ORM & Database"],
+    slug: "drizzle-orm",
+    url: "/pkg/drizzle-orm",
+  },
+  {
+    type: "package",
+    name: "knex",
+    description: "A batteries-included SQL query & schema builder",
+    categories: ["ORM & Database"],
+    slug: "knex",
+    url: "/pkg/knex",
+  },
+  {
+    type: "package",
+    name: "gsap",
+    description: "Animation library that works with React, Vue and plain JavaScript",
+    categories: ["Animation"],
+    slug: "gsap",
+    url: "/pkg/gsap",
+  },
+  {
     type: "comparison",
     name: "@radix-ui/themes vs antd",
     slug: "antd-vs-radix-ui-themes",
@@ -98,6 +175,7 @@ const fixture: SearchIndexItem[] = [
   },
   { type: "comparison", name: "joi vs yup", slug: "joi-vs-yup", url: "/joi-vs-yup" },
   { type: "comparison", name: "ow vs yup", slug: "ow-vs-yup", url: "/ow-vs-yup" },
+  { type: "comparison", name: "react vs vue", slug: "react-vs-vue", url: "/react-vs-vue" },
   { type: "comparison", name: "yup vs zod", slug: "yup-vs-zod", url: "/yup-vs-zod" },
   {
     type: "comparison",
@@ -112,8 +190,10 @@ const fixture: SearchIndexItem[] = [
     url: "/redux-vs-zustand",
   },
 ];
-const fuse = createSearchFuse(fixture);
-const firstUrl = (term: string) => searchItems(fuse, term)[0]?.url;
+const searchIndex = createSearchIndex(fixture);
+const { fuse } = searchIndex;
+const firstUrl = (term: string) => searchItems(searchIndex, term)[0]?.url;
+const urls = (term: string) => searchItems(searchIndex, term).map((item) => item.url);
 
 assert.equal(typeof fuse.search("zod")[0]?.score, "number");
 assert.equal(fuse.search("zustand vs redux").length, 0);
@@ -125,11 +205,17 @@ assert.equal(firstUrl("Zod  VS.  yup"), "/yup-vs-zod");
 assert.equal(firstUrl("yup  VS.  zod"), "/yup-vs-zod");
 assert.equal(firstUrl("antd vs @radix-ui/themes"), "/antd-vs-radix-ui-themes");
 assert.equal(firstUrl("@radix-ui/themes vs antd"), "/antd-vs-radix-ui-themes");
-assert.deepEqual(
-  searchItems(fuse, "zod"),
-  fuse.search("zod", { limit: 8 }).map((hit) => hit.item)
-);
-const mergedHits = searchItems(fuse, "zod vs yup");
+assert.deepEqual(urls("zod").slice(0, 2), ["/pkg/zod", "/yup-vs-zod"]);
+assert.deepEqual(urls("react vue").slice(0, 2), ["/react-vs-vue", "/pkg/gsap"]);
+assert.equal(firstUrl("date library"), "/pkg/date-fns");
+assert.equal(firstUrl("form validation"), "/pkg/react-hook-form");
+assert.deepEqual(urls("next.js").slice(0, 2), ["/pkg/next", "/pkg/next-auth"]);
+assert.deepEqual(urls("orm").slice(0, 2), ["/pkg/drizzle-orm", "/pkg/knex"]);
+assert.ok(urls("moment alternative").includes("/pkg/dayjs"));
+assert.equal(firstUrl("reddux"), "/pkg/redux");
+assert.deepEqual(urls("qjxkwvpb"), []);
+assert.deepEqual(urls("@@"), []);
+const mergedHits = searchItems(searchIndex, "zod vs yup");
 assert.ok(mergedHits.length <= 8);
 assert.equal(new Set(mergedHits).size, mergedHits.length);
 
@@ -163,12 +249,12 @@ const newTracker = () => {
   return { sent, tracker: createZeroResultTracker((term) => sent.push(term)) };
 };
 const record = (tracker: ReturnType<typeof createZeroResultTracker>, term: string) =>
-  tracker.record(term, term.trim() ? searchItems(fuse, term).length : 0);
+  tracker.record(term, term.trim() ? searchItems(searchIndex, term).length : 0);
 
 const typed = newTracker();
 const prefixes = ["qjx", "qjxk", "qjxkw", "qjxkwv", "qjxkwvp", "qjxkwvpb"];
 for (const [index, prefix] of prefixes.entries()) {
-  assert.equal(searchItems(fuse, prefix).length, 0);
+  assert.equal(searchItems(searchIndex, prefix).length, 0);
   if (index > 0) advance(index % 2 ? 200 : 300);
   record(typed.tracker, prefix);
 }

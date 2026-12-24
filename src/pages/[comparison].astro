@@ -53,8 +53,8 @@ const { packageA: pkgA, packageB: pkgB, verdictText, criteria } = comparison;
 const hasChart = downloadsA.length > 1 || downloadsB.length > 1;
 const chartSeries = hasChart
   ? [
-      { name: pkgA.name, color: "#d97c2e", data: downloadsA },
-      { name: pkgB.name, color: "#7faf6b", data: downloadsB },
+      { name: pkgA.name, color: "var(--color-amber)", data: downloadsA },
+      { name: pkgB.name, color: "var(--color-go)", data: downloadsB },
     ]
   : [];
 
@@ -286,7 +286,7 @@ const description = truncateAtSentence(
               <dl class="space-y-2" aria-label={`${pkg.name} statistics`}>
                 {stats.map((row) => (
                   <div class="flex items-center justify-between border-b border-dotted border-rule dark:border-rule-dark pb-1.5">
-                    <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">
+                    <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-70">
                       {row.label}
                     </dt>
                     <dd
@@ -336,8 +336,8 @@ const description = truncateAtSentence(
                 <div
                   class={`border-l-2 pl-3 ${c.winner === "a" ? "border-go" : "border-rule dark:border-rule-dark"}`}
                 >
-                  <div class="type-mono-strong text-[10px] uppercase opacity-55 mb-1 break-words">
-                    {pkgA.name}
+                  <div class="type-mono-strong text-[10px] uppercase mb-1 break-words">
+                    <span class="opacity-70">{pkgA.name}</span>
                     {c.winner === "a" && <span class="ml-1 text-go">✓</span>}
                   </div>
                   <div
@@ -349,8 +349,8 @@ const description = truncateAtSentence(
                 <div
                   class={`border-l-2 pl-3 ${c.winner === "b" ? "border-go" : "border-rule dark:border-rule-dark"}`}
                 >
-                  <div class="type-mono-strong text-[10px] uppercase opacity-55 mb-1 break-words">
-                    {pkgB.name}
+                  <div class="type-mono-strong text-[10px] uppercase mb-1 break-words">
+                    <span class="opacity-70">{pkgB.name}</span>
                     {c.winner === "b" && <span class="ml-1 text-go">✓</span>}
                   </div>
                   <div
@@ -370,13 +370,13 @@ const description = truncateAtSentence(
             </caption>
             <thead>
               <tr class="border-b border-rule-strong dark:border-bone">
-                <th class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-55 text-left py-2 pr-4">
+                <th class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-70 text-left py-2 pr-4">
                   Criteria
                 </th>
-                <th class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-55 text-left py-2 pr-4">
+                <th class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-70 text-left py-2 pr-4">
                   {pkgA.name}
                 </th>
-                <th class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-55 text-left py-2">
+                <th class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-70 text-left py-2">
                   {pkgB.name}
                 </th>
               </tr>
@@ -421,7 +421,7 @@ const description = truncateAtSentence(
     relatedComparisons.length > 0 && (
       <section>
         <div class="flex items-baseline justify-between mb-3 border-b border-rule-strong dark:border-bone pb-2">
-          <span class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-55">
+          <span class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-70">
             RELATED COMPARISONS
           </span>
           <span class="type-mono text-[11px] text-mute dark:text-mute-dark">

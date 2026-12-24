@@ -78,6 +78,7 @@ export interface SearchIndexItem {
   type: "package" | "category" | "comparison";
   name: string;
   description?: string;
+  categories?: string[];
   slug: string;
   url: string;
 }

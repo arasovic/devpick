@@ -11,13 +11,13 @@ const packagePage = readFileSync("src/pages/pkg/[...name].astro", "utf8");
 const homePage = readFileSync("src/pages/index.astro", "utf8");
 const packagesPage = readFileSync("src/pages/packages.astro", "utf8");
 
-assert.match(comparisonRow, /grid grid-cols-1 sm:grid-cols-\[1fr_auto\]/);
+assert.match(comparisonRow, /: "grid-cols-\[minmax\(0,1fr\)_auto\] gap-3"/);
 assert.match(comparisonRow, /text-\[14px\] break-words/);
-assert.match(comparisonRow, /text-\[11px\] whitespace-nowrap/);
+assert.match(comparisonRow, /aria-hidden="true">\s*→/);
 
-assert.match(packageRow, /grid grid-cols-\[1fr_auto\] sm:grid-cols-\[2fr_1fr_1fr_90px\]/);
+assert.match(packageRow, /grid grid-cols-\[minmax\(0,1fr\)_auto\] sm:grid-cols-/);
 assert.match(packageRow, /hidden sm:inline type-body/);
-assert.equal(packageRow.match(/hidden sm:inline-block type-mono-strong/g)?.length, 2);
+assert.equal(packageRow.match(/"order-last sm:order-none type-mono-strong/g)?.length, 2);
 assert.match(packageRow, /<StatusBadge status=\{status\} popular=\{popular\} \/>/);
 
 assert.match(telemetryLine, /grid-cols-\[80px_1fr\] sm:grid-cols-\[140px_1fr\]/);
@@ -30,7 +30,8 @@ assert.match(
 );
 assert.match(comparisonPage, /aria-label=\{`\$\{pkg\.name\} statistics`\}/);
 
-assert.match(categoryPage, /grid grid-cols-\[1fr_auto\] sm:grid-cols-\[2fr_1fr_1fr_90px\]/);
+const desktopTracks = /sm:grid-cols-\[[^\]]*90px\]/;
+assert.equal(categoryPage.match(desktopTracks)?.[0], packageRow.match(desktopTracks)?.[0]);
 assert.equal(categoryPage.match(/hidden sm:inline-block type-mono-strong/g)?.length, 2);
 assert.match(categoryPage, />\s*Status\s*<\/span>/);
 
@@ -48,7 +49,7 @@ assert.match(homePage, /text-\[13\.5px\] break-words/);
 assert.match(homePage, /hidden sm:inline-block type-mono-strong[^>]*text-amber text-right/);
 assert.match(
   homePage,
-  /<p class="type-mono text-\[12px\] opacity-65 mt-3">[\s\S]*?packageCount[\s\S]*?comparisonCount[\s\S]*?categoryCount[\s\S]*?<\/p>/
+  /<p class="type-mono text-\[12px\] opacity-70 mt-3">[\s\S]*?packageCount[\s\S]*?comparisonCount[\s\S]*?categoryCount[\s\S]*?<\/p>/
 );
 
 assert.match(packagesPage, /grid grid-cols-1 sm:grid-cols-\[1fr_auto\]/);

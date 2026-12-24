@@ -46,10 +46,16 @@
   --color-coal: #13161a;
   --color-bone: #e6dfcd;
   --color-rule-dark: #4a4438;
-  --color-mute-dark: #857c66;
+  --color-mute-dark: #9d937a;
 
+  --color-amber: #94500f;
+  --color-scarlet: #b92d27;
+  --color-go: #426d30;
+}
+
+.dark {
   --color-amber: #d97c2e;
-  --color-scarlet: #c4322c;
+  --color-scarlet: #e5635a;
   --color-go: #7faf6b;
 }
 

@@ -16,6 +16,12 @@ interface Props {
   series: Series[];
 }
 
+export function rankSeriesAt(series: Series[], month: string) {
+  return series
+    .map((s) => ({ ...s, value: s.data.find((d) => d.month === month)?.downloads }))
+    .sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
+}
+
 function fmtMonth(month: string): string {
   const d = new Date(month + "T00:00:00");
   return d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
@@ -133,12 +139,6 @@ export default function DownloadChart({ series }: Props) {
 
   const ariaLabel = `Download trends for ${series.map((s) => s.name).join(" and ")}`;
   const ariaDescription = `${series.length} download series from ${fmtMonth(months[0])} to ${fmtMonth(months[months.length - 1])}. Use left and right arrow keys to inspect monthly values.`;
-  const hoveredSummary =
-    hovered !== null
-      ? `${fmtMonth(months[hovered])}: ${[...series]
-          .map((s, si) => `${s.name} ${formatNumber(seriesMaps[si].get(months[hovered]) ?? 0)}`)
-          .join(", ")}`
-      : undefined;
 
   const tooltipLeft = hovered !== null ? (x(hovered) / W) * 100 : 0;
   const tooltipTransform =
@@ -159,7 +159,7 @@ export default function DownloadChart({ series }: Props) {
         role="img"
         aria-roledescription="line chart"
         aria-labelledby={`${titleId} ${descId}`}
-        aria-describedby={hoveredSummary ? tooltipId : undefined}
+        aria-describedby={hovered !== null ? tooltipId : undefined}
         tabIndex={0}
         onFocus={(e) => {
           if (e.currentTarget.matches(":focus-visible"))
@@ -211,7 +211,7 @@ export default function DownloadChart({ series }: Props) {
               y={t.y + 4}
               textAnchor="end"
               fill="currentColor"
-              fillOpacity={0.4}
+              fillOpacity={0.7}
               fontSize={layout.axisFontSize}
               fontFamily="var(--font-mono)"
             >
@@ -234,7 +234,7 @@ export default function DownloadChart({ series }: Props) {
               y={H - 8}
               textAnchor={isFirst ? "start" : isLast ? "end" : "middle"}
               fill="currentColor"
-              fillOpacity={0.4}
+              fillOpacity={0.7}
               fontSize={layout.axisFontSize}
               fontFamily="var(--font-mono)"
               style={{ pointerEvents: "none" }}
@@ -319,17 +319,16 @@ export default function DownloadChart({ series }: Props) {
             transform: tooltipTransform,
           }}
         >
-          <div className="mb-1 opacity-50 whitespace-nowrap">{fmtMonth(months[hovered])}</div>
-          {[...series]
-            .map((s, si) => ({ ...s, dlVal: seriesMaps[si].get(months[hovered]) ?? 0 }))
-            .sort((a, b) => b.dlVal - a.dlVal)
-            .map((s) => (
-              <div key={s.name} className="flex items-center gap-2 whitespace-nowrap">
-                <span className="h-2 w-2 shrink-0" style={{ backgroundColor: s.color }} />
-                <span className="opacity-60">{s.name}:</span>
-                <span className="type-mono-strong ml-auto">{formatNumber(s.dlVal)}</span>
-              </div>
-            ))}
+          <div className="mb-1 opacity-70 whitespace-nowrap">{fmtMonth(months[hovered])}</div>
+          {rankSeriesAt(series, months[hovered]).map((s) => (
+            <div key={s.name} className="flex items-center gap-2 whitespace-nowrap">
+              <span className="h-2 w-2 shrink-0" style={{ backgroundColor: s.color }} />
+              <span className="opacity-70">{s.name}:</span>
+              <span className="type-mono-strong ml-auto">
+                {s.value == null ? "no data" : formatNumber(s.value)}
+              </span>
+            </div>
+          ))}
         </div>
       )}
 

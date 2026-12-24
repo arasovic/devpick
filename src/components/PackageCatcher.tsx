@@ -240,7 +240,7 @@ type BannerTone = "amber" | "go" | "scarlet";
 const BANNER_CLASSES: Record<BannerTone, string> = {
   amber: "bg-amber text-coal",
   go: "bg-go text-coal",
-  scarlet: "bg-scarlet text-lab",
+  scarlet: "bg-scarlet text-coal",
 };
 
 function setBanner(state: GameState, text: string, tone: BannerTone, now: number) {
@@ -600,7 +600,7 @@ export default function PackageCatcher() {
         tabIndex={0}
         role="group"
         aria-label="Package catcher game. Press Enter or Space to start, arrow keys to move."
-        className={`relative select-none overflow-hidden bg-coal border border-rule-dark outline-none focus-visible:border-amber ${
+        className={`dark relative select-none overflow-hidden bg-coal border border-rule-dark outline-none focus-visible:border-amber ${
           expanded ? "h-full w-full" : "aspect-[16/9] sm:aspect-[8/5]"
         }`}
         style={{ touchAction: "none" }}

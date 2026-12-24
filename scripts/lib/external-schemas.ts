@@ -96,11 +96,22 @@ const npmRepositorySchema = z.union([
     })),
   z.null().transform(() => ({ url: null, directory: null })),
 ]);
+const npmDescriptionSchema = nullableText.transform(
+  (value) =>
+    value
+      ?.replace(/!\[[^\]]*\]\([^)]*\)?/g, "")
+      .replace(/\[([^\]]*)\]\([^)]*\)?/g, "$1")
+      .replace(/<[a-z/][^>]*>?/gi, " ")
+      .replace(/\*\*|`/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/^(?:> ?|#+ )+/, "") || null
+);
 const npmDeprecatedSchema = z.union([nullableText, z.literal(false).transform(() => null)]);
 const npmRegistryPackageSchema = z
   .object({
     version: z.string().min(1).max(100),
-    description: nullableText,
+    description: npmDescriptionSchema,
     license: npmLicenseSchema.optional().transform((value) => value ?? null),
     homepage: nullableString(500),
     repository: npmRepositorySchema.optional().transform((value) => value ?? null),

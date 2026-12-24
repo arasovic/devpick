@@ -27,25 +27,77 @@ export function SearchTypeBadge({ type }: { type: SearchIndexItem["type"] }) {
   );
 }
 
-export function createSearchFuse(items: SearchIndexItem[]) {
-  return new Fuse(items, {
-    keys: [
-      { name: "name", weight: 2 },
-      { name: "description", weight: 1 },
-    ],
-    threshold: 0.3,
-    includeScore: true,
-  });
+function tokenize(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/\.js\b/g, "")
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
 }
 
-export function searchItems(fuse: Fuse<SearchIndexItem>, term: string): SearchIndexItem[] {
+export function createSearchIndex(items: SearchIndexItem[]) {
+  return {
+    fuse: new Fuse(items, {
+      keys: [
+        { name: "name", weight: 2 },
+        { name: "description", weight: 1 },
+      ],
+      threshold: 0.3,
+      includeScore: true,
+    }),
+    entries: items.map((item) => ({
+      item,
+      name: tokenize(item.name),
+      categories: tokenize(item.categories?.join(" ") ?? ""),
+      description: tokenize(item.description ?? ""),
+    })),
+  };
+}
+
+type SearchIndex = ReturnType<typeof createSearchIndex>;
+
+function scoreWord(entry: SearchIndex["entries"][number], word: string): number {
+  const startsWithWord = (token: string) => token.startsWith(word);
+  if (entry.item.type === "comparison") return entry.name.includes(word) ? 2 : 0;
+  if (entry.name.length === 1 && entry.name[0] === word) return 5;
+  if (entry.name.includes(word)) return 4;
+  if (entry.name.some(startsWithWord)) return 3;
+  if (entry.categories.some(startsWithWord)) return 2;
+  return entry.description.some(startsWithWord) ? 1 : 0;
+}
+
+function searchWords({ fuse, entries }: SearchIndex, term: string): SearchIndexItem[] {
+  const words = tokenize(term);
+  const ranked = entries
+    .map((entry) => {
+      const scores = words.map((word) => scoreWord(entry, word)).filter(Boolean);
+      return {
+        item: entry.item,
+        matched: scores.length,
+        score: scores.reduce((sum, score) => sum + score, 0),
+      };
+    })
+    .filter(({ matched }) => matched > 0)
+    .sort(
+      (a, b) =>
+        b.matched - a.matched || b.score - a.score || a.item.name.length - b.item.name.length
+    );
+  const ordered = [
+    ...ranked.filter(({ matched }) => matched === words.length),
+    ...fuse.search(term, { limit: MAX_RESULTS }),
+    ...ranked,
+  ];
+  return [...new Set(ordered.map(({ item }) => item))].slice(0, MAX_RESULTS);
+}
+
+export function searchItems(index: SearchIndex, term: string): SearchIndexItem[] {
   const versus = term.trim().match(/^(.+?)\s+vs\.?\s+(.+)$/i);
-  if (!versus) return fuse.search(term, { limit: MAX_RESULTS }).map((hit) => hit.item);
+  if (!versus) return searchWords(index, term);
 
   const [, first, second] = versus;
   const best = new Map<number, FuseResult<SearchIndexItem>>();
   for (const pair of [`${first} vs ${second}`, `${second} vs ${first}`]) {
-    for (const hit of fuse.search(pair, { limit: MAX_RESULTS })) {
+    for (const hit of index.fuse.search(pair, { limit: MAX_RESULTS })) {
       const previous = best.get(hit.refIndex);
       if (!previous || (hit.score ?? 1) < (previous.score ?? 1)) best.set(hit.refIndex, hit);
     }
@@ -94,7 +146,7 @@ export function createZeroResultTracker(send: (term: string) => void, idleMs = 1
 }
 
 export function useSearchIndex() {
-  const [fuse, setFuse] = useState<Fuse<SearchIndexItem> | null>(null);
+  const [index, setIndex] = useState<SearchIndex | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const requested = useRef(false);
@@ -110,7 +162,7 @@ export function useSearchIndex() {
     fetch("/search-index.json")
       .then((response) => response.json())
       .then((items: SearchIndexItem[]) => {
-        setFuse(createSearchFuse(items));
+        setIndex(createSearchIndex(items));
       })
       .catch(() => {
         requested.current = false;
@@ -121,12 +173,12 @@ export function useSearchIndex() {
 
   const search = useCallback(
     (term: string): SearchIndexItem[] => {
-      if (!fuse) return [];
-      const items = term.trim() ? searchItems(fuse, term) : [];
+      if (!index) return [];
+      const items = term.trim() ? searchItems(index, term) : [];
       zeroResults.record(term, items.length);
       return items;
     },
-    [fuse, zeroResults]
+    [index, zeroResults]
   );
 
   return { loading, failed, load, search, flushZeroResults: zeroResults.flush };

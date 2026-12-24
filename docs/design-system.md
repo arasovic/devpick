@@ -83,7 +83,7 @@ OG images are rendered with Satori from `src/lib/og.ts` and `src/lib/og-template
 
 ### 4.1 Tokens
 
-Defined in the `@theme` block of `src/styles/global.css`.
+Defined in the `@theme` block of `src/styles/global.css`. The `.dark` rule below it overrides the accents.
 
 Light ("lab"):
 
@@ -101,16 +101,21 @@ Dark ("coal"):
 --color-coal:        #13161a  (background)
 --color-bone:        #e6dfcd  (foreground)
 --color-rule-dark:   #4a4438  (separator lines)
---color-mute-dark:   #857c66  (secondary text)
+--color-mute-dark:   #9d937a  (secondary text)
 ```
 
-Semantic accents (identical in both modes):
+Semantic accents (same names in both modes, one value per mode):
 
 ```
---color-amber:   #d97c2e  (info, eyebrow, stale)
---color-scarlet: #c4322c  (verdict rule, deprecated, the vs token)
---color-go:      #7faf6b  (active, positive)
+                 light     dark
+--color-amber:   #94500f   #d97c2e  (info, eyebrow, stale)
+--color-scarlet: #b92d27   #e5635a  (verdict rule, deprecated, the vs token)
+--color-go:      #426d30   #7faf6b  (active, positive)
 ```
+
+Every accent and mute value has at least 4.5:1 contrast on its ground and on the 5% row hover tint; `scripts/tests/color-contrast.test.ts` checks this. Dim text with `opacity-70` or higher; lower values are for decorative separators only.
+
+OG images and the favicon always sit on coal and keep the original hex values: `#d97c2e`, `#c4322c`, `#7faf6b` and mute `#857c66`. They do not read these tokens. The `PackageCatcher` game is always on coal too, so its container carries the `dark` class.
 
 Utilities: `text-amber`, `text-scarlet`, `text-go`, `bg-go`, `bg-scarlet`, `border-rule`, `dark:border-rule-dark`, `text-mute`, `dark:text-mute-dark`, `bg-lab`, `dark:bg-coal`, `text-ink`, `dark:text-bone`.
 
@@ -128,7 +133,7 @@ If a requirement seems to need a fourth color, solve it with typography hierarch
 
 ### 4.4 Charts
 
-`DownloadChart` plots the two packages as separate series: amber for package A and go for package B. Scarlet is not used, so color does not imply a loser.
+`DownloadChart` plots the two packages as separate series: amber for package A and go for package B, passed as `var(--color-amber)` and `var(--color-go)` so they follow the theme. Scarlet is not used, so color does not imply a loser. A month without data shows `no data`, never 0.
 
 ---
 
@@ -149,12 +154,13 @@ The single source of truth is the `contentWidth` prop on `<Base>` in `src/layout
 
 - **Comparison panels**: `grid-cols-1` on mobile, `lg:grid-cols-[1fr_1px_1fr]` with a 1px `rule` gutter between the two packages.
 - **`TelemetryLine`**: `80px 1fr` on mobile, `140px 1fr` from `sm`.
-- **`PackageRow`**: `1fr auto` on mobile, `2fr 1fr 1fr 90px` from `sm` (name and tagline / stat / stat / status).
-- **`ComparisonRow`**: `1fr auto` from `sm`, stacked on mobile.
+- **`PackageRow`**: `1fr auto` with two rows on mobile (name / status, then stat / stat), `2fr 1fr 1fr 90px` from `sm` (name and tagline / stat / stat / status).
+- **`ComparisonRow`**: `1fr auto` at every width. With `meta` it stacks on mobile.
+- Flexible tracks in both rows use `minmax(0, …)`, so a long scoped name wraps instead of overflowing.
 
 ### 5.3 Mobile
 
-Design is mobile-first. Grids collapse to a single column. Row stats and taglines hide below `sm`; the status badge never wraps.
+Design is mobile-first. Grids collapse to a single column. `PackageRow` moves its stats to a second line and hides the tagline below `sm`; the status badge never wraps. Stat column headers hide below `sm`, so a stat needs its unit in the value (`33.5M dl/wk`).
 
 ---
 
@@ -197,13 +203,13 @@ Mono, 9.5px, `0.12em` tracking. Derive status with `getPackageStatus()` (or `get
 
 ### 6.4 `PackageRow`
 
-One package in a list. Props: `href`, `name`, `tagline`, `stat1`, `stat2`, `status`, `popular`. Dotted bottom rule, hover tint of `ink/5` (`bone/5` in dark). Tagline and stats are hidden below `sm`.
+One package in a list. Props: `href`, `name`, `tagline`, `stat1`, `stat2`, `status`, `popular`. Dotted bottom rule, hover tint of `ink/5` (`bone/5` in dark). The tagline is hidden below `sm`; the stats move to a second line there.
 
 Used in category hubs, the packages hub and popular-package lists.
 
 ### 6.5 `ComparisonRow`
 
-One comparison in a list. Props: `href`, `packageA`, `packageB`, `meta`. Renders `A vs B` with the italic scarlet `vs`; `meta` defaults to a `→` arrow shown at reduced opacity.
+One comparison in a list. Props: `href`, `packageA`, `packageB`, `meta`. Renders `A vs B` with the italic scarlet `vs`; without `meta` the row ends in a decorative `→` (`aria-hidden`, reduced opacity) that stays on the line of the names.
 
 ### 6.6 `EyebrowLabel`
 
@@ -279,7 +285,7 @@ About is long-form prose at `narrow` width. The two hubs group entries by catego
 
 - `public/assets/theme-init.js` adds the `dark` class to `<html>` when `localStorage.theme === "dark"`, or when no choice is stored and the system prefers dark. Otherwise the page is light.
 - The `#theme-toggle` button in `src/layouts/Base.astro` switches modes. Tailwind's `dark:` variant is bound to the `.dark` class.
-- Only the ground and rule colors swap (lab/ink to coal/bone). Accents, typography, spacing, grids and component structure are identical in both modes.
+- The ground and rule colors swap (lab/ink to coal/bone) and the accents change value (section 4.1). Typography, spacing, grids and component structure are identical in both modes.
 - `theme-color` meta tags in `Base.astro` and `public/site.webmanifest` use `#f4f1ea` (light) and `#13161a` (dark).
 
 ---
