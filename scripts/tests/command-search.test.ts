@@ -160,6 +160,14 @@ const fixture: SearchIndexItem[] = [
     url: "/pkg/knex",
   },
   {
+    type: "package",
+    name: "gsap",
+    description: "Animation library that works with React, Vue and plain JavaScript",
+    categories: ["Animation"],
+    slug: "gsap",
+    url: "/pkg/gsap",
+  },
+  {
     type: "comparison",
     name: "@radix-ui/themes vs antd",
     slug: "antd-vs-radix-ui-themes",
@@ -167,6 +175,7 @@ const fixture: SearchIndexItem[] = [
   },
   { type: "comparison", name: "joi vs yup", slug: "joi-vs-yup", url: "/joi-vs-yup" },
   { type: "comparison", name: "ow vs yup", slug: "ow-vs-yup", url: "/ow-vs-yup" },
+  { type: "comparison", name: "react vs vue", slug: "react-vs-vue", url: "/react-vs-vue" },
   { type: "comparison", name: "yup vs zod", slug: "yup-vs-zod", url: "/yup-vs-zod" },
   {
     type: "comparison",
@@ -197,6 +206,7 @@ assert.equal(firstUrl("yup  VS.  zod"), "/yup-vs-zod");
 assert.equal(firstUrl("antd vs @radix-ui/themes"), "/antd-vs-radix-ui-themes");
 assert.equal(firstUrl("@radix-ui/themes vs antd"), "/antd-vs-radix-ui-themes");
 assert.deepEqual(urls("zod").slice(0, 2), ["/pkg/zod", "/yup-vs-zod"]);
+assert.deepEqual(urls("react vue").slice(0, 2), ["/react-vs-vue", "/pkg/gsap"]);
 assert.equal(firstUrl("date library"), "/pkg/date-fns");
 assert.equal(firstUrl("form validation"), "/pkg/react-hook-form");
 assert.deepEqual(urls("next.js").slice(0, 2), ["/pkg/next", "/pkg/next-auth"]);

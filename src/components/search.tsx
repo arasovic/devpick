@@ -58,7 +58,7 @@ type SearchIndex = ReturnType<typeof createSearchIndex>;
 
 function scoreWord(entry: SearchIndex["entries"][number], word: string): number {
   const startsWithWord = (token: string) => token.startsWith(word);
-  if (entry.item.type === "comparison") return entry.name.includes(word) ? 1 : 0;
+  if (entry.item.type === "comparison") return entry.name.includes(word) ? 2 : 0;
   if (entry.name.length === 1 && entry.name[0] === word) return 5;
   if (entry.name.includes(word)) return 4;
   if (entry.name.some(startsWithWord)) return 3;
