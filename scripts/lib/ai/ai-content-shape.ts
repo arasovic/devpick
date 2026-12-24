@@ -64,6 +64,32 @@ const nestedGenericPattern = new RegExp(
   String.raw`^<\s*${genericTypeAtom}(?:\s*,\s*${genericTypeAtom})*\s*$`
 );
 
+const reports = String.raw`(?:\w+ly\s+|also\s+)?(?:specif(?:y|ies)|states?|mentions?|establish(?:es)?|indicates?|identif(?:y|ies)|describes?|documents?|discloses?|says?|shows?|confirms?|details?|explains?|lists?|gives?|names?|reports?|records?|suggests?|points?\s+to|calls?\s+out|emphasi[sz]es?|highlights?|foregrounds?|positions?|supports?)`;
+const reported = String.raw`(?:specified|stated|documented|described|detailed|disclosed|mentioned|reported|identified|indicated|listed|supplied)`;
+const outsideCondition = String.raw`(?<!\b(?:if|when|whenever|unless|until|while|where|once|that|which|whose)\b[^.;]{0,80})`;
+const sourceLeakPattern = new RegExp(
+  [
+    String.raw`(?<!-)\b(?:supplied|provided|available|given|listed|reported|stated)\s+(?:(?:package|npm|registry|gzip|size)\s+)*(?:details|figures?|metadata|descriptions?|facts|topics|snapshot)\b`,
+    String.raw`(?<!-)\b(?:supplied|listed|reported|stated)\s+(?:focus|scope|purpose|evidence|comparison)\b`,
+    String.raw`(?<!-)\bsupplied\s+(?:size|version|license|topic|gzip|downloads?)\b`,
+    String.raw`\b(?:in|from|by|on|beyond|with|per)\s+(?:the\s+)?(?:supplied|provided|available|given)\s+(?:package\s+)?information\b`,
+    String.raw`\bin\s+(?:the\s+)?(?:supplied|provided|available)\s+data\b`,
+    String.raw`\b(?:supplied|provided|available)\s+(?:(?:package|project|npm|registry)\s+(?:data|information)\b|(?:data|information)\s+${reports}\b)`,
+    String.raw`\b(?:data|details|figures|information|metadata|descriptions?|topics|README)\s+(?:(?:alone|here|provided|supplied|available|above)\s+)*(?:(?:do|does)\s+not\s+${reports}|gives?\s+no|provides?\s+no|(?:is|are)\s+not\s+(?:provided|available|included))\b`,
+    String.raw`(?:^|\b(?:the|its|their|package|npm|neither)\s+|['’]s\s+)(?:description|metadata|README)\s+(?:and\s+topics\s+)?${reports}\b`,
+    String.raw`\baccording\s+to\s+(?:the|its|their)\s+(?:package\s+)?(?:README|descriptions?|documentation|docs|metadata|data|source)\b`,
+    String.raw`\bpackage\s+descriptions?\b`,
+    String.raw`(?:^|\b(?:is|are|was|were)\s+)${outsideCondition}not\s+(?:\w+ly\s+)?${reported}\b`,
+    String.raw`${outsideCondition}\bno\s+(?:[\w-]+\s+){0,5}(?:information|details?|figures?|specifics|data\s+(?:(?:is|are)\s+)?(?:provided|supplied))\b`,
+    String.raw`${outsideCondition}\bno\s+(?:[\w-]+\s+){1,6}(?:(?:is|are)\s+)?${reported}\b`,
+    String.raw`\b(?:specified|provided|supplied|listed|given|shown|stated|reported|identified|described|detailed)\s+here\b`,
+    String.raw`\b(?:unspecified|undisclosed|unstated)\b`,
+    String.raw`\d[\d.,]*\s?(?:[KMB]|thousand|million|billion)?\+?\s+(?:(?:npm|GitHub)\s+)?(?:downloads|stars|forks|issues)\b`,
+    String.raw`\b(?:weekly|monthly)\s+(?:npm\s+)?downloads?\b|\bGitHub\s+(?:stars|forks)\b|\bstars?,?\s+(?:and|or)\s+forks?\b|\bopen[\s-]issues?\b`,
+  ].join("|"),
+  "gi"
+);
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -117,6 +143,15 @@ function rejectHtmlLikeContent(violations: string[], field: string, value: strin
   }
 }
 
+function rejectSourceLeaks(violations: string[], field: string, value: string): void {
+  const phrases = new Set(Array.from(value.matchAll(sourceLeakPattern), ([phrase]) => phrase));
+  if (phrases.size > 0) {
+    violations.push(
+      `${field} mentions its source, missing information or popularity counts: ${JSON.stringify([...phrases])}`
+    );
+  }
+}
+
 function validateComparisonContentShape(
   content: ComparisonContent,
   pkgA: PackageData,
@@ -128,10 +163,11 @@ function validateComparisonContentShape(
 
   if (!verdict) {
     violations.push("verdict is missing");
-  } else if (verdictWords < 550) {
-    violations.push(`verdict has ${verdictWords} words, expected at least 550`);
+  } else if (verdictWords < 120) {
+    violations.push(`verdict has ${verdictWords} words, expected at least 120`);
   }
   rejectHtmlLikeContent(violations, "verdict", verdict);
+  rejectSourceLeaks(violations, "verdict", verdict);
 
   if (/\bPackage\s+[AB]\b|\bthe first package\b|\bthe second package\b/i.test(verdict)) {
     violations.push("verdict uses generic package labels instead of actual package names");
@@ -142,12 +178,13 @@ function validateComparisonContentShape(
 
   if (!criteria) {
     violations.push("criteria object is missing");
-  } else if (criteriaEntries.length < 12 || criteriaEntries.length > 16) {
-    violations.push(`criteria has ${criteriaEntries.length} entries, expected 12-16`);
+  } else if (criteriaEntries.length < 3 || criteriaEntries.length > 10) {
+    violations.push(`criteria has ${criteriaEntries.length} entries, expected 3-10`);
   }
 
   for (const [name, value] of criteriaEntries) {
     rejectHtmlLikeContent(violations, `criterion name "${name}"`, name);
+    rejectSourceLeaks(violations, `criterion name "${name}"`, name);
     if (!name.trim()) violations.push("criteria contains an empty name");
     if (name.length > MAX_CRITERION_NAME_CHARS) {
       violations.push(
@@ -165,6 +202,8 @@ function validateComparisonContentShape(
     if (!assessmentB.trim()) violations.push(`criterion "${name}" is missing assessment b`);
     rejectHtmlLikeContent(violations, `criterion "${name}" assessment a`, assessmentA);
     rejectHtmlLikeContent(violations, `criterion "${name}" assessment b`, assessmentB);
+    rejectSourceLeaks(violations, `criterion "${name}" assessment a`, assessmentA);
+    rejectSourceLeaks(violations, `criterion "${name}" assessment b`, assessmentB);
     if (!validWinners.has(asString(value.winner))) {
       violations.push(`criterion "${name}" has invalid winner "${asString(value.winner)}"`);
     }
@@ -201,19 +240,22 @@ export function validatePackageSummaryContent(
 
   if (!summary) {
     violations.push("summary is missing");
-  } else if (summaryWords < 250) {
-    violations.push(`summary has ${summaryWords} words, expected at least 250`);
+  } else if (summaryWords < 70) {
+    violations.push(`summary has ${summaryWords} words, expected at least 70`);
   }
   rejectHtmlLikeContent(violations, "summary", summary);
   rejectHtmlLikeContent(violations, "whenToUse", whenToUse);
   rejectHtmlLikeContent(violations, "whenNotToUse", whenNotToUse);
+  rejectSourceLeaks(violations, "summary", summary);
+  rejectSourceLeaks(violations, "whenToUse", whenToUse);
+  rejectSourceLeaks(violations, "whenNotToUse", whenNotToUse);
 
-  if (useBullets < 5 || useBullets > 8) {
-    violations.push(`whenToUse has ${useBullets} bullet points, expected 5-8`);
+  if (useBullets < 2 || useBullets > 6) {
+    violations.push(`whenToUse has ${useBullets} bullet points, expected 2-6`);
   }
 
-  if (notUseBullets < 5 || notUseBullets > 8) {
-    violations.push(`whenNotToUse has ${notUseBullets} bullet points, expected 5-8`);
+  if (notUseBullets < 2 || notUseBullets > 6) {
+    violations.push(`whenNotToUse has ${notUseBullets} bullet points, expected 2-6`);
   }
 
   if (nonBulletLineCount(whenToUse) > 0) {
@@ -236,10 +278,11 @@ export function validateCategoryOverviewContent(
 
   if (!overview) {
     violations.push("overview is missing");
-  } else if (overviewWords < 150) {
-    violations.push(`overview has ${overviewWords} words, expected at least 150`);
+  } else if (overviewWords < 80) {
+    violations.push(`overview has ${overviewWords} words, expected at least 80`);
   }
   rejectHtmlLikeContent(violations, "overview", overview);
+  rejectSourceLeaks(violations, "overview", overview);
 
   return { valid: violations.length === 0, violations };
 }
@@ -256,7 +299,7 @@ export function buildShapeCorrectionPrompt(
 Your previous response failed validation:
 ${violations.map((violation) => `- ${violation}`).join("\n")}
 
-Regenerate the ENTIRE JSON response. Keep all factual metric claims consistent with the provided data.`,
+Regenerate the ENTIRE JSON response. Keep every size claim consistent with the facts above.`,
     maxTokens: originalPrompt.maxTokens,
   };
 }

@@ -5,6 +5,7 @@ import {
   validateCategoryOverviewContent,
   validateComparisonContent,
   validatePackageSummaryContent,
+  type ComparisonContent,
 } from "../lib/ai/ai-content-shape";
 import { validateMetricClaims, type PackageData } from "../lib/ai/prompts";
 import { comparisonContentSchema } from "../lib/ai/ai-response-schemas";
@@ -25,51 +26,117 @@ const packageB: PackageData = {
   stars: 50,
 };
 
-const validCriteria = Object.fromEntries(
-  Array.from({ length: 12 }, (_, i) => [
-    `Criterion ${i + 1}`,
-    { a: "Focused API surface", b: "Broader integration surface", winner: "tie" },
-  ])
-);
+const criteria = (count: number) =>
+  Object.fromEntries(
+    Array.from({ length: count }, (_, i) => [
+      `Criterion ${i + 1}`,
+      { a: "Focused API surface", b: "Broader integration surface", winner: "tie" },
+    ])
+  );
+const validCriteria = criteria(3);
+const bullets = (count: number) => Array.from({ length: count }, () => "- One").join("\n");
+const validateComparison = (content: ComparisonContent) =>
+  validateComparisonContent(content, packageA, packageB);
 
-assert.deepEqual(
-  validateComparisonContent(
-    { verdict: repeatedWords(120), criteria: { Runtime: validCriteria["Criterion 1"] } },
-    packageA,
-    packageB
-  ).valid,
-  false
-);
+for (const [words, criteriaCount, valid] of [
+  [120, 3, true],
+  [120, 10, true],
+  [119, 3, false],
+  [120, 2, false],
+  [120, 11, false],
+] as const) {
+  assert.equal(
+    validateComparison({ verdict: repeatedWords(words), criteria: criteria(criteriaCount) }).valid,
+    valid,
+    `${words} words, ${criteriaCount} criteria`
+  );
+}
+for (const [words, useCount, notUseCount, valid] of [
+  [70, 2, 6, true],
+  [69, 2, 6, false],
+  [70, 1, 6, false],
+  [70, 2, 7, false],
+] as const) {
+  assert.equal(
+    validatePackageSummaryContent({
+      summary: repeatedWords(words),
+      whenToUse: bullets(useCount),
+      whenNotToUse: bullets(notUseCount),
+    }).valid,
+    valid,
+    `${words} words, ${useCount}/${notUseCount} bullets`
+  );
+}
+assert.equal(validateCategoryOverviewContent({ overview: repeatedWords(79) }).valid, false);
+assert.equal(validateCategoryOverviewContent({ overview: repeatedWords(80) }).valid, true);
 
-assert.deepEqual(
-  validateComparisonContent(
-    { verdict: repeatedWords(560), criteria: validCriteria },
-    packageA,
-    packageB
-  ).valid,
-  true
-);
+const overviewWith = (sentence: string) =>
+  validateCategoryOverviewContent({ overview: `${repeatedWords(80)}. ${sentence}` });
+for (const sentence of [
+  "The supplied data does not specify plugin support.",
+  "According to its README, alpha targets browsers.",
+  "The package description emphasizes speed.",
+  "Its description does not establish a server transport.",
+  "Migration steps are not documented.",
+  "No streaming details are given.",
+  "API style is not specified here.",
+  "TypeScript support is unspecified.",
+  "The supplied license field is MIT.",
+  "alpha has 1.2M weekly downloads.",
+  "beta has 12,400 stars.",
+  "alpha has fewer open issues.",
+]) {
+  assert.equal(overviewWith(sentence).valid, false, sentence);
+}
+for (const sentence of [
+  "The form validates the provided data before submit.",
+  "It reads from a data source through adapters.",
+  "The tool covers metadata extraction for images.",
+  "It fills the form with the provided data.",
+  "Stale data does not block rendering.",
+  "Keys not specified in the schema are stripped.",
+  "When no locale is specified, the runtime default applies.",
+  "No data is sent to a server.",
+  "It rewrites package metadata during a release.",
+  "The renderer supports GitHub-flavored Markdown.",
+]) {
+  assert.deepEqual(overviewWith(sentence).violations, [], sentence);
+}
 
-assert.deepEqual(
+const leak = "The provided data does not specify it.";
+for (const { violations } of [
+  validateComparison({ verdict: `${repeatedWords(120)} ${leak}`, criteria: validCriteria }),
+  validateComparison({
+    verdict: repeatedWords(120),
+    criteria: { ...validCriteria, "API Detail in Supplied Data": validCriteria["Criterion 1"] },
+  }),
+  validateComparison({
+    verdict: repeatedWords(120),
+    criteria: { ...validCriteria, API: { a: leak, b: "Focused", winner: "tie" } },
+  }),
+  validateComparison({
+    verdict: repeatedWords(120),
+    criteria: { ...validCriteria, API: { a: "Focused", b: leak, winner: "tie" } },
+  }),
   validatePackageSummaryContent({
-    summary: repeatedWords(120),
-    whenToUse: "- One\n- Two\n- Three",
-    whenNotToUse: "- One\n- Two\n- Three",
-  }).valid,
-  false
-);
-
-assert.deepEqual(
+    summary: `${repeatedWords(70)} ${leak}`,
+    whenToUse: bullets(2),
+    whenNotToUse: bullets(2),
+  }),
   validatePackageSummaryContent({
-    summary: repeatedWords(260),
-    whenToUse: "- One\n- Two\n- Three\n- Four\n- Five",
-    whenNotToUse: "- One\n- Two\n- Three\n- Four\n- Five",
-  }).valid,
-  true
-);
-
-assert.deepEqual(validateCategoryOverviewContent({ overview: repeatedWords(80) }).valid, false);
-assert.deepEqual(validateCategoryOverviewContent({ overview: repeatedWords(160) }).valid, true);
+    summary: repeatedWords(70),
+    whenToUse: `${bullets(2)} ${leak}`,
+    whenNotToUse: bullets(2),
+  }),
+  validatePackageSummaryContent({
+    summary: repeatedWords(70),
+    whenToUse: bullets(2),
+    whenNotToUse: `${bullets(2)} ${leak}`,
+  }),
+]) {
+  assert.equal(violations.length, 1);
+  assert.match(violations[0], /mentions its source, missing information or popularity counts/);
+}
 
 assert.throws(() => comparisonContentSchema.parse({ verdict: 42, criteria: [] }));
 
@@ -178,7 +245,7 @@ assert.equal(
 );
 
 const corrected = buildShapeCorrectionPrompt({ system: "system", user: "user", maxTokens: 100 }, [
-  "verdict has 120 words, expected at least 550",
+  "verdict has 98 words, expected at least 120",
 ]);
 
 assert.equal(corrected.system, "system");

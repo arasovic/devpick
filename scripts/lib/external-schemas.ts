@@ -96,12 +96,17 @@ const npmRepositorySchema = z.union([
     })),
   z.null().transform(() => ({ url: null, directory: null })),
 ]);
+
+export function stripMarkdownMarkup(value: string): string {
+  return value
+    .replace(/!\[[^\]]*\]\([^)]*\)?/g, "")
+    .replace(/\[([^\]]*)\]\([^)]*\)?/g, "$1")
+    .replace(/<[a-z/][^>]*>?/gi, " ");
+}
+
 const npmDescriptionSchema = nullableText.transform(
   (value) =>
-    value
-      ?.replace(/!\[[^\]]*\]\([^)]*\)?/g, "")
-      .replace(/\[([^\]]*)\]\([^)]*\)?/g, "$1")
-      .replace(/<[a-z/][^>]*>?/gi, " ")
+    stripMarkdownMarkup(value ?? "")
       .replace(/\*\*|`/g, "")
       .replace(/\s+/g, " ")
       .trim()

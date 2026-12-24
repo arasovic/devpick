@@ -54,11 +54,11 @@
     "stripe": { "tier": "tier1", "context": "Stripe acquired Lemon Squeezy in July 2024." },
     "deno": {
       "tier": "tier1",
-      "context": "Deno is primarily distributed via its own installer (curl/brew/scoop), not npm. npm download numbers significantly underrepresent actual adoption — GitHub stars are a better proxy."
+      "context": "Deno is primarily distributed via its own installer (curl/brew/scoop), not npm."
     },
     "bun": {
       "tier": "tier1",
-      "context": "Bun is distributed via bun.sh installer. The npm package is a thin wrapper. npm download numbers do not reflect actual Bun usage."
+      "context": "Bun is distributed via bun.sh installer. The npm package is a thin wrapper."
     },
     "@rslint/core": {
       "context": "The current @rslint/core implementation is written in Go and powered by typescript-go. Treat any different implementation-language memory as obsolete."

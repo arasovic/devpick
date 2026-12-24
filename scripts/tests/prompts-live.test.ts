@@ -173,7 +173,7 @@ async function testCategory(slug: string, modelOverride?: string) {
   }
 
   const pkgRows = await db
-    .select({ id: packages.id, name: packages.name })
+    .select({ id: packages.id, name: packages.name, description: packages.description })
     .from(packageCategories)
     .innerJoin(packages, eq(packageCategories.packageId, packages.id))
     .where(eq(packageCategories.categoryId, cat.id));
@@ -184,6 +184,7 @@ async function testCategory(slug: string, modelOverride?: string) {
   );
   const packageList = pkgRows.map((p) => ({
     name: p.name,
+    description: p.description,
     weeklyDownloads: weeklyDownloads.get(p.id) ?? null,
   }));
 

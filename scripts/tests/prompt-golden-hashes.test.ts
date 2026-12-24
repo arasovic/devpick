@@ -113,9 +113,13 @@ const summaryContext = "v7 merges Remix framework features into react-router.";
 const categoryContext = "Focus on client-side routers for React.";
 
 const categoryList = [
-  { name: "@tanstack/react-router", weeklyDownloads: 1_234_567 },
-  { name: "react-router", weeklyDownloads: 15_000_000 },
-  { name: "wouter", weeklyDownloads: null },
+  {
+    name: "@tanstack/react-router",
+    description: tanstackRouter.description,
+    weeklyDownloads: 1_234_567,
+  },
+  { name: "react-router", description: reactRouter.description, weeklyDownloads: 15_000_000 },
+  { name: "wouter", description: null, weeklyDownloads: null },
 ];
 
 const classificationCategories = [
@@ -222,8 +226,8 @@ const evaluationContexts = new Map<string, CategoryContext>([
 ]);
 
 const shapeViolations = [
-  "verdict has 412 words, expected at least 550",
-  "criteria has 9 entries, expected 12-16",
+  "verdict has 98 words, expected at least 120",
+  "criteria has 2 entries, expected 3-10",
 ];
 
 const legacyComparisonFull = buildComparisonPrompt(tanstackRouter, reactRouter);
@@ -261,6 +265,10 @@ const prompts: Record<string, Prompt> = {
   ),
   "legacy/comparison/full-with-context": legacyComparisonWithContext,
   "legacy/comparison/sparse": buildComparisonPrompt(sparsePackage, partialPackage),
+  "legacy/comparison/readme": buildComparisonPrompt(
+    { ...tanstackRouter, readme: "# Router\n\nExposes `createRouter()` and typed links." },
+    reactRouter
+  ),
   "legacy/summary/full": legacySummary,
   "legacy/summary/with-context": buildPackageSummaryPrompt(reactRouter, summaryContext),
   "legacy/summary/sparse": buildPackageSummaryPrompt(sparsePackage),
@@ -275,11 +283,11 @@ const prompts: Record<string, Prompt> = {
     shapeViolations
   ),
   "legacy/shape-correction/summary": buildShapeCorrectionPrompt(legacySummary, [
-    "summary has 180 words, expected at least 250",
-    "whenToUse has 3 bullet points, expected 5-8",
+    "summary has 60 words, expected at least 70",
+    "whenToUse has 1 bullet points, expected 2-6",
   ]),
   "legacy/shape-correction/category": buildShapeCorrectionPrompt(legacyCategory, [
-    "overview has 90 words, expected at least 150",
+    "overview has 70 words, expected at least 80",
     "overview contains HTML-like content",
   ]),
   "evaluation/mixed-categories": buildCandidateEvaluationPrompt(
@@ -303,52 +311,56 @@ const expected: Record<string, { maxTokens: number; sha256: string }> = {
     sha256: "cfa77489856d1541c8bf8a51affabdaa9b6b0c5258dfd251f7ae8100ccaa7818",
   },
   "legacy/comparison/swapped-unequal-forks": {
-    maxTokens: 3500,
-    sha256: "41c86a052a579124479ba7617ea59033dbf582c5568c8cc83243357f7fff98d7",
+    maxTokens: 2000,
+    sha256: "073059a73ce74fe65feb77236c4aaaa6520adf6bddf2d6a53c0007af86f68035",
   },
   "legacy/comparison/full": {
-    maxTokens: 3500,
-    sha256: "597adb198db9bd85768249fdd25df8b588d790777701cd0bcb47319f0bc79eee",
+    maxTokens: 2000,
+    sha256: "9f43920f9a80881cffdec026bf19d6d6f3e0ad50c0795645dd7ba7668616cea8",
   },
   "legacy/comparison/full-with-context": {
-    maxTokens: 3500,
-    sha256: "64cf7aad6ed773ec7c041a434639c0a7145ecea716396ea6443eb6a44653641f",
+    maxTokens: 2000,
+    sha256: "6c53f9672730269c36e6e742fa34e4983056de488cd89fb5c1e6ad0b257cdb6d",
   },
   "legacy/comparison/sparse": {
-    maxTokens: 3500,
-    sha256: "68dc46ae1bc8467fae4afeb6386013ca9d290a55befb87efc5a829c80539d982",
+    maxTokens: 2000,
+    sha256: "f8a32837a84fc741dc0727db1f1d1703e057d746b6264eeac9d11cf2c02cd975",
+  },
+  "legacy/comparison/readme": {
+    maxTokens: 2000,
+    sha256: "656cf150b443e1e58a259e9c28578b5f9387d8805731bd02813e8e96b3fe149a",
   },
   "legacy/summary/full": {
     maxTokens: 1500,
-    sha256: "ac2ec992462555ebf8618da78582c0aadc6b84404675854f967773a55899e593",
+    sha256: "645299e272c20ef3661db73a4dfa6eaeee52199065af512295075454dbb6fb6a",
   },
   "legacy/summary/with-context": {
     maxTokens: 1500,
-    sha256: "0aa50a2ed39e4caeb41187d1798cc1936cb0a06e5158a8ad023ca7732ddbcf86",
+    sha256: "d4f530208fcf34316bf27f57d047fac857a4ed94a52b41ee7b0e8a0a721cdc26",
   },
   "legacy/summary/sparse": {
     maxTokens: 1500,
-    sha256: "ec2614aa8494b951990f452ca86ef3b774c50f928a7446ed140fa8eb190fbbc0",
+    sha256: "76589583efd0dec394714813a2a05199b90c725f63ee0e367dd6d78d8e7c83d4",
   },
   "legacy/category/full": {
     maxTokens: 600,
-    sha256: "ee04e015087f6a5271ebc40b1684a0e4584f423a06c3333144dbab73ec1b85d5",
+    sha256: "9c58b7246377451c937bf5bf2722d4aadff51b61f881ed9073b2d9f0cd2be428",
   },
   "legacy/category/with-context": {
     maxTokens: 600,
-    sha256: "97642dac2ff81799feed0d66cade828b9d31369ddb147cf37a15ad5a2708a5a2",
+    sha256: "93cdf082d11f9c8f7be562902b115da7d38502ceb4e8c6d835f91c76df71fd3d",
   },
   "legacy/shape-correction/comparison": {
-    maxTokens: 3500,
-    sha256: "09cc782b25ccba6e88e33b18b4a722c15c28916d53595063ee5d7c9771325713",
+    maxTokens: 2000,
+    sha256: "a5c81ff483a9a40611ddac24c5e92b83f828e902d5cca6cde08e54afc83b9c53",
   },
   "legacy/shape-correction/summary": {
     maxTokens: 1500,
-    sha256: "4fa74303d92b2c0172c1c3713f1964ad084a7a40e3c062ccd0a5fa6eb46376b5",
+    sha256: "d4392c17ca39472793dd1065adfb6f9cfbede52cc5bf1f3a187759995ccd1825",
   },
   "legacy/shape-correction/category": {
     maxTokens: 600,
-    sha256: "fa9ae1729ea78cf64291352fe4ff2e7b66ffda54d330121920473e838c88dd9b",
+    sha256: "c8ca8e3810731d618248ec8684ecfbd9abb5588a075a90d8bdde735c81d91473",
   },
   "evaluation/mixed-categories": {
     maxTokens: 600,
