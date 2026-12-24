@@ -266,7 +266,7 @@ Return JSON in this exact structure:
 ${sourceRule}
 ${writingRules}
 ${packageClaimRules}
-- Before you call something a difference, in the verdict or in a criterion, check that the other package does not have it too.
+- Base every reason to pick a package, and every criterion, on what the package is for, the runtime or framework it targets, its programming model or API style, or the hosted service it needs. A single feature, such as retries, type definitions, output formats, reporters or encryption, counts as a reason or a criterion only when this prompt describes it for both packages. You may still name such a feature when you say what a package does.
 - Do NOT mention any packages, libraries, or tools other than ${pkgAName} and ${pkgBName}, except the platforms and frameworks they are built for.
 - Do NOT include promotional language or subjective superlatives ("amazing", "best-in-class").
 
