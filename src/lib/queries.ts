@@ -408,10 +408,11 @@ export async function getHomePageData(): Promise<HomePageData> {
 }
 
 export async function getSearchIndexData(): Promise<SearchIndexItem[]> {
-  const [allPackages, allCategories, allComparisons] = await Promise.all([
+  const [allPackages, allCategories, allComparisons, maps] = await Promise.all([
     getCachedPackages(),
     getCachedCategories(),
     getCachedComparisons(),
+    getCachedEnrichments(),
   ]);
 
   const pkgNameMap = new Map<number, string>();
@@ -424,6 +425,7 @@ export async function getSearchIndexData(): Promise<SearchIndexItem[]> {
       type: "package",
       name: pkg.name,
       description: pkg.description ?? undefined,
+      categories: maps.categories.get(pkg.id)?.map((category) => category.name),
       slug: pkg.name,
       url: `/pkg/${pkg.name}`,
     });

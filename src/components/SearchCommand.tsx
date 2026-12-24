@@ -1,8 +1,13 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { track } from "../lib/analytics";
 import type { SearchIndexItem } from "../lib/types";
 import { isSafeInternalPath } from "../lib/url";
 import { SearchTypeBadge, useSearchIndex } from "./search";
+
+const APPLE_SHORTCUT = "⌘ K";
+const subscribeToNothing = () => () => {};
+const getShortcut = () => (/Mac/.test(navigator.userAgent) ? APPLE_SHORTCUT : "Ctrl K");
+const getServerShortcut = () => APPLE_SHORTCUT;
 
 interface SearchCommandProps {
   showTrigger?: boolean;
@@ -10,6 +15,7 @@ interface SearchCommandProps {
 
 export default function SearchCommand({ showTrigger = true }: SearchCommandProps) {
   const { loading, failed, load, search, flushZeroResults } = useSearchIndex();
+  const shortcut = useSyncExternalStore(subscribeToNothing, getShortcut, getServerShortcut);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchIndexItem[]>([]);
@@ -145,7 +151,7 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
           </svg>
           <span className="hidden sm:inline">Search</span>
           <kbd className="hidden type-mono-strong text-[10px] leading-none text-mute group-hover:text-amber dark:text-mute-dark sm:inline">
-            ⌘ K
+            {shortcut}
           </kbd>
         </button>
       )}
