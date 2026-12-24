@@ -35,10 +35,7 @@
     "svelte": { "tier": "tier1" },
     "astro": { "tier": "tier1" },
     "tailwindcss": { "tier": "tier1" },
-    "zod": {
-      "tier": "tier1",
-      "context": "zod can also change the data that it parses: `z.coerce` converts types, `.default()` fills in missing values, and an object schema removes unknown keys unless it is strict or loose."
-    },
+    "zod": { "tier": "tier1" },
     "prisma": {
       "tier": "tier1",
       "context": "The `prisma` package is the command line tool of Prisma ORM. The ORM does have a typed query client, in a separate library for each database: a PostgreSQL app installs `@prisma/orm-postgres`, creates `db` from it, and runs queries through `db.orm`."
@@ -55,10 +52,7 @@
     "@tanstack/react-query": { "tier": "tier1" },
     "react-hook-form": { "tier": "tier1" },
     "framer-motion": { "tier": "tier1" },
-    "socket.io": {
-      "tier": "tier1",
-      "context": "The socket.io server can also compress single messages: the `perMessageDeflate` option configures it, and it is off by default."
-    },
+    "socket.io": { "tier": "tier1" },
     "@lemonsqueezy/lemonsqueezy.js": {
       "tier": "tier1",
       "context": "The Lemon Squeezy service behind this package accepts no new sign-ups and shuts down on March 31, 2027, so this package must not be recommended for new projects. Lemon Squeezy recommends that existing stores move to Stripe Managed Payments."
@@ -66,14 +60,14 @@
     "stripe": { "tier": "tier1", "context": "Stripe acquired Lemon Squeezy in July 2024." },
     "deno": {
       "tier": "tier1",
-      "context": "Deno is primarily distributed via its own installer (curl/brew/scoop), not npm. The `deno` executable runs JavaScript and TypeScript files directly, without a build step, and installs packages from npm and JSR. It also contains a test runner (`deno test`), a linter (`deno lint`), a formatter (`deno fmt`) and `deno compile`, which builds a standalone executable. An existing Node.js project can also use Deno only as its package manager and keep Node.js as its runtime."
+      "context": "Deno is primarily distributed via its own installer (curl/brew/scoop), not npm. The `deno` executable runs JavaScript and TypeScript files directly, without a build step, and installs packages from npm and JSR. It also contains a test runner (`deno test`), a linter (`deno lint`), a formatter (`deno fmt`) and `deno compile`, which builds a standalone executable. `deno bundle` is experimental. An existing Node.js project can also use Deno only as its package manager and keep Node.js as its runtime."
     },
     "bun": {
       "tier": "tier1",
       "context": "Installing bun from npm installs the real Bun executable for the current platform. That one executable contains a JavaScript runtime, a package manager, a test runner and a bundler. The package manager and the bundler also work in existing Node.js projects that keep Node.js as their runtime, and the bundler can build for browsers, Node.js or Bun. The test runner has a Jest-compatible API and runs the tests in the Bun runtime."
     },
     "chart.js": {
-      "context": "chart.js draws charts on an HTML canvas element. A chart is one configuration object with a type, data and options, passed to the Chart class. The built-in types are bar, line, pie, doughnut, polar area, radar, scatter and bubble, and one chart can mix types. Controllers, elements, scales and plugins can be registered one by one, so a bundler can remove unused parts. Canvas content is not visible to screen readers, so the page must add ARIA attributes or fallback content."
+      "context": "chart.js draws charts on an HTML canvas element. A chart is one configuration object with a type, data and options, passed to the Chart class. Canvas content is not visible to screen readers, so the page must add ARIA attributes or fallback content."
     },
     "uploadthing": {
       "context": "uploadthing is the SDK of a hosted file upload service: it needs an UploadThing account and an API token, and the service stores the files. On the server you define file routes that set the allowed file types and limits, run a middleware function for authorization, and run a callback when an upload completes. The package has server entry points for Next.js, Express, Fastify, H3, Remix and the Fetch API, plus a client entry point. Ready-made upload components for React and other UI frameworks are in separate packages."
@@ -84,39 +78,6 @@
     "@rslint/core": {
       "context": "The current @rslint/core implementation is written in Go and powered by typescript-go. Treat any different implementation-language memory as obsolete. `@rslint/core` is the package that users install to lint a project: it provides the `rslint` command line program. It also exports a JavaScript API, the `Rslint` class with `lintFiles` and `lintText` methods. Its flat config has `files`, `rules` and `plugins` as in ESLint, and it can run third-party ESLint plugins."
     },
-    "superagent": {
-      "context": "superagent has built-in retries through `.retry()` and built-in timeouts through `.timeout()`, with separate `response` and `deadline` values. In Node.js it can send HTTP/2 requests through `.http2()`."
-    },
-    "echarts": {
-      "context": "ECharts can show different series types, such as bar and line, in one chart, and renders to canvas or SVG. `echarts.use` from `echarts/core` registers only the chosen parts, and the `aria` option with `AriaComponent` generates a chart description for screen readers."
-    },
-    "i18next": {
-      "context": "i18next has built-in formatters for numbers, currencies, dates, relative time and lists, based on the `Intl` API. TypeScript can check translation keys when the project extends the `CustomTypeOptions` interface through declaration merging."
-    },
-    "jspdf": {
-      "context": "The `jspdf` package itself creates AcroForm form fields, draws tables with its `table` and `cell` methods, embeds TTF fonts through `addFileToVFS` and `addFont`, and encrypts PDFs with passwords and user permissions. None of these needs a separate plugin."
-    },
-    "commander": {
-      "context": "commander ships its own TypeScript type definitions and supports nested subcommands, default commands (`isDefault`), and variadic arguments and options. It checks options with `.choices()`, `.requiredOption()` and `.conflicts()`, and accepts custom parsing functions."
-    },
-    "jotai": {
-      "context": "jotai has a store API that also works outside React components: `createStore` and `getDefaultStore` return a store with `get`, `set` and `sub` methods. Components can use atoms without a `Provider`; they then use the default store."
-    },
-    "rollup": {
-      "context": "The `rollup` package ships its own TypeScript type definitions for its JavaScript API and its configuration, including the `RollupOptions` type and the `defineConfig` helper."
-    },
-    "lexical": {
-      "context": "The core of lexical works without a framework and with any UI framework. Official React bindings are in the separate @lexical/react package."
-    },
-    "@clerk/nextjs": {
-      "context": "Clerk, the service behind `@clerk/nextjs`, also offers sign-in without a password by email code or email link, and sign-in with social accounts such as Google."
-    },
-    "multer": {
-      "context": "multer can also restrict uploads: `fileFilter` accepts or refuses a file, for example by its type or name, and `limits` sets the maximum file size and number of files."
-    },
-    "cypress": {
-      "context": "Cypress can write test results with any reporter built for Mocha, including the built-in TAP reporter of Mocha."
-    },
     "@remix-run/react": {
       "context": "`@remix-run/react` holds the React components and hooks of Remix, such as `Links`, `Form`, `Outlet` and `useLoaderData`, and needs React. The Remix team continues this React framework in React Router. A newer Remix framework without React does not use this package, so do not describe that framework here."
     },
@@ -125,6 +86,45 @@
     }
   },
   "comparisons": {
+    "ajv-vs-zod": {
+      "context": "Both ajv and zod can change the data that they check: both can convert types, fill in default values and remove unknown properties. Both can report all errors of one check together."
+    },
+    "ava-vs-cypress": {
+      "context": "Both ava and cypress can write their results in the TAP format."
+    },
+    "cac-vs-commander": {
+      "context": "Both cac and commander ship their own TypeScript type definitions, and both have subcommands, a default command, variadic arguments and custom conversion of option values."
+    },
+    "chart.js-vs-echarts": {
+      "context": "Both chart.js and echarts have the common chart types such as bar, line, pie, radar and scatter, and both can mix types in one chart. With both, an app can register only the parts that it uses, so a bundler can remove the rest."
+    },
+    "clerk-nextjs-vs-next-auth": {
+      "context": "Both @clerk/nextjs and next-auth offer sign-in with social accounts and sign-in without a password by email."
+    },
+    "got-vs-superagent": {
+      "context": "Both got and superagent have built-in retries and timeouts, support streams, and can send HTTP/2 requests in Node.js when the app turns this on."
+    },
+    "i18next-vs-next-intl": {
+      "context": "Both i18next and next-intl can format numbers, dates, relative time and lists, and with both TypeScript can check the translation keys."
+    },
+    "jotai-vs-zustand": {
+      "context": "Both jotai and zustand have a store that code outside React components can read, change and subscribe to."
+    },
+    "jspdf-vs-pdfkit": {
+      "context": "Both jspdf and pdfkit can embed fonts and images, draw tables, create form fields, and encrypt a PDF with passwords and permissions."
+    },
+    "lexical-vs-tiptap-core": {
+      "context": "Both lexical and @tiptap/core have a core that works without a framework and with any UI framework, and both projects have official React bindings in a separate package."
+    },
+    "multer-vs-uploadthing": {
+      "context": "Both multer and uploadthing can restrict the type, the size and the number of the uploaded files."
+    },
+    "rollup-vs-vite": {
+      "context": "Both rollup and vite have a plugin API and a JavaScript API, ship TypeScript type definitions for them, and export a `defineConfig` helper."
+    },
+    "socket.io-vs-ws": {
+      "context": "Both socket.io and ws can compress single messages through the `perMessageDeflate` option, which is off by default on the server."
+    },
     "lemonsqueezy-lemonsqueezy.js-vs-stripe": {
       "context": "Stripe acquired Lemon Squeezy in July 2024. Recommend stripe for new projects. Describe @lemonsqueezy/lemonsqueezy.js only as the SDK of existing Lemon Squeezy stores, which must leave the service before it shuts down."
     }
