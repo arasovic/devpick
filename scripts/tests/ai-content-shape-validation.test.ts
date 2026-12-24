@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   buildShapeCorrectionPrompt,
+  dropUnsupportedCriteria,
   validateCategoryOverviewContent,
   validateComparisonContent,
   validatePackageSummaryContent,
@@ -116,11 +117,24 @@ for (const sentence of [
   "The supplied usage demonstrates the Queue API without specifying module-format constraints",
   "react’s supplied example uses createRoot from its separate browser renderer.",
   "Plugin and JavaScript APIs with stated TypeScript support",
+  "eslint’s provided guidance covers JavaScript and JSX.",
+  "The provided context says both can embed fonts.",
+  "The supplied axios feature summary describes JSON handling.",
+  "The supplied setup uses a pluggable backend.",
+  "webpack’s README distinguishes TSX syntax.",
+  "Test framework without a stated dependency on Vite",
+  "No routing capability established for this package",
+  "Those are not capabilities to attribute to alpha itself.",
+  "alpha’s described scope is the ORM.",
+  "It keeps one model across its listed database systems.",
+  "The project materials also identify hooks.",
+  "The available project description identifies its purpose.",
   "The unpacked package is 359.1 kB.",
   "It adds only 1.2 MB to an install.",
   "The core is under 300 bytes.",
   "alpha is at 5.1.1.",
   "The v5 release changed the API.",
+  "It follows v3 of the plugin API.",
   "alpha version 5 is current.",
 ]) {
   assert.equal(overviewWith(sentence).valid, false, sentence);
@@ -147,6 +161,12 @@ for (const sentence of [
   "Calls wait until the connection is not established anymore.",
   "The handshake fails and the connection is not established.",
   "It adds code excerpts to assertion output.",
+  "It searches supplied records and selected fields.",
+  "Theme values are provided by the context.",
+  "It renders README files as HTML.",
+  "It works without a build step.",
+  "It validates payloads described by an OpenAPI schema.",
+  "It covers the APIs listed in the explorer.",
   "It suits an established codebase.",
   "alpha’s example app runs in the browser.",
   "Tooltips are positioned around the reference element.",
@@ -159,6 +179,7 @@ for (const sentence of [
   "It runs on Node.js 18, Node.js 14.18.0 and Node.js version 20.",
   "It is the Node.js SDK for the Auth0 Management API v2.",
   "It calls Blogger through the Blogger v3 client.",
+  "It sends mail through the SendGrid v3 Web API.",
   "It is built on V8 and tuned for v8 inlining.",
   "The server listens on 127.0.0.1.",
 ]) {
@@ -345,15 +366,44 @@ assert.equal(
   formatBulletList("- <img src=x onerror=alert(1)>\n- Safe & sound"),
   "<ul><li>&lt;img src=x onerror=alert(1)&gt;</li><li>Safe &amp; sound</li></ul>"
 );
+assert.equal(
+  formatProse("Use `get<T>` or `set`."),
+  '<p>Use <code class="type-mono">get&lt;T&gt;</code> or <code class="type-mono">set</code>.</p>'
+);
+assert.equal(
+  comparisonContentSchema.parse({ verdict: "Charts—bars or lines—in a canvas.", criteria: {} })
+    .verdict,
+  "Charts, bars or lines, in a canvas."
+);
 
-const corrected = buildShapeCorrectionPrompt({ system: "system", user: "user", maxTokens: 100 }, [
-  "verdict has 98 words, expected at least 120",
-]);
+const unsupported = { a: "No API detail is specified.", b: "Focused" };
+assert.deepEqual(
+  dropUnsupportedCriteria({
+    verdict: "x",
+    criteria: {
+      ...validCriteria,
+      API: unsupported,
+      "Supplied Details": { a: "Fluent", b: "Chained" },
+    },
+  }),
+  { verdict: "x", criteria: validCriteria }
+);
+const tooFewSupported = { verdict: "x", criteria: { ...criteria(2), API: unsupported } };
+assert.equal(dropUnsupportedCriteria(tooFewSupported), tooFewSupported);
+const withoutCriteria = { verdict: "x" };
+assert.equal(dropUnsupportedCriteria(withoutCriteria), withoutCriteria);
+
+const corrected = buildShapeCorrectionPrompt(
+  { system: "system", user: "user", maxTokens: 100 },
+  { verdict: "alpha 5.1.1 suits browsers." },
+  ["verdict has 98 words, expected at least 120"]
+);
 
 assert.equal(corrected.system, "system");
 assert.equal(corrected.maxTokens, 100);
 assert.match(corrected.user, /CONTENT SHAPE CORRECTION REQUIRED/);
 assert.match(corrected.user, /Regenerate the ENTIRE JSON response/);
+assert.match(corrected.user, /\{"verdict":"alpha N suits browsers\."\}/);
 assert.doesNotMatch(corrected.user, /size claim|facts above/);
 
 const generatorSource = readFileSync("scripts/lib/ai/ai-content-generation.ts", "utf8");

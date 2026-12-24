@@ -136,7 +136,10 @@ async function testCorrectionFlow() {
   });
   assert.equal(repaired.prompts.length, 2);
   assert.equal(repaired.prompts[1].system, "SYSTEM");
-  assert.match(repaired.prompts[1].user, /^ORIGINAL\n[\s\S]*- summary is missing/);
+  assert.match(
+    repaired.prompts[1].user,
+    /^ORIGINAL\n[\s\S]*\{"text":"bad"\}[\s\S]*- summary is missing/
+  );
 
   const stillBad = fakeCalls({ text: "bad" }, { text: "worse" });
   const failed = await generateWithCorrection(prompt, requireValid, stillBad.call, affordable);

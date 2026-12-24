@@ -11,6 +11,7 @@ import {
   formatBytes,
   formatNumber,
   timeAgo,
+  formatInline,
   formatProse,
   truncateAtSentence,
   safeJsonLd,
@@ -337,17 +338,19 @@ const description = truncateAtSentence(
                   <div class="type-mono-strong text-[10px] uppercase mb-1 break-words">
                     <span class="opacity-70">{pkgA.name}</span>
                   </div>
-                  <div class="type-body text-[13.5px] break-words text-ink dark:text-bone">
-                    {c.a}
-                  </div>
+                  <div
+                    class="type-body text-[13.5px] break-words text-ink dark:text-bone"
+                    set:html={formatInline(c.a)}
+                  />
                 </div>
                 <div class="border-l-2 pl-3 border-rule dark:border-rule-dark">
                   <div class="type-mono-strong text-[10px] uppercase mb-1 break-words">
                     <span class="opacity-70">{pkgB.name}</span>
                   </div>
-                  <div class="type-body text-[13.5px] break-words text-ink dark:text-bone">
-                    {c.b}
-                  </div>
+                  <div
+                    class="type-body text-[13.5px] break-words text-ink dark:text-bone"
+                    set:html={formatInline(c.b)}
+                  />
                 </div>
               </dd>
             </div>
@@ -375,8 +378,14 @@ const description = truncateAtSentence(
               {criteriaEntries.map(([name, c]) => (
                 <tr class="border-b border-dotted border-rule dark:border-rule-dark last:border-b-0">
                   <td class="type-body text-[13.5px] py-2 pr-4">{name}</td>
-                  <td class="type-body text-[13.5px] py-2 pr-4 text-ink dark:text-bone">{c.a}</td>
-                  <td class="type-body text-[13.5px] py-2 text-ink dark:text-bone">{c.b}</td>
+                  <td
+                    class="type-body text-[13.5px] py-2 pr-4 text-ink dark:text-bone"
+                    set:html={formatInline(c.a)}
+                  />
+                  <td
+                    class="type-body text-[13.5px] py-2 text-ink dark:text-bone"
+                    set:html={formatInline(c.b)}
+                  />
                 </tr>
               ))}
             </tbody>

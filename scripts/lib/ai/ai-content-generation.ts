@@ -21,6 +21,7 @@ import {
 } from "./prompts";
 import {
   buildShapeCorrectionPrompt,
+  dropUnsupportedCriteria,
   validateCategoryOverviewContent,
   validateComparisonContent,
   validatePackageSummaryContent,
@@ -270,7 +271,7 @@ async function generateWithContentValidation<T>(
   );
   for (const violation of firstValidation.violations) console.warn(`    ${violation}`);
 
-  const corrected = buildShapeCorrectionPrompt(prompt, firstValidation.violations);
+  const corrected = buildShapeCorrectionPrompt(prompt, first.data, firstValidation.violations);
   const retry = await callModel<T>(
     corrected.system,
     corrected.user,
@@ -341,7 +342,7 @@ async function generateComparisons(
         const generated = await generateWithContentValidation<ComparisonContent>(
           prompt,
           modelConfig,
-          comparisonContentInputSchema,
+          comparisonContentInputSchema.transform(dropUnsupportedCriteria),
           (content) => validateComparisonContent(content, pkgAData, pkgBData),
           `[${i + 1}/${totalThisRound}] ${row.slug}`
         );
@@ -505,7 +506,12 @@ async function generateCategoryOverviews(
     const t = Date.now();
     try {
       const pkgRows = await db
-        .select({ id: packages.id, name: packages.name, description: packages.description })
+        .select({
+          id: packages.id,
+          name: packages.name,
+          description: packages.description,
+          deprecated: packages.deprecated,
+        })
         .from(packageCategories)
         .innerJoin(packages, eq(packageCategories.packageId, packages.id))
         .where(eq(packageCategories.categoryId, cat.id));
@@ -517,6 +523,7 @@ async function generateCategoryOverviews(
       const packageList = pkgRows.map((p) => ({
         name: p.name,
         description: p.description,
+        deprecated: p.deprecated,
         weeklyDownloads: weeklyDownloadsByPackage.get(p.id) ?? null,
       }));
 

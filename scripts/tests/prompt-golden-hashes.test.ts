@@ -278,16 +278,19 @@ const prompts: Record<string, Prompt> = {
   ),
   "legacy/shape-correction/comparison": buildShapeCorrectionPrompt(
     legacyComparisonWithContext,
+    { verdict: "Too short.", criteria: {} },
     shapeViolations
   ),
-  "legacy/shape-correction/summary": buildShapeCorrectionPrompt(legacySummary, [
-    "summary has 60 words, expected at least 70",
-    "whenToUse has 1 bullet points, expected 2-6",
-  ]),
-  "legacy/shape-correction/category": buildShapeCorrectionPrompt(legacyCategory, [
-    "overview has 70 words, expected at least 80",
-    "overview contains HTML-like content",
-  ]),
+  "legacy/shape-correction/summary": buildShapeCorrectionPrompt(
+    legacySummary,
+    { summary: "Too short." },
+    ["summary has 60 words, expected at least 70", "whenToUse has 1 bullet points, expected 2-6"]
+  ),
+  "legacy/shape-correction/category": buildShapeCorrectionPrompt(
+    legacyCategory,
+    { overview: "Too short." },
+    ["overview has 70 words, expected at least 80", "overview contains HTML-like content"]
+  ),
   "evaluation/mixed-categories": buildCandidateEvaluationPrompt(
     evaluationCandidates,
     evaluationContexts,
@@ -350,15 +353,15 @@ const expected: Record<string, { maxTokens: number; sha256: string }> = {
   },
   "legacy/shape-correction/comparison": {
     maxTokens: 2000,
-    sha256: "b198c7d9f0de27072641222431e1ad6e950a82a38451f19fad01e6d30c33cb4c",
+    sha256: "b52aac7ac2f1a8ea02cd8fb06fa45a378ecbf6f5ca5718aa9e9a722401f7505e",
   },
   "legacy/shape-correction/summary": {
     maxTokens: 1500,
-    sha256: "1c01588525d8d137f3262fdd6fec6e5d905c61d8f81a8e7d67a3f87387aa27f8",
+    sha256: "576c150fb350cf0331f5c9f5b82898b7a0dad9338b8ad9eb0fc39debe870812e",
   },
   "legacy/shape-correction/category": {
     maxTokens: 600,
-    sha256: "a0718f499763c29248ebeee82c8cff99e9f4d7b95ce12132256f6c33feb0ece1",
+    sha256: "8cfa8434b3f1f67b9762cfac5c33e30722f7c348c8b3f0973cc40d87cfde9ba6",
   },
   "evaluation/mixed-categories": {
     maxTokens: 600,

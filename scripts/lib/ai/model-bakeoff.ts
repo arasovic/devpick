@@ -159,7 +159,7 @@ export async function generateWithCorrection(
   };
   if (!firstViolations.length) return uncorrected;
 
-  const correctionPrompt = buildShapeCorrectionPrompt(prompt, firstViolations);
+  const correctionPrompt = buildShapeCorrectionPrompt(prompt, first.data, firstViolations);
   if (!canAfford(correctionPrompt, first.cost)) return uncorrected;
   try {
     const second = await call(correctionPrompt);

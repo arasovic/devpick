@@ -21,6 +21,9 @@ export interface ContentValidationResult {
   violations: string[];
 }
 
+const MIN_CRITERIA = 3;
+const MAX_CRITERIA = 10;
+
 interface PromptConfig {
   system: string;
   user: string;
@@ -68,7 +71,7 @@ const reported = String.raw`(?:specified|stated|documented|described|detailed|di
 const outsideCondition = String.raw`(?<!\b(?:if|when|whenever|unless|until|while|where|once|that|which|whose)\b[^.;]{0,80})`;
 const sourceLeakPattern = new RegExp(
   [
-    String.raw`(?<!-)\b(?:supplied|provided|available|given|listed|reported|stated)\s+(?:(?:package|API|npm|registry|gzip|size)\s+)*(?:details|figures?|measurements?|metadata|descriptions?|documentation|excerpts?|facts|topics|snapshot)\b`,
+    String.raw`(?<!-)\b(?:supplied|provided|available|given|listed|reported|stated)\s+(?:(?:package|project|API|npm|registry|gzip|size)\s+)*(?:details|figures?|measurements?|metadata|descriptions?|documentation|excerpts?|facts|topics|snapshot)\b`,
     String.raw`(?<!-)\b(?:supplied|listed|reported|stated)\s+(?:focus|scope|purpose|evidence|comparison)\b`,
     String.raw`(?<!-)\bsupplied\s+(?:size|version|license|topic|gzip|downloads?|(?:[\w@/.-]+\s+)?material)\b`,
     String.raw`(?<!-)\b(?:supplied|provided)\s+(?:[\w@/.-]+\s+)?(?:examples?|usage)\b(?!\s+(?:apps?|code|pages?|projects?)\b)`,
@@ -94,6 +97,14 @@ const sourceLeakPattern = new RegExp(
     String.raw`${outsideCondition}\bno\s+(?:[\w-]+\s+){1,6}(?:(?:is|are)\s+)?${reported}\b`,
     String.raw`\b(?:specified|provided|supplied|listed|given|shown|stated|reported|identified|described|detailed)\s+here\b`,
     String.raw`\b(?:unspecified|undisclosed|unstated)\b`,
+    String.raw`(?<!-)\b(?:supplied|provided)\s+(?!(?:an?|the|as|at|by|for|from|in|on|through|to|via|when|with)\b)(?:[\w@/.-]+\s+){0,2}(?:context|guidance|information|materials?|summary)\b`,
+    String.raw`(?<!-)\bsupplied\s+setup\b`,
+    String.raw`\bREADME\b(?!\s+files?\b|\.md\b)`,
+    String.raw`\bwithout\s+(?:an?|any|the)\s+(?:stated|documented|described)\b`,
+    String.raw`\bno\s+(?!(?:[\w-]+\s+){0,5}(?:connections?|handshakes?|sessions?|sockets?)\b)(?:[\w-]+\s+){1,6}established\b`,
+    String.raw`\b(?:capabilities|features)\s+(?:to\s+attribute\s+to|of\s+this\s+(?:npm\s+)?package)\b`,
+    String.raw`(?:\b(?:the|its|their|other|additional)|['’]s)\s+(?:described|listed)\b`,
+    String.raw`\b(?:package|project)\s+materials\b`,
     String.raw`\d[\d.,]*\s?(?:[KMB]|thousand|million|billion)?\+?\s+(?:(?:npm|GitHub)\s+)?(?:downloads|stars|forks|issues)\b`,
     String.raw`\b(?:weekly|monthly)\s+(?:npm\s+)?downloads?\b|\bGitHub\s+(?:stars|forks)\b|\bstars?,?\s+(?:and|or)\s+forks?\b|\bopen[\s-]issues?\b`,
   ].join("|"),
@@ -103,7 +114,7 @@ const platformVersion = String.raw`(?<!\b(?:APIs?|AWS|HTTP|Manifest|Node(?:\.js)
 const sizeOrVersionPattern = new RegExp(
   [
     String.raw`\b\d[\d.,]*\s?(?:[KMG]i?B|(?:kilo|mega|giga)?bytes?)\b`,
-    String.raw`${platformVersion}(?<![\w./-])v(?!8\b)\d[\d.]*\b(?!\s+(?:client|endpoints?|signatures?)\b)`,
+    String.raw`${platformVersion}(?<![\w./-])v(?!8\b)\d[\d.]*\b(?!\s+(?:client|endpoints?|signatures?|(?:(?:Mail|REST|Send|Web)\s+){0,2}APIs?)\b)`,
     String.raw`${platformVersion}\bversions?\s+v?\d[\d.]*`,
     String.raw`${platformVersion}(?<![\d.])\d+\.\d+\.\d+(?!\.?\d)`,
   ].join("|"),
@@ -167,6 +178,13 @@ function hideNumbers(text: string): string {
   return text.replace(/\d[\d.,]*/g, "N");
 }
 
+function hideFlaggedNumbers(text: string): string {
+  return [sourceLeakPattern, sizeOrVersionPattern].reduce(
+    (masked, pattern) => masked.replace(pattern, hideNumbers),
+    text
+  );
+}
+
 function rejectSourceLeaks(violations: string[], field: string, value: string): void {
   for (const [pattern, problem] of [
     [sourceLeakPattern, "mentions its source, missing information or popularity counts"],
@@ -177,6 +195,18 @@ function rejectSourceLeaks(violations: string[], field: string, value: string): 
       violations.push(`${field} ${problem}: ${JSON.stringify([...phrases])}`);
     }
   }
+}
+
+export function dropUnsupportedCriteria(content: ComparisonContent): ComparisonContent {
+  if (!isRecord(content.criteria)) return content;
+  const supported = Object.entries(content.criteria).filter(([name, value]) => {
+    const violations: string[] = [];
+    const assessments = isRecord(value) ? [value.a, value.b] : [];
+    for (const text of [name, ...assessments]) rejectSourceLeaks(violations, name, asString(text));
+    return violations.length === 0;
+  });
+  if (supported.length < MIN_CRITERIA) return content;
+  return { ...content, criteria: Object.fromEntries(supported) };
 }
 
 function validateComparisonContentShape(
@@ -205,15 +235,14 @@ function validateComparisonContentShape(
 
   if (!criteria) {
     violations.push("criteria object is missing");
-  } else if (criteriaEntries.length < 3 || criteriaEntries.length > 10) {
-    violations.push(`criteria has ${criteriaEntries.length} entries, expected 3-10`);
+  } else if (criteriaEntries.length < MIN_CRITERIA || criteriaEntries.length > MAX_CRITERIA) {
+    violations.push(
+      `criteria has ${criteriaEntries.length} entries, expected ${MIN_CRITERIA}-${MAX_CRITERIA}`
+    );
   }
 
   for (const [name, value] of criteriaEntries) {
-    const label = [sourceLeakPattern, sizeOrVersionPattern].reduce(
-      (text, pattern) => text.replace(pattern, hideNumbers),
-      name
-    );
+    const label = hideFlaggedNumbers(name);
     rejectHtmlLikeContent(violations, `criterion name "${label}"`, name);
     rejectSourceLeaks(violations, `criterion name "${label}"`, name);
     if (!name.trim()) violations.push("criteria contains an empty name");
@@ -317,17 +346,21 @@ export function validateCategoryOverviewContent(
 
 export function buildShapeCorrectionPrompt(
   originalPrompt: PromptConfig,
+  previousResponse: unknown,
   violations: string[]
 ): PromptConfig {
   return {
     system: originalPrompt.system,
     user: `${originalPrompt.user}
 
+═══ YOUR PREVIOUS RESPONSE ═══
+${hideFlaggedNumbers(JSON.stringify(previousResponse))}
+
 ═══ CONTENT SHAPE CORRECTION REQUIRED ═══
 Your previous response failed validation:
 ${violations.map((violation) => `- ${violation}`).join("\n")}
 
-Regenerate the ENTIRE JSON response. Rewrite each sentence that holds a quoted phrase so that only a plain statement about the package remains, or drop the sentence. All rules above still apply.`,
+Regenerate the ENTIRE JSON response and keep the parts that passed. Rewrite each sentence that holds a quoted phrase so that only a plain statement about the package remains, or drop the sentence. All rules above still apply.`,
     maxTokens: originalPrompt.maxTokens,
   };
 }
