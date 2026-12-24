@@ -139,7 +139,7 @@ jobs:
         run: pnpm collect:github
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          GITHUB_TOKEN: ${{ secrets.GH_PAT_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Collect bundle size data (remote APIs)
         if: ${{ github.event_name != 'pull_request' || steps.promotion.outputs.promote == 'true' }}

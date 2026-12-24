@@ -72,7 +72,7 @@ assert.ok(npmStep >= 0 && npmStep < githubStep && githubStep < generationStep);
 const npmStepBody = nightlyWorkflow.slice(npmStep, githubStep);
 const githubStepBody = nightlyWorkflow.slice(githubStep, generationStep);
 assert.doesNotMatch(npmStepBody, /GITHUB_TOKEN:/);
-assert.match(githubStepBody, /GITHUB_TOKEN: \$\{\{ secrets\.GH_PAT_TOKEN \}\}/);
+assert.match(githubStepBody, /GITHUB_TOKEN: \$\{\{ github\.token \}\}/);
 assert.match(nightlyWorkflow, /node-version: 22/);
 const auditStep = nightlyWorkflow.indexOf("- name: Audit and fix metric violations");
 const generationStepBody = nightlyWorkflow.slice(generationStep, auditStep);

@@ -55,7 +55,7 @@ import {
   roundRobinByCategory,
 } from "./lib/discovery/discovery-targeting";
 
-const GITHUB_TOKEN = process.env.GITHUB_TOKEN || process.env.GH_PAT_TOKEN;
+const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
 
 if (!GITHUB_TOKEN) {
   console.warn("GitHub token not set; discovery will use unauthenticated GitHub API limits.");

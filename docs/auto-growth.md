@@ -67,7 +67,7 @@ The workflow runs `pnpm approve --prepare-pr`. This mode:
 
 Only `data/seed-packages.json`, `data/candidates.json`, and `data/blocklist.json` are staged. The workflow creates or updates `automation/weekly-discovery` and opens a PR against `main`; it never commits directly to `main`.
 
-The publish step pushes and opens the PR with the `AUTOMATION_PR_TOKEN` secret: a fine-grained personal access token limited to this repository, with Contents and Pull requests read and write access. A PR opened with the built-in `GITHUB_TOKEN` would leave its `pull_request` CI runs waiting for manual approval, and an unapproved run later shows as a failed run with no jobs. The built-in token is read-only and only checks PR state. If the secret is missing, the publish step fails and every decision stays pending.
+The publish step pushes and opens the PR with the `AUTOMATION_PR_TOKEN` secret: a fine-grained personal access token limited to this repository, with Contents and Pull requests read and write access. A PR opened with the built-in `GITHUB_TOKEN` would leave its `pull_request` CI runs waiting for manual approval, and an unapproved run later shows as a failed run with no jobs. The built-in token is read-only; it checks PR state and reads public GitHub repository metadata. If the secret is missing, the publish step fails and every decision stays pending.
 
 PR publication failure therefore leaves every decision recoverable as pending. The publish step requires the entire preparation job to remain successful.
 
@@ -110,7 +110,7 @@ gh pr checks automation/weekly-discovery
 Confirm that additions are in existing intended categories, there are at most three new packages, no package/category membership was removed, blocklist changes are intentional, only the three allowed data files changed, and checks pass.
 
 ```bash
-gh pr merge --squash --delete-branch automation/weekly-discovery
+gh pr merge --squash automation/weekly-discovery
 gh run list --workflow nightly-update.yml --limit 5
 gh run view <run-id> --log-failed
 ```
