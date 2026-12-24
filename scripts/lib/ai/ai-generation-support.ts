@@ -135,7 +135,6 @@ function loadReadmeOnce(pkgRow: PackageRowForData): Promise<ReadmeExcerpt> {
   if (cached) return cached;
   const readme = loadReadmeExcerpt(pkgRow);
   readmeByPackageVersion.set(key, readme);
-  readme.catch(() => readmeByPackageVersion.delete(key));
   return readme;
 }
 
@@ -160,13 +159,11 @@ export async function getPackageData(
   return {
     name: pkgRow.name,
     description: pkgRow.description,
-    latestVersion: pkgRow.latestVersion,
     license: pkgRow.license,
     weeklyDownloads: weeklyDownloadsByPackage.get(pkgRow.id) ?? null,
     stars: gh[0]?.stars ?? null,
     forks: gh[0]?.forks ?? null,
     openIssues: gh[0]?.openIssues ?? null,
-    lastPush: gh[0]?.lastPush ?? null,
     unpackedSize: pkgRow.unpackedSize,
     gzipSizeBytes: bundle[0]?.gzipSizeBytes ?? null,
     topics: gh[0]?.topics ?? null,

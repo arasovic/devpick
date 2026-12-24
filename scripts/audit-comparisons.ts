@@ -24,8 +24,8 @@ async function main() {
   }
 
   const [packages, githubRows, bundleRows, downloadRows] = await Promise.all([
-    sql`SELECT id, name, description, latest_version, license, unpacked_size FROM packages WHERE id = ANY(${[...packageIds]})`,
-    sql`SELECT package_id, stars, forks, open_issues, last_push, topics FROM github_stats WHERE package_id = ANY(${[...packageIds]})`,
+    sql`SELECT id, name, description, license, unpacked_size FROM packages WHERE id = ANY(${[...packageIds]})`,
+    sql`SELECT package_id, stars, forks, open_issues, topics FROM github_stats WHERE package_id = ANY(${[...packageIds]})`,
     sql`SELECT package_id, gzip_size_bytes FROM bundle_stats WHERE package_id = ANY(${[...packageIds]})`,
     db
       .select({
@@ -57,13 +57,11 @@ async function main() {
     return {
       name: pkg.name as string,
       description: pkg.description as string | null,
-      latestVersion: pkg.latest_version as string | null,
       license: pkg.license as string | null,
       weeklyDownloads: dlMap.get(pkgId) ?? null,
       stars: (gh?.stars as number) ?? null,
       forks: (gh?.forks as number) ?? null,
       openIssues: (gh?.open_issues as number) ?? null,
-      lastPush: gh?.last_push ? new Date(gh.last_push as string) : null,
       unpackedSize: pkg.unpacked_size as number | null,
       gzipSizeBytes: (bundle?.gzip_size_bytes as number) ?? null,
     };

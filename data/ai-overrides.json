@@ -110,11 +110,17 @@
     },
     "cypress": {
       "context": "Cypress can write test results with any reporter built for Mocha, including the built-in TAP reporter of Mocha."
+    },
+    "@remix-run/react": {
+      "context": "`@remix-run/react` is the React package of the earlier Remix framework. It needs React and exports components and hooks such as `Links`, `Form`, `Outlet` and `useLoaderData`. The current `remix` package is a different framework with its own UI components, and it does not use `@remix-run/react`. The Remix team continues the React framework in React Router. Describe only the React package."
+    },
+    "@builder.io/qwik": {
+      "context": "The next generation of Qwik is published under a different package name, `@qwik.dev/core`. Describe only `@builder.io/qwik` and do not call it a beta."
     }
   },
   "comparisons": {
     "lemonsqueezy-lemonsqueezy.js-vs-stripe": {
-      "context": "Stripe acquired Lemon Squeezy in July 2024. Recommend stripe for new projects. Describe @lemonsqueezy/lemonsqueezy.js only as the SDK for existing Lemon Squeezy stores that still have to move to another provider."
+      "context": "Stripe acquired Lemon Squeezy in July 2024. Recommend stripe for new projects. Describe @lemonsqueezy/lemonsqueezy.js only as the SDK of existing Lemon Squeezy stores, which must leave the service before it shuts down."
     }
   },
   "categories": {}

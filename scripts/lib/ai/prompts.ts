@@ -4,13 +4,11 @@ import type { ReadmeExcerpt } from "./readme-excerpt";
 export interface PackageData {
   name: string;
   description?: string | null;
-  latestVersion?: string | null;
   license?: string | null;
   weeklyDownloads?: number | null;
   stars?: number | null;
   forks?: number | null;
   openIssues?: number | null;
-  lastPush?: Date | null;
   unpackedSize?: number | null;
   gzipSizeBytes?: number | null;
   topics?: string[] | null;

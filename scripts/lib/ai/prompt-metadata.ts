@@ -28,9 +28,11 @@ export function sanitizePromptMetadata(value: string | null | undefined, max = 5
 
   const cleaned = value
     .normalize("NFKC")
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, "")
     .replace(/[\u0000-\u001F\u007F-\u009F]/g, " ")
     .replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, " ")
     .replace(/<[^>\n]*>/g, " ")
+    .replace(/<+(?=\/?(?:readme|example)\b)/gi, " ")
     .replace(/[`*_>#|[\]{}═]/g, " ");
 
   return truncate(removeInstructions(cleaned).replace(/\s+/g, " ").trim(), max);
@@ -41,7 +43,7 @@ export function sanitizePromptCode(value: string, max: number): string {
     .normalize("NFKC")
     .replace(/\t/g, "  ")
     .replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/g, "")
-    .replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, "")
+    .replace(/[\u061C\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g, "")
     .replace(/═+/g, "")
     .replace(/https?:\/\/[^\s'"`)]+/g, "URL");
 
