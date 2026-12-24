@@ -65,7 +65,7 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          GITHUB_TOKEN: ${{ secrets.GH_PAT_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Evaluate candidates (AI)
         if: ${{ steps.pr_state.outputs.run_pipeline == 'true' }}

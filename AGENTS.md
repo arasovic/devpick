@@ -120,6 +120,6 @@ Single source of truth: `<Base contentWidth="X">` prop. Page-type → width:
 - Run `pnpm deploy:all` only when both the Pages site and MCP Worker changed; it runs site deploy first, then MCP deploy.
 - Never run Pages deploy through `pnpm --filter @devpick/mcp exec wrangler` or from `workers/mcp`. That makes Wrangler inspect `workers/mcp/wrangler.toml` as if it were Pages config and creates misleading Pages config warnings.
 - GitHub Actions Pages deploy must run `pnpm deploy:site`, not `cloudflare/wrangler-action` with a separate `wranglerVersion`. The action can try to install a mismatched Wrangler through pnpm and fail workspace root checks.
-- Weekly discovery must authenticate GitHub API metadata calls with `GH_PAT_TOKEN` mapped to `GITHUB_TOKEN`; unauthenticated calls can pass tests and still produce production 403 warnings.
+- Weekly discovery must authenticate GitHub API metadata calls with the built-in `github.token` mapped to `GITHUB_TOKEN`; unauthenticated calls can pass tests and still produce production 403 warnings.
 - Weekly discovery public API calls must keep explicit throttling and final-failure annotations. Expected missing GitHub repositories may be skipped silently, but rate-limit and server errors must remain visible in logs and Step Summary output.
 - Use `https://dp.arasmehmet.com` and `https://dp-mcp.arasmehmet.com` for production smoke checks. Do not rely on `*.pages.dev` as the user-facing verification target.

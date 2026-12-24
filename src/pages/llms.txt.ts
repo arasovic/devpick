@@ -93,7 +93,7 @@ export const GET: APIRoute = async () => {
     "",
     "- npm Registry API",
     "- GitHub REST API",
-    "- Local esbuild measurements",
+    "- bundlejs and Bundlephobia APIs, with local esbuild builds as fallback",
     "- Generated verdicts through OpenRouter-backed build scripts",
     "",
     "## License & attribution",

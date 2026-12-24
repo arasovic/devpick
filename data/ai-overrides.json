@@ -49,9 +49,9 @@
     "socket.io": { "tier": "tier1" },
     "@lemonsqueezy/lemonsqueezy.js": {
       "tier": "tier1",
-      "context": "Lemon Squeezy was acquired by Stripe in June 2024. The SDK remains maintained but the platform now operates under Stripe's umbrella."
+      "context": "Lemon Squeezy was acquired by Stripe in July 2024. The SDK remains maintained but the platform now operates under Stripe's umbrella."
     },
-    "stripe": { "tier": "tier1", "context": "Stripe acquired Lemon Squeezy in June 2024." },
+    "stripe": { "tier": "tier1", "context": "Stripe acquired Lemon Squeezy in July 2024." },
     "deno": {
       "tier": "tier1",
       "context": "Deno is primarily distributed via its own installer (curl/brew/scoop), not npm. npm download numbers significantly underrepresent actual adoption — GitHub stars are a better proxy."
@@ -66,7 +66,7 @@
   },
   "comparisons": {
     "lemonsqueezy-lemonsqueezy.js-vs-stripe": {
-      "context": "Stripe acquired Lemon Squeezy in June 2024. These are now under the same parent company. Frame as technical comparison within the same ecosystem, not as independent competitors."
+      "context": "Stripe acquired Lemon Squeezy in July 2024. These are now under the same parent company. Frame as technical comparison within the same ecosystem, not as independent competitors."
     }
   },
   "categories": {}

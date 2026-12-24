@@ -61,7 +61,6 @@ Fill in `.env`:
 | ------------------------- | -------------------------------------------------------------------------------------- |
 | `DATABASE_URL`            | Neon PostgreSQL connection string. Required by the build and every database script.    |
 | `GITHUB_TOKEN`            | GitHub token for `pnpm collect:github` and discovery metadata calls.                   |
-| `GH_PAT_TOKEN`            | GitHub token that CI maps to `GITHUB_TOKEN`; locally `GITHUB_TOKEN` is enough.         |
 | `OPENROUTER_API_KEY`      | OpenRouter key for AI generation, discovery classification, and candidate evaluation.  |
 | `AI_BUDGET_LIMIT`         | Dollar cap for one content-generation run (default `1.50`).                            |
 | `MAX_AUTO_APPROVE`        | Maximum packages the weekly evaluation may approve (default `3`).                      |
@@ -126,3 +125,5 @@ Run `pnpm deploy:site` from the repository root after `pnpm build`.
 ## License
 
 [MIT](LICENSE)
+
+The Recursive fonts in `public/fonts/` and `src/assets/fonts/` are licensed under the [SIL Open Font License 1.1](public/fonts/OFL.txt).

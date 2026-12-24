@@ -37,6 +37,8 @@ Missing evidence is a blocker, not a rejection. If an evidence source fails or r
 
 ## Past decisions
 
+These examples show how the rules apply. They are not a complete log; `git log -p -- data/candidates.json` shows the decisions of every merged PR.
+
 | Approved                                  | Rejected                                                                                                                           |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | none                                      | `metro` (React Native-specific bundler), `dnd-core` (low-level drag-and-drop engine), `highcharts-react-official` (legacy wrapper) |

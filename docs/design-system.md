@@ -296,7 +296,6 @@ About is long-form prose at `narrow` width. The two hubs group entries by catego
 Shadows on static styling stay forbidden. Shadows are allowed only as functional feedback:
 
 - **PackageCatcher** (404 game): catcher glow on catch and shrink states, and the banner pop-up.
-- **DownloadChart** tooltip: a floating popup over the chart. Its border uses `border-rule-strong dark:border-bone`.
 
 Retaining a shadow elsewhere needs a documented purpose.
 

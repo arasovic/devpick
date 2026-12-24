@@ -32,7 +32,7 @@ assert.match(weeklyBackup, /Backup upload verified/);
 assert.match(nightlyUpdate, /timeout-minutes: 45/);
 
 assert.ok(discoverStep);
-assert.match(discoverStep, /GITHUB_TOKEN: \$\{\{ secrets\.GH_PAT_TOKEN \}\}/);
+assert.match(discoverStep, /GITHUB_TOKEN: \$\{\{ github\.token \}\}/);
 
 assert.match(discoverPackages, /GitHub token not set/);
 
