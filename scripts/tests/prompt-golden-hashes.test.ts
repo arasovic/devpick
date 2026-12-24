@@ -266,7 +266,13 @@ const prompts: Record<string, Prompt> = {
   "legacy/comparison/full-with-context": legacyComparisonWithContext,
   "legacy/comparison/sparse": buildComparisonPrompt(sparsePackage, partialPackage),
   "legacy/comparison/readme": buildComparisonPrompt(
-    { ...tanstackRouter, readme: "# Router\n\nExposes `createRouter()` and typed links." },
+    {
+      ...tanstackRouter,
+      readme: {
+        prose: "Router: Exposes createRouter() and typed links.",
+        example: "const router = createRouter({ routeTree });",
+      },
+    },
     reactRouter
   ),
   "legacy/summary/full": legacySummary,
@@ -328,7 +334,7 @@ const expected: Record<string, { maxTokens: number; sha256: string }> = {
   },
   "legacy/comparison/readme": {
     maxTokens: 2000,
-    sha256: "656cf150b443e1e58a259e9c28578b5f9387d8805731bd02813e8e96b3fe149a",
+    sha256: "975faacbfcf57fd9b22234f0f2a097d7f469b848f33a45e09ea83eb418fe6570",
   },
   "legacy/summary/full": {
     maxTokens: 1500,

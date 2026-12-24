@@ -17,7 +17,7 @@ import {
   buildPackageSummaryPrompt,
   type PackageData,
 } from "../lib/ai/prompts";
-import { fetchReadme } from "../lib/ai/readme-excerpt";
+import { loadReadmeExcerpt, type ReadmeSource } from "../lib/ai/readme-excerpt";
 import {
   categoryClassificationSchema,
   categoryOverviewSchema,
@@ -216,13 +216,15 @@ function parseJson<T>(raw: string): T {
 }
 
 async function loadPackageData(
-  row: PackageRowForData,
+  row: PackageRowForData & ReadmeSource,
   weeklyDownloads: Map<number, number>
 ): Promise<PackageData> {
   const data = await getPackageData(db, row, weeklyDownloads);
-  if (options.variant !== "readme" || !data.latestVersion) return data;
-  const readme = await fetchReadme(data.name, data.latestVersion);
-  if (!readme) out(`No README, metadata only: ${data.name}`);
+  if (options.variant !== "readme") return data;
+  const readme = await loadReadmeExcerpt(row);
+  out(
+    `README ${readme.wholeProject ? "github" : "npm"} prose=${readme.prose.length} example=${readme.example.length} ${data.name}`
+  );
   return { ...data, readme };
 }
 

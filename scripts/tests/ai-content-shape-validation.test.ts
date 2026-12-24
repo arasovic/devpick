@@ -74,6 +74,9 @@ const overviewWith = (sentence: string) =>
   validateCategoryOverviewContent({ overview: `${repeatedWords(80)}. ${sentence}` });
 for (const sentence of [
   "The supplied data does not specify plugin support.",
+  "The supplied data does not provide a migration guide or compatibility details.",
+  "The data does not provide execution benchmarks.",
+  "React-specific integration is not established by the supplied data.",
   "According to its README, alpha targets browsers.",
   "The package description emphasizes speed.",
   "Its description does not establish a server transport.",
@@ -93,6 +96,8 @@ for (const sentence of [
   "It reads from a data source through adapters.",
   "The tool covers metadata extraction for images.",
   "It fills the form with the provided data.",
+  "The chart is drawn from the supplied data.",
+  "The plugin supplies data that does not come from the cache.",
   "Stale data does not block rendering.",
   "Keys not specified in the schema are stripped.",
   "When no locale is specified, the runtime default applies.",

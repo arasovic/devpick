@@ -16,19 +16,37 @@ function truncate(str: string, max: number): string {
   return str.length > max ? str.slice(0, max) + "..." : str;
 }
 
+function removeInstructions(value: string): string {
+  return promptInjectionPatterns.reduce(
+    (cleaned, pattern) => cleaned.replace(pattern, "[removed metadata instruction]"),
+    value
+  );
+}
+
 export function sanitizePromptMetadata(value: string | null | undefined, max = 500): string {
   if (!value) return "";
 
-  let cleaned = value
+  const cleaned = value
     .normalize("NFKC")
     .replace(/[\u0000-\u001F\u007F-\u009F]/g, " ")
     .replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, " ")
     .replace(/<[^>\n]*>/g, " ")
     .replace(/[`*_>#|[\]{}]/g, " ");
 
-  for (const pattern of promptInjectionPatterns) {
-    cleaned = cleaned.replace(pattern, "[removed metadata instruction]");
-  }
+  return truncate(removeInstructions(cleaned).replace(/\s+/g, " ").trim(), max);
+}
 
-  return truncate(cleaned.replace(/\s+/g, " ").trim(), max);
+export function sanitizePromptCode(value: string, max: number): string {
+  const cleaned = value
+    .normalize("NFKC")
+    .replace(/\t/g, "  ")
+    .replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/g, "")
+    .replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, "")
+    .replace(/═+/g, "")
+    .replace(/https?:\/\/[^\s'"`)]+/g, "URL");
+
+  return truncate(removeInstructions(cleaned).replace(/\s*\n/g, "\n").trim(), max).replace(
+    /<+(?=\/?(?:readme|example)\b)/gi,
+    ""
+  );
 }

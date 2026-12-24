@@ -20,7 +20,10 @@
     }
   },
   "packages": {
-    "react": { "tier": "tier1" },
+    "react": {
+      "tier": "tier1",
+      "context": "The react package contains no renderer. In the browser it also needs react-dom, and its listed bundle size leaves react-dom out. Never present react as the smaller or lighter choice because of that size."
+    },
     "vue": { "tier": "tier1" },
     "@angular/core": { "tier": "tier1" },
     "express": { "tier": "tier1" },
@@ -65,6 +68,9 @@
     }
   },
   "comparisons": {
+    "react-vs-vue": {
+      "context": "The bundle sizes of react and vue are not directly comparable: vue includes its browser renderer, react does not. Do not name a winner on size."
+    },
     "lemonsqueezy-lemonsqueezy.js-vs-stripe": {
       "context": "Stripe acquired Lemon Squeezy in July 2024. These are now under the same parent company. Frame as technical comparison within the same ecosystem, not as independent competitors."
     }
