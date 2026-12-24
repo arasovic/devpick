@@ -83,7 +83,7 @@ OG images are rendered with Satori from `src/lib/og.ts` and `src/lib/og-template
 
 ### 4.1 Tokens
 
-Defined in the `@theme` block of `src/styles/global.css`.
+Defined in the `@theme` block of `src/styles/global.css`. The `.dark` rule below it overrides the accents.
 
 Light ("lab"):
 
@@ -101,16 +101,21 @@ Dark ("coal"):
 --color-coal:        #13161a  (background)
 --color-bone:        #e6dfcd  (foreground)
 --color-rule-dark:   #4a4438  (separator lines)
---color-mute-dark:   #857c66  (secondary text)
+--color-mute-dark:   #9d937a  (secondary text)
 ```
 
-Semantic accents (identical in both modes):
+Semantic accents (same names in both modes, one value per mode):
 
 ```
---color-amber:   #d97c2e  (info, eyebrow, stale)
---color-scarlet: #c4322c  (verdict rule, deprecated, the vs token)
---color-go:      #7faf6b  (active, positive)
+                 light     dark
+--color-amber:   #94500f   #d97c2e  (info, eyebrow, stale)
+--color-scarlet: #b92d27   #e5635a  (verdict rule, deprecated, the vs token)
+--color-go:      #426d30   #7faf6b  (active, positive)
 ```
+
+Every accent and mute value has at least 4.5:1 contrast on its ground and on the 5% row hover tint; `scripts/tests/color-contrast.test.ts` checks this. Dim text with `opacity-70` or higher; lower values are for decorative separators only.
+
+OG images and the favicon always sit on coal and keep the original hex values: `#d97c2e`, `#c4322c`, `#7faf6b` and mute `#857c66`. They do not read these tokens. The `PackageCatcher` game is always on coal too, so its container carries the `dark` class.
 
 Utilities: `text-amber`, `text-scarlet`, `text-go`, `bg-go`, `bg-scarlet`, `border-rule`, `dark:border-rule-dark`, `text-mute`, `dark:text-mute-dark`, `bg-lab`, `dark:bg-coal`, `text-ink`, `dark:text-bone`.
 
@@ -128,7 +133,7 @@ If a requirement seems to need a fourth color, solve it with typography hierarch
 
 ### 4.4 Charts
 
-`DownloadChart` plots the two packages as separate series: amber for package A and go for package B. Scarlet is not used, so color does not imply a loser.
+`DownloadChart` plots the two packages as separate series: amber for package A and go for package B, passed as `var(--color-amber)` and `var(--color-go)` so they follow the theme. Scarlet is not used, so color does not imply a loser. A month without data shows `no data`, never 0.
 
 ---
 
@@ -279,7 +284,7 @@ About is long-form prose at `narrow` width. The two hubs group entries by catego
 
 - `public/assets/theme-init.js` adds the `dark` class to `<html>` when `localStorage.theme === "dark"`, or when no choice is stored and the system prefers dark. Otherwise the page is light.
 - The `#theme-toggle` button in `src/layouts/Base.astro` switches modes. Tailwind's `dark:` variant is bound to the `.dark` class.
-- Only the ground and rule colors swap (lab/ink to coal/bone). Accents, typography, spacing, grids and component structure are identical in both modes.
+- The ground and rule colors swap (lab/ink to coal/bone) and the accents change value (section 4.1). Typography, spacing, grids and component structure are identical in both modes.
 - `theme-color` meta tags in `Base.astro` and `public/site.webmanifest` use `#f4f1ea` (light) and `#13161a` (dark).
 
 ---

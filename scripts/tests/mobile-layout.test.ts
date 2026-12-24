@@ -48,7 +48,7 @@ assert.match(homePage, /text-\[13\.5px\] break-words/);
 assert.match(homePage, /hidden sm:inline-block type-mono-strong[^>]*text-amber text-right/);
 assert.match(
   homePage,
-  /<p class="type-mono text-\[12px\] opacity-65 mt-3">[\s\S]*?packageCount[\s\S]*?comparisonCount[\s\S]*?categoryCount[\s\S]*?<\/p>/
+  /<p class="type-mono text-\[12px\] opacity-70 mt-3">[\s\S]*?packageCount[\s\S]*?comparisonCount[\s\S]*?categoryCount[\s\S]*?<\/p>/
 );
 
 assert.match(packagesPage, /grid grid-cols-1 sm:grid-cols-\[1fr_auto\]/);

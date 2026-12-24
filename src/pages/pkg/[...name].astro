@@ -47,7 +47,9 @@ const { pkg, downloads } = Astro.props;
 const pkgStatus = getPackageStatusFromStats(pkg);
 
 const hasChart = downloads.length > 1;
-const chartSeries = hasChart ? [{ name: pkg.name, color: "#d97c2e", data: downloads }] : [];
+const chartSeries = hasChart
+  ? [{ name: pkg.name, color: "var(--color-amber)", data: downloads }]
+  : [];
 
 const pageUrl = `${SITE_URL}/pkg/${pkg.name}`;
 const safeRepositoryUrl = getSafeExternalUrl(pkg.repositoryUrl);
@@ -220,7 +222,7 @@ const articleLd = safeJsonLd({
         {
           pkg.latestVersion && (
             <div class="flex items-baseline justify-between gap-2 border-b border-dotted border-rule dark:border-rule-dark pb-1.5">
-              <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">
+              <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-70">
                 Version
               </dt>
               <dd class="type-mono-strong text-[12px]">v{pkg.latestVersion}</dd>
@@ -230,7 +232,7 @@ const articleLd = safeJsonLd({
         {
           pkg.license && (
             <div class="flex items-baseline justify-between gap-2 border-b border-dotted border-rule dark:border-rule-dark pb-1.5">
-              <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">
+              <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-70">
                 License
               </dt>
               <dd class="type-mono-strong text-[12px]">{pkg.license}</dd>
@@ -240,7 +242,7 @@ const articleLd = safeJsonLd({
         {
           pkg.firstPublished && (
             <div class="flex items-baseline justify-between gap-2 border-b border-dotted border-rule dark:border-rule-dark pb-1.5">
-              <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">
+              <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-70">
                 First Published
               </dt>
               <dd class="type-mono-strong text-[12px]">
@@ -252,7 +254,7 @@ const articleLd = safeJsonLd({
         <div
           class="flex items-baseline justify-between gap-2 border-b border-dotted border-rule dark:border-rule-dark pb-1.5"
         >
-          <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-60">
+          <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-70">
             Status
           </dt>
           <dd><StatusBadge status={pkgStatus} /></dd>
@@ -261,7 +263,7 @@ const articleLd = safeJsonLd({
       {
         pkg.categories.length > 0 && (
           <div class="mt-5">
-            <div class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-55 mb-2">
+            <div class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-70 mb-2">
               CATEGORIES
             </div>
             <div class="flex flex-wrap gap-x-3 gap-y-1">
@@ -344,7 +346,7 @@ const articleLd = safeJsonLd({
     pkg.relatedComparisons.length > 0 && (
       <section class="mb-10">
         <div class="flex items-baseline justify-between mb-3 border-b border-rule-strong dark:border-bone pb-2">
-          <span class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-55">
+          <span class="type-mono-strong text-[10px] tracking-[0.14em] uppercase opacity-70">
             COMPARISONS
           </span>
           <span class="type-mono text-[11px] text-mute dark:text-mute-dark">

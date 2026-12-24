@@ -217,6 +217,11 @@ export const tests: TestDefinition[] = [
     tags: ["ui"],
   },
   {
+    name: "color-contrast",
+    file: "scripts/tests/color-contrast.test.ts",
+    tags: ["ui"],
+  },
+  {
     name: "criteria",
     file: "scripts/tests/comparison-criteria.test.ts",
     tags: ["content"],
