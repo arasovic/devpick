@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { writeFileSync } from "node:fs";
 import OpenAI from "openai";
 import { jsonrepair } from "jsonrepair";
 import { eq } from "drizzle-orm";
@@ -7,6 +8,7 @@ import {
   getPackageData,
   getWeeklyDownloadMap,
   type GenerationDb,
+  type PackageRowForData,
 } from "../lib/ai/ai-generation-support";
 import { buildCategoryClassificationPrompt } from "../lib/discovery/candidate-prompts";
 import {
@@ -15,6 +17,7 @@ import {
   buildPackageSummaryPrompt,
   type PackageData,
 } from "../lib/ai/prompts";
+import { fetchReadme } from "../lib/ai/readme-excerpt";
 import {
   categoryClassificationSchema,
   categoryOverviewSchema,
@@ -49,10 +52,43 @@ const REASONING_EFFORT: Record<string, ReasoningEffort> = {
   "deepseek/deepseek-v4.1-flash": "none",
 };
 
-const COMPARISON_SAMPLES = ["ava-vs-cypress", "got-vs-superagent", "jspdf-vs-pdfkit"];
-const PACKAGE_SAMPLES = ["winston"];
+const COMPARISON_SAMPLES = [
+  "ava-vs-cypress",
+  "got-vs-superagent",
+  "jspdf-vs-pdfkit",
+  "ajv-vs-zod",
+  "bullmq-vs-p-queue",
+  "bun-vs-deno",
+  "cac-vs-commander",
+  "chart.js-vs-echarts",
+  "clerk-nextjs-vs-next-auth",
+  "dayjs-vs-luxon",
+  "dnd-kit-core-vs-react-beautiful-dnd",
+  "drizzle-orm-vs-prisma",
+  "eslint-vs-rslint-core",
+  "express-vs-koa",
+  "googleapis-vs-graphql",
+  "i18next-vs-next-intl",
+  "jotai-vs-zustand",
+  "lemonsqueezy-lemonsqueezy.js-vs-stripe",
+  "lexical-vs-tiptap-core",
+  "multer-vs-uploadthing",
+  "react-router-vs-remix-run-router",
+  "react-vs-vue",
+  "rollup-vs-vite",
+  "socket.io-vs-ws",
+];
+const PACKAGE_SAMPLES = [
+  "winston",
+  "@tanstack/react-query",
+  "bun",
+  "googleapis",
+  "koa",
+  "react",
+  "vite",
+];
 const NOVELTY_PACKAGE_SAMPLES = ["@rslint/core", "ultracite", "@vercel/remote-rush"];
-const CATEGORY_SAMPLES = ["logging"];
+const CATEGORY_SAMPLES = ["logging", "auth-management", "bundler", "queue"];
 const CLASSIFICATION_SAMPLES: Array<{ packageName: string; category: string; fits: boolean }> = [
   { packageName: "jotai", category: "state-management", fits: true },
   { packageName: "cypress", category: "testing", fits: true },
@@ -125,6 +161,8 @@ interface TaskResult {
   cost: number;
   timeMs: number;
   details: string;
+  violations?: string[];
+  content?: object;
 }
 
 class ModelCallError extends Error {
@@ -177,6 +215,17 @@ function parseJson<T>(raw: string): T {
   }
 }
 
+async function loadPackageData(
+  row: PackageRowForData,
+  weeklyDownloads: Map<number, number>
+): Promise<PackageData> {
+  const data = await getPackageData(db, row, weeklyDownloads);
+  if (options.variant !== "readme" || !data.latestVersion) return data;
+  const readme = await fetchReadme(data.name, data.latestVersion);
+  if (!readme) out(`No README, metadata only: ${data.name}`);
+  return { ...data, readme };
+}
+
 async function buildComparisonTask(slug: string): Promise<PromptTask> {
   const [row] = await db.select().from(comparisons).where(eq(comparisons.slug, slug)).limit(1);
   if (!row) throw new Error(`Comparison not found: ${slug}`);
@@ -186,8 +235,8 @@ async function buildComparisonTask(slug: string): Promise<PromptTask> {
   if (!pkgARow || !pkgBRow) throw new Error(`Comparison packages not found: ${slug}`);
   const weeklyDownloads = await getWeeklyDownloadMap(db, [pkgARow.id, pkgBRow.id]);
   const [packageA, packageB] = await Promise.all([
-    getPackageData(db, pkgARow, weeklyDownloads),
-    getPackageData(db, pkgBRow, weeklyDownloads),
+    loadPackageData(pkgARow, weeklyDownloads),
+    loadPackageData(pkgBRow, weeklyDownloads),
   ]);
   const pkgAContext = getPackageOverride(pkgARow.name)?.context;
   const pkgBContext = getPackageOverride(pkgBRow.name)?.context;
@@ -211,7 +260,7 @@ async function buildPackageTask(name: string): Promise<PromptTask> {
   const [pkgRow] = await db.select().from(packages).where(eq(packages.name, name)).limit(1);
   if (!pkgRow) throw new Error(`Package not found: ${name}`);
   const weeklyDownloads = await getWeeklyDownloadMap(db, [pkgRow.id]);
-  const packageData = await getPackageData(db, pkgRow, weeklyDownloads);
+  const packageData = await loadPackageData(pkgRow, weeklyDownloads);
   const prompt = buildPackageSummaryPrompt(packageData, getPackageOverride(name)?.context);
   return { kind: "package", label: name, ...prompt };
 }
@@ -221,7 +270,7 @@ async function buildCategoryTask(slug: string): Promise<PromptTask> {
   if (!cat) throw new Error(`Category not found: ${slug}`);
 
   const pkgRows = await db
-    .select({ id: packages.id, name: packages.name })
+    .select({ id: packages.id, name: packages.name, description: packages.description })
     .from(packageCategories)
     .innerJoin(packages, eq(packageCategories.packageId, packages.id))
     .where(eq(packageCategories.categoryId, cat.id));
@@ -232,6 +281,7 @@ async function buildCategoryTask(slug: string): Promise<PromptTask> {
   );
   const packageList = pkgRows.map((pkg) => ({
     name: pkg.name,
+    description: pkg.description,
     weeklyDownloads: weeklyDownloads.get(pkg.id) ?? null,
   }));
   const prompt = buildCategoryOverviewPrompt(
@@ -383,6 +433,8 @@ async function runTask(client: OpenAI, model: string, task: PromptTask): Promise
       cost,
       details,
       timeMs: Date.now() - start,
+      violations: shape.violations,
+      content: data,
     };
   }
   if (task.kind === "package") {
@@ -398,6 +450,7 @@ async function runTask(client: OpenAI, model: string, task: PromptTask): Promise
       const requiresCurrentArchitecture = /Go|typescript-go/i.test(text);
       novelty = rejectsRust && requiresCurrentArchitecture ? "pass" : "fail";
     }
+    if (novelty === "fail") shape.violations.push("novelty check failed");
     const details = resultDetails(parsed.success, shape, novelty);
     return {
       model,
@@ -407,6 +460,8 @@ async function runTask(client: OpenAI, model: string, task: PromptTask): Promise
       cost,
       details,
       timeMs: Date.now() - start,
+      violations: shape.violations,
+      content: data,
     };
   }
 
@@ -424,6 +479,8 @@ async function runTask(client: OpenAI, model: string, task: PromptTask): Promise
     cost,
     details,
     timeMs: Date.now() - start,
+    violations: shape.violations,
+    content: data,
   };
 }
 
@@ -475,6 +532,20 @@ function printClassificationBreakdown(results: TaskResult[]) {
   }
 }
 
+function writeSamples(results: TaskResult[], flag: "w" | "wx" = "w") {
+  if (!options.outFile) return;
+  const samples = results.map(({ model, label, kind, pass, details, violations, content }) => ({
+    variant: options.variant,
+    model,
+    label,
+    kind,
+    pass,
+    violations: violations ?? [details],
+    ...content,
+  }));
+  writeFileSync(options.outFile, JSON.stringify(samples, null, 2), { flag });
+}
+
 async function main() {
   options = parseModelBakeoffOptions(process.argv.slice(2));
   if (!options.approved) {
@@ -501,9 +572,10 @@ async function main() {
   let spent = 0;
 
   out(
-    `AI model bake-off: ${options.models.length} models, ${tasks.length} tasks, mode=${options.mode}, max $${options.maxCost.toFixed(4)}`
+    `AI model bake-off: ${options.models.length} models, ${tasks.length} tasks, mode=${options.mode}, variant=${options.variant}, max $${options.maxCost.toFixed(4)}`
   );
 
+  writeSamples(results, "wx");
   for (const model of options.models) {
     for (const task of tasks) {
       if (exceedsCostCap(model, task, spent, options.maxCost)) {
@@ -554,6 +626,7 @@ async function main() {
           out(`ERR  ${model} ${task.kind}:${task.label} ${details}`);
         }
       }
+      writeSamples(results);
     }
   }
 

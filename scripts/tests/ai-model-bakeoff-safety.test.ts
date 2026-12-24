@@ -13,17 +13,22 @@ const harness = "scripts/tests/ai-model-bakeoff.test.ts";
 assert.deepEqual(parseModelBakeoffOptions([]), {
   approved: false,
   maxCost: 0.25,
-  models: ["google/gemini-2.5-flash-lite", "openai/gpt-5.6-luna"],
+  models: ["openai/gpt-6-luna"],
   tasks: undefined,
   mode: "legacy",
+  variant: "metadata",
+  outFile: undefined,
 });
 assert.deepEqual(
   parseModelBakeoffOptions([
+    "--",
     "--yes",
     "--max-cost=2",
     "--models=openai/gpt-6-luna, deepseek/deepseek-v4.1-flash,",
     "--tasks=winston, logging",
     "--mode=classification",
+    "--variant=readme",
+    "--out=samples.json",
   ]),
   {
     approved: true,
@@ -31,6 +36,8 @@ assert.deepEqual(
     models: ["openai/gpt-6-luna", "deepseek/deepseek-v4.1-flash"],
     tasks: ["winston", "logging"],
     mode: "classification",
+    variant: "readme",
+    outFile: "samples.json",
   }
 );
 for (const value of ["2.01", "0", "-1", "", "abc", "Infinity"]) {
@@ -41,6 +48,19 @@ for (const value of ["2.01", "0", "-1", "", "abc", "Infinity"]) {
 for (const mode of ["grounded", ""]) {
   assert.throws(() => parseModelBakeoffOptions(["--yes", `--mode=${mode}`]), {
     message: `--mode must be legacy or classification, got ${mode}`,
+  });
+}
+for (const variant of ["both", ""]) {
+  assert.throws(() => parseModelBakeoffOptions(["--yes", `--variant=${variant}`]), {
+    message: `--variant must be metadata or readme, got ${variant}`,
+  });
+}
+assert.throws(() => parseModelBakeoffOptions(["--yes", "--out="]), {
+  message: "--out needs a file path",
+});
+for (const arg of ["--varaint=readme", "--variant", "--max-cost", "--yes=1", "--dry-run", "yes"]) {
+  assert.throws(() => parseModelBakeoffOptions(["--yes", arg]), {
+    message: `Unknown argument: ${arg}`,
   });
 }
 
@@ -84,6 +104,14 @@ assert.match(unapproved.stdout, /Dry guard: this script can spend up to \$0\.250
 const unknownMode = runWithoutCredentials("--yes", "--mode=grounded");
 assert.equal(unknownMode.status, 1);
 assert.equal(unknownMode.stderr, "--mode must be legacy or classification, got grounded\n");
+
+const unknownVariant = runWithoutCredentials("--yes", "--variant=both");
+assert.equal(unknownVariant.status, 1);
+assert.equal(unknownVariant.stderr, "--variant must be metadata or readme, got both\n");
+
+const unknownArgument = runWithoutCredentials("--yes", "--varaint=readme");
+assert.equal(unknownArgument.status, 1);
+assert.equal(unknownArgument.stderr, "Unknown argument: --varaint=readme\n");
 
 const source = readFileSync(harness, "utf8");
 assert.match(

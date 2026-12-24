@@ -1,6 +1,7 @@
 const DEFAULT_MAX_COST = 0.25;
 const MAX_ALLOWED_COST = 2.0;
-const DEFAULT_MODELS = ["google/gemini-2.5-flash-lite", "openai/gpt-5.6-luna"];
+const DEFAULT_MODELS = ["openai/gpt-6-luna"];
+const VALUE_OPTIONS = ["--max-cost", "--models", "--tasks", "--mode", "--variant", "--out"];
 
 const MODEL_PRICING: Record<string, { input: number; output: number }> = {
   "google/gemini-2.5-flash-lite": { input: 0.1, output: 0.4 },
@@ -16,6 +17,8 @@ export interface ModelBakeoffOptions {
   models: string[];
   tasks: string[] | undefined;
   mode: "legacy" | "classification";
+  variant: "metadata" | "readme";
+  outFile: string | undefined;
 }
 
 function readOption(args: string[], name: string): string | undefined {
@@ -23,6 +26,13 @@ function readOption(args: string[], name: string): string | undefined {
 }
 
 export function parseModelBakeoffOptions(args: string[]): ModelBakeoffOptions {
+  const unknown = args.find(
+    (arg) =>
+      arg !== "--" &&
+      arg !== "--yes" &&
+      !VALUE_OPTIONS.some((option) => arg.startsWith(`${option}=`))
+  );
+  if (unknown !== undefined) throw new Error(`Unknown argument: ${unknown}`);
   const maxCost = Number(readOption(args, "--max-cost") ?? DEFAULT_MAX_COST);
   if (!Number.isFinite(maxCost) || maxCost <= 0 || maxCost > MAX_ALLOWED_COST) {
     throw new Error(`--max-cost must be >0 and <=${MAX_ALLOWED_COST.toFixed(2)}`);
@@ -31,6 +41,12 @@ export function parseModelBakeoffOptions(args: string[]): ModelBakeoffOptions {
   if (mode !== "legacy" && mode !== "classification") {
     throw new Error(`--mode must be legacy or classification, got ${mode}`);
   }
+  const variant = readOption(args, "--variant") ?? "metadata";
+  if (variant !== "metadata" && variant !== "readme") {
+    throw new Error(`--variant must be metadata or readme, got ${variant}`);
+  }
+  const outFile = readOption(args, "--out");
+  if (outFile === "") throw new Error("--out needs a file path");
   return {
     approved: args.includes("--yes"),
     maxCost,
@@ -43,6 +59,8 @@ export function parseModelBakeoffOptions(args: string[]): ModelBakeoffOptions {
       ?.split(",")
       .map((label) => label.trim()),
     mode,
+    variant,
+    outFile,
   };
 }
 
