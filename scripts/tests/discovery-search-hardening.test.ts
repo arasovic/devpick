@@ -13,7 +13,7 @@ import {
   shouldWarnAboutDiscoveryGithubStars,
   shouldWarnAboutDiscoveryRequests,
   shouldWarnAboutDiscoverySearch,
-} from "../lib/discovery-search";
+} from "../lib/discovery/discovery-search";
 import { MAX_RETRY_DELAY_MS, fetchWithRetry, getRetryDelayMs, githubHeaders } from "../lib/api";
 
 assert.equal(DISCOVERY_DETAILS_DELAY_MS, 2500);

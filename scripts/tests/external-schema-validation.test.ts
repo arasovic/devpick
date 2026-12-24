@@ -9,7 +9,7 @@ import {
   parseNpmRegistryPackage,
   parseNpmSearchResponse,
 } from "../lib/external-schemas";
-import { runProviderFallback } from "../lib/provider-fallback";
+import { runProviderFallback } from "../lib/collect/provider-fallback";
 
 assert.deepEqual(
   parseNpmRegistryPackage({

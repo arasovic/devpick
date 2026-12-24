@@ -3,7 +3,8 @@ import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 
 process.env.DATABASE_URL = "";
-const { persistCandidateStatusUpdates } = await import("../lib/candidate-status-persistence");
+const { persistCandidateStatusUpdates } =
+  await import("../lib/discovery/candidate-status-persistence");
 
 const reviewed_at = "2026-12-23T00:00:00.000Z";
 const updates = [

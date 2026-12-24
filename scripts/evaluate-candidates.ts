@@ -10,17 +10,17 @@ import {
 } from "../src/lib/schema";
 import { weeklyDownloadsWindow } from "../src/lib/downloads";
 import { eq, sql } from "drizzle-orm";
-import { callModel, getUsageStats } from "./lib/openai";
+import { callModel, getUsageStats } from "./lib/ai/openai";
 import {
   buildCandidateEvaluationPrompt,
   type CandidateForEval,
   type CategoryContext,
-} from "./lib/candidate-prompts";
-import { resolveModel } from "./lib/ai-overrides";
+} from "./lib/discovery/candidate-prompts";
+import { resolveModel } from "./lib/ai/ai-overrides";
 import { writeFileSync } from "fs";
 import { resolve } from "path";
 import { emitWarningAnnotation, writeStepSummary } from "./lib/step-summary";
-import { createEvaluationResponseSchema } from "./lib/ai-response-schemas";
+import { createEvaluationResponseSchema } from "./lib/ai/ai-response-schemas";
 import {
   DEFAULT_MAX_APPROVE,
   MAX_CANDIDATES_PER_CALL,
@@ -29,7 +29,7 @@ import {
   parseEvaluationOptions,
   selectEvaluationDecisions,
   type EvaluationDecision,
-} from "./lib/evaluation-selection";
+} from "./lib/discovery/evaluation-selection";
 
 type EvalDecision = EvaluationDecision;
 

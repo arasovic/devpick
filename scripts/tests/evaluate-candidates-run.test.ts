@@ -9,7 +9,7 @@ import { weeklyDownloadsWindow } from "../../src/lib/downloads";
 import { formatNumber } from "../../src/lib/format";
 import { candidates } from "../../src/lib/schema";
 import { run, type EvaluationDeps } from "../evaluate-candidates";
-import type { EvaluationDecision } from "../lib/evaluation-selection";
+import type { EvaluationDecision } from "../lib/discovery/evaluation-selection";
 
 delete process.env.GITHUB_STEP_SUMMARY;
 delete process.env.MAX_AUTO_APPROVE;

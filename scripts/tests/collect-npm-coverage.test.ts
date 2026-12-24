@@ -10,10 +10,10 @@ import {
   getLastCompletedMonthlyDownloadRange,
   getLastYearDownloadRange,
   sliceDownloadRange,
-} from "../lib/npm-downloads";
+} from "../lib/collect/npm-downloads";
 import { writeStepOutput } from "../lib/step-summary";
 import { parseNpmPackageDates } from "../lib/external-schemas";
-import { readTopLevelJsonField } from "../lib/npm-package-dates";
+import { readTopLevelJsonField } from "../lib/collect/npm-package-dates";
 
 function rangeDays(start: string, end: string) {
   const rows = [];
@@ -107,7 +107,7 @@ assert.match(
   collector,
   /emitWarningAnnotation\(\s*`npm registry metadata failed: \$\{name\} HTTP \$\{res\.status\}/
 );
-const packageDates = readFileSync("scripts/lib/npm-package-dates.ts", "utf8");
+const packageDates = readFileSync("scripts/lib/collect/npm-package-dates.ts", "utf8");
 assert.match(
   packageDates,
   /emitWarningAnnotation\(\s*`npm publish dates failed: \$\{name\} HTTP \$\{res\.status\}/

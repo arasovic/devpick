@@ -1,19 +1,19 @@
 import { db } from "../lib/db";
 import { packages, comparisons, categories, packageCategories } from "../../src/lib/schema";
 import { eq } from "drizzle-orm";
-import { getPackageData, getWeeklyDownloadMap } from "../lib/ai-generation-support";
-import { callModel, getUsageStats } from "../lib/openai";
+import { getPackageData, getWeeklyDownloadMap } from "../lib/ai/ai-generation-support";
+import { callModel, getUsageStats } from "../lib/ai/openai";
 import {
   categoryOverviewSchema,
   comparisonContentSchema,
   packageSummarySchema,
-} from "../lib/ai-response-schemas";
+} from "../lib/ai/ai-response-schemas";
 import {
   buildComparisonPrompt,
   buildPackageSummaryPrompt,
   buildCategoryOverviewPrompt,
   validateMetricClaims,
-} from "../lib/prompts";
+} from "../lib/ai/prompts";
 import {
   loadOverrides,
   getPackageOverride,
@@ -21,7 +21,7 @@ import {
   resolveModel,
   getEffectiveTier,
   mergeContext,
-} from "../lib/ai-overrides";
+} from "../lib/ai/ai-overrides";
 
 interface ComparisonResult {
   verdict: string;

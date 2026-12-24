@@ -4,7 +4,7 @@ import {
   DEFAULT_MAX_APPROVE,
   MAX_CANDIDATES_PER_CALL,
   MIN_SCORE,
-} from "../lib/evaluation-selection";
+} from "../lib/discovery/evaluation-selection";
 import {
   DEFAULT_BAKEOFF_MODELS,
   buildBatchChunks,
@@ -15,7 +15,7 @@ import {
   projectedChunkCost,
   summarizeRun,
   type ChunkAttempt,
-} from "../lib/evaluation-bakeoff";
+} from "../lib/discovery/evaluation-bakeoff";
 
 assert.equal(MIN_SCORE, 70);
 assert.equal(DEFAULT_MAX_APPROVE, 3);

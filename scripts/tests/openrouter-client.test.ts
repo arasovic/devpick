@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createOpenRouterClient } from "../lib/openrouter-client";
+import { createOpenRouterClient } from "../lib/ai/openrouter-client";
 
 const client = createOpenRouterClient("test-key");
 assert.equal(client.maxRetries, 0);

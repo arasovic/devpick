@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { validateModel } from "../lib/openai";
+import { validateModel } from "../lib/ai/openai";
 
 const model = {
   model: "google/gemini-2.5-flash-lite",

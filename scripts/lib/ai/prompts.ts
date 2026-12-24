@@ -1,4 +1,4 @@
-import { formatBytes, formatNumber } from "../../src/lib/format";
+import { formatBytes, formatNumber } from "../../../src/lib/format";
 import { sanitizePromptMetadata } from "./prompt-metadata";
 
 export interface PackageData {

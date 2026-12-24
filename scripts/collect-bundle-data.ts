@@ -4,13 +4,13 @@ import { sql } from "drizzle-orm";
 import { parsePositiveInteger } from "./lib/cli-args";
 import { delay, encodePackageName, fetchWithRetry, parseSize } from "./lib/api";
 import { parseBundlejsResponse, parseBundlephobiaResponse } from "./lib/external-schemas";
-import { runProviderFallback } from "./lib/provider-fallback";
+import { runProviderFallback } from "./lib/collect/provider-fallback";
 import {
   FAIL_CACHE_DAYS,
   needsRemoteMeasurement,
   orderForRemoteMeasurement,
   rejectStubBundle,
-} from "./lib/bundle-local-targets";
+} from "./lib/collect/bundle-local-targets";
 import { emitWarningAnnotation } from "./lib/step-summary";
 
 type BundleResult = {

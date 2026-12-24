@@ -7,8 +7,8 @@ import {
   comparisonContentSchema,
   packageSummaryInputSchema,
   packageSummarySchema,
-} from "../lib/ai-response-schemas";
-import { assertKnownGenerationArgs } from "../lib/ai-generation-support";
+} from "../lib/ai/ai-response-schemas";
+import { assertKnownGenerationArgs } from "../lib/ai/ai-generation-support";
 
 assert.equal(comparisonContentInputSchema.safeParse({ verdict: "x", criteria: {} }).success, true);
 assert.equal(comparisonContentSchema.safeParse({ verdict: "x", criteria: {} }).success, true);
@@ -32,7 +32,7 @@ assert.equal(categoryOverviewInputSchema.safeParse({ overview: "x" }).success, t
 assert.equal(categoryOverviewSchema.safeParse({ overview: "x" }).success, true);
 
 const generatorSource = readFileSync("scripts/generate-ai-content.ts", "utf8");
-const contentGenerationSource = readFileSync("scripts/lib/ai-content-generation.ts", "utf8");
+const contentGenerationSource = readFileSync("scripts/lib/ai/ai-content-generation.ts", "utf8");
 const nightlyWorkflow = readFileSync(".github/workflows/nightly-update.yml", "utf8");
 assert.match(generatorSource, /assertKnownGenerationArgs\(process\.argv\.slice\(2\)\)/);
 assert.match(generatorSource, /await runAiContentGeneration\(\)/);
@@ -85,7 +85,7 @@ assert.doesNotMatch(nightlyWorkflow, /(?:ANTHROPIC|GEMINI|OPENAI|DEEPSEEK)_API_K
 assert.match(nightlyWorkflow, /OPENROUTER_API_KEY: \$\{\{ secrets\.OPENROUTER_API_KEY \}\}/);
 
 assert.match(
-  readFileSync("scripts/lib/openai.ts", "utf8"),
+  readFileSync("scripts/lib/ai/openai.ts", "utf8"),
   /finishReason: choice\?\.finish_reason \?\? null/
 );
 assert.match(

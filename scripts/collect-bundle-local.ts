@@ -16,13 +16,13 @@ import {
   getBundleInstallEnv,
   isFile,
   resolvePackageEntryPath,
-} from "./lib/bundle-local-hardening";
+} from "./lib/collect/bundle-local-hardening";
 import {
   FAIL_CACHE_DAYS,
   isStubBundle,
   needsLocalMeasurement,
   shouldCacheInstallFailure,
-} from "./lib/bundle-local-targets";
+} from "./lib/collect/bundle-local-targets";
 import { emitWarningAnnotation } from "./lib/step-summary";
 
 const NODE_BUILTINS = builtinModules.flatMap((name) =>

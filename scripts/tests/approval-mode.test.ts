@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { parseApprovalOptions } from "../lib/approval-options";
-import { runApprovalProduction } from "../lib/approval-production";
-import { buildCandidateStatusUpdates } from "../lib/candidate-status-updates";
+import { parseApprovalOptions } from "../lib/discovery/approval-options";
+import { runApprovalProduction } from "../lib/discovery/approval-production";
+import { buildCandidateStatusUpdates } from "../lib/discovery/candidate-status-updates";
 
 assert.deepEqual(parseApprovalOptions([]), {
   dryRun: false,

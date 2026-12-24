@@ -1,6 +1,6 @@
-import { encodePackageName, fetchWithRetry } from "./api";
-import { parseNpmPackageDates } from "./external-schemas";
-import { emitWarningAnnotation } from "./step-summary";
+import { encodePackageName, fetchWithRetry } from "../api";
+import { parseNpmPackageDates } from "../external-schemas";
+import { emitWarningAnnotation } from "../step-summary";
 
 const MAX_GROUNDING_RESPONSE_BYTES = 5_000_000;
 

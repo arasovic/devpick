@@ -1,5 +1,5 @@
-import { formatNumber } from "../../src/lib/format";
-import { sanitizePromptMetadata } from "./prompt-metadata";
+import { formatNumber } from "../../../src/lib/format";
+import { sanitizePromptMetadata } from "../ai/prompt-metadata";
 
 export function buildCategoryClassificationPrompt(
   packageName: string,

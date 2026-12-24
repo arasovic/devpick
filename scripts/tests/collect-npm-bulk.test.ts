@@ -13,7 +13,7 @@ import {
   sliceDownloadRange,
   splitDownloadRange,
   type DownloadRange,
-} from "../lib/npm-downloads";
+} from "../lib/collect/npm-downloads";
 
 function rangeDays(range: DownloadRange) {
   const rows = [];

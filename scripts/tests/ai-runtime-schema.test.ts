@@ -3,7 +3,7 @@ import { z } from "zod";
 import {
   categoryClassificationSchema,
   createEvaluationResponseSchema,
-} from "../lib/ai-response-schemas";
+} from "../lib/ai/ai-response-schemas";
 import {
   assertRequestBudget,
   BudgetExceededError,
@@ -13,7 +13,7 @@ import {
   getUsageStats,
   parseTrackedResponse,
   parseValidatedJson,
-} from "../lib/openai";
+} from "../lib/ai/openai";
 
 const valueSchema = z.object({ value: z.number().int() });
 assert.deepEqual(getModelPricing("openai/gpt-5.6-luna"), {

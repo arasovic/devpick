@@ -20,7 +20,7 @@ interface AiOverrides {
   categories: Record<string, { context?: string }>;
 }
 
-const OVERRIDES_PATH = resolve(import.meta.dirname, "../../data/ai-overrides.json");
+const OVERRIDES_PATH = resolve(import.meta.dirname, "../../../data/ai-overrides.json");
 
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 

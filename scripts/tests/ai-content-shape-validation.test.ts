@@ -5,9 +5,9 @@ import {
   validateCategoryOverviewContent,
   validateComparisonContent,
   validatePackageSummaryContent,
-} from "../lib/ai-content-shape";
-import { validateMetricClaims, type PackageData } from "../lib/prompts";
-import { comparisonContentSchema } from "../lib/ai-response-schemas";
+} from "../lib/ai/ai-content-shape";
+import { validateMetricClaims, type PackageData } from "../lib/ai/prompts";
+import { comparisonContentSchema } from "../lib/ai/ai-response-schemas";
 import { formatBulletList, formatProse } from "../../src/lib/format";
 
 const repeatedWords = (count: number) =>
@@ -186,7 +186,7 @@ assert.equal(corrected.maxTokens, 100);
 assert.match(corrected.user, /CONTENT SHAPE CORRECTION REQUIRED/);
 assert.match(corrected.user, /Regenerate the ENTIRE JSON response/);
 
-const generatorSource = readFileSync("scripts/lib/ai-content-generation.ts", "utf8");
+const generatorSource = readFileSync("scripts/lib/ai/ai-content-generation.ts", "utf8");
 
 assert.match(generatorSource, /validateComparisonContent/);
 assert.match(generatorSource, /validatePackageSummaryContent/);

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
-import { getSeedPromotionCategoryDeltas, validateSeedPromotion } from "../lib/seed-promotion";
-import { buildSeedLinkRows, selectSeedPackageNames } from "../lib/seed-selection";
+import {
+  getSeedPromotionCategoryDeltas,
+  validateSeedPromotion,
+} from "../lib/discovery/seed-promotion";
+import { buildSeedLinkRows, selectSeedPackageNames } from "../lib/discovery/seed-selection";
 import { parseNamesFilter } from "../lib/cli-args";
 
 const baseSeed = {

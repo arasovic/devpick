@@ -23,14 +23,14 @@ import {
   type BulkDownloadResponse,
   type DownloadDay,
   type DownloadRange,
-} from "./lib/npm-downloads";
+} from "./lib/collect/npm-downloads";
 import {
   parseNpmBulkDownloadRange,
   parseNpmDownloadRange,
   parseNpmRegistryPackage,
 } from "./lib/external-schemas";
 import { emitWarningAnnotation } from "./lib/step-summary";
-import { fetchPackageDates, groundingFailureClass } from "./lib/npm-package-dates";
+import { fetchPackageDates, groundingFailureClass } from "./lib/collect/npm-package-dates";
 
 const NPM_DOWNLOAD_REQUEST_INTERVAL_MS = 3000;
 const NPM_DOWNLOAD_ATTEMPTS = 5;

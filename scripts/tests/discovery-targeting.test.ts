@@ -10,7 +10,7 @@ import {
   parseDiscoveryOptions,
   roundRobinByCategory,
   type DiscoveryCategorySignal,
-} from "../lib/discovery-targeting";
+} from "../lib/discovery/discovery-targeting";
 
 const category = (
   slug: string,

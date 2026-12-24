@@ -6,7 +6,7 @@ import {
   openRouterEndpointsResponseSchema,
   openRouterModelsResponseSchema,
   summarizeCatalogSnapshot,
-} from "../lib/openrouter-catalog";
+} from "../lib/ai/openrouter-catalog";
 
 const fixtureDirectory = "scripts/tests/fixtures/openrouter";
 const fixtureHashes = new Map([

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { createEvaluationResponseSchema } from "./ai-response-schemas";
+import { createEvaluationResponseSchema } from "../ai/ai-response-schemas";
 import {
   DEFAULT_MAX_APPROVE,
   MAX_CANDIDATES_PER_CALL,
@@ -8,8 +8,8 @@ import {
   selectEvaluationDecisions,
   type EvaluationDecision,
 } from "./evaluation-selection";
-import { getModelPricing, parseValidatedJson } from "./openai";
-import { REASONING_EFFORTS, type ReasoningEffort } from "./ai-overrides";
+import { getModelPricing, parseValidatedJson } from "../ai/openai";
+import { REASONING_EFFORTS, type ReasoningEffort } from "../ai/ai-overrides";
 import {
   buildCandidateEvaluationPrompt,
   type CandidateForEval,

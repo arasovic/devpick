@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {
   aggregateCompleteMonthlyDownloads,
   getLastCompletedMonthlyDownloadRange,
-} from "../lib/npm-downloads";
+} from "../lib/collect/npm-downloads";
 
 function monthDays(month: string, downloads: number) {
   const year = Number(month.slice(0, 4));

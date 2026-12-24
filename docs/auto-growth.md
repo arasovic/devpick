@@ -173,15 +173,15 @@ The automation promotion validator rejects removals. Package removal is a separa
 
 ## File reference
 
-| File                                     | Purpose                                                         |
-| ---------------------------------------- | --------------------------------------------------------------- |
-| `.github/workflows/weekly-discovery.yml` | Discovery, evaluation, PR preparation, and PR creation          |
-| `.github/workflows/nightly-update.yml`   | Merge validation, seed, collection, build, deploy, and IndexNow |
-| `data/candidates.json`                   | Transient discovery/evaluation report                           |
-| `data/seed-packages.json`                | Repository source of truth for category membership              |
-| `data/blocklist.json`                    | Permanent file-backed exclusions                                |
-| `scripts/approve-packages.ts`            | Candidate decisions and PR preparation modes                    |
-| `scripts/validate-seed-promotion.ts`     | Merge-time seed and candidate-status validation                 |
-| `scripts/finalize-closed-candidates.ts`  | Closed-PR candidate decision discard                            |
-| `scripts/lib/discovery-targeting.ts`     | Category selection, budgets, and fair candidate ordering        |
-| `scripts/lib/seed-promotion.ts`          | Pure seed-delta validation                                      |
+| File                                           | Purpose                                                         |
+| ---------------------------------------------- | --------------------------------------------------------------- |
+| `.github/workflows/weekly-discovery.yml`       | Discovery, evaluation, PR preparation, and PR creation          |
+| `.github/workflows/nightly-update.yml`         | Merge validation, seed, collection, build, deploy, and IndexNow |
+| `data/candidates.json`                         | Transient discovery/evaluation report                           |
+| `data/seed-packages.json`                      | Repository source of truth for category membership              |
+| `data/blocklist.json`                          | Permanent file-backed exclusions                                |
+| `scripts/approve-packages.ts`                  | Candidate decisions and PR preparation modes                    |
+| `scripts/validate-seed-promotion.ts`           | Merge-time seed and candidate-status validation                 |
+| `scripts/finalize-closed-candidates.ts`        | Closed-PR candidate decision discard                            |
+| `scripts/lib/discovery/discovery-targeting.ts` | Category selection, budgets, and fair candidate ordering        |
+| `scripts/lib/discovery/seed-promotion.ts`      | Pure seed-delta validation                                      |

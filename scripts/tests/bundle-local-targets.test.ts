@@ -7,8 +7,8 @@ import {
   orderForRemoteMeasurement,
   rejectStubBundle,
   shouldCacheInstallFailure,
-} from "../lib/bundle-local-targets";
-import { runProviderFallback } from "../lib/provider-fallback";
+} from "../lib/collect/bundle-local-targets";
+import { runProviderFallback } from "../lib/collect/provider-fallback";
 
 const failCutoff = new Date("2026-10-29T00:00:00Z");
 const recent = new Date("2026-10-31T00:00:00Z");

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { z } from "zod";
-import { resolveModel, type ResolvedModel } from "../lib/ai-overrides";
-import { callModel } from "../lib/openai";
+import { resolveModel, type ResolvedModel } from "../lib/ai/ai-overrides";
+import { callModel } from "../lib/ai/openai";
 
 process.env.OPENROUTER_API_KEY = "test-openrouter-key";
 

@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import seedData from "../data/seed-packages.json";
 import { db, warmupDb } from "./lib/db";
-import { buildSeedLinkRows, selectSeedPackageNames } from "./lib/seed-selection";
+import { buildSeedLinkRows, selectSeedPackageNames } from "./lib/discovery/seed-selection";
 
 async function main() {
   await warmupDb();

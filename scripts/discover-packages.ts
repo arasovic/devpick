@@ -8,11 +8,11 @@ import {
 } from "../src/lib/schema";
 import { sql } from "drizzle-orm";
 import { fetchWithRetry, delay, encodePackageName, githubHeaders, parseGithubUrl } from "./lib/api";
-import { buildCategoryClassificationPrompt } from "./lib/candidate-prompts";
-import { callModel, getUsageStats } from "./lib/openai";
-import { resolveModel } from "./lib/ai-overrides";
-import { categoryClassificationSchema } from "./lib/ai-response-schemas";
-import { buildCandidateExclusionSets, loadBlocklist } from "./lib/candidate-exclusions";
+import { buildCategoryClassificationPrompt } from "./lib/discovery/candidate-prompts";
+import { callModel, getUsageStats } from "./lib/ai/openai";
+import { resolveModel } from "./lib/ai/ai-overrides";
+import { categoryClassificationSchema } from "./lib/ai/ai-response-schemas";
+import { buildCandidateExclusionSets, loadBlocklist } from "./lib/discovery/candidate-exclusions";
 import {
   parseGitHubRepository,
   parseNpmPointDownload,
@@ -25,7 +25,7 @@ import {
   filterPackageDetails,
   filterSearchResult,
   hasLowStarRatio,
-} from "./lib/package-filter";
+} from "./lib/discovery/package-filter";
 import { writeFileSync } from "fs";
 import { resolve } from "path";
 import { emitWarningAnnotation, writeStepSummary } from "./lib/step-summary";
@@ -45,7 +45,7 @@ import {
   shouldWarnAboutDiscoveryGithubStars,
   shouldWarnAboutDiscoveryRequests,
   shouldWarnAboutDiscoverySearch,
-} from "./lib/discovery-search";
+} from "./lib/discovery/discovery-search";
 import {
   MAX_PACKAGES_PER_CATEGORY,
   calculateCategoryGrowthProjection,
@@ -53,7 +53,7 @@ import {
   findCompleteAdoptionWindow,
   parseDiscoveryOptions,
   roundRobinByCategory,
-} from "./lib/discovery-targeting";
+} from "./lib/discovery/discovery-targeting";
 
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN || process.env.GH_PAT_TOKEN;
 

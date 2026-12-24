@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import OpenAI from "openai";
-import { createOpenRouterClient } from "../lib/openrouter-client";
+import { createOpenRouterClient } from "../lib/ai/openrouter-client";
 import {
   getBakeoffPrice,
   buildBatchChunks,
@@ -17,8 +17,8 @@ import {
   type CandidateVerdict,
   type ChunkAttempt,
   type RunMetrics,
-} from "../lib/evaluation-bakeoff";
-import { assertCatalogPreflight, type CatalogPreflightResult } from "../lib/openrouter-catalog";
+} from "../lib/discovery/evaluation-bakeoff";
+import { assertCatalogPreflight, type CatalogPreflightResult } from "../lib/ai/openrouter-catalog";
 
 const fixturePath = "scripts/tests/fixtures/evaluation-bakeoff-w43.json";
 const artifactRoot = resolve("artifacts/ai-evaluate-bakeoff");

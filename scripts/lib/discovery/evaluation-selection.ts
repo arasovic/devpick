@@ -1,5 +1,5 @@
 import { MAX_PACKAGES_PER_CATEGORY } from "./discovery-targeting";
-import { parsePositiveInteger } from "./cli-args";
+import { parsePositiveInteger } from "../cli-args";
 
 export const MIN_SCORE = 70;
 export const DEFAULT_MAX_APPROVE = 3;

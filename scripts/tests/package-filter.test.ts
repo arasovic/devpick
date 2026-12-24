@@ -4,7 +4,7 @@ import {
   filterPackageDetails,
   filterSearchResult,
   hasLowStarRatio,
-} from "../lib/package-filter";
+} from "../lib/discovery/package-filter";
 
 const existing = new Set(["redux", "vite", "ws"]);
 

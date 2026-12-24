@@ -1,6 +1,6 @@
 import { sql as drizzleSql } from "drizzle-orm";
 import { db, sql, warmupDb } from "./lib/db";
-import { validateMetricClaims, type PackageData } from "./lib/prompts";
+import { validateMetricClaims, type PackageData } from "./lib/ai/prompts";
 import { weeklyDownloadsWindow } from "../src/lib/downloads";
 import { dailyDownloads } from "../src/lib/schema";
 
