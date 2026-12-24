@@ -6,9 +6,12 @@ const MAX_README_CHARS = 20_000;
 const MAX_EXCERPT_CHARS = 3_000;
 const MAX_EXAMPLE_CHARS = 800;
 const MIN_NPM_PROSE_CHARS = 600;
-const boilerplateHeading =
-  /^\W*(?:(?:table of )?contents|toc|licen[cs]e)\b|\b(?:sponsor|backer|contribut)/i;
-
+const boilerplateHeading = /^\W*licen[cs]e\b|\b(?:sponsor|backer|contribut)/i;
+const contentsSection =
+  /^#{1,6} +\W*(?:(?:table of )?contents|toc)\b[^\n]*\n((?:(?!#{1,6} )[^\n]*\n)*)/gim;
+const linkOnlyBullet = /^[ \t]*(?:[-*+]|\d+\.)[ \t]+\[.*\](?:\(.*\)|\[.*\])?[ \t]*$/gm;
+const bulletList = /(?:^[ \t]*(?:[-*+]|\d+\.)[ \t][^\n]*\n?)+/gm;
+const anchorBullet = /^[ \t]*(?:[-*+]|\d+\.)[ \t]+\[([^\]\n]*)\]\(#([^)\n]*)\)[ \t]*(?:\n|$)/gm;
 const codeLanguage = /^(?:[cm]?[jt]sx?|javascript|typescript|vue|svelte|astro)$/i;
 const installCommand = /^\s*(?:\$\s*)?(?:npm|npx|yarn|pnpm|bunx?|deno)\s/m;
 
@@ -54,6 +57,18 @@ export async function loadReadmeExcerpt(pkg: ReadmeSource): Promise<ReadmeExcerp
     : npmExcerpt;
 }
 
+function lettersAndDigits(value: string): string {
+  return value.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+}
+
+function dropNavigation(list: string): string {
+  const anchors = Array.from(list.matchAll(anchorBullet));
+  const headingLinks = anchors.filter(
+    ([, text, anchor]) => lettersAndDigits(text) === lettersAndDigits(anchor)
+  );
+  return headingLinks.length * 2 > anchors.length ? list.replace(anchorBullet, "") : list;
+}
+
 export function buildReadmeExcerpt(readme: string): ReadmeExcerpt {
   const blocks: string[] = [];
   const prose = stripMarkdownMarkup(
@@ -68,7 +83,8 @@ export function buildReadmeExcerpt(readme: string): ReadmeExcerpt {
             ? `\u0000${blocks.push(code) - 1}`
             : ""
       )
-      .replace(/^\s*(?:[-*+]|\d+\.)\s+\[[^\]]*\]\(#[^)]*\)\s*$/gm, "")
+      .replace(contentsSection, (_section, body: string) => body.replace(linkOnlyBullet, ""))
+      .replace(bulletList, dropNavigation)
       .replace(/!\[[^\]]*\]\[[^\]]*\]/g, "")
       .replace(/\[([^\]]*)\]\[[^\]]*\]/g, "$1")
   ).replace(/(?:^ *\[[^\]]+\]: *)?https?:\/\/\S+/gm, "");

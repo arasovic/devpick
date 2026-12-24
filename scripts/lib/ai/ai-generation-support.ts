@@ -115,7 +115,7 @@ export async function getWeeklyDownloadMap(
 
 export type PackageRowForData = Pick<
   typeof packages.$inferSelect,
-  "id" | "name" | "description" | "latestVersion" | "license" | "unpackedSize"
+  "id" | "name" | "description" | "latestVersion" | "license" | "unpackedSize" | "deprecated"
 >;
 
 export async function getPackageData(
@@ -150,6 +150,8 @@ export async function getPackageData(
     gzipSizeBytes: bundle[0]?.gzipSizeBytes ?? null,
     topics: gh[0]?.topics ?? null,
     categoryNames: cats.map((c) => c.name),
+    deprecated: pkgRow.deprecated,
+    archived: gh[0]?.archived ?? null,
   };
 }
 

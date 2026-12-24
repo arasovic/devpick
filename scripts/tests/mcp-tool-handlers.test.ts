@@ -98,7 +98,7 @@ const dataSource: McpDataSource = {
         verdictText: "Redux is stricter; Zustand is smaller.",
         generatedAt: "2026-06-01T00:00:00.000Z",
         criteria: {
-          ergonomics: { a: "More ceremony", b: "Less ceremony", winner: "b" },
+          ergonomics: { a: "More ceremony", b: "Less ceremony" },
         },
         packageA: redux,
         packageB: zustand,

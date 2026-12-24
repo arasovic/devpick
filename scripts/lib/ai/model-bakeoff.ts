@@ -1,3 +1,6 @@
+import { buildShapeCorrectionPrompt, type ContentValidationResult } from "./ai-content-shape";
+import { PROMPT_VARIANTS, type PromptVariant } from "./prompts";
+
 const DEFAULT_MAX_COST = 0.25;
 const MAX_ALLOWED_COST = 2.0;
 const DEFAULT_MODELS = ["openai/gpt-6-luna"];
@@ -17,7 +20,7 @@ export interface ModelBakeoffOptions {
   models: string[];
   tasks: string[] | undefined;
   mode: "legacy" | "classification";
-  variant: "metadata" | "readme";
+  variant: PromptVariant;
   outFile: string | undefined;
 }
 
@@ -41,9 +44,10 @@ export function parseModelBakeoffOptions(args: string[]): ModelBakeoffOptions {
   if (mode !== "legacy" && mode !== "classification") {
     throw new Error(`--mode must be legacy or classification, got ${mode}`);
   }
-  const variant = readOption(args, "--variant") ?? "metadata";
-  if (variant !== "metadata" && variant !== "readme") {
-    throw new Error(`--variant must be metadata or readme, got ${variant}`);
+  const variantOption = readOption(args, "--variant") ?? "readme";
+  const variant = PROMPT_VARIANTS.find((name) => name === variantOption);
+  if (!variant) {
+    throw new Error(`--variant must be ${PROMPT_VARIANTS.join(" or ")}, got ${variantOption}`);
   }
   const outFile = readOption(args, "--out");
   if (outFile === "") throw new Error("--out needs a file path");
@@ -90,4 +94,87 @@ export function exceedsCostCap(
     task.maxTokens
   );
   return spent + projected > maxCost;
+}
+
+export interface BakeoffPrompt {
+  system: string;
+  user: string;
+  maxTokens: number;
+}
+
+export interface BakeoffUsage {
+  cost: number;
+  promptTokens: number;
+  completionTokens: number;
+}
+
+export interface BakeoffResponse extends BakeoffUsage {
+  data: object;
+  finishReason: string | null;
+}
+
+export class ModelCallError extends Error {
+  constructor(
+    message: string,
+    public usage: BakeoffUsage = { cost: 0, promptTokens: 0, completionTokens: 0 }
+  ) {
+    super(message);
+    this.name = "ModelCallError";
+  }
+}
+
+export interface CorrectedGeneration extends BakeoffUsage {
+  data: object;
+  violations: string[];
+  corrected: boolean;
+  firstViolations: string[];
+}
+
+function addUsage(first: BakeoffUsage, second: BakeoffUsage): BakeoffUsage {
+  return {
+    cost: first.cost + second.cost,
+    promptTokens: first.promptTokens + second.promptTokens,
+    completionTokens: first.completionTokens + second.completionTokens,
+  };
+}
+
+export async function generateWithCorrection(
+  prompt: BakeoffPrompt,
+  validate: (data: object) => ContentValidationResult,
+  call: (prompt: BakeoffPrompt) => Promise<BakeoffResponse>,
+  canAfford: (prompt: BakeoffPrompt, spent: number) => boolean
+): Promise<CorrectedGeneration> {
+  const first = await call(prompt);
+  const firstViolations = validate(first.data).violations;
+  const uncorrected = {
+    cost: first.cost,
+    promptTokens: first.promptTokens,
+    completionTokens: first.completionTokens,
+    data: first.data,
+    violations: firstViolations,
+    corrected: false,
+    firstViolations,
+  };
+  if (!firstViolations.length) return uncorrected;
+
+  const correctionPrompt = buildShapeCorrectionPrompt(prompt, firstViolations);
+  if (!canAfford(correctionPrompt, first.cost)) return uncorrected;
+  try {
+    const second = await call(correctionPrompt);
+    return {
+      ...addUsage(first, second),
+      data: second.data,
+      violations: validate(second.data).violations,
+      corrected: true,
+      firstViolations,
+    };
+  } catch (error) {
+    if (!(error instanceof ModelCallError)) throw error;
+    return {
+      ...uncorrected,
+      ...addUsage(first, error.usage),
+      violations: [...firstViolations, `Correction call failed: ${error.message}`],
+      corrected: true,
+    };
+  }
 }

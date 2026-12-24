@@ -22,7 +22,7 @@
   "packages": {
     "react": {
       "tier": "tier1",
-      "context": "The react package contains no renderer. In the browser it also needs react-dom, and its listed bundle size leaves react-dom out. Never present react as the smaller or lighter choice because of that size."
+      "context": "The react package contains no renderer. In the browser it also needs react-dom."
     },
     "vue": { "tier": "tier1" },
     "@angular/core": { "tier": "tier1" },
@@ -61,16 +61,22 @@
     },
     "bun": {
       "tier": "tier1",
-      "context": "Bun is distributed via bun.sh installer. The npm package is a thin wrapper."
+      "context": "Installing bun from npm installs the real Bun executable for the current platform. That one executable contains a JavaScript runtime, a package manager, a test runner and a bundler. The package manager and the bundler also work in existing Node.js projects that keep Node.js as their runtime, and the bundler can build for browsers, Node.js or Bun. The test runner has a Jest-compatible API and runs the tests in the Bun runtime."
+    },
+    "chart.js": {
+      "context": "chart.js draws charts on an HTML canvas element. A chart is one configuration object with a type, data and options, passed to the Chart class. The built-in types are bar, line, pie, doughnut, polar area, radar, scatter and bubble, and one chart can mix types. Controllers, elements, scales and plugins can be registered one by one, so a bundler can remove unused parts. Canvas content is not visible to screen readers, so the page must add ARIA attributes or fallback content."
+    },
+    "uploadthing": {
+      "context": "uploadthing is the SDK of a hosted file upload service: it needs an UploadThing account and an API token, and the service stores the files. On the server you define file routes that set the allowed file types and limits, run a middleware function for authorization, and run a callback when an upload completes. The package has server entry points for Next.js, Express, Fastify, H3, Remix and the Fetch API, plus a client entry point. Ready-made upload components for React and other UI frameworks are in separate packages."
+    },
+    "prosemirror-state": {
+      "context": "The ProseMirror project moved its repositories from GitHub to its own code host, which is why the GitHub repository is archived. The package is still maintained there. Do not call prosemirror-state archived, deprecated or abandoned, and do not advise against it because of the archived GitHub repository."
     },
     "@rslint/core": {
       "context": "The current @rslint/core implementation is written in Go and powered by typescript-go. Treat any different implementation-language memory as obsolete."
     }
   },
   "comparisons": {
-    "react-vs-vue": {
-      "context": "The bundle sizes of react and vue are not directly comparable: vue includes its browser renderer, react does not. Do not name a winner on size."
-    },
     "lemonsqueezy-lemonsqueezy.js-vs-stripe": {
       "context": "Stripe acquired Lemon Squeezy in July 2024. These are now under the same parent company. Frame as technical comparison within the same ecosystem, not as independent competitors."
     }

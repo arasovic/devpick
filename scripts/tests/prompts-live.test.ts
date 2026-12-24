@@ -25,7 +25,7 @@ import {
 
 interface ComparisonResult {
   verdict: string;
-  criteria: Record<string, { a: string; b: string; winner: "a" | "b" | "tie" }>;
+  criteria: Record<string, { a: string; b: string }>;
 }
 
 interface PackageSummaryResult {
@@ -101,7 +101,7 @@ async function testComparison(slug: string, modelOverride?: string) {
   console.log(data.verdict);
   console.log(`\nCRITERIA (${criteriaCount}):`);
   for (const [name, val] of Object.entries(data.criteria)) {
-    console.log(`  ${name}: a="${val.a}" | b="${val.b}" | winner=${val.winner}`);
+    console.log(`  ${name}: a="${val.a}" | b="${val.b}"`);
   }
   console.log(`\nVALIDATION: ${validation.valid ? "PASS" : "FAIL"}`);
   if (!validation.valid) {

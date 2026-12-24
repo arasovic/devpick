@@ -10,5 +10,4 @@ assert.match(comparison, /text-\[11px\] tracking-\[0\.12em\] uppercase text-ambe
 assert.match(comparison, /<dd class="grid gap-3">/);
 assert.match(comparison, /border-l-2 pl-3/);
 assert.match(comparison, /break-words/);
-assert.match(comparison, /\{c\.winner === "a" && <span class="ml-1 text-go">✓<\/span>\}/);
-assert.match(comparison, /\{c\.winner === "b" && <span class="ml-1 text-go">✓<\/span>\}/);
+assert.doesNotMatch(comparison, /c\.winner|✓/);

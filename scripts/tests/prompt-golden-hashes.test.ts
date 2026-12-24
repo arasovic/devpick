@@ -318,55 +318,55 @@ const expected: Record<string, { maxTokens: number; sha256: string }> = {
   },
   "legacy/comparison/swapped-unequal-forks": {
     maxTokens: 2000,
-    sha256: "073059a73ce74fe65feb77236c4aaaa6520adf6bddf2d6a53c0007af86f68035",
+    sha256: "81c703a5eb5da513ec599be3fe2147fa84046f7fdb1f80e6d33f6539c04fb056",
   },
   "legacy/comparison/full": {
     maxTokens: 2000,
-    sha256: "9f43920f9a80881cffdec026bf19d6d6f3e0ad50c0795645dd7ba7668616cea8",
+    sha256: "c7931c59e4ff495de1265542ee39fdb9b2e9b71b5ffea506fe2c67b01845d7de",
   },
   "legacy/comparison/full-with-context": {
     maxTokens: 2000,
-    sha256: "6c53f9672730269c36e6e742fa34e4983056de488cd89fb5c1e6ad0b257cdb6d",
+    sha256: "bc3b575f3e85f708af8fce64cba91282d15ab17ef80f7a2e7d5d9b6cf93ddb50",
   },
   "legacy/comparison/sparse": {
     maxTokens: 2000,
-    sha256: "f8a32837a84fc741dc0727db1f1d1703e057d746b6264eeac9d11cf2c02cd975",
+    sha256: "3d4770d99a5b9c89b68ab91e23d29867d04d59e0aa1fb8db76e87eb1feadfd00",
   },
   "legacy/comparison/readme": {
     maxTokens: 2000,
-    sha256: "975faacbfcf57fd9b22234f0f2a097d7f469b848f33a45e09ea83eb418fe6570",
+    sha256: "e9dfad92fb14ccb6b03de02e1ec1f694fb16061efbed2580c3aeed81deff6ea6",
   },
   "legacy/summary/full": {
     maxTokens: 1500,
-    sha256: "645299e272c20ef3661db73a4dfa6eaeee52199065af512295075454dbb6fb6a",
+    sha256: "4afbcf883beed0f3db4862357247239bd0702a039e8bab71709cc46b517b1784",
   },
   "legacy/summary/with-context": {
     maxTokens: 1500,
-    sha256: "d4f530208fcf34316bf27f57d047fac857a4ed94a52b41ee7b0e8a0a721cdc26",
+    sha256: "4a23b2791cac52ae5accafbafc7d13a8fb6686fa72e69fa5408b8af8842e8235",
   },
   "legacy/summary/sparse": {
     maxTokens: 1500,
-    sha256: "76589583efd0dec394714813a2a05199b90c725f63ee0e367dd6d78d8e7c83d4",
+    sha256: "a3a1c598ec0ea046578aa87f7c65eee16b8fc7ff0f99e2c638f81085684f6c2e",
   },
   "legacy/category/full": {
     maxTokens: 600,
-    sha256: "9c58b7246377451c937bf5bf2722d4aadff51b61f881ed9073b2d9f0cd2be428",
+    sha256: "c2af95f4748c4f75b4fe0a726e1896a70e63348f39459f09bec38b1620550d6b",
   },
   "legacy/category/with-context": {
     maxTokens: 600,
-    sha256: "93cdf082d11f9c8f7be562902b115da7d38502ceb4e8c6d835f91c76df71fd3d",
+    sha256: "d2fa9387a29ec448fe49fbf2aa1f8139e9238efcea0b494402288247f0694ffe",
   },
   "legacy/shape-correction/comparison": {
     maxTokens: 2000,
-    sha256: "a5c81ff483a9a40611ddac24c5e92b83f828e902d5cca6cde08e54afc83b9c53",
+    sha256: "972b61b179fd3872e4eb0fbf06e17dd3b055506b06d94036cfd74724cd8b15f8",
   },
   "legacy/shape-correction/summary": {
     maxTokens: 1500,
-    sha256: "d4392c17ca39472793dd1065adfb6f9cfbede52cc5bf1f3a187759995ccd1825",
+    sha256: "afac8889cf31f4e4e802b368571fd32c2707f0f084e734a53d21a270ca7417a6",
   },
   "legacy/shape-correction/category": {
     maxTokens: 600,
-    sha256: "c8ca8e3810731d618248ec8684ecfbd9abb5588a075a90d8bdde735c81d91473",
+    sha256: "43587cb36c32a99d7694c1991186aaf0b4c362ffda580b4999fe5e03b970eb33",
   },
   "evaluation/mixed-categories": {
     maxTokens: 600,

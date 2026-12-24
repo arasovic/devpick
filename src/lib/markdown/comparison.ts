@@ -41,13 +41,11 @@ export function renderComparisonMarkdown(comparison: ComparisonPageData): string
       "",
       "## Criteria",
       "",
-      `| Criterion | ${tableCell(packageA.name)} | ${tableCell(packageB.name)} | Winner |`,
-      "|---|---|---|---|"
+      `| Criterion | ${tableCell(packageA.name)} | ${tableCell(packageB.name)} |`,
+      "|---|---|---|"
     );
     for (const [name, criterion] of criteriaEntries) {
-      lines.push(
-        `| ${tableCell(name)} | ${tableCell(criterion.a)} | ${tableCell(criterion.b)} | ${tableCell(winnerLabel(criterion.winner, packageA.name, packageB.name))} |`
-      );
+      lines.push(`| ${tableCell(name)} | ${tableCell(criterion.a)} | ${tableCell(criterion.b)} |`);
     }
   }
 
@@ -82,10 +80,4 @@ function bundleSize(pkg: PackageWithStats): string {
 
 function status(pkg: PackageWithStats): string {
   return getPackageStatusFromStats(pkg).toUpperCase();
-}
-
-function winnerLabel(winner: "a" | "b" | "tie", packageA: string, packageB: string): string {
-  if (winner === "a") return packageA;
-  if (winner === "b") return packageB;
-  return "Tie";
 }

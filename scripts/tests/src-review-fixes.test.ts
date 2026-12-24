@@ -82,7 +82,7 @@ const publishSized = makePackage({
 const comparisonMarkdown = renderComparisonMarkdown({
   slug: "alpha-vs-beta",
   verdictText: "Pick alpha.",
-  criteria: null,
+  criteria: { API: { a: "Small", b: "Large" } },
   packageA: publishSized,
   packageB: installSized,
   generatedAt: null,
@@ -90,6 +90,10 @@ const comparisonMarkdown = renderComparisonMarkdown({
 });
 assert.match(comparisonMarkdown, /\*\*beta\*\*:\n\n- Large apps\n- Teams/);
 assert.match(comparisonMarkdown, /\*\*alpha\*\*: Alpha summary\./);
+assert.match(
+  comparisonMarkdown,
+  /\| Criterion \| alpha \| beta \|\n\|---\|---\|---\|\n\| API \| Small \| Large \|\n/
+);
 assert.match(
   comparisonMarkdown,
   /\| Bundle size \| 50\.0 kB \(Publish Size\) \| 466\.0 MB \(Install Size\) \|/

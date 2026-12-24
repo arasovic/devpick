@@ -52,7 +52,6 @@ export const comparisonContentSchema = z.object({
     z.object({
       a: z.string(),
       b: z.string(),
-      winner: z.enum(["a", "b", "tie"]),
     })
   ),
 });

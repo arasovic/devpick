@@ -5,7 +5,10 @@ import {
   costForTokens,
   estimateInputTokens,
   exceedsCostCap,
+  generateWithCorrection,
+  ModelCallError,
   parseModelBakeoffOptions,
+  type BakeoffPrompt,
 } from "../lib/ai/model-bakeoff";
 
 const harness = "scripts/tests/ai-model-bakeoff.test.ts";
@@ -16,7 +19,7 @@ assert.deepEqual(parseModelBakeoffOptions([]), {
   models: ["openai/gpt-6-luna"],
   tasks: undefined,
   mode: "legacy",
-  variant: "metadata",
+  variant: "readme",
   outFile: undefined,
 });
 assert.deepEqual(
@@ -27,7 +30,7 @@ assert.deepEqual(
     "--models=openai/gpt-6-luna, deepseek/deepseek-v4.1-flash,",
     "--tasks=winston, logging",
     "--mode=classification",
-    "--variant=readme",
+    "--variant=knowledge",
     "--out=samples.json",
   ]),
   {
@@ -36,7 +39,7 @@ assert.deepEqual(
     models: ["openai/gpt-6-luna", "deepseek/deepseek-v4.1-flash"],
     tasks: ["winston", "logging"],
     mode: "classification",
-    variant: "readme",
+    variant: "knowledge",
     outFile: "samples.json",
   }
 );
@@ -50,9 +53,9 @@ for (const mode of ["grounded", ""]) {
     message: `--mode must be legacy or classification, got ${mode}`,
   });
 }
-for (const variant of ["both", ""]) {
+for (const variant of ["metadata", "both", ""]) {
   assert.throws(() => parseModelBakeoffOptions(["--yes", `--variant=${variant}`]), {
-    message: `--variant must be metadata or readme, got ${variant}`,
+    message: `--variant must be readme or knowledge, got ${variant}`,
   });
 }
 assert.throws(() => parseModelBakeoffOptions(["--yes", "--out="]), {
@@ -90,6 +93,96 @@ assert.throws(
   /Missing bake-off pricing for openai\/unpriced/
 );
 
+const prompt: BakeoffPrompt = { system: "SYSTEM", user: "ORIGINAL", maxTokens: 10 };
+const usage = { cost: 0.01, promptTokens: 100, completionTokens: 20 };
+const requireValid = (data: object) => {
+  const violations = "valid" in data ? [] : ["summary is missing"];
+  return { valid: violations.length === 0, violations };
+};
+
+function fakeCalls(...responses: Array<object | Error>) {
+  const prompts: BakeoffPrompt[] = [];
+  const call = async (sent: BakeoffPrompt) => {
+    prompts.push(sent);
+    const response = responses[prompts.length - 1];
+    if (response instanceof Error) throw response;
+    return { ...usage, data: response, finishReason: "stop" };
+  };
+  return { prompts, call };
+}
+
+const affordable = () => true;
+
+async function testCorrectionFlow() {
+  const passing = fakeCalls({ valid: 1 });
+  assert.deepEqual(await generateWithCorrection(prompt, requireValid, passing.call, affordable), {
+    ...usage,
+    data: { valid: 1 },
+    violations: [],
+    corrected: false,
+    firstViolations: [],
+  });
+  assert.deepEqual(passing.prompts, [prompt]);
+
+  const repaired = fakeCalls({ text: "bad" }, { valid: 2 });
+  assert.deepEqual(await generateWithCorrection(prompt, requireValid, repaired.call, affordable), {
+    cost: 0.02,
+    promptTokens: 200,
+    completionTokens: 40,
+    data: { valid: 2 },
+    violations: [],
+    corrected: true,
+    firstViolations: ["summary is missing"],
+  });
+  assert.equal(repaired.prompts.length, 2);
+  assert.equal(repaired.prompts[1].system, "SYSTEM");
+  assert.match(repaired.prompts[1].user, /^ORIGINAL\n[\s\S]*- summary is missing/);
+
+  const stillBad = fakeCalls({ text: "bad" }, { text: "worse" });
+  const failed = await generateWithCorrection(prompt, requireValid, stillBad.call, affordable);
+  assert.equal(stillBad.prompts.length, 2);
+  assert.deepEqual(failed.data, { text: "worse" });
+  assert.deepEqual(failed.violations, ["summary is missing"]);
+
+  const capped = fakeCalls({ text: "bad" });
+  const capChecks: Array<{ longer: boolean; spent: number }> = [];
+  const skipped = await generateWithCorrection(prompt, requireValid, capped.call, (next, spent) => {
+    capChecks.push({ longer: next.user.length > prompt.user.length, spent });
+    return false;
+  });
+  assert.equal(capped.prompts.length, 1);
+  assert.deepEqual(capChecks, [{ longer: true, spent: 0.01 }]);
+  assert.deepEqual(skipped, {
+    ...usage,
+    data: { text: "bad" },
+    violations: ["summary is missing"],
+    corrected: false,
+    firstViolations: ["summary is missing"],
+  });
+
+  const broken = fakeCalls({ text: "bad" }, new ModelCallError("Empty model response", usage));
+  const charged = await generateWithCorrection(prompt, requireValid, broken.call, affordable);
+  assert.equal(charged.cost, 0.02);
+  assert.equal(charged.promptTokens, 200);
+  assert.equal(charged.corrected, true);
+  assert.deepEqual(charged.data, { text: "bad" });
+  assert.deepEqual(charged.violations, [
+    "summary is missing",
+    "Correction call failed: Empty model response",
+  ]);
+
+  const firstCallFails = fakeCalls(new ModelCallError("Empty model response", usage));
+  await assert.rejects(
+    generateWithCorrection(prompt, requireValid, firstCallFails.call, affordable),
+    { name: "ModelCallError", usage }
+  );
+}
+
+testCorrectionFlow().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
+
 function runWithoutCredentials(...args: string[]) {
   return spawnSync(process.execPath, ["--import", "tsx", harness, ...args], {
     encoding: "utf8",
@@ -107,7 +200,7 @@ assert.equal(unknownMode.stderr, "--mode must be legacy or classification, got g
 
 const unknownVariant = runWithoutCredentials("--yes", "--variant=both");
 assert.equal(unknownVariant.status, 1);
-assert.equal(unknownVariant.stderr, "--variant must be metadata or readme, got both\n");
+assert.equal(unknownVariant.stderr, "--variant must be readme or knowledge, got both\n");
 
 const unknownArgument = runWithoutCredentials("--yes", "--varaint=readme");
 assert.equal(unknownArgument.status, 1);
@@ -116,15 +209,15 @@ assert.equal(unknownArgument.stderr, "Unknown argument: --varaint=readme\n");
 const source = readFileSync(harness, "utf8");
 assert.match(
   source,
-  /if \(exceedsCostCap\(model, task, spent, options\.maxCost\)\) \{[\s\S]*?continue;[\s\S]*?await runTask\(client, model, task\)/
+  /if \(exceedsCostCap\(model, task, spent, options\.maxCost\)\) \{[\s\S]*?continue;[\s\S]*?await runTask\(client, model, task, spent\)/
 );
 assert.match(source, /spent \+= result\.cost/);
-assert.match(source, /spent \+= error\.cost/);
+assert.match(source, /exceedsCostCap\(model, prompt, spent \+ firstCost, options\.maxCost\)/);
 assert.match(source, /timeout: 45_000/);
 assert.match(source, /maxRetries: 0/);
 assert.match(
   source,
-  /results\.push\(\{\s+model,\s+label: task\.label,\s+kind: task\.kind,\s+pass: false,/
+  /\{ \.\.\.error\.usage, pass: false, firstPass: false, details: error\.message \}/
 );
 assert.match(source, /\.\.\.\(effort \? \{ reasoning: \{ effort \} \} : \{\}\)/);
 assert.match(source, /reasoning_tokens/);
