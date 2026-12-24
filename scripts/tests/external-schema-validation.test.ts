@@ -86,6 +86,42 @@ assert.deepEqual(
 
 assert.equal(parseNpmRegistryPackage({ version: "2.0.5", deprecated: false }).deprecated, null);
 
+for (const [description, expected] of [
+  [
+    "[![Radix Themes Logo](https://radix-ui.com/social/themes.png)](https://radix-ui.com/themes)",
+    null,
+  ],
+  [
+    "[![NPM Downloads](https://img.shields.io/npm/dw/%40google%2Fgenai)](https://www.npmjs.com/package/@google/genai) [![Node Current](https://img.shields.io/node/v/%40google%2Fgenai)](https://www.npmjs.com/package/@google/genai)",
+    null,
+  ],
+  [
+    '<p align="center">   <a href="https://heroicons.com" target="_blank">     <picture>       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/tailwindlabs/heroicons/HEAD/.github/logo-dark.svg">       <source media="(pref',
+    null,
+  ],
+  [
+    '<p align="center">   <h1 align="center">Turso Serverless Driver for JavaScript</h1> </p>',
+    "Turso Serverless Driver for JavaScript",
+  ],
+  [
+    "Learn more: [docs.uploadthing.com](https://docs.uploadthing.com)",
+    "Learn more: docs.uploadthing.com",
+  ],
+  ["> Simple styling in React.", "Simple styling in React."],
+  [
+    "Build high-performance animations that work in **every** major browser.",
+    "Build high-performance animations that work in every major browser.",
+  ],
+  [
+    "Middleware for handling `multipart/form-data`.",
+    "Middleware for handling multipart/form-data.",
+  ],
+  ["# Title", "Title"],
+  ["#1 parser for a < b & c * snake_case", "#1 parser for a < b & c * snake_case"],
+]) {
+  assert.equal(parseNpmRegistryPackage({ version: "1.0.0", description }).description, expected);
+}
+
 assert.throws(() => parseNpmRegistryPackage([]), /npm registry package schema invalid/);
 assert.throws(() => parseNpmRegistryPackage({ version: 123 }), /schema invalid/);
 assert.throws(
