@@ -310,23 +310,23 @@ const expected: Record<string, { maxTokens: number; sha256: string }> = {
   },
   "legacy/comparison/swapped-unequal-forks": {
     maxTokens: 2000,
-    sha256: "5e8f77018f4af5d97ed1e0be85b492209b840d10dcea4300ab1d9431d15310a4",
+    sha256: "9992790f7d2e4499850a0a17f4db1c46bbef7f253c763381203534355c4d4f3d",
   },
   "legacy/comparison/full": {
     maxTokens: 2000,
-    sha256: "dcf33864803a2c937bb652b181cfd477bf5f7316263a54bdd93aac57f5d42686",
+    sha256: "c5a1c225c511279e50452b9ae65f107a03459f92029baada484e0a73ec2dfd97",
   },
   "legacy/comparison/full-with-context": {
     maxTokens: 2000,
-    sha256: "f81f49305bd1271abfa9196e1e9960e1f686a296eccea7cddcb2989805021761",
+    sha256: "406a502836799519b0308c49b85d7b601d8c947be96e3bffaa331c54253cac5d",
   },
   "legacy/comparison/sparse": {
     maxTokens: 2000,
-    sha256: "cccd871c740fc8848996faa48c1607b3ab2941e07e00b219b1591a6e05fce2ac",
+    sha256: "f92c19aeea1a64523c3a5cffa2337c8ca2c2dc7446126e7fa7959b963a5b1b2f",
   },
   "legacy/comparison/readme": {
     maxTokens: 2000,
-    sha256: "73e97c32510f33607ad2d168ac213636a3cc4d175b12a48f6fbaad9fc46e9177",
+    sha256: "3c9faf6e8cd9757c6d1cecc8ea1f4bf6a0bf60affdd0c9f487ae536b1fece9af",
   },
   "legacy/summary/full": {
     maxTokens: 1500,
@@ -350,7 +350,7 @@ const expected: Record<string, { maxTokens: number; sha256: string }> = {
   },
   "legacy/shape-correction/comparison": {
     maxTokens: 2000,
-    sha256: "ac7fe95784710cfcd285982d39a2150a8ae7516a6352651da19b08ece24e9b63",
+    sha256: "b198c7d9f0de27072641222431e1ad6e950a82a38451f19fad01e6d30c33cb4c",
   },
   "legacy/shape-correction/summary": {
     maxTokens: 1500,
