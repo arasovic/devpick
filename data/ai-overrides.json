@@ -108,11 +108,17 @@
     "lexical": {
       "context": "The core of lexical works without a framework and with any UI framework. Official React bindings are in the separate @lexical/react package."
     },
+    "@clerk/nextjs": {
+      "context": "Clerk, the service behind `@clerk/nextjs`, also offers sign-in without a password by email code or email link, and sign-in with social accounts such as Google."
+    },
+    "multer": {
+      "context": "multer can also restrict uploads: `fileFilter` accepts or refuses a file, for example by its type or name, and `limits` sets the maximum file size and number of files."
+    },
     "cypress": {
       "context": "Cypress can write test results with any reporter built for Mocha, including the built-in TAP reporter of Mocha."
     },
     "@remix-run/react": {
-      "context": "`@remix-run/react` is the React package of the earlier Remix framework. It needs React and exports components and hooks such as `Links`, `Form`, `Outlet` and `useLoaderData`. The current `remix` package is a different framework with its own UI components, and it does not use `@remix-run/react`. The Remix team continues the React framework in React Router. Describe only the React package."
+      "context": "`@remix-run/react` holds the React components and hooks of Remix, such as `Links`, `Form`, `Outlet` and `useLoaderData`, and needs React. The Remix team continues this React framework in React Router. A newer Remix framework without React does not use this package, so do not describe that framework here."
     },
     "@builder.io/qwik": {
       "context": "The next generation of Qwik is published under a different package name, `@qwik.dev/core`. Describe only `@builder.io/qwik` and do not call it a beta."

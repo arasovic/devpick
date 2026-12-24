@@ -159,8 +159,6 @@ for (const sentence of [
   "It runs on Node.js 18, Node.js 14.18.0 and Node.js version 20.",
   "It is the Node.js SDK for the Auth0 Management API v2.",
   "It calls Blogger through the Blogger v3 client.",
-  "It sends mail through the SendGrid v3 API.",
-  "It sends messages with the v3 Web API.",
   "It is built on V8 and tuned for v8 inlining.",
   "The server listens on 127.0.0.1.",
 ]) {

@@ -103,7 +103,7 @@ const platformVersion = String.raw`(?<!\b(?:APIs?|AWS|HTTP|Manifest|Node(?:\.js)
 const sizeOrVersionPattern = new RegExp(
   [
     String.raw`\b\d[\d.,]*\s?(?:[KMG]i?B|(?:kilo|mega|giga)?bytes?)\b`,
-    String.raw`${platformVersion}(?<![\w./-])v(?!8\b)\d[\d.]*\b(?!\s+(?:(?:Web\s+)?API|client|endpoints?|signatures?)\b)`,
+    String.raw`${platformVersion}(?<![\w./-])v(?!8\b)\d[\d.]*\b(?!\s+(?:client|endpoints?|signatures?)\b)`,
     String.raw`${platformVersion}\bversions?\s+v?\d[\d.]*`,
     String.raw`${platformVersion}(?<![\d.])\d+\.\d+\.\d+(?!\.?\d)`,
   ].join("|"),
