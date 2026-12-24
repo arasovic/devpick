@@ -101,6 +101,9 @@
     "clerk-nextjs-vs-next-auth": {
       "context": "Both @clerk/nextjs and next-auth offer sign-in with social accounts and sign-in without a password by email."
     },
+    "eslint-vs-rslint-core": {
+      "context": "Both eslint and @rslint/core use a flat config, can run third-party ESLint plugins and can apply type-aware rules to TypeScript code. eslint needs a separate parser and plugin for TypeScript."
+    },
     "got-vs-superagent": {
       "context": "Both got and superagent have built-in retries and timeouts, support streams, and can send HTTP/2 requests in Node.js when the app turns this on."
     },
