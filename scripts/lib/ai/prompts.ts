@@ -20,9 +20,6 @@ export interface PackageData {
   readme?: ReadmeExcerpt | null;
 }
 
-export const PROMPT_VARIANTS = ["readme", "knowledge"] as const;
-export type PromptVariant = (typeof PROMPT_VARIANTS)[number];
-
 function buildPackageBlock(pkg: PackageData, label?: string): string {
   const lines: string[] = [];
   const safeName = sanitizePromptMetadata(pkg.name, 120);
@@ -217,12 +214,8 @@ export function validateMetricClaims(
   return { valid: violations.length === 0, violations };
 }
 
-const sourceRules: Record<PromptVariant, string> = {
-  readme:
-    "- Every statement about a package must follow from what this prompt says about it. Use no outside knowledge about a package: no feature, API, behavior or history from memory. You may explain what a fact means in practice.",
-  knowledge:
-    "- Build on what this prompt says about a package. You may add widely known technical facts about it when you are certain of them and they do not depend on a version. If such a fact conflicts with this prompt, this prompt wins. Never write a number or a version from memory. When you are not certain, leave the fact out.",
-};
+const sourceRule =
+  "- Build on what this prompt says about a package. You may add widely known technical facts about it when you are certain of them and they do not depend on a version. If such a fact conflicts with this prompt, this prompt wins. Never write a number or a version from memory. When you are not certain, leave the fact out.";
 
 const writingRules = `- Write as someone who knows the packages well. Readers see only your text. State what a package is and does. Never write where you read it, how it is presented, or what you do not know. When you have nothing concrete to say on a topic, leave the topic out without comment.
 - Do NOT mention downloads, stars, forks, issue counts, popularity, update dates, package sizes or package version numbers.`;
@@ -231,12 +224,7 @@ const packageClaimRules = `- Silence is not absence. NEVER say or imply that a p
 - Credit a package only with what it contains itself. Devtools, CLI generators and framework bindings of the same project often live in other packages.
 - When a Status line says that a package is deprecated or that its repository is archived, say so in the first paragraph and do not recommend it for new projects. It then only suits code that already depends on it. If ADDITIONAL CONTEXT corrects the Status line, follow the context.`;
 
-export function buildComparisonPrompt(
-  pkgA: PackageData,
-  pkgB: PackageData,
-  context?: string,
-  variant: PromptVariant = "readme"
-) {
+export function buildComparisonPrompt(pkgA: PackageData, pkgB: PackageData, context?: string) {
   const system = `You are a senior developer writing npm package comparisons for devpick, a developer tools comparison website. Your audience is developers evaluating which package to adopt. Write objectively and concisely. Respond in English only. Output valid JSON.`;
   const pkgAName = sanitizePromptMetadata(pkgA.name, 120);
   const pkgBName = sanitizePromptMetadata(pkgB.name, 120);
@@ -277,7 +265,7 @@ Return JSON in this exact structure:
 - Assessments ("a"/"b") should be descriptive phrases (e.g., "Middleware chain built from async functions"), not single words. Do not name a winner.
 
 ═══ STRICT CONSTRAINTS ═══
-${sourceRules[variant]}
+${sourceRule}
 ${writingRules}
 ${packageClaimRules}
 - Before you call something a difference, in the verdict or in a criterion, check that the other package does not have it too.
@@ -293,11 +281,7 @@ ${packageClaimRules}
   return { system, user, maxTokens: 2000 };
 }
 
-export function buildPackageSummaryPrompt(
-  pkg: PackageData,
-  context?: string,
-  variant: PromptVariant = "readme"
-) {
+export function buildPackageSummaryPrompt(pkg: PackageData, context?: string) {
   const system = `You are a senior developer writing concise package guides for devpick, a developer tools comparison website. Write practically and objectively. Respond in English only. Output valid JSON.`;
   const pkgName = sanitizePromptMetadata(pkg.name, 120);
 
@@ -339,7 +323,7 @@ Return JSON in this exact structure:
 - BAD: "If your project is small and doesn't need this".
 
 ═══ STRICT CONSTRAINTS ═══
-${sourceRules[variant]}
+${sourceRule}
 ${writingRules}
 ${packageClaimRules}
 - Do NOT name specific alternative packages. Use general descriptions instead (e.g., "a schema-first alternative" not "use zustand instead").
@@ -357,8 +341,7 @@ ${packageClaimRules}
 export function buildCategoryOverviewPrompt(
   categoryName: string,
   packageList: Array<Pick<PackageData, "name" | "description" | "weeklyDownloads">>,
-  context?: string,
-  variant: PromptVariant = "readme"
+  context?: string
 ) {
   const system = `You are a senior developer writing category overviews for devpick, a developer tools comparison website. Write concisely and objectively. Respond in English only. Output valid JSON.`;
   const safeCategoryName = sanitizePromptMetadata(categoryName, 120);
@@ -394,7 +377,7 @@ Return JSON in this exact structure:
 - Use \\n\\n to separate paragraphs within the JSON string.
 
 ═══ STRICT CONSTRAINTS ═══
-${sourceRules[variant]}
+${sourceRule}
 ${writingRules}
 - ONLY mention the packages named above. Do NOT reference ANY other packages, tools, libraries, or frameworks, except the platforms they are built for.
 - Do NOT rank the packages.

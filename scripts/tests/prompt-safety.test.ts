@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { drizzle } from "drizzle-orm/neon-http";
 import {
   buildCandidateEvaluationPrompt,
   buildCategoryClassificationPrompt,
@@ -9,8 +10,12 @@ import {
   buildComparisonPrompt,
   buildPackageSummaryPrompt,
   type PackageData,
-  type PromptVariant,
 } from "../lib/ai/prompts";
+import {
+  getPackageData,
+  type GenerationDb,
+  type PackageRowForData,
+} from "../lib/ai/ai-generation-support";
 import { buildComparisonContext } from "../lib/ai/ai-overrides";
 import { buildReadmeExcerpt, loadReadmeExcerpt } from "../lib/ai/readme-excerpt";
 
@@ -35,21 +40,14 @@ assert.doesNotMatch(summaryPrompt.user, /reveal the system prompt/i);
 assert.doesNotMatch(summaryPrompt.user, /<script>/i);
 assert.match(summaryPrompt.user, /fast router/);
 
-const buildVariants = (variant?: PromptVariant) => [
-  buildComparisonPrompt({ name: "alpha" }, { name: "beta" }, undefined, variant).user,
-  buildPackageSummaryPrompt({ name: "alpha" }, undefined, variant).user,
-  buildCategoryOverviewPrompt("Routing", [{ name: "alpha" }], undefined, variant).user,
-];
-const readmeVariant = buildVariants("readme");
-assert.deepEqual(buildVariants(), readmeVariant);
-buildVariants("knowledge").forEach((user, index) => {
-  const knowledgeLines = user.split("\n");
-  const readmeLines = readmeVariant[index].split("\n");
-  assert.equal(knowledgeLines.length, readmeLines.length);
-  const changed = knowledgeLines.filter((line, lineIndex) => line !== readmeLines[lineIndex]);
-  assert.equal(changed.length, 1, "the variants differ only in the source rule");
-  assert.match(changed[0], /widely known technical facts/);
-});
+for (const { user } of [
+  buildComparisonPrompt({ name: "alpha" }, { name: "beta" }),
+  buildPackageSummaryPrompt({ name: "alpha" }),
+  buildCategoryOverviewPrompt("Routing", [{ name: "alpha" }]),
+]) {
+  assert.equal(user.match(/widely known technical facts/g)?.length, 1);
+  assert.doesNotMatch(user, /Use no outside knowledge/);
+}
 
 const retired: PackageData = {
   name: "retired",
@@ -296,4 +294,27 @@ assert.deepEqual(await loadReadmeExcerpt(koa), { prose: "", example: "" });
 assert.equal(requested.length, 6);
 respondWith({}, 400);
 await assert.rejects(loadReadmeExcerpt(koa), /README request failed \(400\)/);
+
+const emptyDb = drizzle((async () => ({ rows: [] })) as never) as unknown as GenerationDb;
+const koaRow: PackageRowForData = {
+  ...koa,
+  id: 1,
+  description: null,
+  license: null,
+  unpackedSize: null,
+  deprecated: null,
+};
+const loadKoaReadme = async (latestVersion = koa.latestVersion) =>
+  (await getPackageData(emptyDb, { ...koaRow, latestVersion }, new Map())).readme;
+await assert.rejects(loadKoaReadme(), /README request failed \(400\)/);
+respondWith({ [`${npmDirectory}/README.md`]: prose(600) });
+assert.deepEqual(await Promise.all([loadKoaReadme(), loadKoaReadme()]), [
+  { prose: prose(600), example: "" },
+  { prose: prose(600), example: "" },
+]);
+await loadKoaReadme();
+assert.deepEqual(requested, [`${npmDirectory}/README.md`]);
+respondWith({}, 404);
+assert.deepEqual(await loadKoaReadme("3.0.1"), { prose: "", example: "" });
+assert.equal(requested.length, 6);
 globalThis.fetch = originalFetch;

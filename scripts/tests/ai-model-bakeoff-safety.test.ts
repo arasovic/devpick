@@ -20,7 +20,6 @@ assert.deepEqual(parseModelBakeoffOptions([]), {
   models: ["openai/gpt-6-luna"],
   tasks: undefined,
   mode: "legacy",
-  variant: "readme",
   effort: "none",
   outFile: undefined,
 });
@@ -32,7 +31,6 @@ assert.deepEqual(
     "--models=openai/gpt-6-luna, deepseek/deepseek-v4.1-flash,",
     "--tasks=winston, logging",
     "--mode=classification",
-    "--variant=knowledge",
     "--effort=medium",
     "--out=samples.json",
   ]),
@@ -42,7 +40,6 @@ assert.deepEqual(
     models: ["openai/gpt-6-luna", "deepseek/deepseek-v4.1-flash"],
     tasks: ["winston", "logging"],
     mode: "classification",
-    variant: "knowledge",
     effort: "medium",
     outFile: "samples.json",
   }
@@ -57,18 +54,20 @@ for (const mode of ["grounded", ""]) {
     message: `--mode must be legacy or classification, got ${mode}`,
   });
 }
-for (const variant of ["metadata", "both", ""]) {
-  assert.throws(() => parseModelBakeoffOptions(["--yes", `--variant=${variant}`]), {
-    message: `--variant must be readme or knowledge, got ${variant}`,
-  });
-}
 assert.throws(() => parseModelBakeoffOptions(["--yes", "--effort=max"]), {
   message: "--effort must be none, low, medium, high, got max",
 });
 assert.throws(() => parseModelBakeoffOptions(["--yes", "--out="]), {
   message: "--out needs a file path",
 });
-for (const arg of ["--varaint=readme", "--variant", "--max-cost", "--yes=1", "--dry-run", "yes"]) {
+for (const arg of [
+  "--variant=knowledge",
+  "--efort=low",
+  "--max-cost",
+  "--yes=1",
+  "--dry-run",
+  "yes",
+]) {
   assert.throws(() => parseModelBakeoffOptions(["--yes", arg]), {
     message: `Unknown argument: ${arg}`,
   });
@@ -199,13 +198,9 @@ const unknownMode = runWithoutCredentials("--yes", "--mode=grounded");
 assert.equal(unknownMode.status, 1);
 assert.equal(unknownMode.stderr, "--mode must be legacy or classification, got grounded\n");
 
-const unknownVariant = runWithoutCredentials("--yes", "--variant=both");
-assert.equal(unknownVariant.status, 1);
-assert.equal(unknownVariant.stderr, "--variant must be readme or knowledge, got both\n");
-
-const unknownArgument = runWithoutCredentials("--yes", "--varaint=readme");
+const unknownArgument = runWithoutCredentials("--yes", "--variant=knowledge");
 assert.equal(unknownArgument.status, 1);
-assert.equal(unknownArgument.stderr, "Unknown argument: --varaint=readme\n");
+assert.equal(unknownArgument.stderr, "Unknown argument: --variant=knowledge\n");
 
 const source = readFileSync(harness, "utf8");
 assert.match(

@@ -17,7 +17,6 @@ import {
   buildPackageSummaryPrompt,
   type PackageData,
 } from "../lib/ai/prompts";
-import { loadReadmeExcerpt, type ReadmeSource } from "../lib/ai/readme-excerpt";
 import {
   categoryClassificationSchema,
   categoryOverviewSchema,
@@ -191,15 +190,14 @@ function parseJson<T>(raw: string): T {
 }
 
 async function loadPackageData(
-  row: PackageRowForData & ReadmeSource,
+  row: PackageRowForData,
   weeklyDownloads: Map<number, number>
 ): Promise<PackageData> {
   const data = await getPackageData(db, row, weeklyDownloads);
-  const readme = await loadReadmeExcerpt(row);
   out(
-    `README ${readme.wholeProject ? "github" : "npm"} prose=${readme.prose.length} example=${readme.example.length} ${data.name}`
+    `README ${data.readme?.wholeProject ? "github" : "npm"} prose=${data.readme?.prose.length} example=${data.readme?.example.length} ${data.name}`
   );
-  return { ...data, readme };
+  return data;
 }
 
 async function buildComparisonTask(slug: string): Promise<PromptTask> {
@@ -221,7 +219,7 @@ async function buildComparisonTask(slug: string): Promise<PromptTask> {
     pkgBContext ? `About ${pkgBRow.name}: ${pkgBContext}` : undefined,
     getComparisonOverride(slug)?.context
   );
-  const prompt = buildComparisonPrompt(packageA, packageB, context, options.variant);
+  const prompt = buildComparisonPrompt(packageA, packageB, context);
 
   return {
     kind: "comparison",
@@ -237,11 +235,7 @@ async function buildPackageTask(name: string): Promise<PromptTask> {
   if (!pkgRow) throw new Error(`Package not found: ${name}`);
   const weeklyDownloads = await getWeeklyDownloadMap(db, [pkgRow.id]);
   const packageData = await loadPackageData(pkgRow, weeklyDownloads);
-  const prompt = buildPackageSummaryPrompt(
-    packageData,
-    getPackageOverride(name)?.context,
-    options.variant
-  );
+  const prompt = buildPackageSummaryPrompt(packageData, getPackageOverride(name)?.context);
   return { kind: "package", label: name, ...prompt };
 }
 
@@ -267,8 +261,7 @@ async function buildCategoryTask(slug: string): Promise<PromptTask> {
   const prompt = buildCategoryOverviewPrompt(
     cat.name,
     packageList,
-    getCategoryOverride(slug)?.context,
-    options.variant
+    getCategoryOverride(slug)?.context
   );
   return { kind: "category", label: slug, ...prompt };
 }
@@ -510,7 +503,6 @@ function printClassificationBreakdown(results: RecordedResult[]) {
 function writeSamples(results: RecordedResult[], flag: "w" | "wx" = "w") {
   if (!options.outFile) return;
   const samples = results.map(({ model, task, content, ...result }) => ({
-    variant: options.variant,
     effort: options.effort,
     model,
     label: task.label,
@@ -556,7 +548,7 @@ async function main() {
   let spent = 0;
 
   out(
-    `AI model bake-off: ${options.models.length} models, ${tasks.length} tasks, mode=${options.mode}, variant=${options.variant}, effort=${options.effort}, max $${options.maxCost.toFixed(4)}`
+    `AI model bake-off: ${options.models.length} models, ${tasks.length} tasks, mode=${options.mode}, effort=${options.effort}, max $${options.maxCost.toFixed(4)}`
   );
 
   writeSamples(results, "wx");

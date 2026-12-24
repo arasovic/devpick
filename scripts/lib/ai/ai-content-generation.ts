@@ -206,18 +206,18 @@ function estimateTokens(
   catCount: number,
   model: string
 ): { tokens: number; cost: number; minutes: number } {
-  const compInput = compCount * 750;
-  const compOutput = compCount * 2500;
-  const pkgInput = pkgCount * 550;
-  const pkgOutput = pkgCount * 1000;
-  const catInput = catCount * 400;
-  const catOutput = catCount * 400;
+  const compInput = compCount * 2360;
+  const compOutput = compCount * 465;
+  const pkgInput = pkgCount * 1600;
+  const pkgOutput = pkgCount * 395;
+  const catInput = catCount * 540;
+  const catOutput = catCount * 175;
 
   const totalTokens = compInput + compOutput + pkgInput + pkgOutput + catInput + catOutput;
   const cost =
-    estimateCost(compCount * 3000, compCount * 2500, model) +
-    estimateCost(pkgCount * 2200, pkgCount * 1000, model) +
-    estimateCost(catCount * 1600, catCount * 400, model);
+    estimateCost(compInput * 4, compOutput, model) +
+    estimateCost(pkgInput * 4, pkgOutput, model) +
+    estimateCost(catInput * 4, catOutput, model);
 
   const callsPerMinute = 20;
   const totalCalls = compCount + pkgCount + catCount;

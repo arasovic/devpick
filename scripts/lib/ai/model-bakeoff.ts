@@ -1,20 +1,11 @@
 import { buildShapeCorrectionPrompt, type ContentValidationResult } from "./ai-content-shape";
 import { REASONING_EFFORTS, type ReasoningEffort } from "./ai-overrides";
 import { getModelPricing } from "./openai";
-import { PROMPT_VARIANTS, type PromptVariant } from "./prompts";
 
 const DEFAULT_MAX_COST = 0.25;
 const MAX_ALLOWED_COST = 2.0;
 const DEFAULT_MODELS = ["openai/gpt-6-luna"];
-const VALUE_OPTIONS = [
-  "--max-cost",
-  "--models",
-  "--tasks",
-  "--mode",
-  "--variant",
-  "--effort",
-  "--out",
-];
+const VALUE_OPTIONS = ["--max-cost", "--models", "--tasks", "--mode", "--effort", "--out"];
 
 const REASONING_TOKEN_ALLOWANCE = 16_000;
 
@@ -24,7 +15,6 @@ export interface ModelBakeoffOptions {
   models: string[];
   tasks: string[] | undefined;
   mode: "legacy" | "classification";
-  variant: PromptVariant;
   effort: ReasoningEffort;
   outFile: string | undefined;
 }
@@ -49,11 +39,6 @@ export function parseModelBakeoffOptions(args: string[]): ModelBakeoffOptions {
   if (mode !== "legacy" && mode !== "classification") {
     throw new Error(`--mode must be legacy or classification, got ${mode}`);
   }
-  const variantOption = readOption(args, "--variant") ?? "readme";
-  const variant = PROMPT_VARIANTS.find((name) => name === variantOption);
-  if (!variant) {
-    throw new Error(`--variant must be ${PROMPT_VARIANTS.join(" or ")}, got ${variantOption}`);
-  }
   const effortOption = readOption(args, "--effort") ?? "none";
   const effort = REASONING_EFFORTS.find((name) => name === effortOption);
   if (!effort) {
@@ -73,7 +58,6 @@ export function parseModelBakeoffOptions(args: string[]): ModelBakeoffOptions {
       ?.split(",")
       .map((label) => label.trim()),
     mode,
-    variant,
     effort,
     outFile,
   };
