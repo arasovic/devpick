@@ -34,7 +34,6 @@ import {
   getComparisonOverride,
   getPackageOverride,
   mergeContext,
-  type ReasoningEffort,
 } from "../lib/ai/ai-overrides";
 import {
   costForTokens,
@@ -43,6 +42,7 @@ import {
   generateWithCorrection,
   ModelCallError,
   parseModelBakeoffOptions,
+  withReasoningAllowance,
   type BakeoffPrompt,
   type BakeoffResponse,
   type BakeoffUsage,
@@ -50,12 +50,6 @@ import {
 } from "../lib/ai/model-bakeoff";
 
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
-
-const REASONING_EFFORT: Record<string, ReasoningEffort> = {
-  "openai/gpt-6-luna": "none",
-  "anthropic/claude-haiku-5.5": "none",
-  "deepseek/deepseek-v4.1-flash": "none",
-};
 
 const COMPARISON_SAMPLES = [
   "ava-vs-cypress",
@@ -343,7 +337,7 @@ async function callModel(
   prompt: BakeoffPrompt
 ): Promise<BakeoffResponse> {
   const maxTokens = prompt.maxTokens;
-  const effort = REASONING_EFFORT[model];
+  const start = Date.now();
   const response = await client.chat.completions
     .create({
       model,
@@ -353,20 +347,21 @@ async function callModel(
       ],
       response_format: { type: "json_object" },
       max_tokens: maxTokens,
-      ...(effort ? { reasoning: { effort } } : {}),
+      reasoning: { effort: options.effort },
     } as OpenAI.Chat.Completions.ChatCompletionCreateParamsNonStreaming)
     .catch((error: unknown) => {
       throw new ModelCallError(describeRequestError(error));
     });
   const reasoningTokens = response.usage?.completion_tokens_details?.reasoning_tokens ?? 0;
   out(
-    `  ${model} ${label} finish=${response.choices[0]?.finish_reason ?? "-"} out=${response.usage?.completion_tokens ?? "-"} reasoning=${reasoningTokens}`
+    `  ${model} ${label} finish=${response.choices[0]?.finish_reason ?? "-"} out=${response.usage?.completion_tokens ?? "-"} seconds=${((Date.now() - start) / 1000).toFixed(1)} reasoning=${reasoningTokens} billed=${response.usage && "cost" in response.usage ? response.usage.cost : "-"}`
   );
 
   const promptTokens =
     response.usage?.prompt_tokens ?? estimateInputTokens(prompt.system, prompt.user);
   const completionTokens = response.usage?.completion_tokens ?? maxTokens;
-  const cost = costForTokens(model, promptTokens, completionTokens);
+  const billed = (response.usage as { cost?: number } | undefined)?.cost;
+  const cost = billed ?? costForTokens(model, promptTokens, completionTokens);
   const usage = { cost, promptTokens, completionTokens };
   const content = response.choices[0]?.message?.content;
   const finishReason = response.choices[0]?.finish_reason ?? null;
@@ -516,6 +511,7 @@ function writeSamples(results: RecordedResult[], flag: "w" | "wx" = "w") {
   if (!options.outFile) return;
   const samples = results.map(({ model, task, content, ...result }) => ({
     variant: options.variant,
+    effort: options.effort,
     model,
     label: task.label,
     kind: task.kind,
@@ -550,17 +546,17 @@ async function main() {
   const client = new OpenAI({
     apiKey: process.env.OPENROUTER_API_KEY,
     baseURL: OPENROUTER_BASE_URL,
-    timeout: 45_000,
+    timeout: 120_000,
     maxRetries: 0,
   });
-  const tasks = (await buildTasks()).filter(
-    (task) => !options.tasks || options.tasks.includes(task.label)
-  );
+  const tasks = (await buildTasks())
+    .filter((task) => !options.tasks || options.tasks.includes(task.label))
+    .map((task) => withReasoningAllowance(task, options.effort));
   const results: RecordedResult[] = [];
   let spent = 0;
 
   out(
-    `AI model bake-off: ${options.models.length} models, ${tasks.length} tasks, mode=${options.mode}, variant=${options.variant}, max $${options.maxCost.toFixed(4)}`
+    `AI model bake-off: ${options.models.length} models, ${tasks.length} tasks, mode=${options.mode}, variant=${options.variant}, effort=${options.effort}, max $${options.maxCost.toFixed(4)}`
   );
 
   writeSamples(results, "wx");

@@ -1,18 +1,22 @@
 import { buildShapeCorrectionPrompt, type ContentValidationResult } from "./ai-content-shape";
+import { REASONING_EFFORTS, type ReasoningEffort } from "./ai-overrides";
+import { getModelPricing } from "./openai";
 import { PROMPT_VARIANTS, type PromptVariant } from "./prompts";
 
 const DEFAULT_MAX_COST = 0.25;
 const MAX_ALLOWED_COST = 2.0;
 const DEFAULT_MODELS = ["openai/gpt-6-luna"];
-const VALUE_OPTIONS = ["--max-cost", "--models", "--tasks", "--mode", "--variant", "--out"];
+const VALUE_OPTIONS = [
+  "--max-cost",
+  "--models",
+  "--tasks",
+  "--mode",
+  "--variant",
+  "--effort",
+  "--out",
+];
 
-const MODEL_PRICING: Record<string, { input: number; output: number }> = {
-  "google/gemini-2.5-flash-lite": { input: 0.1, output: 0.4 },
-  "openai/gpt-5.6-luna": { input: 0.2, output: 1.2 },
-  "openai/gpt-6-luna": { input: 0.2, output: 1.0 },
-  "anthropic/claude-haiku-5.5": { input: 0.11, output: 0.55 },
-  "deepseek/deepseek-v4.1-flash": { input: 0.6, output: 2.4 },
-};
+const REASONING_TOKEN_ALLOWANCE = 16_000;
 
 export interface ModelBakeoffOptions {
   approved: boolean;
@@ -21,6 +25,7 @@ export interface ModelBakeoffOptions {
   tasks: string[] | undefined;
   mode: "legacy" | "classification";
   variant: PromptVariant;
+  effort: ReasoningEffort;
   outFile: string | undefined;
 }
 
@@ -49,6 +54,11 @@ export function parseModelBakeoffOptions(args: string[]): ModelBakeoffOptions {
   if (!variant) {
     throw new Error(`--variant must be ${PROMPT_VARIANTS.join(" or ")}, got ${variantOption}`);
   }
+  const effortOption = readOption(args, "--effort") ?? "none";
+  const effort = REASONING_EFFORTS.find((name) => name === effortOption);
+  if (!effort) {
+    throw new Error(`--effort must be ${REASONING_EFFORTS.join(", ")}, got ${effortOption}`);
+  }
   const outFile = readOption(args, "--out");
   if (outFile === "") throw new Error("--out needs a file path");
   return {
@@ -64,6 +74,7 @@ export function parseModelBakeoffOptions(args: string[]): ModelBakeoffOptions {
       .map((label) => label.trim()),
     mode,
     variant,
+    effort,
     outFile,
   };
 }
@@ -73,9 +84,16 @@ export function costForTokens(
   promptTokens: number,
   completionTokens: number
 ): number {
-  const pricing = MODEL_PRICING[model];
-  if (!pricing) throw new Error(`Missing bake-off pricing for ${model}`);
-  return (promptTokens * pricing.input + completionTokens * pricing.output) / 1_000_000;
+  const pricing = getModelPricing(model);
+  return promptTokens * pricing.input + completionTokens * pricing.output;
+}
+
+export function withReasoningAllowance<T extends { maxTokens: number }>(
+  prompt: T,
+  effort: ReasoningEffort
+): T {
+  if (effort === "none") return prompt;
+  return { ...prompt, maxTokens: prompt.maxTokens + REASONING_TOKEN_ALLOWANCE };
 }
 
 export function estimateInputTokens(system: string, user: string): number {

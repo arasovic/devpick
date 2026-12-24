@@ -8,6 +8,7 @@ import {
   generateWithCorrection,
   ModelCallError,
   parseModelBakeoffOptions,
+  withReasoningAllowance,
   type BakeoffPrompt,
 } from "../lib/ai/model-bakeoff";
 
@@ -20,6 +21,7 @@ assert.deepEqual(parseModelBakeoffOptions([]), {
   tasks: undefined,
   mode: "legacy",
   variant: "readme",
+  effort: "none",
   outFile: undefined,
 });
 assert.deepEqual(
@@ -31,6 +33,7 @@ assert.deepEqual(
     "--tasks=winston, logging",
     "--mode=classification",
     "--variant=knowledge",
+    "--effort=medium",
     "--out=samples.json",
   ]),
   {
@@ -40,6 +43,7 @@ assert.deepEqual(
     tasks: ["winston", "logging"],
     mode: "classification",
     variant: "knowledge",
+    effort: "medium",
     outFile: "samples.json",
   }
 );
@@ -58,6 +62,9 @@ for (const variant of ["metadata", "both", ""]) {
     message: `--variant must be readme or knowledge, got ${variant}`,
   });
 }
+assert.throws(() => parseModelBakeoffOptions(["--yes", "--effort=max"]), {
+  message: "--effort must be none, low, medium, high, got max",
+});
 assert.throws(() => parseModelBakeoffOptions(["--yes", "--out="]), {
   message: "--out needs a file path",
 });
@@ -67,21 +74,15 @@ for (const arg of ["--varaint=readme", "--variant", "--max-cost", "--yes=1", "--
   });
 }
 
-for (const [model, input, output] of [
-  ["google/gemini-2.5-flash-lite", 0.1, 0.4],
-  ["openai/gpt-5.6-luna", 0.2, 1.2],
-  ["openai/gpt-6-luna", 0.2, 1.0],
-  ["anthropic/claude-haiku-5.5", 0.11, 0.55],
-  ["deepseek/deepseek-v4.1-flash", 0.6, 2.4],
-] as const) {
-  assert.equal(costForTokens(model, 1_000_000, 0), input);
-  assert.equal(costForTokens(model, 0, 1_000_000), output);
-}
+assert.equal(costForTokens("openai/gpt-6-luna", 1_000_000, 0), 0.1);
+assert.equal(costForTokens("openai/gpt-6-luna", 0, 1_000_000), 0.5);
 
 assert.equal(estimateInputTokens("abcde", "fgh"), 2);
 assert.equal(estimateInputTokens("abcde", "fghi"), 3);
 
-const outputOnly = { system: "", user: "", maxTokens: 125_000 };
+const outputOnly = { system: "", user: "", maxTokens: 250_000 };
+assert.equal(withReasoningAllowance(outputOnly, "none"), outputOnly);
+assert.equal(withReasoningAllowance({ maxTokens: 600 }, "medium").maxTokens, 16_600);
 assert.equal(exceedsCostCap("openai/gpt-6-luna", outputOnly, 0.125, 0.25), false);
 assert.equal(exceedsCostCap("openai/gpt-6-luna", outputOnly, 0.126, 0.25), true);
 assert.equal(
@@ -90,7 +91,7 @@ assert.equal(
 );
 assert.throws(
   () => exceedsCostCap("openai/unpriced", outputOnly, 0, 0.25),
-  /Missing bake-off pricing for openai\/unpriced/
+  /Missing pricing for model: openai\/unpriced/
 );
 
 const prompt: BakeoffPrompt = { system: "SYSTEM", user: "ORIGINAL", maxTokens: 10 };
@@ -213,13 +214,13 @@ assert.match(
 );
 assert.match(source, /spent \+= result\.cost/);
 assert.match(source, /exceedsCostCap\(model, prompt, spent \+ firstCost, options\.maxCost\)/);
-assert.match(source, /timeout: 45_000/);
+assert.match(source, /timeout: 120_000/);
 assert.match(source, /maxRetries: 0/);
 assert.match(
   source,
   /\{ \.\.\.error\.usage, pass: false, firstPass: false, details: error\.message \}/
 );
-assert.match(source, /\.\.\.\(effort \? \{ reasoning: \{ effort \} \} : \{\}\)/);
+assert.match(source, /reasoning: \{ effort: options\.effort \}/);
 assert.match(source, /reasoning_tokens/);
 assert.match(source, /violations=\$\{JSON\.stringify\(violations\)\}/);
 assert.match(source, /comparison: comparisonContentSchema/);

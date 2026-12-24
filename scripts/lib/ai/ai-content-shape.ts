@@ -68,10 +68,11 @@ const reported = String.raw`(?:specified|stated|documented|described|detailed|di
 const outsideCondition = String.raw`(?<!\b(?:if|when|whenever|unless|until|while|where|once|that|which|whose)\b[^.;]{0,80})`;
 const sourceLeakPattern = new RegExp(
   [
-    String.raw`(?<!-)\b(?:supplied|provided|available|given|listed|reported|stated)\s+(?:(?:package|npm|registry|gzip|size)\s+)*(?:details|figures?|measurements?|metadata|descriptions?|documentation|excerpts?|facts|topics|snapshot)\b`,
+    String.raw`(?<!-)\b(?:supplied|provided|available|given|listed|reported|stated)\s+(?:(?:package|API|npm|registry|gzip|size)\s+)*(?:details|figures?|measurements?|metadata|descriptions?|documentation|excerpts?|facts|topics|snapshot)\b`,
     String.raw`(?<!-)\b(?:supplied|listed|reported|stated)\s+(?:focus|scope|purpose|evidence|comparison)\b`,
     String.raw`(?<!-)\bsupplied\s+(?:size|version|license|topic|gzip|downloads?|(?:[\w@/.-]+\s+)?material)\b`,
-    String.raw`(?:^|\b(?:the|its|their)\s+|['’]s\s+)stated\b`,
+    String.raw`(?<!-)\b(?:supplied|provided)\s+(?:[\w@/.-]+\s+)?(?:examples?|usage)\b(?!\s+(?:apps?|code|pages?|projects?)\b)`,
+    String.raw`(?:^|\b(?:the|its|their|with)\s+|['’]s\s+)stated\b`,
     String.raw`\b(?:in|from|by|on|beyond|with|per)\s+(?:the\s+)?(?:supplied|provided|available|given)\s+(?:package\s+)?information\b`,
     String.raw`\b(?:in|by)\s+(?:the\s+)?(?:supplied|provided|available)\s+data\b`,
     String.raw`\b(?:supplied|provided|available)\s+(?:(?:package|project|npm|registry)\s+(?:data|information)\b|(?:data|information)\s+${reports}\b)`,
