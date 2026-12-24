@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { rankSeriesAt } from "../../src/components/DownloadChart.tsx";
 
 const chart = readFileSync("src/components/DownloadChart.tsx", "utf8");
 const queries = readFileSync("src/lib/queries.ts", "utf8");
@@ -31,3 +32,21 @@ assert.match(
   /onFocus=\{\(e\) => \{\s*if \(e\.currentTarget\.matches\(":focus-visible"\)\)\s*setHovered/
 );
 assert.match(queries, /\.where\(monthlyDownloadsWindow\)/);
+
+const ranked = rankSeriesAt(
+  [
+    { name: "missing", color: "", data: [{ month: "2026-01-01", downloads: 9 }] },
+    { name: "zero", color: "", data: [{ month: "2026-02-01", downloads: 0 }] },
+    { name: "top", color: "", data: [{ month: "2026-02-01", downloads: 5 }] },
+  ],
+  "2026-02-01"
+);
+assert.deepEqual(
+  ranked.map(({ name, value }) => [name, value]),
+  [
+    ["top", 5],
+    ["zero", 0],
+    ["missing", undefined],
+  ]
+);
+assert.match(chart, /"no data"/);
