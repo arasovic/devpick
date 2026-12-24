@@ -59,7 +59,7 @@ import {
   parseGenerationArgs,
   type GenerationDb,
 } from "./ai-generation-support";
-import { isCategoryContentStale } from "./ai-staleness";
+import { isCategoryContentStale, isTextOutdated, pickExpired } from "./ai-staleness";
 import { emitWarningAnnotation } from "../step-summary";
 
 let db: GenerationDb;
@@ -109,10 +109,16 @@ async function findStaleComparisons() {
         versionB: comparisons.versionB,
         verdictText: comparisons.verdictText,
         aiModel: comparisons.aiModel,
+        generatedAt: comparisons.generatedAt,
       })
       .from(comparisons),
     db
-      .select({ id: packages.id, name: packages.name, latestVersion: packages.latestVersion })
+      .select({
+        id: packages.id,
+        name: packages.name,
+        latestVersion: packages.latestVersion,
+        deprecated: packages.deprecated,
+      })
       .from(packages),
   ]);
   console.info(`  ${rows.length} comparisons, ${allPkgs.length} packages fetched (${elapsed(t)})`);
@@ -125,19 +131,25 @@ async function findStaleComparisons() {
     return !sameModel(row.aiModel, expectedModel);
   };
 
-  const stale = rows.filter(
-    (row) =>
+  const isStale = (row: (typeof rows)[number]) => {
+    const pkgA = packageFor(row.packageAId);
+    const pkgB = packageFor(row.packageBId);
+    return (
       FORCE ||
-      !row.verdictText ||
       isModelStale(row) ||
-      packageFor(row.packageAId)?.latestVersion !== row.versionA ||
-      packageFor(row.packageBId)?.latestVersion !== row.versionB
-  );
+      isTextOutdated(row.verdictText, [
+        { writtenFor: row.versionA, latest: pkgA?.latestVersion, deprecated: pkgA?.deprecated },
+        { writtenFor: row.versionB, latest: pkgB?.latestVersion, deprecated: pkgB?.deprecated },
+      ])
+    );
+  };
+  const stale = rows.filter(isStale);
+  const fresh = rows.filter((row) => !isStale(row));
   const modelStale = stale.filter((row) => row.verdictText && isModelStale(row)).length;
   console.info(
     `  Stale comparisons: ${stale.length}/${rows.length}${modelStale > 0 ? ` (${modelStale} model upgrade)` : ""}`
   );
-  return { stale, total: rows.length };
+  return { stale, fresh, total: rows.length };
 }
 
 async function findStalePackages() {
@@ -145,7 +157,12 @@ async function findStalePackages() {
   console.info("  Fetching packages + AI content...");
   const [allPkgs, existing] = await Promise.all([
     db
-      .select({ id: packages.id, name: packages.name, latestVersion: packages.latestVersion })
+      .select({
+        id: packages.id,
+        name: packages.name,
+        latestVersion: packages.latestVersion,
+        deprecated: packages.deprecated,
+      })
       .from(packages),
     db.select().from(packageAiContent),
   ]);
@@ -162,14 +179,22 @@ async function findStalePackages() {
         modelStale++;
         return true;
       }
-      return pkg.latestVersion !== ai.versionWhenGenerated;
+      return isTextOutdated(ai.summary, [
+        {
+          writtenFor: ai.versionWhenGenerated,
+          latest: pkg.latestVersion,
+          deprecated: pkg.deprecated,
+        },
+      ]);
     })
     .map((pkg) => pkg.id);
+  const staleIds = new Set<number | null>(stale);
+  const fresh = existing.filter((ai) => !staleIds.has(ai.packageId));
 
   console.info(
     `  Stale packages: ${stale.length}/${allPkgs.length}${modelStale > 0 ? ` (${modelStale} model upgrade)` : ""}`
   );
-  return { stale, total: allPkgs.length };
+  return { stale, fresh, total: allPkgs.length };
 }
 
 async function findStaleCategories() {
@@ -608,14 +633,22 @@ export async function runAiContentGeneration() {
   const compResult = await findStaleComparisons();
   const pkgResult = await findStalePackages();
   const catResult = await findStaleCategories();
+  const expired = new Set<object>(
+    pickExpired([...compResult.fresh, ...pkgResult.fresh], Date.now())
+  );
+  console.info(`  Texts to refresh because of their age: ${expired.size}`);
 
-  const filtered = TIER_FILTER
-    ? await filterStaleByTier(db, TIER_FILTER, {
-        comparisons: compResult.stale,
-        packageIds: pkgResult.stale,
-        categories: catResult.stale,
-      })
-    : { comparisons: compResult.stale, packageIds: pkgResult.stale, categories: catResult.stale };
+  const stale = {
+    comparisons: [...compResult.stale, ...compResult.fresh.filter((row) => expired.has(row))],
+    packageIds: [
+      ...pkgResult.stale,
+      ...pkgResult.fresh.flatMap((ai) =>
+        expired.has(ai) && ai.packageId !== null ? [ai.packageId] : []
+      ),
+    ],
+    categories: catResult.stale,
+  };
+  const filtered = TIER_FILTER ? await filterStaleByTier(db, TIER_FILTER, stale) : stale;
   const filteredComps = filtered.comparisons;
   const filteredPkgIds = filtered.packageIds;
   const filteredCats = filtered.categories;
