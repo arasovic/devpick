@@ -154,12 +154,13 @@ The single source of truth is the `contentWidth` prop on `<Base>` in `src/layout
 
 - **Comparison panels**: `grid-cols-1` on mobile, `lg:grid-cols-[1fr_1px_1fr]` with a 1px `rule` gutter between the two packages.
 - **`TelemetryLine`**: `80px 1fr` on mobile, `140px 1fr` from `sm`.
-- **`PackageRow`**: `1fr auto` on mobile, `2fr 1fr 1fr 90px` from `sm` (name and tagline / stat / stat / status).
-- **`ComparisonRow`**: `1fr auto` from `sm`, stacked on mobile.
+- **`PackageRow`**: `1fr auto` with two rows on mobile (name / status, then stat / stat), `2fr 1fr 1fr 90px` from `sm` (name and tagline / stat / stat / status).
+- **`ComparisonRow`**: `1fr auto` at every width. With `meta` it stacks on mobile.
+- Flexible tracks in both rows use `minmax(0, …)`, so a long scoped name wraps instead of overflowing.
 
 ### 5.3 Mobile
 
-Design is mobile-first. Grids collapse to a single column. Row stats and taglines hide below `sm`; the status badge never wraps.
+Design is mobile-first. Grids collapse to a single column. `PackageRow` moves its stats to a second line and hides the tagline below `sm`; the status badge never wraps. Stat column headers hide below `sm`, so a stat needs its unit in the value (`33.5M dl/wk`).
 
 ---
 
@@ -202,13 +203,13 @@ Mono, 9.5px, `0.12em` tracking. Derive status with `getPackageStatus()` (or `get
 
 ### 6.4 `PackageRow`
 
-One package in a list. Props: `href`, `name`, `tagline`, `stat1`, `stat2`, `status`, `popular`. Dotted bottom rule, hover tint of `ink/5` (`bone/5` in dark). Tagline and stats are hidden below `sm`.
+One package in a list. Props: `href`, `name`, `tagline`, `stat1`, `stat2`, `status`, `popular`. Dotted bottom rule, hover tint of `ink/5` (`bone/5` in dark). The tagline is hidden below `sm`; the stats move to a second line there.
 
 Used in category hubs, the packages hub and popular-package lists.
 
 ### 6.5 `ComparisonRow`
 
-One comparison in a list. Props: `href`, `packageA`, `packageB`, `meta`. Renders `A vs B` with the italic scarlet `vs`; `meta` defaults to a `→` arrow shown at reduced opacity.
+One comparison in a list. Props: `href`, `packageA`, `packageB`, `meta`. Renders `A vs B` with the italic scarlet `vs`; without `meta` the row ends in a decorative `→` (`aria-hidden`, reduced opacity) that stays on the line of the names.
 
 ### 6.6 `EyebrowLabel`
 
