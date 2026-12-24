@@ -31,7 +31,7 @@ export function sanitizePromptMetadata(value: string | null | undefined, max = 5
     .replace(/[\u0000-\u001F\u007F-\u009F]/g, " ")
     .replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, " ")
     .replace(/<[^>\n]*>/g, " ")
-    .replace(/[`*_>#|[\]{}]/g, " ");
+    .replace(/[`*_>#|[\]{}═]/g, " ");
 
   return truncate(removeInstructions(cleaned).replace(/\s+/g, " ").trim(), max);
 }
