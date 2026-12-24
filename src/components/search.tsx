@@ -75,12 +75,19 @@ function searchWords({ fuse, entries }: SearchIndex, term: string): SearchIndexI
         item: entry.item,
         matched: scores.length,
         score: scores.reduce((sum, score) => sum + score, 0),
+        namesBoth:
+          entry.item.type === "comparison" &&
+          entry.name.length === words.length + 1 &&
+          entry.name.every((token) => token === "vs" || words.includes(token)),
       };
     })
     .filter(({ matched }) => matched > 0)
     .sort(
       (a, b) =>
-        b.matched - a.matched || b.score - a.score || a.item.name.length - b.item.name.length
+        b.matched - a.matched ||
+        Number(b.namesBoth) - Number(a.namesBoth) ||
+        b.score - a.score ||
+        a.item.name.length - b.item.name.length
     );
   const ordered = [
     ...ranked.filter(({ matched }) => matched === words.length),
