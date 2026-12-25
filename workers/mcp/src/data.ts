@@ -344,6 +344,7 @@ export function toPackageSummary(row: PackageSummaryRow): McpPackageSummary {
       row.unpackedSize
     ),
     status: getPackageStatus({
+      name: row.name,
       deprecated: row.deprecated,
       archived: row.archived,
       lastPublished: row.lastPublished,

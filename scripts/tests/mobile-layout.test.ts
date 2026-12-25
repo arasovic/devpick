@@ -26,7 +26,7 @@ assert.match(telemetryLine, /gap-3 sm:gap-4/);
 assert.match(comparisonPage, /grid grid-cols-1 gap-6 lg:grid-cols-\[1fr_1px_1fr\]/);
 assert.match(
   comparisonPage,
-  /columns\.map\(\(\{ pkg, side, status \}, index\) => \(\s*<>\s*\{index > 0 && \(\s*<>\s*<div class="border-b border-rule dark:border-rule-dark lg:hidden" \/>\s*<div class="hidden lg:block bg-rule dark:bg-rule-dark" \/>\s*<\/>\s*\)\}\s*<div>\s*<div class="flex flex-wrap items-baseline gap-2 mb-3">\s*<a href=\{`\/pkg\/\$\{pkg\.name\}`\}/
+  /columns\.map\(\(\{ pkg, side, status \}, index\) => \(\s*<>\s*\{index > 0 && \(\s*<>\s*<div class="border-b border-rule dark:border-rule-dark lg:hidden" \/>\s*<div class="hidden lg:block bg-rule dark:bg-rule-dark" \/>\s*<\/>\s*\)\}\s*<div>\s*<div class="flex flex-wrap items-baseline gap-2 mb-3">\s*<a\s+href=\{`\/pkg\/\$\{pkg\.name\}`\}/
 );
 assert.match(comparisonPage, /aria-label=\{`\$\{pkg\.name\} statistics`\}/);
 

@@ -3,6 +3,7 @@ import { extractCriteria } from "./comparison-criteria";
 import { db, warmupDb } from "./db";
 import { monthlyDownloadsWindow, packageCategoryOrder, weeklyDownloadsWindow } from "./downloads";
 import * as s from "./schema";
+import { getPackageStatus } from "./status";
 import type {
   PackageWithStats,
   PackagePageData,
@@ -351,7 +352,6 @@ export async function getTopPackages(limit: number): Promise<TopPackageData[]> {
   const [allPackages, maps] = await Promise.all([getCachedPackages(), getCachedEnrichments()]);
 
   return allPackages
-    .filter((pkg) => !pkg.deprecated && !maps.github.get(pkg.id)?.archived)
     .map((pkg) => ({
       name: pkg.name,
       weeklyDownloads: maps.weeklyDownloads.get(pkg.id) ?? 0,
@@ -361,6 +361,7 @@ export async function getTopPackages(limit: number): Promise<TopPackageData[]> {
       lastPublished: pkg.lastPublished ?? null,
       description: pkg.description,
     }))
+    .filter((pkg) => getPackageStatus(pkg) !== "deprecated")
     .sort((a, b) => b.weeklyDownloads - a.weeklyDownloads)
     .slice(0, limit);
 }

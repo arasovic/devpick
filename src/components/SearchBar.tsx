@@ -172,8 +172,7 @@ export default function SearchBar() {
                         const [aName, bName] = item.name.split(" vs ");
                         return (
                           <>
-                            {aName}
-                            <span className="type-display-italic text-scarlet px-1">vs</span>
+                            {aName} <span className="type-display-italic text-scarlet">vs</span>{" "}
                             {bName}
                           </>
                         );
