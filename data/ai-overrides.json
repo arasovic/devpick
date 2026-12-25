@@ -61,7 +61,7 @@
     "axios": { "tier": "tier1" },
     "zustand": {
       "tier": "tier1",
-      "context": "zustand also works without React: `createStore` from `zustand/vanilla` returns a store that any code can use."
+      "context": "zustand also works without React: `createStore` from `zustand/vanilla` returns a store that any code can use. The `persist` middleware saves a store, for example in `localStorage`, and restores it later."
     },
     "@reduxjs/toolkit": { "tier": "tier1" },
     "@tanstack/react-query": { "tier": "tier1" },
@@ -99,7 +99,7 @@
       "context": "The current @rslint/core implementation is written in Go and powered by typescript-go. Treat any different implementation-language memory as obsolete. `@rslint/core` is the package that users install to lint a project: it provides the `rslint` command line program. It also exports a JavaScript API, the `Rslint` class with `lintFiles` and `lintText` methods. Its flat config has `files`, `rules` and `plugins` as in ESLint, and it can run third-party ESLint plugins."
     },
     "@remix-run/react": {
-      "context": "`@remix-run/react` holds the React components and hooks of Remix, such as `Links`, `Form`, `Outlet` and `useLoaderData`, and needs React. The Remix team continues this React framework in React Router. A newer Remix framework without React does not use this package, so do not describe that framework here."
+      "context": "`@remix-run/react` holds the React components and hooks of Remix, such as `Links`, `Form`, `Outlet` and `useLoaderData`, and needs React. The Remix team continues this React framework in React Router. A newer Remix framework without React does not use this package, so do not describe that framework."
     },
     "@builder.io/qwik": {
       "context": "The next generation of Qwik is published under a different package name, `@qwik.dev/core`. Describe only `@builder.io/qwik` and do not call it a beta."
@@ -165,22 +165,22 @@
       "context": "Node.js 22.18 and later run TypeScript files directly: Node.js removes the types and does not check them. Files with syntax such as `enum` and `.tsx` files need another tool."
     },
     "oclif": {
-      "context": "The `oclif` package is the command line tool that generates, packages and publishes a CLI. The CLI itself is built on the separate library `@oclif/core`. Both need Node.js 22 or later. Treat an older Node.js 18 requirement as obsolete."
+      "context": "The `oclif` package is the command line tool that generates, packages and publishes a CLI. The CLI itself is built on the separate library `@oclif/core`. `oclif` and `@oclif/core` need Node.js 22 or later. Treat an older Node.js 18 requirement as obsolete."
     },
     "luxon": {
       "context": "TypeScript definitions of luxon come from the separate `@types/luxon` package."
     },
     "superagent": {
-      "context": "TypeScript definitions of superagent come from the separate `@types/superagent` package."
+      "context": "superagent sends objects as JSON and parses JSON responses. `timeout` limits how long a request can take, and `retry` sends a failed request again. TypeScript definitions come from the separate `@types/superagent` package."
     },
     "jose": {
-      "context": "jose is published only as ES modules. CommonJS code can load it with `require` in Node.js 20.19, Node.js 22.12 and later versions."
+      "context": "jose is published only as ES modules. CommonJS code can load it with `require` in current Node.js versions."
     },
     "@ariakit/react": {
-      "context": "The components of @ariakit/react have no visual styles by default. The app styles them with any CSS method."
+      "context": "@ariakit/react contains unstyled, accessible React components such as Dialog, Menu, Select, Combobox, Popover, Tab and Tooltip. They handle focus and keyboard navigation and have no visual styles by default, so the app styles them with any CSS method. The `placement` prop of providers such as `MenuProvider` positions a panel. It ships TypeScript definitions."
     },
     "@floating-ui/react": {
-      "context": "@floating-ui/react needs React DOM. React Native has its own package, `@floating-ui/react-native`."
+      "context": "@floating-ui/react ships TypeScript definitions and needs React DOM. React Native has its own package, `@floating-ui/react-native`."
     },
     "@sinclair/typebox": {
       "context": "@sinclair/typebox also validates data itself. `Value.Check` tests a value, `Value.Convert` and `Value.Default` convert types and fill in default values, and `TypeCompiler` compiles a schema into a fast check function. Its schemas also work with other JSON Schema validators such as Ajv."
@@ -192,7 +192,7 @@
       "context": "knex also has migrations and seed files, which its own command line tool runs."
     },
     "kysely": {
-      "context": "kysely also has a schema builder, a migrator, transactions and streaming results. Connection pools come from the database driver."
+      "context": "kysely has built-in dialects for PostgreSQL, MySQL, Microsoft SQL Server, SQLite and PGlite. It also has a schema builder, a migrator, transactions and streaming results. Connection pools come from the database driver."
     },
     "nightwatch": {
       "context": "nightwatch has its own test runner for browser tests and can also use Mocha or CucumberJS."
@@ -201,13 +201,13 @@
       "context": "rollup splits code into chunks for dynamic imports and for several entry points, removes unused code and has a plugin API."
     },
     "sequelize": {
-      "context": "sequelize supports PostgreSQL, MySQL, MariaDB, SQLite, Microsoft SQL Server, Oracle and DB2. Its Snowflake support is experimental."
+      "context": "sequelize supports PostgreSQL, MySQL, MariaDB, SQLite, Microsoft SQL Server, Oracle, Amazon Redshift and DB2. Its Snowflake support is experimental. The separate `sequelize-cli` package runs its migrations and seed files."
     },
     "valibot": {
       "context": "valibot can also transform values, fill in default values and run asynchronous checks."
     },
     "vite": {
-      "context": "vite compiles TypeScript and JSX files without configuration. It removes the types and does not check them."
+      "context": "vite compiles TypeScript and JSX files without configuration. It removes the types and does not check them. It has hot module replacement, code splitting and built-in support for CSS Modules."
     },
     "yarn": {
       "context": "The `yarn` package on npm is Yarn Classic. It has been in maintenance mode since January 2020 and gets only security fixes. Newer Yarn releases come from yarnpkg.com and not from this package. Yarn Classic has a lockfile, workspaces, an offline mode and a publish command."
@@ -250,6 +250,18 @@
     },
     "@remix-run/router": {
       "context": "@remix-run/router ships TypeScript definitions. It works with browser, hash and in-memory history objects."
+    },
+    "@chakra-ui/react": {
+      "context": "@chakra-ui/react supports server-side rendering, light and dark color schemes and right-to-left layouts, and it ships TypeScript definitions."
+    },
+    "animejs": {
+      "context": "animejs also has timelines, spring easing through `spring`, animations linked to scrolling through `onScroll`, draggable elements through `createDraggable` and layout animations through `createLayout`."
+    },
+    "jotai": {
+      "context": "Code outside React components can also read, change and subscribe to jotai atoms through a store from `createStore`."
+    },
+    "parcel": {
+      "context": "parcel compiles TypeScript and JSX files without configuration. It removes the types and by default does not check them. Its development server has hot module replacement, and it has code splitting and built-in support for CSS Modules."
     }
   },
   "comparisons": {
@@ -311,10 +323,10 @@
       "context": "Both @rspack/core and webpack have loaders, plugins, code splitting, tree shaking, hot module replacement and Module Federation."
     },
     "antd-vs-chakra-ui-react": {
-      "context": "Both antd and @chakra-ui/react have design tokens, a dark mode, right-to-left layouts and TypeScript definitions."
+      "context": "Both antd and @chakra-ui/react have design tokens, a dark mode, right-to-left layouts, server-side rendering and TypeScript definitions."
     },
     "ava-vs-jest": {
-      "context": "Both ava and jest have snapshot tests and a watch mode that reruns only the affected tests."
+      "context": "Both ava and jest have snapshot tests and a watch mode that reruns only the affected tests. Both run test files in parallel and isolate them from each other. Inside one file, ava runs the tests concurrently by default, and jest runs them one after another."
     },
     "biomejs-biome-vs-prettier": {
       "context": "Both @biomejs/biome and prettier format JavaScript, TypeScript, JSX, JSON, CSS, SCSS, GraphQL, Markdown and YAML. HTML formatting in @biomejs/biome is experimental."
@@ -338,10 +350,10 @@
       "context": "Both npm and pnpm have workspaces, a lockfile, a local store of downloaded packages and an offline mode."
     },
     "npm-vs-yarn": {
-      "context": "Both npm and yarn have a lockfile, workspaces, a package cache with an offline mode, and integrity checks for downloaded packages."
+      "context": "Both npm and yarn have a lockfile, workspaces, a package cache with an offline mode, and integrity checks for downloaded packages. Both install the exact versions from the lockfile and retry failed downloads."
     },
     "nx-vs-turbo": {
-      "context": "Both nx and turbo cache task results locally and remotely, and both can run only the tasks that a change affects."
+      "context": "Both nx and turbo cache task results locally and remotely, and both can run only the tasks that a change affects. Both can be added to an existing repository and can generate code."
     },
     "pino-vs-winston": {
       "context": "Both pino and winston write JSON by default and have child loggers, and both can send logs to several destinations, each with its own level."
@@ -357,6 +369,15 @@
     },
     "swr-vs-tanstack-react-query": {
       "context": "Both swr and @tanstack/react-query support server-side rendering, static generation and React Native."
+    },
+    "ariakit-react-vs-headlessui-react": {
+      "context": "Both @ariakit/react and @headlessui/react contain unstyled, accessible React components. Both handle focus and keyboard navigation, can position panels such as menus, and ship TypeScript definitions."
+    },
+    "knex-vs-sequelize": {
+      "context": "Both knex and sequelize support PostgreSQL, MySQL, MariaDB, SQLite, Microsoft SQL Server, Oracle and Amazon Redshift, and both have transactions, migrations and seed files."
+    },
+    "mantine-core-vs-mui-material": {
+      "context": "Both @mantine/core and @mui/material work with Next.js, have light and dark color schemes and right-to-left layouts, and ship TypeScript definitions."
     }
   },
   "categories": {
