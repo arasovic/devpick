@@ -19,7 +19,7 @@ assert.deepEqual(parseModelBakeoffOptions([]), {
   maxCost: 0.25,
   models: ["openai/gpt-6-luna"],
   tasks: undefined,
-  mode: "legacy",
+  mode: "generation",
   effort: "none",
   outFile: undefined,
 });
@@ -49,9 +49,9 @@ for (const value of ["2.01", "0", "-1", "", "abc", "Infinity"]) {
     message: "--max-cost must be >0 and <=2.00",
   });
 }
-for (const mode of ["grounded", ""]) {
+for (const mode of ["legacy", "grounded", ""]) {
   assert.throws(() => parseModelBakeoffOptions(["--yes", `--mode=${mode}`]), {
-    message: `--mode must be legacy or classification, got ${mode}`,
+    message: `--mode must be generation or classification, got ${mode}`,
   });
 }
 assert.throws(() => parseModelBakeoffOptions(["--yes", "--effort=max"]), {
@@ -199,7 +199,7 @@ assert.match(unapproved.stdout, /Dry guard: this script can spend up to \$0\.250
 
 const unknownMode = runWithoutCredentials("--yes", "--mode=grounded");
 assert.equal(unknownMode.status, 1);
-assert.equal(unknownMode.stderr, "--mode must be legacy or classification, got grounded\n");
+assert.equal(unknownMode.stderr, "--mode must be generation or classification, got grounded\n");
 
 const unknownArgument = runWithoutCredentials("--yes", "--variant=knowledge");
 assert.equal(unknownArgument.status, 1);

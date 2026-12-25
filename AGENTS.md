@@ -99,7 +99,7 @@ Single source of truth: `<Base contentWidth="X">` prop. Page-type → width:
 
 - Default generation model is `openai/gpt-6-luna` at reasoning effort `none` via OpenRouter. The effort must stay explicit. Do not switch generation models from intuition, provider marketing, or a single sample.
 - Before accepting any AI prompt/model change, run a fixed-sample live regression with an explicit cost cap: `pnpm test -- --name ai-bakeoff --manual -- --yes --max-cost=<cap>`.
-- The default mode is `--mode=legacy`. It tests the legacy prompts. Any other mode except `classification` exits with an error before any model call.
+- The default mode is `--mode=generation`. It tests the prompts that the nightly uses. Any other mode except `classification` exits with an error before any model call.
 - The nightly and the bakeoff send the same prompts: `getPackageData` adds a cleaned README and the first JS or TS code example per package, 3,000 characters together, fetched at run time and once per package and version. When the npm README gives under 600 characters of prose, the text comes from the README of the GitHub repository and the prompt says so.
 - Source rule: a text builds on the README and the other package data in the prompt, plus widely known, version-independent facts the model is certain of. On conflict the README and the rest of the prompt win.
 - The bakeoff makes the same single correction call as the nightly when validation fails. The call repeats the prompt and adds the rejected response and its violations. Its cost counts towards `--max-cost`, and a `SKIP correction` line shows when the cap prevents it. The summary shows first-try and final passes.

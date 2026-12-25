@@ -14,7 +14,7 @@ export interface ModelBakeoffOptions {
   maxCost: number;
   models: string[];
   tasks: string[] | undefined;
-  mode: "legacy" | "classification";
+  mode: "generation" | "classification";
   effort: ReasoningEffort;
   outFile: string | undefined;
 }
@@ -35,9 +35,9 @@ export function parseModelBakeoffOptions(args: string[]): ModelBakeoffOptions {
   if (!Number.isFinite(maxCost) || maxCost <= 0 || maxCost > MAX_ALLOWED_COST) {
     throw new Error(`--max-cost must be >0 and <=${MAX_ALLOWED_COST.toFixed(2)}`);
   }
-  const mode = readOption(args, "--mode") ?? "legacy";
-  if (mode !== "legacy" && mode !== "classification") {
-    throw new Error(`--mode must be legacy or classification, got ${mode}`);
+  const mode = readOption(args, "--mode") ?? "generation";
+  if (mode !== "generation" && mode !== "classification") {
+    throw new Error(`--mode must be generation or classification, got ${mode}`);
   }
   const effortOption = readOption(args, "--effort") ?? "none";
   const effort = REASONING_EFFORTS.find((name) => name === effortOption);
