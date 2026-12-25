@@ -69,22 +69,26 @@ const nestedGenericPattern = new RegExp(
 const reports = String.raw`(?:\w+ly\s+|also\s+)?(?:specif(?:y|ies)|states?|mentions?|establish(?:es)?|indicates?|identif(?:y|ies)|describes?|documents?|discloses?|says?|shows?|confirms?|details?|explains?|lists?|gives?|provides?|illustrates?|covers?|names?|reports?|records?|suggests?|points?\s+to|calls?\s+out|emphasi[sz]es?|highlights?|foregrounds?|positions?|supports?)`;
 const reported = String.raw`(?:specified|stated|documented|described|detailed|disclosed|mentioned|reported|identified|indicated|listed|supplied)`;
 const outsideCondition = String.raw`(?<!\b(?:if|when|whenever|unless|until|while|where|once|that|which|whose)\b[^.;]{0,80})`;
+const functionWord = String.raw`(?:an?|and|as|at|by|for|from|in|its|on|or|the|through|to|via|when|with)\b`;
+const writesFile = String.raw`\b(?:(?:add|append|insert|keep|maintain|refresh|sync)(?:s|ing)?|(?:creat|generat|produc|updat|writ)(?:e|es|ing))\s+(?:(?!(?:as|by|from|in|per)\b)[\w@/.'’-]+\s+){0,6}`;
 const sourceLeakPattern = new RegExp(
   [
     String.raw`(?<!-)\b(?:supplied|provided|available|given|listed|reported|stated)\s+(?:(?:package|project|API|npm|registry|gzip|size)\s+)*(?:details|figures?|measurements?|metadata|descriptions?|documentation|excerpts?|facts|topics|snapshot)\b`,
     String.raw`(?<!-)\b(?:supplied|listed|reported|stated)\s+(?:focus|scope|purpose|evidence|comparison)\b`,
-    String.raw`(?<!-)\bsupplied\s+(?:size|version|license|topic|gzip|downloads?|(?:[\w@/.-]+\s+)?material)\b`,
+    String.raw`(?<!-)\bsupplied\s+(?:size|version|license|status|topic|gzip|downloads?|(?:[\w@/.-]+\s+)?material)\b`,
     String.raw`(?<!-)\b(?:supplied|provided)\s+(?:[\w@/.-]+\s+)?(?:examples?|usage)\b(?!\s+(?:apps?|code|pages?|projects?)\b)`,
-    String.raw`(?:^|\b(?:the|its|their|with)\s+|['’]s\s+)stated\b`,
+    String.raw`\bstated\b(?!\s+(?:as|explicitly|otherwise)\b)`,
     String.raw`\b(?:in|from|by|on|beyond|with|per)\s+(?:the\s+)?(?:supplied|provided|available|given)\s+(?:package\s+)?information\b`,
     String.raw`\b(?:in|by)\s+(?:the\s+)?(?:supplied|provided|available)\s+data\b`,
     String.raw`\b(?:supplied|provided|available)\s+(?:(?:package|project|npm|registry)\s+(?:data|information)\b|(?:data|information)\s+${reports}\b)`,
     String.raw`\b(?:data|details|facts|figures|information|measurements?|metadata|descriptions?|documentation|excerpt|topics|README)\s+(?:(?:alone|here|provided|supplied|available|above)\s+)*(?:(?:do|does)\s+not\s+${reports}|gives?\s+no|provides?\s+no)\b`,
     String.raw`${outsideCondition}\b(?:data|details|figures|information|metadata|descriptions?|topics|README)\s+(?:(?:alone|here|provided|supplied|available|above)\s+)*(?:is|are)\s+not\s+(?:provided|available|included)\b`,
-    String.raw`(?:^|\b(?:the|its|their|package|npm|neither)\s+|['’]s\s+)(?:description|documentation|metadata|README)\s+(?:and\s+topics\s+)?${reports}\b`,
+    String.raw`(?:^|\b(?:the|its|their|package|project|npm|neither)\s+|['’]s\s+)(?:description|documentation|metadata|README)\s+(?:and\s+topics\s+)?${reports}\b`,
     String.raw`(?:\b(?:its|their)|['’]s)\s+(?:(?:code|first|usage)\s+)?example\s+(?!apps?\b|code\b|pages?\b|projects?\b)`,
     String.raw`(?:\bthe|^|[.;])\s*example\s+(?:uses?|express(?:es)?|shows?)\b`,
-    String.raw`(?:\b(?:is|are)\s+(?:\w+ly\s+)?|(?:^|[.;]\s+)(?:\w+ly\s+)?)(?:described\s+(?:as|for|specifically)|(?:positioned|presented)\s+as)\b`,
+    String.raw`(?:\b(?:is|are)\s+(?:\w+ly\s+)?|\bnot\s+|(?:^|[.;]\s+)(?:\w+ly\s+)?)(?:described\s+(?:as|for|specifically)|(?:positioned|presented)\s+as)\b`,
+    String.raw`\balso\s+(?:described|documented)\b|\bdocumented\s+emphasis\b|\bidentified\s+as\b|\bsupport\s+is\s+(?:described|documented|specified)\b`,
+    String.raw`\bnot\s+marked\s+(?:as\s+)?(?:archived|deprecated)\b`,
     String.raw`(?:\b(?:the|its|their)|['’]s)\s+(?:descriptions?|topics)\s+(?:and\s+(?:descriptions?|topics)\s+)?(?:also\s+)?(?:distinguish|include|identif|cent(?:er|re)|emphasi|connect|specifically)\w*`,
     String.raw`\blisted\s+(?:[\w-]+\s+){0,3}(?:sizes?|figures?|package|option|plugins|capabilities|support)\b`,
     String.raw`\bREADME(?:['’]s\b|\s+(?:code\s+)?(?:example|excerpt)\b)`,
@@ -95,11 +99,11 @@ const sourceLeakPattern = new RegExp(
     String.raw`(?:^|\b(?:is|are|was|were)\s+)${outsideCondition}not\s+(?:\w+ly\s+)?${reported}\b`,
     String.raw`${outsideCondition}\bno\s+(?:[\w-]+\s+){0,5}(?:information|details?|figures?|specifics|data\s+(?:(?:is|are)\s+)?(?:provided|supplied))\b`,
     String.raw`${outsideCondition}\bno\s+(?:[\w-]+\s+){1,6}(?:(?:is|are)\s+)?${reported}\b`,
-    String.raw`\b(?:specified|provided|supplied|listed|given|shown|stated|reported|identified|described|detailed)\s+here\b`,
+    String.raw`(?<!\b(?:choices?|libraries|options?|packages|represented|tools)\s+)\bhere\b`,
     String.raw`\b(?:unspecified|undisclosed|unstated)\b`,
-    String.raw`(?<!-)\b(?:supplied|provided)\s+(?!(?:an?|the|as|at|by|for|from|in|on|through|to|via|when|with)\b)(?:[\w@/.-]+\s+){0,2}(?:context|guidance|information|materials?|summary)\b`,
-    String.raw`(?<!-)\bsupplied\s+setup\b`,
-    String.raw`\bREADME\b(?!\s+files?\b|\.md\b)`,
+    String.raw`(?<!-)\b(?:supplied|provided)\s+(?:(?!${functionWord})[\w@/.-]+\s+){0,3}(?:context|documentation|guidance|information|materials?|summary)\b`,
+    String.raw`(?<!-)\b(?:supplied|the\s+provided)\s+setup\b(?!\s+(?:command|file|function|script)s?\b)`,
+    String.raw`(?<!(?<!\bthe\s+)\boclif\s+|${writesFile})\bREADME\b(?!\s+(?:commands?|files?|generation|updates?)\b|\.md\b|\`)`,
     String.raw`\bwithout\s+(?:an?|any|the)\s+(?:stated|documented|described)\b`,
     String.raw`\bno\s+(?!(?:[\w-]+\s+){0,5}(?:connections?|handshakes?|sessions?|sockets?)\b)(?:[\w-]+\s+){1,6}established\b`,
     String.raw`\b(?:capabilities|features)\s+(?:to\s+attribute\s+to|of\s+this\s+(?:npm\s+)?package)\b`,
@@ -144,6 +148,10 @@ function nonBulletLineCount(text: string): number {
     .filter((line) => line.length > 0 && !line.startsWith("- ")).length;
 }
 
+function hasWord(text: string): boolean {
+  return /\p{L}/u.test(text);
+}
+
 function rejectHtmlLikeContent(violations: string[], field: string, value: string): void {
   if (/<!--[\s\S]*?-->|<!DOCTYPE[^>]*>|<\/[A-Za-z][^>]*>/i.test(value)) {
     violations.push(`${field} contains HTML-like content`);
@@ -174,6 +182,13 @@ function rejectHtmlLikeContent(violations: string[], field: string, value: strin
   }
 }
 
+function rejectUnfinishedText(violations: string[], field: string, value: string): void {
+  const lines = value.split("\n").map((line) => line.trim());
+  if (lines.some((line) => line !== "" && !/[.!?][`"'”’)]*$/.test(line))) {
+    violations.push(`${field} has a line that does not end with a full sentence`);
+  }
+}
+
 function hideNumbers(text: string): string {
   return text.replace(/\d[\d.,]*/g, "N");
 }
@@ -201,9 +216,9 @@ export function dropUnsupportedCriteria(content: ComparisonContent): ComparisonC
   if (!isRecord(content.criteria)) return content;
   const supported = Object.entries(content.criteria).filter(([name, value]) => {
     const violations: string[] = [];
-    const assessments = isRecord(value) ? [value.a, value.b] : [];
-    for (const text of [name, ...assessments]) rejectSourceLeaks(violations, name, asString(text));
-    return violations.length === 0;
+    const assessments = isRecord(value) ? [asString(value.a), asString(value.b)] : [];
+    for (const text of [name, ...assessments]) rejectSourceLeaks(violations, name, text);
+    return violations.length === 0 && assessments.every(hasWord);
   });
   if (supported.length < MIN_CRITERIA) return content;
   return { ...content, criteria: Object.fromEntries(supported) };
@@ -224,6 +239,7 @@ function validateComparisonContentShape(
     violations.push(`verdict has ${verdictWords} words, expected at least 120`);
   }
   rejectHtmlLikeContent(violations, "verdict", verdict);
+  rejectUnfinishedText(violations, "verdict", verdict);
   rejectSourceLeaks(violations, "verdict", verdict);
 
   if (/\b[Pp]ackage\s+[AB]\b|\b[Tt]he (?:first|second) package\b/.test(verdict)) {
@@ -258,8 +274,8 @@ function validateComparisonContentShape(
 
     const assessmentA = asString(value.a);
     const assessmentB = asString(value.b);
-    if (!assessmentA.trim()) violations.push(`criterion "${label}" is missing assessment a`);
-    if (!assessmentB.trim()) violations.push(`criterion "${label}" is missing assessment b`);
+    if (!hasWord(assessmentA)) violations.push(`criterion "${label}" is missing assessment a`);
+    if (!hasWord(assessmentB)) violations.push(`criterion "${label}" is missing assessment b`);
     rejectHtmlLikeContent(violations, `criterion "${label}" assessment a`, assessmentA);
     rejectHtmlLikeContent(violations, `criterion "${label}" assessment b`, assessmentB);
     rejectSourceLeaks(violations, `criterion "${label}" assessment a`, assessmentA);
@@ -301,6 +317,7 @@ export function validatePackageSummaryContent(
     violations.push(`summary has ${summaryWords} words, expected at least 70`);
   }
   rejectHtmlLikeContent(violations, "summary", summary);
+  rejectUnfinishedText(violations, "summary", summary);
   rejectHtmlLikeContent(violations, "whenToUse", whenToUse);
   rejectHtmlLikeContent(violations, "whenNotToUse", whenNotToUse);
   rejectSourceLeaks(violations, "summary", summary);
@@ -339,6 +356,7 @@ export function validateCategoryOverviewContent(
     violations.push(`overview has ${overviewWords} words, expected at least 80`);
   }
   rejectHtmlLikeContent(violations, "overview", overview);
+  rejectUnfinishedText(violations, "overview", overview);
   rejectSourceLeaks(violations, "overview", overview);
 
   return { valid: violations.length === 0, violations };
