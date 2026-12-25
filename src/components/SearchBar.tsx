@@ -1,56 +1,61 @@
-import { useState, useEffect, useRef } from "react";
-import { track } from "../lib/analytics";
-import type { SearchIndexItem } from "../lib/types";
-import { isSafeInternalPath } from "../lib/url";
-import { pickEnterResult, SearchTypeBadge, useSearchIndex } from "./search";
+import { useState, useEffect, useRef, useSyncExternalStore } from "react";
+import { pickEnterResult, SearchTypeBadge, subscribeToNothing, useSearch } from "./search";
+
+const getInitialQuery = () => new URLSearchParams(window.location.search).get("q") ?? "";
+const getServerInitialQuery = () => "";
 
 export default function SearchBar() {
-  const { failed, load, search, flushZeroResults } = useSearchIndex();
-  const [query, setQuery] = useState("");
-  const [term, setTerm] = useState("");
-  const [results, setResults] = useState<SearchIndexItem[]>([]);
-  const [activeIndex, setActiveIndex] = useState(-1);
-  const [isOpen, setIsOpen] = useState(false);
-  const [navigatingUrl, setNavigatingUrl] = useState<string | null>(null);
+  const initialQuery = useSyncExternalStore(
+    subscribeToNothing,
+    getInitialQuery,
+    getServerInitialQuery
+  );
+  const [typedQuery, setTypedQuery] = useState<string | null>(null);
+  const [typedTerm, setTypedTerm] = useState<string | null>(null);
+  const [open, setOpen] = useState(true);
+  const query = typedQuery ?? initialQuery;
+  const term = typedTerm ?? initialQuery;
+  const {
+    failed,
+    load,
+    results,
+    activeIndex,
+    navigatingUrl,
+    listRef,
+    searchNow,
+    resetSelection,
+    moveActive,
+    navigate,
+    optionProps,
+    flushZeroResults,
+  } = useSearch({ query, term, firstActive: -1 });
+  const isOpen = open && results.length > 0;
 
   const wrapperRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
     load();
-    const initialQuery = new URLSearchParams(window.location.search).get("q");
-    if (initialQuery) {
-      setQuery(initialQuery);
-      setTerm(initialQuery);
-      inputRef.current?.focus();
-    }
   }, [load]);
 
   useEffect(() => {
-    const items = search(term);
-    setResults(items);
-    setActiveIndex(-1);
-    setIsOpen(items.length > 0);
-  }, [term, search]);
+    if (initialQuery) inputRef.current?.focus();
+  }, [initialQuery]);
 
   const handleChange = (value: string) => {
-    setQuery(value);
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => setTerm(value), 150);
-  };
-
-  const navigate = (url: string) => {
-    if (!isSafeInternalPath(url)) return;
-    track("search", { q: query, results: results.length, to: url });
-    setNavigatingUrl(url);
-    window.location.href = url;
+    setTypedQuery(value);
+    clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      setTypedTerm(value);
+      setOpen(true);
+      resetSelection();
+    }, 150);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
-      const item = pickEnterResult({ isOpen, query, term, results, activeIndex }, search);
+      const item = pickEnterResult({ isOpen, query, term, results, activeIndex }, searchNow);
       if (item) {
         e.preventDefault();
         navigate(item.url);
@@ -59,34 +64,19 @@ export default function SearchBar() {
     }
     if (!isOpen) return;
 
-    switch (e.key) {
-      case "ArrowDown":
-        e.preventDefault();
-        setActiveIndex((prev) => (prev < results.length - 1 ? prev + 1 : 0));
-        break;
-      case "ArrowUp":
-        e.preventDefault();
-        setActiveIndex((prev) => (prev > 0 ? prev - 1 : results.length - 1));
-        break;
-      case "Escape":
-        setIsOpen(false);
-        setActiveIndex(-1);
-        break;
+    if (e.key === "Escape") {
+      setOpen(false);
+      resetSelection();
+      return;
     }
+    moveActive(e);
   };
-
-  useEffect(() => {
-    if (activeIndex >= 0 && listRef.current) {
-      const el = listRef.current.children[activeIndex] as HTMLElement | undefined;
-      el?.scrollIntoView({ block: "nearest" });
-    }
-  }, [activeIndex]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as Node;
       if (!wrapperRef.current?.contains(target)) {
-        setIsOpen(false);
+        setOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -125,9 +115,7 @@ export default function SearchBar() {
           value={query}
           onChange={(e) => handleChange(e.target.value)}
           onKeyDown={handleKeyDown}
-          onFocus={() => {
-            if (results.length > 0) setIsOpen(true);
-          }}
+          onFocus={() => setOpen(true)}
           onBlur={() => {
             if (query === term) flushZeroResults();
           }}
@@ -137,7 +125,7 @@ export default function SearchBar() {
 
       {failed && <p className="mt-2 text-center text-sm text-scarlet">Search unavailable</p>}
 
-      {isOpen && results.length > 0 && (
+      {isOpen && (
         <ul
           ref={listRef}
           id="search-listbox"
@@ -148,8 +136,6 @@ export default function SearchBar() {
             <li
               key={`${item.type}-${item.slug}`}
               id={`search-result-${i}`}
-              role="option"
-              aria-selected={i === activeIndex}
               className={`grid grid-cols-[auto_1fr_auto] cursor-pointer items-baseline gap-3 px-3 py-2 border-b border-dotted border-rule dark:border-rule-dark last:border-b-0 ${
                 navigatingUrl === item.url
                   ? "bg-ink/10 dark:bg-bone/10"
@@ -157,12 +143,7 @@ export default function SearchBar() {
                     ? "bg-ink/5 dark:bg-bone/5"
                     : "hover:bg-ink/5 dark:hover:bg-bone/5"
               }`}
-              onMouseEnter={() => setActiveIndex(i)}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                if (e.button !== 0) return;
-                navigate(item.url);
-              }}
+              {...optionProps(item, i)}
             >
               <SearchTypeBadge type={item.type} />
               <div className="min-w-0 flex-1">
