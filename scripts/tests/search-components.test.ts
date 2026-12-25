@@ -97,6 +97,8 @@ async function mountBar() {
   await press(input, "ArrowDown");
   assertActive(container, 0);
   await fire(options(container)[2], "mouseover");
+  assertActive(container, 0);
+  await fire(options(container)[2], "mousemove");
   assertActive(container, 2);
   await press(input, "Enter");
   assert.equal(takeNavigation(), "/pkg/react-router");
@@ -235,6 +237,8 @@ const openPalette = async (init: Record<string, unknown> = { ctrlKey: true }) =>
   await press(paletteInput(), "ArrowDown");
   assertActive(dialog()!, 0);
   await fire(options(dialog()!)[1], "mouseover");
+  assertActive(dialog()!, 0);
+  await fire(options(dialog()!)[1], "mousemove");
   assertActive(dialog()!, 1);
   await press(paletteInput(), "Enter");
   assert.equal(takeNavigation(), "/pkg/react-dom");
@@ -284,10 +288,13 @@ const openPalette = async (init: Record<string, unknown> = { ctrlKey: true }) =>
   assert.equal(paletteInput().value, "");
   assert.equal(options(dialog()!).length, 0);
   await type(paletteInput(), "zod");
-  await fire(dialog()!.firstElementChild!, "mousedown", { button: 0 });
+  const inside = await fire(dialog()!.firstElementChild!, "mousedown", { button: 0 });
+  assert.equal(inside.defaultPrevented, false);
   assert.ok(dialog());
-  await fire(dialog()!, "mousedown", { button: 0 });
+  const backdrop = await fire(dialog()!, "mousedown", { button: 0 });
+  assert.equal(backdrop.defaultPrevented, true);
   assertSame(dialog(), null);
+  assertSame(document.activeElement, trigger);
 
   await openPalette();
   await type(paletteInput(), "qjxk");

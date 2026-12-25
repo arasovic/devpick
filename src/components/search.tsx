@@ -239,7 +239,7 @@ export function useSearch({ query, term, firstActive }: SearchOptions) {
   const optionProps = (item: SearchIndexItem, i: number) => ({
     role: "option",
     "aria-selected": i === activeIndex,
-    onMouseEnter: () => setActive(i),
+    onMouseMove: () => setActive(i),
     onMouseDown: (e: React.MouseEvent) => {
       e.preventDefault();
       if (e.button === 0) navigate(item.url);

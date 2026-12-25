@@ -143,7 +143,9 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
           aria-label="Search devpick"
           className="fixed inset-0 z-50 bg-ink/20 px-4 pt-[12vh] text-ink dark:bg-coal/85 dark:text-bone"
           onMouseDown={(e) => {
-            if (e.target === e.currentTarget) closePalette();
+            if (e.target !== e.currentTarget) return;
+            e.preventDefault();
+            closePalette();
           }}
         >
           <div className="mx-auto w-full max-w-[680px] bg-lab dark:bg-coal border border-rule-strong dark:border-bone">
