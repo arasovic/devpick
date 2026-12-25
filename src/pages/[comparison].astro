@@ -265,7 +265,10 @@ const description = truncateAtSentence(
             )}
             <div>
               <div class="flex flex-wrap items-baseline gap-2 mb-3">
-                <a href={`/pkg/${pkg.name}`} class="type-display text-[20px] hover:text-amber">
+                <a
+                  href={`/pkg/${pkg.name}`}
+                  class="min-w-0 type-display text-[20px] hover:text-amber"
+                >
                   {pkg.name}
                 </a>
                 {pkg.latestVersion && (

@@ -21,10 +21,11 @@ assert.doesNotMatch(base, /<SearchBar client:idle variant="nav" \/>/);
 
 assert.match(command, /showTrigger = true/);
 assert.match(command, /\{showTrigger && \(/);
-assert.match(command, /<kbd className=/);
 assert.match(command, /useSyncExternalStore\(/);
 assert.match(command, /"Ctrl K"/);
-assert.match(renderToStaticMarkup(createElement(SearchCommand)), /<kbd[^>]*>⌘ K<\/kbd>/);
+const trigger = renderToStaticMarkup(createElement(SearchCommand));
+assert.match(trigger, /<kbd[^>]*aria-hidden="true"[^>]*>⌘ K<\/kbd>/);
+assert.doesNotMatch(trigger, /aria-label=/);
 assert.match(command, /aria-keyshortcuts="Meta\+K Control\+K"/);
 assert.match(command, /role="dialog"/);
 assert.match(command, /aria-modal="true"/);

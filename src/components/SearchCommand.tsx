@@ -130,7 +130,6 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
       {showTrigger && (
         <button
           type="button"
-          aria-label="Search"
           aria-keyshortcuts="Meta+K Control+K"
           className="group flex h-8 items-center gap-1.5 border-b border-transparent px-1.5 type-mono text-[11px] text-mute hover:border-amber hover:text-ink focus-visible:border-amber focus-visible:text-ink focus-visible:outline-none dark:text-mute-dark dark:hover:text-bone dark:focus-visible:text-bone"
           onClick={openPalette}
@@ -149,8 +148,11 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
               d="M21 21l-4.35-4.35m1.1-4.65a6.75 6.75 0 11-13.5 0 6.75 6.75 0 0113.5 0z"
             />
           </svg>
-          <span className="hidden sm:inline">Search</span>
-          <kbd className="hidden type-mono-strong text-[10px] leading-none text-mute group-hover:text-amber dark:text-mute-dark sm:inline">
+          <span className="sr-only sm:not-sr-only">Search</span>
+          <kbd
+            className="hidden type-mono-strong text-[10px] leading-none text-mute group-hover:text-amber dark:text-mute-dark sm:inline"
+            aria-hidden="true"
+          >
             {shortcut}
           </kbd>
         </button>

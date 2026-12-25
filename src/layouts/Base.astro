@@ -114,7 +114,7 @@ try {
   </head>
 
   <body
-    class="min-h-screen bg-lab text-ink font-sans dark:bg-coal dark:text-bone"
+    class="min-h-screen break-words bg-lab text-ink font-sans dark:bg-coal dark:text-bone"
     data-page-type={pageType}
   >
     <nav aria-label="Site" class="border-b border-rule dark:border-rule-dark">
@@ -174,7 +174,7 @@ try {
       <div class={`mx-auto ${widthClass} px-6 py-10`}>
         <nav
           aria-label="Footer"
-          class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] type-body"
+          class="flex flex-wrap items-center gap-x-2 text-[13px] type-body [&>a]:py-1"
         >
           {
             footerCategories.map((cat, i) => (

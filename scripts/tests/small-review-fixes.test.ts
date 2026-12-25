@@ -47,15 +47,15 @@ assert.match(aboutPage, /data-support-source="about"/);
 assert.match(aboutPage, /One-time support via Patreon/);
 
 const recentlyPublished = new Date();
+const archived = {
+  deprecated: null,
+  lastPublished: recentlyPublished,
+  github: { archived: true } as never,
+};
+assert.equal(getPackageStatusFromStats({ ...archived, name: "recoil" }), "deprecated");
+assert.equal(getPackageStatusFromStats({ ...archived, name: "recoil", github: null }), "active");
+assert.equal(getPackageStatusFromStats({ ...archived, name: "prosemirror-state" }), "active");
 assert.equal(
-  getPackageStatusFromStats({
-    deprecated: null,
-    lastPublished: recentlyPublished,
-    github: { archived: true } as never,
-  }),
+  getPackageStatusFromStats({ ...archived, name: "prosemirror-state", deprecated: "use x" }),
   "deprecated"
-);
-assert.equal(
-  getPackageStatusFromStats({ deprecated: null, lastPublished: recentlyPublished, github: null }),
-  "active"
 );

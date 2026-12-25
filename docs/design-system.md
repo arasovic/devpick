@@ -102,6 +102,7 @@ Dark ("coal"):
 --color-bone:        #e6dfcd  (foreground)
 --color-rule-dark:   #4a4438  (separator lines)
 --color-mute-dark:   #9d937a  (secondary text)
+--color-rule-strong: rgba(230,223,205,0.85)  (link underlines)
 ```
 
 Semantic accents (same names in both modes, one value per mode):
@@ -199,7 +200,7 @@ Props: `status`, `popular`. Sealed vocabulary:
 | `STALE`      | `text-amber`   | No release in more than 12 months                   |
 | `DEPRECATED` | `text-scarlet` | npm `deprecated` field set, or GitHub repo archived |
 
-Mono, 9.5px, `0.12em` tracking. Derive status with `getPackageStatus()` (or `getPackageStatusFromStats()`) in `src/lib/status.ts`, which reads `deprecated`, `archived` and `lastPublished`. New status types need a system-level review.
+Mono, 9.5px, `0.12em` tracking. Derive status with `getPackageStatus()` (or `getPackageStatusFromStats()`) in `src/lib/status.ts`, which reads `deprecated`, `archived` and `lastPublished`. A package whose project moved off GitHub is listed in `MOVED_OFF_GITHUB` there, so its archived repository does not count. New status types need a system-level review.
 
 ### 6.4 `PackageRow`
 

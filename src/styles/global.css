@@ -57,6 +57,7 @@
   --color-amber: #d97c2e;
   --color-scarlet: #e5635a;
   --color-go: #7faf6b;
+  --color-rule-strong: rgba(230, 223, 205, 0.85);
 }
 
 @layer utilities {
