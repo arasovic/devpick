@@ -31,7 +31,7 @@ for (const link of [
   assert.match(staticHeaders, new RegExp(`Link: ${escapeRegExp(link)}`));
 }
 
-const runtimeResponse = await applySecurityHeaders(
+const runtimeResponse = applySecurityHeaders(
   new Request("https://dp.arasmehmet.com/redux-vs-zustand"),
   new Response("<html></html>", { headers: { "content-type": "text/html; charset=utf-8" } })
 );

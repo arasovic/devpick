@@ -23,7 +23,7 @@ Local development and smoke commands for the Worker are in [`workers/mcp/README.
 
 - **Site:** Astro static build (`output: 'static'`, no adapter) with React islands and Tailwind CSS. Every page is generated at build time from the database; there are no per-request database calls in pages.
 - **Data:** Neon PostgreSQL through Drizzle ORM. The schema is `src/lib/schema.ts`; migrations are in `drizzle/migrations/`.
-- **Hosting:** Cloudflare Pages serves `dist/`. Pages Functions in `functions/` add security headers and per-response CSP hashes, `Accept: text/markdown` negotiation, the anonymous feedback endpoint, and a same-origin analytics proxy.
+- **Hosting:** Cloudflare Pages serves `dist/`. Pages Functions in `functions/` add security headers and a CSP with a fixed list of inline script hashes, `Accept: text/markdown` negotiation, the anonymous feedback endpoint, and a same-origin analytics proxy.
 - **MCP Worker:** a separate Cloudflare Worker in `workers/mcp/` (pnpm workspace package `@devpick/mcp`) that reads the same database.
 - **Data collection:** scripts in `scripts/` pull npm downloads and metadata, GitHub repository stats, and bundle sizes (remote APIs with a local esbuild fallback).
 - **AI content:** build-time generation through OpenRouter. Models and per-package context come from `data/ai-overrides.json`. Results are validated against schemas and the collected metrics before they are stored.
@@ -83,7 +83,7 @@ pnpm generate:ai     # AI content via OpenRouter; shows a cost estimate and asks
 
 ```bash
 pnpm dev             # Astro dev server
-pnpm build           # agent skills, OG images, sitemap dates, then astro build
+pnpm build           # agent skills, OG images, sitemap dates, astro build, inline script check
 pnpm lint            # astro check
 pnpm typecheck       # site, Pages Functions, and MCP Worker
 pnpm format          # prettier --check .
