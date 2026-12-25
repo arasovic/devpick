@@ -131,6 +131,7 @@
     "dotenv": "^17.2.4",
     "drizzle-kit": "^0.31.8",
     "esbuild": "^0.27.3",
+    "happy-dom": "^21.0.4",
     "prettier": "3.8.1",
     "prettier-plugin-astro": "^0.14.1",
     "tsx": "^4.21.0",

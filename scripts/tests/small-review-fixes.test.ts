@@ -3,8 +3,6 @@ import { readFileSync } from "node:fs";
 import { getPackageStatusFromStats } from "../../src/lib/status";
 
 const packagePage = readFileSync("src/pages/pkg/[...name].astro", "utf8");
-const searchBar = readFileSync("src/components/SearchBar.tsx", "utf8");
-const searchCommand = readFileSync("src/components/SearchCommand.tsx", "utf8");
 const weeklyBackup = readFileSync(".github/workflows/weekly-backup.yml", "utf8");
 const weeklyDiscovery = readFileSync(".github/workflows/weekly-discovery.yml", "utf8");
 const nightlyUpdate = readFileSync(".github/workflows/nightly-update.yml", "utf8");
@@ -20,11 +18,6 @@ assert.match(packagePage, /safeRepositoryUrl/);
 assert.match(packagePage, /safeHomepageUrl/);
 assert.doesNotMatch(packagePage, /href=\{pkg\.repositoryUrl\}/);
 assert.doesNotMatch(packagePage, /href=\{pkg\.homepage\}/);
-
-assert.match(searchBar, /isSafeInternalPath/);
-assert.match(searchCommand, /isSafeInternalPath/);
-assert.match(searchBar, /if \(!isSafeInternalPath\(url\)\) return;/);
-assert.match(searchCommand, /if \(!isSafeInternalPath\(url\)\) return;/);
 
 assert.doesNotMatch(weeklyBackup, /cat response\.json/);
 assert.match(weeklyBackup, /Backup upload verified/);

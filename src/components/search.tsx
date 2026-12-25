@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Fuse, { type FuseResult } from "fuse.js";
 import { track } from "../lib/analytics";
 import type { SearchIndexItem } from "../lib/types";
+import { isSafeInternalPath } from "../lib/url";
 
 const MAX_RESULTS = 8;
+
+export const subscribeToNothing = () => () => {};
 
 const TYPE_LABELS: Record<SearchIndexItem["type"], string> = {
   package: "Package",
@@ -152,11 +155,20 @@ export function createZeroResultTracker(send: (term: string) => void, idleMs = 1
   return { record, flush };
 }
 
-export function useSearchIndex() {
+interface SearchOptions {
+  query: string;
+  term: string;
+  firstActive: 0 | -1;
+}
+
+export function useSearch({ query, term, firstActive }: SearchOptions) {
   const [index, setIndex] = useState<SearchIndex | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [active, setActive] = useState<number>(firstActive);
+  const [navigatingUrl, setNavigatingUrl] = useState<string | null>(null);
   const requested = useRef(false);
+  const listRef = useRef<HTMLUListElement>(null);
   const [zeroResults] = useState(() => createZeroResultTracker((q) => track("search_zero", { q })));
 
   useEffect(() => () => zeroResults.flush(), [zeroResults]);
@@ -178,15 +190,75 @@ export function useSearchIndex() {
       .finally(() => setLoading(false));
   }, []);
 
-  const search = useCallback(
-    (term: string): SearchIndexItem[] => {
-      if (!index) return [];
-      const items = term.trim() ? searchItems(index, term) : [];
-      zeroResults.record(term, items.length);
-      return items;
-    },
-    [index, zeroResults]
+  const find = useCallback(
+    (text: string) => (index && text.trim() ? searchItems(index, text) : []),
+    [index]
   );
+  const results = useMemo(() => find(term), [find, term]);
+  const activeIndex = results.length > 0 ? active : -1;
 
-  return { loading, failed, load, search, flushZeroResults: zeroResults.flush };
+  useEffect(() => {
+    if (index) zeroResults.record(term, results.length);
+  }, [index, term, results, zeroResults]);
+
+  useEffect(() => {
+    if (activeIndex >= 0) {
+      listRef.current?.children[activeIndex]?.scrollIntoView({ block: "nearest" });
+    }
+  }, [activeIndex]);
+
+  const searchNow = (text: string) => {
+    const items = find(text);
+    if (index) zeroResults.record(text, items.length);
+    return items;
+  };
+
+  const resetSelection = useCallback(() => {
+    setActive(firstActive);
+    setNavigatingUrl(null);
+  }, [firstActive]);
+
+  const moveActive = (e: React.KeyboardEvent) => {
+    if (results.length === 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setActive(activeIndex < results.length - 1 ? activeIndex + 1 : 0);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive(activeIndex > 0 ? activeIndex - 1 : results.length - 1);
+    }
+  };
+
+  const navigate = (url: string) => {
+    if (!isSafeInternalPath(url)) return;
+    track("search", { q: query, results: results.length, to: url });
+    setNavigatingUrl(url);
+    window.location.href = url;
+  };
+
+  const optionProps = (item: SearchIndexItem, i: number) => ({
+    role: "option",
+    "aria-selected": i === activeIndex,
+    onMouseMove: () => setActive(i),
+    onMouseDown: (e: React.MouseEvent) => {
+      e.preventDefault();
+      if (e.button === 0) navigate(item.url);
+    },
+  });
+
+  return {
+    loading,
+    failed,
+    load,
+    results,
+    activeIndex,
+    navigatingUrl,
+    listRef,
+    searchNow,
+    resetSelection,
+    moveActive,
+    navigate,
+    optionProps,
+    flushZeroResults: zeroResults.flush,
+  };
 }

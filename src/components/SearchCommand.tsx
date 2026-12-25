@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { track } from "../lib/analytics";
-import type { SearchIndexItem } from "../lib/types";
-import { isSafeInternalPath } from "../lib/url";
-import { SearchTypeBadge, useSearchIndex } from "./search";
+import { SearchTypeBadge, subscribeToNothing, useSearch } from "./search";
 
 const APPLE_SHORTCUT = "⌘ K";
-const subscribeToNothing = () => () => {};
 const getShortcut = () => (/Mac/.test(navigator.userAgent) ? APPLE_SHORTCUT : "Ctrl K");
 const getServerShortcut = () => APPLE_SHORTCUT;
 
@@ -14,16 +10,25 @@ interface SearchCommandProps {
 }
 
 export default function SearchCommand({ showTrigger = true }: SearchCommandProps) {
-  const { loading, failed, load, search, flushZeroResults } = useSearchIndex();
   const shortcut = useSyncExternalStore(subscribeToNothing, getShortcut, getServerShortcut);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<SearchIndexItem[]>([]);
-  const [activeIndex, setActiveIndex] = useState(-1);
-  const [navigatingUrl, setNavigatingUrl] = useState<string | null>(null);
+  const {
+    loading,
+    failed,
+    load,
+    results,
+    activeIndex,
+    navigatingUrl,
+    listRef,
+    resetSelection,
+    moveActive,
+    navigate,
+    optionProps,
+    flushZeroResults,
+  } = useSearch({ query, term: query, firstActive: 0 });
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
   const returnFocusTo = useRef<HTMLElement | null>(null);
   const id = useId();
   const listboxId = `${id}-command-listbox`;
@@ -42,10 +47,10 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
     flushZeroResults();
     setOpen(false);
     setQuery("");
-    setNavigatingUrl(null);
+    resetSelection();
     returnFocusTo.current?.focus();
     returnFocusTo.current = null;
-  }, [flushZeroResults]);
+  }, [flushZeroResults, resetSelection]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -80,38 +85,8 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
     };
   }, [open]);
 
-  useEffect(() => {
-    const items = search(query);
-    setResults(items);
-    setActiveIndex(items.length > 0 ? 0 : -1);
-  }, [query, search]);
-
-  useEffect(() => {
-    if (activeIndex >= 0 && listRef.current) {
-      const el = listRef.current.children[activeIndex] as HTMLElement | undefined;
-      el?.scrollIntoView({ block: "nearest" });
-    }
-  }, [activeIndex]);
-
-  const navigate = (url: string) => {
-    if (!isSafeInternalPath(url)) return;
-    track("search", { q: query, results: results.length, to: url });
-    setNavigatingUrl(url);
-    window.location.href = url;
-  };
-
   const handleKeyDown = (e: React.KeyboardEvent) => {
     switch (e.key) {
-      case "ArrowDown":
-        if (results.length === 0) return;
-        e.preventDefault();
-        setActiveIndex((prev) => (prev < results.length - 1 ? prev + 1 : 0));
-        break;
-      case "ArrowUp":
-        if (results.length === 0) return;
-        e.preventDefault();
-        setActiveIndex((prev) => (prev > 0 ? prev - 1 : results.length - 1));
-        break;
       case "Enter":
         if (activeIndex >= 0 && results[activeIndex]) {
           e.preventDefault();
@@ -122,6 +97,8 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
         e.preventDefault();
         closePalette();
         break;
+      default:
+        moveActive(e);
     }
   };
 
@@ -166,7 +143,9 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
           aria-label="Search devpick"
           className="fixed inset-0 z-50 bg-ink/20 px-4 pt-[12vh] text-ink dark:bg-coal/85 dark:text-bone"
           onMouseDown={(e) => {
-            if (e.target === e.currentTarget) closePalette();
+            if (e.target !== e.currentTarget) return;
+            e.preventDefault();
+            closePalette();
           }}
         >
           <div className="mx-auto w-full max-w-[680px] bg-lab dark:bg-coal border border-rule-strong dark:border-bone">
@@ -196,7 +175,10 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
                 aria-label="Search packages, categories, and comparisons"
                 placeholder={loading ? "Loading search index..." : "Search packages, categories..."}
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  resetSelection();
+                }}
                 onKeyDown={handleKeyDown}
                 className="h-14 min-w-0 flex-1 bg-transparent px-3 type-mono text-[14px] text-ink outline-none placeholder:text-mute dark:text-bone dark:placeholder:text-mute-dark"
               />
@@ -241,8 +223,6 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
                   <li
                     key={`${item.type}-${item.slug}`}
                     id={`${id}-command-result-${index}`}
-                    role="option"
-                    aria-selected={index === activeIndex}
                     className={`grid cursor-pointer grid-cols-[auto_1fr] items-baseline gap-3 border-b border-dotted border-rule px-4 py-3 last:border-b-0 dark:border-rule-dark ${
                       navigatingUrl === item.url
                         ? "bg-ink/10 dark:bg-bone/15"
@@ -250,12 +230,7 @@ export default function SearchCommand({ showTrigger = true }: SearchCommandProps
                           ? "bg-ink/5 dark:bg-bone/10"
                           : "hover:bg-ink/5 dark:hover:bg-bone/5"
                     }`}
-                    onMouseEnter={() => setActiveIndex(index)}
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      if (e.button !== 0) return;
-                      navigate(item.url);
-                    }}
+                    {...optionProps(item, index)}
                   >
                     <SearchTypeBadge type={item.type} />
                     <span className="min-w-0">

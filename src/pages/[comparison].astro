@@ -3,6 +3,7 @@ import Base from "../layouts/Base.astro";
 import DownloadChart from "../components/DownloadChart.tsx";
 import FeedbackWidget from "../components/FeedbackWidget.tsx";
 import EyebrowLabel from "../components/primitives/EyebrowLabel.astro";
+import SlashBreak from "../components/primitives/SlashBreak.astro";
 import VerdictBlock from "../components/primitives/VerdictBlock.astro";
 import ComparisonRow from "../components/primitives/ComparisonRow.astro";
 import StatusBadge from "../components/primitives/StatusBadge.astro";
@@ -269,7 +270,7 @@ const description = truncateAtSentence(
                   href={`/pkg/${pkg.name}`}
                   class="min-w-0 type-display text-[20px] hover:text-amber"
                 >
-                  {pkg.name}
+                  <SlashBreak text={pkg.name} />
                 </a>
                 {pkg.latestVersion && (
                   <span class="type-mono text-[10.5px] text-mute dark:text-mute-dark">
@@ -289,14 +290,14 @@ const description = truncateAtSentence(
               </div>
               <dl class="space-y-2" aria-label={`${pkg.name} statistics`}>
                 {stats.map((row) => (
-                  <div class="flex items-center justify-between border-b border-dotted border-rule dark:border-rule-dark pb-1.5">
+                  <div class="flex items-center justify-between gap-2 border-b border-dotted border-rule dark:border-rule-dark pb-1.5">
                     <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-70">
                       {row.label}
                     </dt>
                     <dd
-                      class={`type-mono-strong text-[13px] ${row.winner === side ? "text-go" : ""}`}
+                      class={`min-w-0 text-right type-mono-strong text-[13px] ${row.winner === side ? "text-go" : ""}`}
                     >
-                      {row[side] ?? "N/A"}
+                      {row[side] ? <SlashBreak text={row[side]} /> : "N/A"}
                       {row.winner === side && <span class="sr-only"> (better)</span>}
                     </dd>
                   </div>

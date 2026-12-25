@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, useId } from "react";
+import { useState, useEffect, useId } from "react";
 import { formatNumber } from "../lib/format";
 
 interface DataPoint {
@@ -50,7 +50,6 @@ function useMediaQuery(query: string): boolean {
 
 export default function DownloadChart({ series }: Props) {
   const [hovered, setHovered] = useState<number | null>(null);
-  const svgRef = useRef<SVGSVGElement>(null);
   const titleId = useId();
   const descId = useId();
   const tooltipId = useId();
@@ -94,46 +93,17 @@ export default function DownloadChart({ series }: Props) {
 
   const labelStep = Math.max(1, Math.ceil((months.length - 1) / (layout.maxXLabels - 1)));
 
-  const calcIndex = useCallback(
-    (clientX: number, svg: SVGSVGElement) => {
-      const rect = svg.getBoundingClientRect();
-      const svgX = ((clientX - rect.left) / rect.width) * W;
-      return Math.max(
-        0,
-        Math.min(months.length - 1, Math.round(((svgX - PAD.left) / CW) * (months.length - 1)))
-      );
-    },
-    [CW, PAD.left, W, months.length]
-  );
+  const calcIndex = (clientX: number, svg: SVGSVGElement) => {
+    const rect = svg.getBoundingClientRect();
+    const svgX = ((clientX - rect.left) / rect.width) * W;
+    return Math.max(
+      0,
+      Math.min(months.length - 1, Math.round(((svgX - PAD.left) / CW) * (months.length - 1)))
+    );
+  };
 
-  const calcIndexFromSvg = useCallback(
-    (clientX: number) => {
-      const svg = svgRef.current;
-      if (!svg) return null;
-      return calcIndex(clientX, svg);
-    },
-    [calcIndex]
-  );
-
-  useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
-    const handleTouch = (e: TouchEvent) => {
-      const idx = calcIndexFromSvg(e.touches[0].clientX);
-      if (idx !== null) setHovered(idx);
-    };
-    svg.addEventListener("touchstart", handleTouch, { passive: true });
-    svg.addEventListener("touchmove", handleTouch, { passive: true });
-    const handleTouchEnd = () => setHovered(null);
-    svg.addEventListener("touchend", handleTouchEnd);
-    svg.addEventListener("touchcancel", handleTouchEnd);
-    return () => {
-      svg.removeEventListener("touchstart", handleTouch);
-      svg.removeEventListener("touchmove", handleTouch);
-      svg.removeEventListener("touchend", handleTouchEnd);
-      svg.removeEventListener("touchcancel", handleTouchEnd);
-    };
-  }, [calcIndexFromSvg]);
+  const handleTouch = (e: React.TouchEvent<SVGSVGElement>) =>
+    setHovered(calcIndex(e.touches[0].clientX, e.currentTarget));
 
   if (months.length < 2) return null;
 
@@ -151,7 +121,6 @@ export default function DownloadChart({ series }: Props) {
   return (
     <div className="relative aspect-[9/7] sm:aspect-[8/3]" style={{ cursor: "crosshair" }}>
       <svg
-        ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
         className="h-full w-full"
         style={{ touchAction: "pan-y" }}
@@ -161,6 +130,10 @@ export default function DownloadChart({ series }: Props) {
         aria-labelledby={`${titleId} ${descId}`}
         aria-describedby={hovered !== null ? tooltipId : undefined}
         tabIndex={0}
+        onTouchStart={handleTouch}
+        onTouchMove={handleTouch}
+        onTouchEnd={() => setHovered(null)}
+        onTouchCancel={() => setHovered(null)}
         onFocus={(e) => {
           if (e.currentTarget.matches(":focus-visible"))
             setHovered((current) => current ?? months.length - 1);

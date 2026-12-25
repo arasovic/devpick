@@ -120,6 +120,7 @@ Single source of truth: `<Base contentWidth="X">` prop. Page-type → width:
 
 - `package.json` exposes only `test`, `test:list`, and `test:ci` for local assertion scripts.
 - Add new assertion scripts under `scripts/tests/*.test.ts` or `scripts/tests/*.test.tsx`, then register them in `scripts/run-tests.ts` with a stable name and tags.
+- Test a React component by what it does: mount it with `scripts/tests/dom.ts` (happy-dom) and send key, mouse and touch events. Do not match its source text or class names.
 - Keep live/cost-bearing tests manual. Run them explicitly with `--manual`, and pass test-specific args after the second `--`.
 - CI pipeline fixes are not verified by a green run alone. Re-run the affected workflow manually and inspect logs with explicit negative filters for warnings and known failure strings such as `[WARN]`, `##[warning]`, `##[error]`, `HTTP 429`, `HTTP 403`, and `HTTP 404`. `gh run view --log` renders `::warning title=...::` annotations as `##[warning]`, so a `::warning::` filter misses them.
 

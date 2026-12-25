@@ -3,6 +3,7 @@ import Base from "../../layouts/Base.astro";
 import DownloadChart from "../../components/DownloadChart.tsx";
 import FeedbackWidget from "../../components/FeedbackWidget.tsx";
 import EyebrowLabel from "../../components/primitives/EyebrowLabel.astro";
+import SlashBreak from "../../components/primitives/SlashBreak.astro";
 import TelemetryLine from "../../components/primitives/TelemetryLine.astro";
 import ComparisonRow from "../../components/primitives/ComparisonRow.astro";
 import StatusBadge from "../../components/primitives/StatusBadge.astro";
@@ -165,7 +166,7 @@ const articleLd = safeJsonLd({
       <h1
         class={`type-display leading-[1.0] tracking-[-0.02em] mt-2 break-words ${pkg.name.length > 25 ? "text-[30px]" : "text-[42px]"}`}
       >
-        {pkg.name}
+        <SlashBreak text={pkg.name} />
       </h1>
       {
         pkg.description && (
@@ -235,7 +236,9 @@ const articleLd = safeJsonLd({
               <dt class="type-mono-strong text-[10.5px] uppercase tracking-[0.06em] opacity-70">
                 License
               </dt>
-              <dd class="type-mono-strong text-[12px]">{pkg.license}</dd>
+              <dd class="min-w-0 text-right type-mono-strong text-[12px]">
+                <SlashBreak text={pkg.license} />
+              </dd>
             </div>
           )
         }
