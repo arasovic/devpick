@@ -165,7 +165,7 @@ jobs:
         if: ${{ github.event_name != 'pull_request' || steps.promotion.outputs.promote == 'true' }}
         # Full one-off regeneration must use a separate list-price dry-run estimate.
         # The recurring nightly delta budget remains capped at $1.50.
-        run: pnpm tsx scripts/generate-ai-content.ts --yes --legacy
+        run: pnpm tsx scripts/generate-ai-content.ts --yes
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}

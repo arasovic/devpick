@@ -37,16 +37,11 @@ const nightlyWorkflow = readFileSync(".github/workflows/nightly-update.yml", "ut
 assert.match(generatorSource, /assertKnownGenerationArgs\(process\.argv\.slice\(2\)\)/);
 assert.match(generatorSource, /await runAiContentGeneration\(\)/);
 assert.doesNotThrow(() =>
-  assertKnownGenerationArgs([
-    "--",
-    "--yes",
-    "--legacy",
-    "--only=comparisons,packages",
-    "--tier=fast",
-  ])
+  assertKnownGenerationArgs(["--", "--yes", "--only=comparisons,packages", "--tier=fast"])
 );
 assert.throws(() => assertKnownGenerationArgs(["--dryrun", "--yes"]), /Unknown argument: --dryrun/);
 assert.throws(() => assertKnownGenerationArgs(["--force"]), /Unknown argument: --force/);
+assert.throws(() => assertKnownGenerationArgs(["--legacy"]), /Unknown argument: --legacy/);
 assert.throws(() => assertKnownGenerationArgs(["--only=comparison"]), /--only accepts/);
 assert.throws(() => assertKnownGenerationArgs(["--only="]), /--only accepts/);
 assert.match(contentGenerationSource, /generateWithContentValidation/);
@@ -80,7 +75,9 @@ assert.match(
   generationStepBody,
   /github\.event_name != 'pull_request' \|\| steps\.promotion\.outputs\.promote == 'true'/
 );
-assert.match(generationStepBody, /--legacy/);
+const nightlyArgs = generationStepBody.match(/generate-ai-content\.ts (.*)/)?.[1].split(" ") ?? [];
+assert.ok(nightlyArgs.includes("--yes"));
+assert.doesNotThrow(() => assertKnownGenerationArgs(nightlyArgs));
 assert.doesNotMatch(nightlyWorkflow, /(?:ANTHROPIC|GEMINI|OPENAI|DEEPSEEK)_API_KEY/);
 assert.match(nightlyWorkflow, /OPENROUTER_API_KEY: \$\{\{ secrets\.OPENROUTER_API_KEY \}\}/);
 
