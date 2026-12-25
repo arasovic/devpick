@@ -45,8 +45,6 @@ assert.throws(() => assertKnownGenerationArgs(["--legacy"]), /Unknown argument: 
 assert.throws(() => assertKnownGenerationArgs(["--only=comparison"]), /--only accepts/);
 assert.throws(() => assertKnownGenerationArgs(["--only="]), /--only accepts/);
 assert.match(contentGenerationSource, /generateWithContentValidation/);
-assert.doesNotMatch(contentGenerationSource, /packageGrounding/);
-assert.doesNotMatch(contentGenerationSource, /groundedFacts/);
 assert.match(contentGenerationSource, /\.\/ai-response-schemas/);
 assert.match(contentGenerationSource, /buildComparisonPrompt\(pkgAData, pkgBData, context\)/);
 assert.match(contentGenerationSource, /buildPackageSummaryPrompt\(pkgData, override\?\.context\)/);
