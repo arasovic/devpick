@@ -55,8 +55,8 @@ export const tests: TestDefinition[] = [
     tags: ["ai", "safety"],
   },
   {
-    name: "grounded-generation-contracts",
-    file: "scripts/tests/grounded-generation-contracts.test.ts",
+    name: "ai-generation-contracts",
+    file: "scripts/tests/ai-generation-contracts.test.ts",
     tags: ["ai", "data", "security"],
   },
   {

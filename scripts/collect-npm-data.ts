@@ -30,7 +30,7 @@ import {
   parseNpmRegistryPackage,
 } from "./lib/external-schemas";
 import { emitWarningAnnotation } from "./lib/step-summary";
-import { fetchPackageDates, groundingFailureClass } from "./lib/collect/npm-package-dates";
+import { fetchPackageDates, publishDatesFailureClass } from "./lib/collect/npm-package-dates";
 
 const NPM_DOWNLOAD_REQUEST_INTERVAL_MS = 3000;
 const NPM_DOWNLOAD_ATTEMPTS = 5;
@@ -179,7 +179,7 @@ async function main() {
         const version = registry?.version ?? pkg.latestVersion ?? "";
         const dates = await fetchPackageDates(pkg.name, version).catch((error: unknown) => {
           emitWarningAnnotation(
-            `npm publish dates failed: ${pkg.name} ${groundingFailureClass(error)}`
+            `npm publish dates failed: ${pkg.name} ${publishDatesFailureClass(error)}`
           );
           return null;
         });

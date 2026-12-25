@@ -2,12 +2,12 @@ import { encodePackageName, fetchWithRetry } from "../api";
 import { parseNpmPackageDates } from "../external-schemas";
 import { emitWarningAnnotation } from "../step-summary";
 
-const MAX_GROUNDING_RESPONSE_BYTES = 5_000_000;
+const MAX_JSON_FIELD_BYTES = 5_000_000;
 
-class GroundingCollectionError extends Error {
+class JsonFieldError extends Error {
   constructor(readonly code: "response_too_large" | "response_invalid_utf8") {
     super(code);
-    this.name = "GroundingCollectionError";
+    this.name = "JsonFieldError";
   }
 }
 
@@ -15,7 +15,7 @@ function decodeUtf8Chunks(chunks: Uint8Array[]): string {
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks));
   } catch {
-    throw new GroundingCollectionError("response_invalid_utf8");
+    throw new JsonFieldError("response_invalid_utf8");
   }
 }
 
@@ -31,7 +31,7 @@ const CLOSE_BRACKET = 0x5d;
 export async function readTopLevelJsonField(
   response: Response,
   field: string,
-  maxFieldBytes = MAX_GROUNDING_RESPONSE_BYTES
+  maxFieldBytes = MAX_JSON_FIELD_BYTES
 ): Promise<Record<string, unknown>> {
   if (!response.body) throw new SyntaxError("Unexpected end of JSON input");
 
@@ -51,7 +51,7 @@ export async function readTopLevelJsonField(
   const appendCapture = (slice: Uint8Array) => {
     if (!capture || slice.byteLength === 0) return;
     captureBytes += slice.byteLength;
-    if (captureBytes > maxFieldBytes) throw new GroundingCollectionError("response_too_large");
+    if (captureBytes > maxFieldBytes) throw new JsonFieldError("response_too_large");
     capture.push(slice);
   };
 
@@ -131,7 +131,7 @@ export async function fetchPackageDates(
   return parseNpmPackageDates(await readTopLevelJsonField(res, "time"), version);
 }
 
-export function groundingFailureClass(error: unknown): string {
+export function publishDatesFailureClass(error: unknown): string {
   if (error instanceof Error) {
     if (/^http_\d+$/u.test(error.message)) return error.message;
     if (error.message === "response_too_large") return "response_too_large";
