@@ -35,7 +35,10 @@
       "tier": "tier1",
       "context": "nuxt can also build a static site: `nuxt generate` prerenders every route to plain HTML files that any static host can serve."
     },
-    "svelte": { "tier": "tier1" },
+    "svelte": {
+      "tier": "tier1",
+      "context": "svelte declares reactive state with runes such as `$state`, `$derived` and `$effect`. A change updates only the parts of the page that use the changed value."
+    },
     "astro": { "tier": "tier1" },
     "tailwindcss": {
       "tier": "tier1",
@@ -48,12 +51,18 @@
     },
     "drizzle-orm": { "tier": "tier1" },
     "vitest": { "tier": "tier1" },
-    "jest": { "tier": "tier1" },
+    "jest": {
+      "tier": "tier1",
+      "context": "jest runs TypeScript test files through Babel with `@babel/preset-typescript`, which does not check types, or through the separate `ts-jest` package, which can. Type definitions for its test API come from `@jest/globals` or `@types/jest`."
+    },
     "playwright": { "tier": "tier1" },
     "@supabase/supabase-js": { "tier": "tier1" },
     "firebase": { "tier": "tier1" },
     "axios": { "tier": "tier1" },
-    "zustand": { "tier": "tier1" },
+    "zustand": {
+      "tier": "tier1",
+      "context": "zustand also works without React: `createStore` from `zustand/vanilla` returns a store that any code can use."
+    },
     "@reduxjs/toolkit": { "tier": "tier1" },
     "@tanstack/react-query": { "tier": "tier1" },
     "react-hook-form": {
@@ -108,7 +117,7 @@
       "context": "d3 is a suite of small modules that can also be installed one by one, such as scales, shapes, axes, selections, transitions, map projections, force layouts and zoom. It has no ready-made chart types, so even a basic chart takes a few dozen lines of code. It draws directly with SVG or canvas. Its data join adds, updates and removes elements when the data changes. Modules such as scales and shapes do not touch the DOM, so React, Vue or Svelte can render their results. TypeScript definitions come from separate `@types` packages."
     },
     "@mui/material": {
-      "context": "@mui/material contains styled React components that follow Google's Material Design. A theme made with `createTheme` and passed to `ThemeProvider` sets colors, typography, spacing and default props, with light and dark color schemes. The `sx` prop changes a single component, and `styled` makes a restyled component. It uses Emotion as its default styling engine. It ships TypeScript definitions and locale files with translated component texts, and it supports server-side rendering."
+      "context": "@mui/material contains styled React components that follow Google's Material Design. A theme made with `createTheme` and passed to `ThemeProvider` sets colors, typography, spacing and default props, with light and dark color schemes. The `sx` prop changes a single component, and `styled` makes a restyled component. It uses Emotion as its default styling engine. It supports right-to-left layouts and ships TypeScript definitions and locale files with translated component texts."
     },
     "@mantine/core": {
       "context": "@mantine/core is the component package of Mantine. Hooks, forms, charts and notifications are separate packages. The app imports one CSS file and wraps its tree in `MantineProvider`, where a theme object sets colors, fonts, spacing and default props. The styles are written as CSS modules and published as plain CSS files. The Styles API reaches the inner elements of a component through `classNames` and `styles`. It supports light and dark color schemes and right-to-left layouts, works with Next.js, and ships TypeScript definitions."
@@ -132,7 +141,7 @@
       "context": "sonner shows toasts in React apps. The app renders the `Toaster` component once and calls `toast()` from any place. There are ready-made success, error, loading and promise toasts, and a promise toast updates itself when the promise settles. A toast can have action and cancel buttons and can contain JSX, and `toast.custom` renders fully custom markup. The `Toaster` component sets the position, the theme and the number of visible toasts. It ships TypeScript definitions."
     },
     "shiki": {
-      "context": "shiki highlights code with TextMate grammars and themes, the same engine as VS Code. `codeToHtml` returns an HTML string with inline styles, so the page needs no extra CSS. It does not depend on Node.js APIs, so it can run at build time, on a server or in the browser. `codeToTokens` and `codeToHast` return the data behind the HTML. Grammars and themes load on demand, or an app composes its own bundle from `shiki/core`. Transformers change the generated HTML. It is published as ES modules with TypeScript definitions."
+      "context": "shiki highlights code with TextMate grammars and themes, the same engine as VS Code. `codeToHtml` returns an HTML string with inline styles, so the page needs no extra CSS. It does not depend on Node.js APIs, so it can run at build time, on a server or in the browser. `codeToTokens` and `codeToHast` return the data behind the HTML. Grammars and themes load on demand, or an app composes its own bundle from `shiki/core`. Transformers change the generated HTML, and one in the separate `@shikijs/transformers` package turns the inline styles into CSS classes. It is published as ES modules with TypeScript definitions."
     },
     "moment": {
       "context": "Moment objects are mutable: methods such as `add` change the original object. moment has many built-in locales, relative time and durations. Plugins and own functions extend it through `moment.fn`. Named time zones need the separate moment-timezone package. It ships TypeScript definitions."
@@ -150,7 +159,58 @@
       "context": "lucia handles sessions on the server: it creates, validates and ends sessions and stores them in the app's own database through adapters. It runs in Node.js, Bun, Deno and Cloudflare Workers. The package is deprecated, and its author now publishes a single source file that replaces it and can be copied into a project."
     },
     "undici": {
-      "context": "undici speaks HTTP/1.1, and by default it also uses HTTP/2 when the server selects it. Its dispatchers handle connection pools, proxies and retries, and interceptors add redirects and caching. `MockAgent` replaces network requests in tests. It also contains WebSocket and EventSource clients."
+      "context": "undici supports HTTP/1.1 and HTTP/2, and by default it uses HTTP/2 when the server selects it. Its dispatchers handle connection pools, proxies and retries, and interceptors add redirects and caching. `MockAgent` replaces network requests in tests. It also contains WebSocket and EventSource clients."
+    },
+    "node": {
+      "context": "Node.js 22.18 and later run TypeScript files directly: Node.js removes the types and does not check them. Files with syntax such as `enum` and `.tsx` files need another tool."
+    },
+    "oclif": {
+      "context": "The `oclif` package is the command line tool that generates, packages and publishes a CLI. The CLI itself is built on the separate library `@oclif/core`. Both need Node.js 22 or later. Treat an older Node.js 18 requirement as obsolete."
+    },
+    "luxon": {
+      "context": "TypeScript definitions of luxon come from the separate `@types/luxon` package."
+    },
+    "superagent": {
+      "context": "TypeScript definitions of superagent come from the separate `@types/superagent` package."
+    },
+    "jose": {
+      "context": "jose is published only as ES modules. CommonJS code can load it with `require` in Node.js 20.19, Node.js 22.12 and later versions."
+    },
+    "@ariakit/react": {
+      "context": "The components of @ariakit/react have no visual styles by default. The app styles them with any CSS method."
+    },
+    "@floating-ui/react": {
+      "context": "@floating-ui/react needs React DOM. React Native has its own package, `@floating-ui/react-native`."
+    },
+    "@sinclair/typebox": {
+      "context": "@sinclair/typebox also validates data itself. `Value.Check` tests a value, `Value.Convert` and `Value.Default` convert types and fill in default values, and `TypeCompiler` compiles a schema into a fast check function. Its schemas also work with other JSON Schema validators such as Ajv."
+    },
+    "ioredis": {
+      "context": "ioredis gets only best-effort maintenance. Its authors recommend node-redis, published as `redis` on npm, for new projects."
+    },
+    "knex": {
+      "context": "knex also has migrations and seed files, which its own command line tool runs."
+    },
+    "kysely": {
+      "context": "kysely also has a schema builder, a migrator, transactions and streaming results. Connection pools come from the database driver."
+    },
+    "nightwatch": {
+      "context": "nightwatch has its own test runner for browser tests and can also use Mocha or CucumberJS."
+    },
+    "rollup": {
+      "context": "rollup splits code into chunks for dynamic imports and for several entry points, removes unused code and has a plugin API."
+    },
+    "sequelize": {
+      "context": "sequelize supports PostgreSQL, MySQL, MariaDB, SQLite, Microsoft SQL Server, Oracle and DB2. Its Snowflake support is experimental."
+    },
+    "valibot": {
+      "context": "valibot can also transform values, fill in default values and run asynchronous checks."
+    },
+    "vite": {
+      "context": "vite compiles TypeScript and JSX files without configuration. It removes the types and does not check them."
+    },
+    "yarn": {
+      "context": "The `yarn` package on npm is Yarn Classic. It has been in maintenance mode since January 2020 and gets only security fixes. Newer Yarn releases come from yarnpkg.com and not from this package. Yarn Classic has a lockfile, workspaces, an offline mode and a publish command."
     },
     "eslint": {
       "context": "Rules can provide automatic fixes, which `eslint --fix` applies. Plugins add rules for libraries and frameworks such as React and Angular. TypeScript files need the parser from typescript-eslint. Language plugins such as `@eslint/json` let eslint lint other file types."
@@ -221,7 +281,7 @@
       "context": "Both jotai and zustand have a store that code outside React components can read, change and subscribe to."
     },
     "jspdf-vs-pdfkit": {
-      "context": "Both jspdf and pdfkit can embed fonts and images, draw tables, create form fields, and encrypt a PDF with passwords and permissions."
+      "context": "Both jspdf and pdfkit can embed fonts and images, draw shapes, gradients and tables, create form fields, links, annotations and outlines, and encrypt a PDF with passwords and permissions."
     },
     "lexical-vs-tiptap-core": {
       "context": "Both lexical and @tiptap/core have a core that works without a framework and with any UI framework, and both projects have official React bindings in a separate package."
@@ -249,6 +309,54 @@
     },
     "rspack-core-vs-webpack": {
       "context": "Both @rspack/core and webpack have loaders, plugins, code splitting, tree shaking, hot module replacement and Module Federation."
+    },
+    "antd-vs-chakra-ui-react": {
+      "context": "Both antd and @chakra-ui/react have design tokens, a dark mode, right-to-left layouts and TypeScript definitions."
+    },
+    "ava-vs-jest": {
+      "context": "Both ava and jest have snapshot tests and a watch mode that reruns only the affected tests."
+    },
+    "biomejs-biome-vs-prettier": {
+      "context": "Both @biomejs/biome and prettier format JavaScript, TypeScript, JSX, JSON, CSS, SCSS, GraphQL, Markdown and YAML. HTML formatting in @biomejs/biome is experimental."
+    },
+    "chakra-ui-react-vs-mantine-core": {
+      "context": "Both @chakra-ui/react and @mantine/core support light and dark color schemes, right-to-left layouts and Next.js, and both ship TypeScript definitions."
+    },
+    "drizzle-orm-vs-knex": {
+      "context": "Both drizzle-orm and knex have transactions and migrations. The migrations of drizzle-orm come from the separate `drizzle-kit` package."
+    },
+    "echarts-vs-highcharts": {
+      "context": "Both echarts and highcharts ship TypeScript definitions, and both can describe a chart for screen readers."
+    },
+    "esbuild-vs-rollup": {
+      "context": "Both esbuild and rollup remove unused code, have a plugin API and can write ES modules, CommonJS and IIFE files. rollup can also write AMD, UMD and SystemJS."
+    },
+    "knex-vs-kysely": {
+      "context": "Both knex and kysely have a schema builder, migrations, transactions and streaming results."
+    },
+    "npm-vs-pnpm": {
+      "context": "Both npm and pnpm have workspaces, a lockfile, a local store of downloaded packages and an offline mode."
+    },
+    "npm-vs-yarn": {
+      "context": "Both npm and yarn have a lockfile, workspaces, a package cache with an offline mode, and integrity checks for downloaded packages."
+    },
+    "nx-vs-turbo": {
+      "context": "Both nx and turbo cache task results locally and remotely, and both can run only the tasks that a change affects."
+    },
+    "pino-vs-winston": {
+      "context": "Both pino and winston write JSON by default and have child loggers, and both can send logs to several destinations, each with its own level."
+    },
+    "pnpm-vs-yarn": {
+      "context": "Both pnpm and yarn have workspaces, a lockfile and an offline mode."
+    },
+    "rollup-vs-webpack": {
+      "context": "Both rollup and webpack split code into chunks, remove unused code and have a plugin API."
+    },
+    "sinclair-typebox-vs-zod": {
+      "context": "Both @sinclair/typebox and zod can produce JSON Schema. zod does so with `z.toJSONSchema()`."
+    },
+    "swr-vs-tanstack-react-query": {
+      "context": "Both swr and @tanstack/react-query support server-side rendering, static generation and React Native."
     }
   },
   "categories": {

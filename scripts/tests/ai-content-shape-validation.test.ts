@@ -13,7 +13,7 @@ import { comparisonContentSchema } from "../lib/ai/ai-response-schemas";
 import { formatBulletList, formatProse } from "../../src/lib/format";
 
 const repeatedWords = (count: number) =>
-  Array.from({ length: count }, (_, i) => `word${i}`).join(" ");
+  `${Array.from({ length: count }, (_, i) => `word${i}`).join(" ")}.`;
 
 const packageA: PackageData = {
   name: "alpha",
@@ -72,7 +72,9 @@ assert.equal(validateCategoryOverviewContent({ overview: repeatedWords(79) }).va
 assert.equal(validateCategoryOverviewContent({ overview: repeatedWords(80) }).valid, true);
 
 const overviewWith = (sentence: string) =>
-  validateCategoryOverviewContent({ overview: `${repeatedWords(80)}. ${sentence}` });
+  validateCategoryOverviewContent({
+    overview: `${repeatedWords(80)} ${sentence.replace(/\.?$/, ".")}`,
+  });
 for (const sentence of [
   "The supplied data does not specify plugin support.",
   "The supplied data does not provide a migration guide or compatibility details.",
@@ -129,6 +131,23 @@ for (const sentence of [
   "It keeps one model across its listed database systems.",
   "The project materials also identify hooks.",
   "The available project description identifies its purpose.",
+  "The provided Jest project documentation describes file transformation.",
+  "slate’s project documentation identifies its API as beta.",
+  "Editor component not described as React-dependent",
+  "alpha is also described as compatible with Node.js.",
+  "It works with any framework, without a TypeScript detail established here.",
+  "TypeScript support is not characterized here.",
+  "TypeScript support is stated for the library.",
+  "Right-to-left layout support is specified",
+  "Seeded tests are also described.",
+  "alpha’s documented emphasis is module bundling.",
+  "alpha is identified as a TypeScript library.",
+  "Its repository is not marked archived.",
+  "Active in the supplied status",
+  "It is a service client, with the provided setup using an API key.",
+  "Its hooks are mentioned in the README.",
+  "Check its README before adopting alpha.",
+  "The oclif README identifies its base library.",
   "The unpacked package is 359.1 kB.",
   "It adds only 1.2 MB to an install.",
   "The core is under 300 bytes.",
@@ -164,6 +183,14 @@ for (const sentence of [
   "It searches supplied records and selected fields.",
   "Theme values are provided by the context.",
   "It renders README files as HTML.",
+  "It adds the command list to a project’s README.",
+  "Run `oclif readme` after a command changes.",
+  "Run oclif readme after a command changes.",
+  "It covers packaging, README updates and uploads.",
+  "Run the provided setup script once.",
+  "Helpers are provided separately from the API documentation.",
+  "The packages here cover several approaches.",
+  "A rule is naturally stated as an invariant.",
   "It works without a build step.",
   "It validates payloads described by an OpenAPI schema.",
   "It covers the APIs listed in the explorer.",
@@ -221,6 +248,20 @@ for (const { violations } of [
   assert.match(violations[0], /mentions its source, missing information or popularity counts/);
 }
 
+const unfinished = "JSON final … (correction: output exactly below)";
+for (const { violations } of [
+  validateComparison({ verdict: `${repeatedWords(120)} ${unfinished}`, criteria: validCriteria }),
+  validatePackageSummaryContent({
+    summary: `${repeatedWords(70)} ${unfinished}`,
+    whenToUse: bullets(2),
+    whenNotToUse: bullets(2),
+  }),
+  validateCategoryOverviewContent({ overview: `${repeatedWords(80)} ${unfinished}` }),
+]) {
+  assert.equal(violations.length, 1);
+  assert.match(violations[0], /does not end with a full sentence/);
+}
+
 for (const [sentence, valid] of [
   ["Package A suits browsers.", false],
   ["In package B the server is optional.", false],
@@ -229,7 +270,7 @@ for (const [sentence, valid] of [
 ] as const) {
   assert.equal(
     validateComparison({
-      verdict: `${repeatedWords(120)}. ${sentence}`,
+      verdict: `${repeatedWords(120)} ${sentence}`,
       criteria: validCriteria,
     }).valid,
     valid,
@@ -241,7 +282,7 @@ for (const { violations } of [
   overviewWith("alpha has 12,400 stars and 1.2M weekly downloads."),
   overviewWith("alpha 5.1.1 is 12.5 kB."),
   validateComparisonContent(
-    { verdict: `${repeatedWords(120)}. beta leads in downloads.`, criteria: validCriteria },
+    { verdict: `${repeatedWords(120)} beta leads in downloads.`, criteria: validCriteria },
     { ...packageA, weeklyDownloads: 1234 },
     packageB
   ),
@@ -265,7 +306,7 @@ assert.deepEqual(
 
 assert.equal(
   validateComparisonContent(
-    { verdict: `${repeatedWords(560)} <!-- hidden -->`, criteria: validCriteria },
+    { verdict: `${repeatedWords(560)} <!-- hidden -->.`, criteria: validCriteria },
     packageA,
     packageB
   ).valid,
@@ -287,7 +328,7 @@ assert.equal(
 );
 assert.equal(
   validatePackageSummaryContent({
-    summary: `${repeatedWords(260)} 2 < 3`,
+    summary: `${repeatedWords(260)} 2 < 3.`,
     whenToUse: "- One\n- Two\n- Three\n- Four\n- Five",
     whenNotToUse: "- One\n- Two\n- Three\n- Four\n- Five",
   }).valid,
@@ -302,58 +343,58 @@ assert.equal(
   false
 );
 assert.equal(
-  validateCategoryOverviewContent({ overview: `${repeatedWords(160)} <em>unsafe</em>` }).valid,
+  validateCategoryOverviewContent({ overview: `${repeatedWords(160)} <em>unsafe</em>.` }).valid,
   false
 );
 assert.equal(
   validateCategoryOverviewContent({
-    overview: `${repeatedWords(160)} Promise<T> and Record<string, unknown>`,
+    overview: `${repeatedWords(160)} Promise<T> and Record<string, unknown>.`,
   }).valid,
   true
 );
 assert.equal(
   validateCategoryOverviewContent({
-    overview: `${repeatedWords(160)} <x-foo onclick=alert(1)>unsafe</x-foo>`,
+    overview: `${repeatedWords(160)} <x-foo onclick=alert(1)>unsafe</x-foo>.`,
   }).valid,
   false
 );
 assert.equal(
   validateCategoryOverviewContent({
-    overview: `${repeatedWords(160)} <marquee onstart=alert(1)>unsafe</marquee>`,
+    overview: `${repeatedWords(160)} <marquee onstart=alert(1)>unsafe</marquee>.`,
   }).valid,
   false
 );
 assert.equal(
-  validateCategoryOverviewContent({ overview: `${repeatedWords(160)} <SCRIPT>alert(1)` }).valid,
+  validateCategoryOverviewContent({ overview: `${repeatedWords(160)} <SCRIPT>alert(1).` }).valid,
   false
 );
 assert.equal(
   validateCategoryOverviewContent({
-    overview: `${repeatedWords(160)} <IFRAME>javascript:alert(1)`,
+    overview: `${repeatedWords(160)} <IFRAME>javascript:alert(1).`,
   }).valid,
   false
 );
 assert.equal(
   validateCategoryOverviewContent({
-    overview: `${repeatedWords(160)} Promise<T> and Array<Result>`,
+    overview: `${repeatedWords(160)} Promise<T> and Array<Result>.`,
   }).valid,
   true
 );
 assert.equal(
   validateCategoryOverviewContent({
-    overview: `${repeatedWords(160)} <X, onclick=alert(1)>unsafe`,
+    overview: `${repeatedWords(160)} <X, onclick=alert(1)>unsafe.`,
   }).valid,
   false
 );
 assert.equal(
   validateCategoryOverviewContent({
-    overview: `${repeatedWords(160)} <T, U onmouseover=alert(1)>unsafe`,
+    overview: `${repeatedWords(160)} <T, U onmouseover=alert(1)>unsafe.`,
   }).valid,
   false
 );
 assert.equal(
   validateCategoryOverviewContent({
-    overview: `${repeatedWords(160)} Record<string, unknown> and Map<K, V>`,
+    overview: `${repeatedWords(160)} Record<string, unknown> and Map<K, V>.`,
   }).valid,
   true
 );
@@ -390,6 +431,18 @@ assert.deepEqual(
 );
 const tooFewSupported = { verdict: "x", criteria: { ...criteria(2), API: unsupported } };
 assert.equal(dropUnsupportedCriteria(tooFewSupported), tooFewSupported);
+const withoutWords = { a: "—", b: "Focused" };
+assert.deepEqual(
+  dropUnsupportedCriteria({ verdict: "x", criteria: { ...validCriteria, API: withoutWords } }),
+  { verdict: "x", criteria: validCriteria }
+);
+assert.deepEqual(
+  validateComparison({
+    verdict: repeatedWords(120),
+    criteria: { ...criteria(2), API: withoutWords },
+  }).violations,
+  ['criterion "API" is missing assessment a']
+);
 const withoutCriteria = { verdict: "x" };
 assert.equal(dropUnsupportedCriteria(withoutCriteria), withoutCriteria);
 
