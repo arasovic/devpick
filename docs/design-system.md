@@ -202,11 +202,13 @@ Props: `status`, `popular`. Sealed vocabulary:
 
 Mono, 9.5px, `0.12em` tracking. Derive status with `getPackageStatus()` (or `getPackageStatusFromStats()`) in `src/lib/status.ts`, which reads `deprecated`, `archived` and `lastPublished`. A package whose project moved off GitHub is listed in `MOVED_OFF_GITHUB` there, so its archived repository does not count. New status types need a system-level review.
 
-### 6.4 `PackageRow`
+### 6.4 `PackageRow` and `SlashBreak`
 
 One package in a list. Props: `href`, `name`, `tagline`, `stat1`, `stat2`, `status`, `popular`. Dotted bottom rule, hover tint of `ink/5` (`bone/5` in dark). The tagline is hidden below `sm`; the stats move to a second line there.
 
 Used in category hubs, the packages hub and popular-package lists.
+
+`SlashBreak` renders a text with a `<wbr>` after each "/", so a long scoped name or a license URL breaks there and not in the middle of a word. For package names, use it where the name stands alone in a heading or link, not in `A vs B`.
 
 ### 6.5 `ComparisonRow`
 
