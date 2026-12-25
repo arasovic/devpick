@@ -358,6 +358,11 @@ export const tests: TestDefinition[] = [
     tags: ["data", "security"],
   },
   {
+    name: "search-components",
+    file: "scripts/tests/search-components.test.ts",
+    tags: ["ui", "search"],
+  },
+  {
     name: "search-bar-placeholder",
     file: "scripts/tests/search-bar-placeholder.test.ts",
     tags: ["ui", "search"],
