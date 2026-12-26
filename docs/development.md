@@ -120,4 +120,6 @@ Run `pnpm deploy:site` from the repository root after `pnpm build`. It stops bef
 | `weekly-discovery.yml` | Monday 06:00 UTC, manual dispatch                                      | Discover and AI-evaluate candidate packages, then open a review PR on `automation/weekly-discovery`                |
 | `weekly-backup.yml`    | Sunday 02:00 UTC, manual dispatch                                      | `pg_dump` the database and upload it to Google Drive                                                               |
 
+In a public repository, GitHub [disables scheduled workflows](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows) after 60 days without repository activity. This applies to `nightly-update.yml`, `weekly-backup.yml`, and `weekly-discovery.yml`. To turn one on again, use the Actions tab or run `gh workflow enable <file>`, for example `gh workflow enable nightly-update.yml`.
+
 The weekly discovery flow and its review rules are documented in [`docs/auto-growth.md`](auto-growth.md) and [`docs/auto-growth-review.md`](auto-growth-review.md).
