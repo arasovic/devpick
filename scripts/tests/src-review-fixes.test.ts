@@ -125,9 +125,10 @@ assert.match(
 );
 assert.match(queries, /comparisonCount: allComparisons\.filter\(isPairedComparison\)\.length/);
 assert.match(queries, /for \(const comp of allComparisons\.filter\(isPairedComparison\)\)/);
-assert.match(queries, /\.where\(weeklyDownloadsWindow\)/);
-assert.doesNotMatch(queries, /current_date - 7/);
-assert.match(queries, /from\(s\.comparisons\)\.orderBy\(asc\(s\.comparisons\.slug\)\)/);
+const buildData = readFileSync("src/lib/build-data.ts", "utf8");
+assert.match(buildData, /\.where\(weeklyDownloadsWindow\)/);
+assert.doesNotMatch(buildData, /current_date - 7/);
+assert.match(buildData, /data\.comparisons\.sort\(\(a, b\) => compareText\(a\.slug, b\.slug\)\)/);
 
 const comparisonPage = readFileSync("src/pages/[comparison].astro", "utf8");
 assert.match(comparisonPage, /COMPARISON\{sharedCategory \?/);

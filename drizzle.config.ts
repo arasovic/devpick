@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { defineConfig } from "drizzle-kit";
-import { requireEnv } from "./scripts/lib/env";
+import { requireEnv } from "./src/lib/env";
 
 export default defineConfig({
   schema: "./src/lib/schema.ts",

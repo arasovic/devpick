@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { requireEnv } from "../lib/env";
+import { requireEnv } from "../../src/lib/env";
 
 assert.equal(
   requireEnv("DATABASE_URL", { DATABASE_URL: "postgres://example" }),
