@@ -4,7 +4,7 @@ This file is the source of truth for project rules.
 
 ## Project Overview
 
-SEO-driven, static-first npm package comparison platform. Setup, architecture, and commands: `README.md`.
+SEO-driven, static-first npm package comparison platform. Overview and technical decisions: `README.md`. Setup, environment variables, commands, tests, deploy, and architecture: `docs/development.md`.
 
 ## Domain
 

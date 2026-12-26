@@ -1,13 +1,101 @@
 # devpick
 
-devpick compares npm packages side by side with real data: weekly downloads, GitHub activity, bundle size, release status, and an AI-written verdict for each comparison.
+devpick compares npm packages side by side with nightly data from npm and GitHub, bundle sizes and an AI-written verdict.
 
-- Site: https://dp.arasmehmet.com
+- Website: https://dp.arasmehmet.com
 - MCP endpoint: https://dp-mcp.arasmehmet.com/mcp
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/comparison-dark.png">
+  <img src="docs/images/comparison-light.png" alt="The devpick page that compares axios and ky, with weekly downloads, GitHub stars, bundle size and version for each package.">
+</picture>
+
+## How it works
+
+A GitHub Actions job runs every night. It collects data for about 240 packages, writes the AI texts that are new or out of date, builds the whole site and deploys it. The MCP server is a separate Worker that reads the same database.
+
+```mermaid
+flowchart LR
+  sources["npm, GitHub and bundle size APIs"] --> job
+  model["AI model through OpenRouter"] --> job
+
+  subgraph job["Nightly job on GitHub Actions"]
+    direction TB
+    collect["1. Collect data"] --> texts["2. Write and check AI texts"]
+    texts --> build["3. Build static pages"]
+    build --> deploy["4. Check and deploy"]
+  end
+
+  job <--> db[("Neon<br/>PostgreSQL")]
+  job --> pages["Cloudflare Pages: HTML and Markdown"]
+  db --> worker["MCP Worker: five read-only tools"]
+```
+
+The site uses Astro, React islands, Tailwind CSS and Drizzle ORM. The code is TypeScript.
+
+## Technical decisions
+
+### 1. Static pages, built again every night
+
+- **Problem:** The data changes once a day, but people open pages all the time. A database query for every view adds delay and one more thing that can fail.
+- **Choice:** Astro builds every page from the database once per night. A page view gets a file from Cloudflare Pages and runs no database query.
+- **Result:** The build step for about 930 pages takes less than a minute. The whole nightly job takes 11 to 16 minutes, and more than half of that is data collection. The deploy comes after all checks, so a failed check leaves the last good version online.
+- **Code:** [`nightly-update.yml`](.github/workflows/nightly-update.yml), [`src/lib/build-data.ts`](src/lib/build-data.ts)
+
+### 2. AI texts are checked before they are stored
+
+- **Problem:** A model can return broken output, old numbers or claims that the source does not support.
+- **Choice:** The page shows numbers from the database, and a check rejects texts that state download counts, sizes or versions. A rejected text gets another try. If it still fails, it is not stored. The check covers form and numbers, not facts. A prompt or model changes only after a test on fixed samples, and every run has a cost limit.
+- **Result:** In the nightly run of 2026-12-26 the check rejected 7 of 29 new texts on the first try. All 29 passed in the end, for $0.02 of a $1.50 limit. A blind review showed no gain from more model reasoning, so it stays off.
+- **Code:** [`ai-content-shape.ts`](scripts/lib/ai/ai-content-shape.ts), [`openai.ts`](scripts/lib/ai/openai.ts), [review of 2026-12-24](docs/research/source-rule-and-effort-bakeoff-2026-12-24.md)
+
+### 3. A script list that is kept by hand
+
+- **Problem:** Astro puts small inline scripts into the pages. A security policy that allows all inline scripts also allows an injected one.
+- **Choice:** The Content Security Policy lists the hash of each known inline script. A person reads a script before its hash goes into the list. The list is never generated from the build output.
+- **Result:** Four hashes cover every page. The build stops when a page has an unknown inline script, and a test proves it.
+- **Code:** [`security-headers.ts`](functions/lib/security-headers.ts), [`verify-inline-scripts.ts`](scripts/verify-inline-scripts.ts), [`csp-inline-scripts.test.ts`](scripts/tests/csp-inline-scripts.test.ts)
+
+### 4. The same content for people and for agents
+
+- **Problem:** An AI agent that reads an HTML page gets mostly markup.
+- **Choice:** Every content page also exists as Markdown at the same address. The MCP server gives the same data through five tools.
+- **Result:** The comparison of axios and ky is 49 kB as HTML and 4 kB as Markdown.
+- **Code:** [`functions/_middleware.ts`](functions/_middleware.ts), [`src/lib/markdown/`](src/lib/markdown), [`workers/mcp/`](workers/mcp)
+
+```bash
+curl -H "Accept: text/markdown" https://dp.arasmehmet.com/axios-vs-ky
+```
+
+### 5. A sample build that needs no database
+
+- **Problem:** A new contributor has no access to the database. A build with sample data must also never replace the live site.
+- **Choice:** One JSON file replaces the database. The pages and the build code stay the same. The deploy command first counts the package pages and stops when more than 10% of the catalog is missing.
+- **Result:** The sample build takes about 15 seconds and runs on every pull request. The deploy check refuses it, because it has 15 of about 240 packages.
+- **Code:** [`sample-data.json`](data/sample-data.json), [`verify-catalog-pages.ts`](scripts/verify-catalog-pages.ts), [`ci.yml`](.github/workflows/ci.yml)
+
+## Known limits
+
+- **AI texts can be wrong.** In the [last review](docs/research/source-rule-and-effort-bakeoff-2026-12-24.md) 11 of 34 texts had at least one fault. The most common one: a feature of both packages is described as a difference. The texts were written again after that review, but there is no newer count. Check the official docs before you choose a package.
+- **Data can be one day old.** The site changes only with the nightly job.
+- **Bundle sizes are estimates.** They come from Bundlephobia or bundlejs, or from a local esbuild run when both have no current answer.
+- **The catalog is small.** It has about 240 packages in 45 categories, and it compares only packages of the same category.
+
+## Run it with sample data
+
+You need Node.js 22 and pnpm. You do not need a database or a key.
+
+```bash
+pnpm install
+pnpm dev:sample      # dev server with 15 packages and 39 comparisons
+pnpm build:sample    # full build with the same data, output in dist/
+```
+
+Setup with a database, environment variables, tests and deploys are in [`docs/development.md`](docs/development.md).
 
 ## MCP server
 
-The MCP Worker serves Streamable HTTP at `https://dp-mcp.arasmehmet.com/mcp` and exposes five read-only tools:
+The server needs no account and no key. All tools are read-only.
 
 | Tool                  | What it returns                                                               |
 | --------------------- | ----------------------------------------------------------------------------- |
@@ -17,125 +105,19 @@ The MCP Worker serves Streamable HTTP at `https://dp-mcp.arasmehmet.com/mcp` and
 | `get-trending`        | Trending packages, globally or within one category                            |
 | `get-package-details` | Full package profile with metrics, AI guidance, categories, and comparisons   |
 
-Local development and smoke commands for the Worker are in [`workers/mcp/README.md`](workers/mcp/README.md).
-
-## Architecture
-
-- **Site:** Astro static build (`output: 'static'`, no adapter) with React islands and Tailwind CSS. Every page is generated at build time from the database; there are no per-request database calls in pages.
-- **Data:** Neon PostgreSQL through Drizzle ORM. The schema is `src/lib/schema.ts`; migrations are in `drizzle/migrations/`.
-- **Hosting:** Cloudflare Pages serves `dist/`. Pages Functions in `functions/` add security headers and a CSP with a fixed list of inline script hashes, `Accept: text/markdown` negotiation, the anonymous feedback endpoint, and a same-origin analytics proxy.
-- **MCP Worker:** a separate Cloudflare Worker in `workers/mcp/` (pnpm workspace package `@devpick/mcp`) that reads the same database.
-- **Data collection:** scripts in `scripts/` pull npm downloads and metadata, GitHub repository stats, and bundle sizes (remote APIs with a local esbuild fallback).
-- **AI content:** build-time generation through OpenRouter. Models and per-package context come from `data/ai-overrides.json`. Results are validated against schemas and the collected metrics before they are stored.
-- **Catalog:** categories and packages are defined in `data/seed-packages.json`.
-
-### GitHub Actions
-
-| Workflow               | Trigger                                                                | Job                                                                                                                |
-| ---------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `ci.yml`               | Pull requests to `main`                                                | `pnpm test:ci`, `pnpm lint`, `pnpm format`, `pnpm typecheck`, and a checked sample build                           |
-| `nightly-update.yml`   | Daily 03:00 UTC, manual dispatch on `main`, closed weekly-discovery PR | Collect npm, GitHub, and bundle data, generate AI content, audit, build, deploy to Cloudflare Pages, ping IndexNow |
-| `weekly-discovery.yml` | Monday 06:00 UTC, manual dispatch                                      | Discover and AI-evaluate candidate packages, then open a review PR on `automation/weekly-discovery`                |
-| `weekly-backup.yml`    | Sunday 02:00 UTC, manual dispatch                                      | `pg_dump` the database and upload it to Google Drive                                                               |
-
-The weekly discovery flow and its review rules are documented in [`docs/auto-growth.md`](docs/auto-growth.md) and [`docs/auto-growth-review.md`](docs/auto-growth-review.md).
-
-## Prerequisites
-
-- Node.js 22 (see `.node-version`)
-- pnpm 10.6.5 (the `packageManager` field in `package.json`; `corepack enable` picks it up)
-- A Neon PostgreSQL database, only for the full catalog
-- An OpenRouter API key, only if you generate AI content
-- A GitHub token, for GitHub data collection
-
-## Setup
-
-The site runs without a database or any key. `data/sample-data.json` holds 15 packages and 39 comparisons:
+Claude Code:
 
 ```bash
-pnpm install
-pnpm dev:sample      # Astro dev server with the sample data
-pnpm build:sample    # full build with the sample data
+claude mcp add --transport http devpick https://dp-mcp.arasmehmet.com/mcp
 ```
 
-Social images appear in the dev server after the first build.
-
-### Full catalog
+Codex:
 
 ```bash
-pnpm install
-cp .env.example .env
+codex mcp add devpick --url https://dp-mcp.arasmehmet.com/mcp
 ```
 
-Fill in `.env`:
-
-| Variable                  | Purpose                                                                                |
-| ------------------------- | -------------------------------------------------------------------------------------- |
-| `DATABASE_URL`            | Neon PostgreSQL connection string. Required by the build and every database script.    |
-| `GITHUB_TOKEN`            | GitHub token for `pnpm collect:github` and discovery metadata calls.                   |
-| `OPENROUTER_API_KEY`      | OpenRouter key for AI generation, discovery classification, and candidate evaluation.  |
-| `AI_BUDGET_LIMIT`         | Dollar cap for one content-generation run (default `1.50`).                            |
-| `MAX_AUTO_APPROVE`        | Maximum packages the weekly evaluation may approve (default `3`).                      |
-| `PUBLIC_UMAMI_WEBSITE_ID` | Optional Umami website ID, public. The build adds the tracker only when the ID is set. |
-
-The nightly build reads `PUBLIC_UMAMI_WEBSITE_ID` from the GitHub Actions variable of the same name.
-
-#### Database bootstrap
-
-`pnpm build` reads everything from the database, so it needs a populated Neon database. On an empty database:
-
-```bash
-pnpm db:migrate      # apply drizzle/migrations
-pnpm seed            # categories and packages from data/seed-packages.json
-pnpm collect:all     # npm, GitHub, and remote bundle data
-pnpm generate:ai     # AI content via OpenRouter; shows a cost estimate and asks before it spends
-```
-
-`pnpm collect:bundle:local` measures bundle sizes with esbuild for packages the remote APIs miss. It requires npm 11.15.0 or newer for `--allow-git=none` and `--allow-remote=none`; the nightly workflow pins npm 11.21.3. `pnpm generate:ai:dry-run` prints the estimate without calling a model.
-
-## Development
-
-```bash
-pnpm dev             # Astro dev server
-pnpm build           # agent skills, OG images, sitemap dates, astro build, inline script check
-pnpm generate:sample-data  # rewrite data/sample-data.json from the database
-pnpm lint            # astro check
-pnpm typecheck       # site, Pages Functions, and MCP Worker
-pnpm format          # prettier --check .
-```
-
-To run the built site with its Pages Functions, copy `.dev.vars.example` to `.dev.vars` and fill it in. The feedback endpoint needs `DATABASE_URL` and `FEEDBACK_RATE_LIMIT_SECRET`; `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are optional. Then:
-
-```bash
-pnpm build
-pnpm dev:pages       # wrangler pages dev dist
-```
-
-## Tests
-
-Assertion scripts live in `scripts/tests/` and are registered in `scripts/run-tests.ts`.
-
-```bash
-pnpm test                    # all CI-safe tests
-pnpm test:list               # list registered tests with their tags
-pnpm test:ci                 # what CI runs
-pnpm test -- --name csp      # one test by name
-pnpm test -- --tag security  # tests by tag
-```
-
-Live tests that call paid APIs are marked manual and run only with `--manual`.
-
-## Deploy
-
-Deploys use Wrangler and need Cloudflare credentials (`wrangler login` or `CLOUDFLARE_API_TOKEN`).
-
-```bash
-pnpm deploy:site     # Cloudflare Pages: deploys dist/ to the devpick project
-pnpm deploy:mcp      # MCP Worker: deploys workers/mcp
-pnpm deploy:all      # both, site first
-```
-
-Run `pnpm deploy:site` from the repository root after `pnpm build`. It stops before the upload when fewer than 90% of the catalog packages have a page in `dist/` or a Markdown variant is missing, so a sample build cannot go live.
+Commands for local work on the Worker are in [`workers/mcp/README.md`](workers/mcp/README.md).
 
 ## License
 
