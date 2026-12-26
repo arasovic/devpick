@@ -2,14 +2,23 @@
 import Base from "../layouts/Base.astro";
 import FeedbackWidget from "../components/FeedbackWidget.tsx";
 import EyebrowLabel from "../components/primitives/EyebrowLabel.astro";
-import { safeJsonLd } from "../lib/format";
+import { escapeHtml, safeJsonLd } from "../lib/format";
 import { getHomePageData } from "../lib/queries";
 import { SITE_URL } from "../lib/url";
 
 let statsText = "hundreds of comparisons across many packages in dozens of categories";
+let exampleLinks = "";
 try {
   const data = await getHomePageData();
   statsText = `${data.stats.comparisonCount} comparisons across ${data.stats.packageCount} packages in ${data.stats.categoryCount} categories`;
+  exampleLinks = new Intl.ListFormat("en").format(
+    data.categories
+      .slice(0, 3)
+      .map(
+        ({ slug, name }) =>
+          `<a href="/best/${slug}" class="text-amber underline decoration-rule-strong/30 underline-offset-2 hover:decoration-amber">${escapeHtml(name)}</a>`
+      )
+  );
 } catch (err) {
   console.error("About page stats failed:", err);
 }
@@ -109,21 +118,7 @@ const breadcrumbLd = safeJsonLd({
         Comparisons are organized alphabetically (e.g., "redux-vs-zustand," not "zustand-vs-redux")
         and reverse URL variants redirect to the canonical version. There are no paid rankings or
         sponsored placements; package ordering within categories is based on weekly download counts.
-        Browse categories like <a
-          href="/best/state-management"
-          class="text-amber underline decoration-rule-strong/30 underline-offset-2 hover:decoration-amber"
-          >State Management</a
-        >,
-        <a
-          href="/best/testing"
-          class="text-amber underline decoration-rule-strong/30 underline-offset-2 hover:decoration-amber"
-          >Testing</a
-        >, and
-        <a
-          href="/best/css-framework"
-          class="text-amber underline decoration-rule-strong/30 underline-offset-2 hover:decoration-amber"
-          >CSS Frameworks</a
-        >.
+        {exampleLinks && <Fragment set:html={`Browse categories like ${exampleLinks}.`} />}
       </p>
     </section>
 

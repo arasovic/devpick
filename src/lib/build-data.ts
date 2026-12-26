@@ -1,5 +1,5 @@
-import { sql } from "drizzle-orm";
-import { db, warmupDb } from "./db";
+import { readFile } from "node:fs/promises";
+import { getTableColumns, sql } from "drizzle-orm";
 import { monthlyDownloadsWindow, weeklyDownloadsWindow } from "./downloads";
 import * as s from "./schema";
 
@@ -14,9 +14,25 @@ export function once<T>(fn: () => Promise<T>): () => Promise<T> {
   };
 }
 
+export const buildTables = {
+  packages: s.packages,
+  githubStats: s.githubStats,
+  bundleStats: s.bundleStats,
+  packageAiContent: s.packageAiContent,
+  categories: s.categories,
+  packageCategories: s.packageCategories,
+  comparisons: s.comparisons,
+  monthlyDownloads: s.monthlyDownloads,
+};
+
+type BuildData = {
+  [Name in keyof typeof buildTables]: (typeof buildTables)[Name]["$inferSelect"][];
+} & { weeklyDownloads: { packageId: number | null; total: number }[] };
+
 const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-async function readDatabase() {
+async function readDatabase(): Promise<BuildData> {
+  const { db, warmupDb } = await import("./db");
   await warmupDb();
   const [
     packages,
@@ -59,8 +75,20 @@ async function readDatabase() {
   };
 }
 
+async function readSample(path: string): Promise<BuildData> {
+  const data = JSON.parse(await readFile(path, "utf8"));
+  for (const [name, table] of Object.entries(buildTables)) {
+    for (const [key, column] of Object.entries(getTableColumns(table))) {
+      if (column.dataType !== "date") continue;
+      for (const row of data[name]) row[key] = row[key] && new Date(row[key]);
+    }
+  }
+  return data;
+}
+
 export const getBuildData = once(async () => {
-  const data = await readDatabase();
+  const samplePath = process.env.SAMPLE_DATA;
+  const data = samplePath ? await readSample(samplePath) : await readDatabase();
   data.packages.sort((a, b) => compareText(a.name, b.name));
   data.comparisons.sort((a, b) => compareText(a.slug, b.slug));
   data.categories.sort((a, b) => compareText(a.slug, b.slug));

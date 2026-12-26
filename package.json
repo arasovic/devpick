@@ -10,6 +10,7 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "dev:sample": "SAMPLE_DATA=data/sample-data.json pnpm dev",
     "dev:pages": "CLOUDFLARE_CF_FETCH_ENABLED=false wrangler pages dev dist --compatibility-date=2026-02-08 --install-skills=false --persist-to=.wrangler/state-pages",
     "preview": "astro preview",
     "astro": "astro",
@@ -40,6 +41,7 @@
     "evaluate": "tsx scripts/evaluate-candidates.ts",
     "evaluate:dry-run": "tsx scripts/evaluate-candidates.ts --dry-run",
     "approve:dry-run": "tsx scripts/approve-packages.ts --dry-run",
+    "generate:sample-data": "tsx scripts/generate-sample-data.ts",
     "generate:sitemap-dates": "tsx scripts/generate-sitemap-dates.ts",
     "audit:comparisons": "tsx scripts/audit-comparisons.ts",
     "audit:comparisons:fix": "tsx scripts/audit-comparisons.ts --fix",
@@ -54,6 +56,7 @@
     "clean": "rm -rf dist/ .og-cache/ public/og/",
     "typecheck": "astro sync && tsc --noEmit && tsc --noEmit -p functions/tsconfig.json && pnpm --filter @devpick/mcp typecheck",
     "build": "pnpm generate:agent-skills && pnpm generate:og && pnpm generate:sitemap-dates && astro build && pnpm verify:inline-scripts",
+    "build:sample": "SAMPLE_DATA=data/sample-data.json pnpm build",
     "deploy:site": "wrangler pages deploy dist --project-name=devpick --branch=main --commit-dirty=true",
     "deploy:mcp": "pnpm --filter @devpick/mcp run deploy",
     "deploy:all": "pnpm deploy:site && pnpm deploy:mcp"
