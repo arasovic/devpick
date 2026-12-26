@@ -125,6 +125,11 @@ export const tests: TestDefinition[] = [
     tags: ["agent", "ui", "mcp"],
   },
   {
+    name: "time-ago",
+    file: "scripts/tests/time-ago.test.ts",
+    tags: ["ui"],
+  },
+  {
     name: "tooling-warning-contracts",
     file: "scripts/tests/tooling-warning-contracts.test.ts",
     tags: ["tooling", "typescript"],
@@ -185,6 +190,16 @@ export const tests: TestDefinition[] = [
     name: "comparison-redirect",
     file: "scripts/tests/comparison-redirect.test.ts",
     tags: ["seo", "functions"],
+  },
+  {
+    name: "build-data",
+    file: "scripts/tests/build-data.test.ts",
+    tags: ["data"],
+  },
+  {
+    name: "catalog-pages",
+    file: "scripts/tests/catalog-pages.test.ts",
+    tags: ["deploy"],
   },
   {
     name: "ci-db-warmup",

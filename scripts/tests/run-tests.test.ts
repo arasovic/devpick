@@ -13,7 +13,12 @@ assert.equal(packageJson.scripts["test:list"], "tsx scripts/run-tests.ts --list"
 assert.equal(packageJson.scripts["test:ci"], "tsx scripts/run-tests.ts --ci");
 assert.equal(
   packageJson.scripts["deploy:site"],
-  "wrangler pages deploy dist --project-name=devpick --branch=main --commit-dirty=true"
+  "pnpm verify:catalog && pnpm verify:markdown && wrangler pages deploy dist --project-name=devpick --branch=main --commit-dirty=true"
+);
+assert.doesNotMatch(packageJson.scripts.build, /sample/i);
+assert.doesNotMatch(
+  readFileSync(resolve(repoRoot, ".github/workflows/nightly-update.yml"), "utf8"),
+  /SAMPLE_DATA|:sample/
 );
 assert.equal(packageJson.scripts["deploy:mcp"], "pnpm --filter @devpick/mcp run deploy");
 assert.equal(packageJson.scripts["deploy:all"], "pnpm deploy:site && pnpm deploy:mcp");

@@ -2,6 +2,7 @@
 pnpm-lock.yaml
 data/blocklist.json
 data/candidates.json
+data/sample-data.json
 data/seed-packages.json
 drizzle/migrations/meta/
 public/.well-known/agent-skills/

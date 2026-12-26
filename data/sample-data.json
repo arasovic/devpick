@@ -1,0 +1,3444 @@
+{
+ "packages": [
+  {
+   "id": 152,
+   "ecosystemId": 1,
+   "name": "@dnd-kit/core",
+   "displayName": null,
+   "description": "dnd kit – a lightweight React library for building performant and accessible drag and drop experiences",
+   "latestVersion": "6.3.1",
+   "license": "MIT",
+   "homepage": "https://github.com/clauderic/dnd-kit#readme",
+   "repositoryUrl": "https://github.com/clauderic/dnd-kit",
+   "repositoryDirectory": "packages/core",
+   "githubOwner": "clauderic",
+   "githubRepo": "dnd-kit",
+   "unpackedSize": 1066148,
+   "dependencyCount": 3,
+   "registryKeywords": null,
+   "deprecated": null,
+   "firstPublished": "2021-01-02T02:07:10.605Z",
+   "lastPublished": "2024-12-05T17:10:19.974Z",
+   "createdAt": "2026-02-07T14:12:54.012Z",
+   "updatedAt": "2026-12-26T09:22:54.014Z"
+  },
+  {
+   "id": 3,
+   "ecosystemId": 1,
+   "name": "@reduxjs/toolkit",
+   "displayName": null,
+   "description": "The official, opinionated, batteries-included toolset for efficient Redux development",
+   "latestVersion": "2.17.0",
+   "license": "MIT",
+   "homepage": "https://redux-toolkit.js.org",
+   "repositoryUrl": "https://github.com/reduxjs/redux-toolkit",
+   "repositoryDirectory": null,
+   "githubOwner": "reduxjs",
+   "githubRepo": "redux-toolkit",
+   "unpackedSize": 7371085,
+   "dependencyCount": 6,
+   "registryKeywords": [
+    "redux",
+    "react",
+    "starter",
+    "toolkit",
+    "reducer",
+    "slice",
+    "immer",
+    "immutable",
+    "redux-toolkit",
+    "tanstack-intent"
+   ],
+   "deprecated": null,
+   "firstPublished": "2019-11-13T03:51:53.373Z",
+   "lastPublished": "2026-12-22T23:04:49.942Z",
+   "createdAt": "2026-02-07T14:11:23.300Z",
+   "updatedAt": "2026-12-26T09:21:29.876Z"
+  },
+  {
+   "id": 139,
+   "ecosystemId": 1,
+   "name": "chart.js",
+   "displayName": null,
+   "description": "Simple HTML5 charts using the canvas element.",
+   "latestVersion": "4.6.4",
+   "license": "MIT",
+   "homepage": "https://www.chartjs.org",
+   "repositoryUrl": "https://github.com/chartjs/Chart.js",
+   "repositoryDirectory": null,
+   "githubOwner": "chartjs",
+   "githubRepo": "Chart.js",
+   "unpackedSize": 6707006,
+   "dependencyCount": 1,
+   "registryKeywords": [
+    "canvas",
+    "charts",
+    "data",
+    "graphs",
+    "html5",
+    "responsive"
+   ],
+   "deprecated": null,
+   "firstPublished": "2014-07-08T22:30:18.422Z",
+   "lastPublished": "2026-12-24T11:44:37.545Z",
+   "createdAt": "2026-02-07T14:12:46.516Z",
+   "updatedAt": "2026-12-26T09:22:53.131Z"
+  },
+  {
+   "id": 4,
+   "ecosystemId": 1,
+   "name": "jotai",
+   "displayName": null,
+   "description": "👻 Primitive and flexible state management for React",
+   "latestVersion": "3.1.1",
+   "license": "MIT",
+   "homepage": "https://github.com/pmndrs/jotai",
+   "repositoryUrl": "https://github.com/pmndrs/jotai",
+   "repositoryDirectory": null,
+   "githubOwner": "pmndrs",
+   "githubRepo": "jotai",
+   "unpackedSize": 113015,
+   "dependencyCount": 0,
+   "registryKeywords": [
+    "react",
+    "state",
+    "manager",
+    "management",
+    "recoil",
+    "store"
+   ],
+   "deprecated": null,
+   "firstPublished": "2020-08-11T22:29:21.284Z",
+   "lastPublished": "2026-12-22T10:09:05.919Z",
+   "createdAt": "2026-02-07T14:11:23.829Z",
+   "updatedAt": "2026-12-26T09:19:51.212Z"
+  },
+  {
+   "id": 6,
+   "ecosystemId": 1,
+   "name": "mobx",
+   "displayName": null,
+   "description": "Simple, scalable state management.",
+   "latestVersion": "7.1.8",
+   "license": "MIT",
+   "homepage": "https://mobx.js.org/",
+   "repositoryUrl": "https://github.com/mobxjs/mobx",
+   "repositoryDirectory": null,
+   "githubOwner": "mobxjs",
+   "githubRepo": "mobx",
+   "unpackedSize": 4905215,
+   "dependencyCount": 0,
+   "registryKeywords": [
+    "mobx",
+    "mobservable",
+    "observable",
+    "react-component",
+    "react",
+    "reactjs",
+    "reactive",
+    "model",
+    "frp",
+    "functional-reactive-programming",
+    "state management",
+    "data flow"
+   ],
+   "deprecated": null,
+   "firstPublished": "2016-02-19T15:37:41.757Z",
+   "lastPublished": "2026-11-26T20:04:53.844Z",
+   "createdAt": "2026-02-07T14:11:24.868Z",
+   "updatedAt": "2026-12-26T09:21:44.603Z"
+  },
+  {
+   "id": 9,
+   "ecosystemId": 1,
+   "name": "nanostores",
+   "displayName": null,
+   "description": "A tiny (351 bytes) state manager for React/Preact/Vue/Svelte with many atomic tree-shakable stores",
+   "latestVersion": "1.5.5",
+   "license": "MIT",
+   "homepage": "https://github.com/nanostores/nanostores#readme",
+   "repositoryUrl": "https://github.com/nanostores/nanostores",
+   "repositoryDirectory": null,
+   "githubOwner": "nanostores",
+   "githubRepo": "nanostores",
+   "unpackedSize": 55000,
+   "dependencyCount": 0,
+   "registryKeywords": [
+    "preact",
+    "react",
+    "react native",
+    "state",
+    "state manager",
+    "store",
+    "svelte",
+    "vue"
+   ],
+   "deprecated": null,
+   "firstPublished": "2021-06-02T07:07:30.897Z",
+   "lastPublished": "2026-10-06T13:03:07.271Z",
+   "createdAt": "2026-02-07T14:11:26.450Z",
+   "updatedAt": "2026-12-26T09:20:22.401Z"
+  },
+  {
+   "id": 148,
+   "ecosystemId": 1,
+   "name": "prosemirror-state",
+   "displayName": null,
+   "description": "ProseMirror editor state",
+   "latestVersion": "1.4.4",
+   "license": "MIT",
+   "homepage": "https://github.com/prosemirror/prosemirror-state#readme",
+   "repositoryUrl": "https://github.com/prosemirror/prosemirror-state",
+   "repositoryDirectory": null,
+   "githubOwner": "prosemirror",
+   "githubRepo": "prosemirror-state",
+   "unpackedSize": 184018,
+   "dependencyCount": 3,
+   "registryKeywords": null,
+   "deprecated": null,
+   "firstPublished": "2016-09-21T13:53:21.993Z",
+   "lastPublished": "2025-10-23T11:57:46.551Z",
+   "createdAt": "2026-02-07T14:12:51.696Z",
+   "updatedAt": "2026-12-26T09:23:25.691Z"
+  },
+  {
+   "id": 150,
+   "ecosystemId": 1,
+   "name": "quill",
+   "displayName": null,
+   "description": "Your powerful, rich text editor",
+   "latestVersion": "2.0.3",
+   "license": "BSD-3-Clause",
+   "homepage": "https://quilljs.com",
+   "repositoryUrl": "https://github.com/slab/quill",
+   "repositoryDirectory": "packages/quill",
+   "githubOwner": "slab",
+   "githubRepo": "quill",
+   "unpackedSize": 3036362,
+   "dependencyCount": 4,
+   "registryKeywords": [
+    "quill",
+    "editor",
+    "rich text",
+    "wysiwyg",
+    "operational transformation",
+    "ot",
+    "framework"
+   ],
+   "deprecated": null,
+   "firstPublished": "2012-03-25T16:10:13.367Z",
+   "lastPublished": "2024-11-30T12:19:39.819Z",
+   "createdAt": "2026-02-07T14:12:52.739Z",
+   "updatedAt": "2026-12-26T09:23:28.098Z"
+  },
+  {
+   "id": 153,
+   "ecosystemId": 1,
+   "name": "react-beautiful-dnd",
+   "displayName": null,
+   "description": "Beautiful and accessible drag and drop for lists with React",
+   "latestVersion": "13.1.1",
+   "license": "Apache-2.0",
+   "homepage": "https://github.com/atlassian/react-beautiful-dnd#readme",
+   "repositoryUrl": "https://github.com/atlassian/react-beautiful-dnd",
+   "repositoryDirectory": null,
+   "githubOwner": "atlassian",
+   "githubRepo": "react-beautiful-dnd",
+   "unpackedSize": 1390113,
+   "dependencyCount": 7,
+   "registryKeywords": [
+    "drag and drop",
+    "dnd",
+    "sortable",
+    "reorder",
+    "reorderable",
+    "react",
+    "react.js",
+    "natural",
+    "beautiful",
+    "accessible"
+   ],
+   "deprecated": "react-beautiful-dnd is now deprecated. Context and options: https://github.com/atlassian/react-beautiful-dnd/issues/2672",
+   "firstPublished": "2017-08-10T07:15:47.946Z",
+   "lastPublished": "2022-08-30T04:15:39.512Z",
+   "createdAt": "2026-02-07T14:12:54.531Z",
+   "updatedAt": "2026-12-26T09:23:00.978Z"
+  },
+  {
+   "id": 138,
+   "ecosystemId": 1,
+   "name": "recharts",
+   "displayName": null,
+   "description": "React charts",
+   "latestVersion": "3.11.3",
+   "license": "MIT",
+   "homepage": "https://github.com/recharts/recharts",
+   "repositoryUrl": "https://github.com/recharts/recharts",
+   "repositoryDirectory": null,
+   "githubOwner": "recharts",
+   "githubRepo": "recharts",
+   "unpackedSize": 8951517,
+   "dependencyCount": 10,
+   "registryKeywords": [
+    "react",
+    "reactjs",
+    "chart",
+    "react-component"
+   ],
+   "deprecated": null,
+   "firstPublished": "2015-08-07T07:04:41.432Z",
+   "lastPublished": "2026-11-29T12:53:10.340Z",
+   "createdAt": "2026-02-07T14:12:45.399Z",
+   "updatedAt": "2026-12-26T09:22:50.092Z"
+  },
+  {
+   "id": 7,
+   "ecosystemId": 1,
+   "name": "recoil",
+   "displayName": null,
+   "description": "Recoil - A state management library for React",
+   "latestVersion": "0.7.7",
+   "license": "MIT",
+   "homepage": "https://github.com/facebookexperimental/Recoil#readme",
+   "repositoryUrl": "https://github.com/facebookexperimental/Recoil",
+   "repositoryDirectory": null,
+   "githubOwner": "facebookexperimental",
+   "githubRepo": "Recoil",
+   "unpackedSize": 2211509,
+   "dependencyCount": 1,
+   "registryKeywords": null,
+   "deprecated": null,
+   "firstPublished": "2020-05-05T21:22:00.565Z",
+   "lastPublished": "2023-03-01T21:37:53.979Z",
+   "createdAt": "2026-02-07T14:11:25.399Z",
+   "updatedAt": "2026-12-26T09:19:27.690Z"
+  },
+  {
+   "id": 2,
+   "ecosystemId": 1,
+   "name": "redux",
+   "displayName": null,
+   "description": "Predictable state container for JavaScript apps",
+   "latestVersion": "5.0.1",
+   "license": "MIT",
+   "homepage": "http://redux.js.org",
+   "repositoryUrl": "https://github.com/reduxjs/redux",
+   "repositoryDirectory": null,
+   "githubOwner": "reduxjs",
+   "githubRepo": "redux",
+   "unpackedSize": 289804,
+   "dependencyCount": 0,
+   "registryKeywords": [
+    "redux",
+    "reducer",
+    "state",
+    "predictable",
+    "functional",
+    "immutable",
+    "hot",
+    "live",
+    "replay",
+    "flux",
+    "elm"
+   ],
+   "deprecated": null,
+   "firstPublished": "2011-10-07T07:17:23.053Z",
+   "lastPublished": "2023-12-23T16:47:28.099Z",
+   "createdAt": "2026-02-07T14:11:22.817Z",
+   "updatedAt": "2026-12-26T09:20:44.041Z"
+  },
+  {
+   "id": 5,
+   "ecosystemId": 1,
+   "name": "valtio",
+   "displayName": null,
+   "description": "🧙 Valtio makes proxy-state simple for React and Vanilla",
+   "latestVersion": "3.0.0-alpha.0",
+   "license": "MIT",
+   "homepage": "https://github.com/pmndrs/valtio",
+   "repositoryUrl": "https://github.com/pmndrs/valtio",
+   "repositoryDirectory": null,
+   "githubOwner": "pmndrs",
+   "githubRepo": "valtio",
+   "unpackedSize": 135164,
+   "dependencyCount": 0,
+   "registryKeywords": [
+    "react",
+    "state",
+    "manager",
+    "management",
+    "mobx",
+    "proxy",
+    "store"
+   ],
+   "deprecated": null,
+   "firstPublished": "2020-11-16T22:30:20.723Z",
+   "lastPublished": "2026-12-24T14:17:44.033Z",
+   "createdAt": "2026-02-07T14:11:24.354Z",
+   "updatedAt": "2026-12-26T09:21:37.246Z"
+  },
+  {
+   "id": 8,
+   "ecosystemId": 1,
+   "name": "xstate",
+   "displayName": null,
+   "description": "Finite State Machines and Statecharts for the Modern Web.",
+   "latestVersion": "5.33.5",
+   "license": "MIT",
+   "homepage": "https://github.com/statelyai/xstate/tree/main/packages/core#readme",
+   "repositoryUrl": "https://github.com/statelyai/xstate",
+   "repositoryDirectory": null,
+   "githubOwner": "statelyai",
+   "githubRepo": "xstate",
+   "unpackedSize": 2322626,
+   "dependencyCount": 0,
+   "registryKeywords": [
+    "statechart",
+    "state machine",
+    "finite state machine",
+    "finite automata",
+    "scxml",
+    "state",
+    "interpreter",
+    "graph"
+   ],
+   "deprecated": null,
+   "firstPublished": "2017-05-24T05:00:41.121Z",
+   "lastPublished": "2026-12-06T10:34:56.140Z",
+   "createdAt": "2026-02-07T14:11:25.930Z",
+   "updatedAt": "2026-12-26T09:20:43.162Z"
+  },
+  {
+   "id": 1,
+   "ecosystemId": 1,
+   "name": "zustand",
+   "displayName": null,
+   "description": "🐻 Bear necessities for state management in React",
+   "latestVersion": "5.1.1",
+   "license": "MIT",
+   "homepage": "https://github.com/pmndrs/zustand",
+   "repositoryUrl": "https://github.com/pmndrs/zustand",
+   "repositoryDirectory": null,
+   "githubOwner": "pmndrs",
+   "githubRepo": "zustand",
+   "unpackedSize": 112261,
+   "dependencyCount": 0,
+   "registryKeywords": [
+    "react",
+    "state",
+    "manager",
+    "management",
+    "redux",
+    "store"
+   ],
+   "deprecated": null,
+   "firstPublished": "2019-04-09T13:47:37.089Z",
+   "lastPublished": "2026-12-22T03:47:40.480Z",
+   "createdAt": "2026-02-07T14:11:22.350Z",
+   "updatedAt": "2026-12-26T09:21:21.593Z"
+  }
+ ],
+ "githubStats": [
+  {
+   "id": 194,
+   "packageId": 2,
+   "stars": 61409,
+   "forks": 14968,
+   "openIssues": 24,
+   "subscribers": 1273,
+   "lastPush": "2026-12-19T21:19:48.000Z",
+   "language": "TypeScript",
+   "topics": [
+    "redux"
+   ],
+   "archived": false,
+   "fetchedAt": "2026-12-26T09:24:36.921Z"
+  },
+  {
+   "id": 169,
+   "packageId": 7,
+   "stars": 19372,
+   "forks": 1203,
+   "openIssues": 320,
+   "subscribers": 1,
+   "lastPush": "2025-01-01T08:07:34.000Z",
+   "language": "JavaScript",
+   "topics": [],
+   "archived": true,
+   "fetchedAt": "2026-12-26T09:24:12.024Z"
+  },
+  {
+   "id": 213,
+   "packageId": 8,
+   "stars": 30701,
+   "forks": 1463,
+   "openIssues": 112,
+   "subscribers": 182,
+   "lastPush": "2026-12-24T22:28:41.000Z",
+   "language": "TypeScript",
+   "topics": [
+    "actor-model",
+    "background-jobs",
+    "finite-state-machine",
+    "fsm",
+    "interpreter",
+    "javascript",
+    "orchestration",
+    "reactive",
+    "scxml",
+    "state",
+    "state-machine",
+    "state-machines",
+    "state-management",
+    "statechart",
+    "statecharts",
+    "typescript",
+    "visualizer",
+    "workflow",
+    "xstate"
+   ],
+   "archived": false,
+   "fetchedAt": "2026-12-26T09:24:36.494Z"
+  },
+  {
+   "id": 203,
+   "packageId": 152,
+   "stars": 18099,
+   "forks": 985,
+   "openIssues": 184,
+   "subscribers": 37,
+   "lastPush": "2026-12-21T21:25:20.000Z",
+   "language": "TypeScript",
+   "topics": [
+    "drag",
+    "drag-and-drop",
+    "draggable",
+    "droppable",
+    "react",
+    "sortable"
+   ],
+   "archived": false,
+   "fetchedAt": "2026-12-26T09:25:33.305Z"
+  },
+  {
+   "id": 212,
+   "packageId": 6,
+   "stars": 28202,
+   "forks": 1832,
+   "openIssues": 28,
+   "subscribers": 328,
+   "lastPush": "2026-12-25T19:17:36.000Z",
+   "language": "TypeScript",
+   "topics": [
+    "javascript",
+    "mobx",
+    "react",
+    "reactive-programming",
+    "typescript"
+   ],
+   "archived": false,
+   "fetchedAt": "2026-12-26T09:25:02.325Z"
+  },
+  {
+   "id": 211,
+   "packageId": 5,
+   "stars": 10260,
+   "forks": 296,
+   "openIssues": 2,
+   "subscribers": 36,
+   "lastPush": "2026-12-24T14:00:30.000Z",
+   "language": "TypeScript",
+   "topics": [
+    "mutable",
+    "proxy",
+    "react",
+    "state"
+   ],
+   "archived": false,
+   "fetchedAt": "2026-12-26T09:24:58.840Z"
+  },
+  {
+   "id": 214,
+   "packageId": 9,
+   "stars": 7731,
+   "forks": 177,
+   "openIssues": 25,
+   "subscribers": 23,
+   "lastPush": "2026-12-16T16:20:10.000Z",
+   "language": "TypeScript",
+   "topics": [],
+   "archived": false,
+   "fetchedAt": "2026-12-26T09:24:25.177Z"
+  },
+  {
+   "id": 209,
+   "packageId": 3,
+   "stars": 11246,
+   "forks": 1363,
+   "openIssues": 272,
+   "subscribers": 68,
+   "lastPush": "2026-12-24T22:20:21.000Z",
+   "language": "TypeScript",
+   "topics": [],
+   "archived": false,
+   "fetchedAt": "2026-12-26T09:24:58.355Z"
+  },
+  {
+   "id": 202,
+   "packageId": 148,
+   "stars": 232,
+   "forks": 71,
+   "openIssues": 0,
+   "subscribers": 8,
+   "lastPush": "2026-04-01T16:51:59.000Z",
+   "language": "TypeScript",
+   "topics": [],
+   "archived": true,
+   "fetchedAt": "2026-12-26T09:25:41.273Z"
+  },
+  {
+   "id": 210,
+   "packageId": 4,
+   "stars": 21401,
+   "forks": 744,
+   "openIssues": 2,
+   "subscribers": 66,
+   "lastPush": "2026-12-26T02:16:00.000Z",
+   "language": "TypeScript",
+   "topics": [
+    "atomic",
+    "hacktoberfest",
+    "management",
+    "react",
+    "state"
+   ],
+   "archived": false,
+   "fetchedAt": "2026-12-26T09:24:16.122Z"
+  },
+  {
+   "id": 296,
+   "packageId": 139,
+   "stars": 67913,
+   "forks": 12050,
+   "openIssues": 580,
+   "subscribers": 1373,
+   "lastPush": "2026-12-26T02:21:48.000Z",
+   "language": "JavaScript",
+   "topics": [
+    "canvas",
+    "chart",
+    "graph",
+    "html5",
+    "html5-charts",
+    "javascript"
+   ],
+   "archived": false,
+   "fetchedAt": "2026-12-26T09:25:32.817Z"
+  },
+  {
+   "id": 305,
+   "packageId": 153,
+   "stars": 33851,
+   "forks": 2680,
+   "openIssues": 642,
+   "subscribers": 3,
+   "lastPush": "2025-08-18T04:35:31.000Z",
+   "language": "JavaScript",
+   "topics": [
+    "dnd",
+    "drag",
+    "drag-and-drop",
+    "react",
+    "reordering",
+    "sortable"
+   ],
+   "archived": true,
+   "fetchedAt": "2026-12-26T09:25:31.069Z"
+  },
+  {
+   "id": 295,
+   "packageId": 138,
+   "stars": 27969,
+   "forks": 2205,
+   "openIssues": 623,
+   "subscribers": 180,
+   "lastPush": "2026-12-26T02:40:23.000Z",
+   "language": "TypeScript",
+   "topics": [
+    "chart",
+    "charting-library",
+    "components",
+    "d3",
+    "data-visualisation",
+    "javascript",
+    "react",
+    "recharts",
+    "typescript",
+    "ui"
+   ],
+   "archived": false,
+   "fetchedAt": "2026-12-26T09:25:28.804Z"
+  },
+  {
+   "id": 315,
+   "packageId": 1,
+   "stars": 59167,
+   "forks": 2230,
+   "openIssues": 4,
+   "subscribers": 245,
+   "lastPush": "2026-12-24T13:54:26.000Z",
+   "language": "TypeScript",
+   "topics": [
+    "hacktoberfest",
+    "hooks",
+    "react",
+    "react-context",
+    "reactjs",
+    "redux",
+    "state-management"
+   ],
+   "archived": false,
+   "fetchedAt": "2026-12-26T09:24:53.218Z"
+  }
+ ],
+ "bundleStats": [
+  {
+   "id": 2,
+   "packageId": 7,
+   "version": "0.7.7",
+   "minSizeBytes": 92526,
+   "gzipSizeBytes": 29484,
+   "installSizeBytes": 9700000,
+   "dependencyCount": 3,
+   "source": "bundlejs",
+   "fetchedAt": "2026-02-07T14:31:59.269Z"
+  },
+  {
+   "id": 24,
+   "packageId": 2,
+   "version": "5.0.1",
+   "minSizeBytes": 3320,
+   "gzipSizeBytes": 1423,
+   "installSizeBytes": 290000,
+   "dependencyCount": 1,
+   "source": "bundlejs",
+   "fetchedAt": "2026-02-07T14:45:21.944Z"
+  },
+  {
+   "id": 40,
+   "packageId": 148,
+   "version": "1.4.4",
+   "minSizeBytes": 64896,
+   "gzipSizeBytes": 19565,
+   "installSizeBytes": 1050000,
+   "dependencyCount": 4,
+   "source": "bundlejs",
+   "fetchedAt": "2026-02-07T14:46:49.859Z"
+  },
+  {
+   "id": 41,
+   "packageId": 152,
+   "version": "6.3.1",
+   "minSizeBytes": 56320,
+   "gzipSizeBytes": 18904,
+   "installSizeBytes": 8670000,
+   "dependencyCount": 5,
+   "source": "bundlejs",
+   "fetchedAt": "2026-02-07T14:46:56.234Z"
+  },
+  {
+   "id": 27,
+   "packageId": 5,
+   "version": "3.0.0-alpha.0",
+   "minSizeBytes": 21085,
+   "gzipSizeBytes": 8047,
+   "installSizeBytes": 314000,
+   "dependencyCount": null,
+   "source": "bundlejs",
+   "fetchedAt": "2026-12-25T09:54:48.124Z"
+  },
+  {
+   "id": 25,
+   "packageId": 3,
+   "version": "2.17.0",
+   "minSizeBytes": 45661,
+   "gzipSizeBytes": 17228,
+   "installSizeBytes": 9520000,
+   "dependencyCount": 5,
+   "source": "bundlejs",
+   "fetchedAt": "2026-12-23T09:35:24.594Z"
+  },
+  {
+   "id": 29,
+   "packageId": 8,
+   "version": "5.33.5",
+   "minSizeBytes": 54421,
+   "gzipSizeBytes": 16949,
+   "installSizeBytes": 2320000,
+   "dependencyCount": 1,
+   "source": "bundlejs",
+   "fetchedAt": "2026-12-06T11:28:31.208Z"
+  },
+  {
+   "id": 23,
+   "packageId": 1,
+   "version": "5.1.1",
+   "minSizeBytes": 9351,
+   "gzipSizeBytes": 3670,
+   "installSizeBytes": 291000,
+   "dependencyCount": 2,
+   "source": "bundlejs",
+   "fetchedAt": "2026-12-22T09:53:54.867Z"
+  },
+  {
+   "id": 26,
+   "packageId": 4,
+   "version": "3.1.1",
+   "minSizeBytes": 17048,
+   "gzipSizeBytes": 6710,
+   "installSizeBytes": 292000,
+   "dependencyCount": 2,
+   "source": "bundlejs",
+   "fetchedAt": "2026-12-23T09:35:01.594Z"
+  },
+  {
+   "id": 28,
+   "packageId": 6,
+   "version": "7.1.8",
+   "minSizeBytes": 54151,
+   "gzipSizeBytes": 15791,
+   "installSizeBytes": 4910000,
+   "dependencyCount": 1,
+   "source": "bundlejs",
+   "fetchedAt": "2026-11-27T11:52:05.429Z"
+  },
+  {
+   "id": 30,
+   "packageId": 9,
+   "version": "1.5.5",
+   "minSizeBytes": 5296,
+   "gzipSizeBytes": 2403,
+   "installSizeBytes": 55000,
+   "dependencyCount": 1,
+   "source": "bundlejs",
+   "fetchedAt": "2026-10-07T09:59:13.957Z"
+  },
+  {
+   "id": 115,
+   "packageId": 153,
+   "version": "13.1.1",
+   "minSizeBytes": 256074,
+   "gzipSizeBytes": 80438,
+   "installSizeBytes": 7320000,
+   "dependencyCount": 16,
+   "source": "bundlejs",
+   "fetchedAt": "2026-02-07T15:10:59.966Z"
+  },
+  {
+   "id": 174,
+   "packageId": 138,
+   "version": "3.11.3",
+   "minSizeBytes": 660787,
+   "gzipSizeBytes": 177542,
+   "installSizeBytes": null,
+   "dependencyCount": 10,
+   "source": "bundlephobia",
+   "fetchedAt": "2026-11-30T13:00:47.977Z"
+  },
+  {
+   "id": 109,
+   "packageId": 139,
+   "version": "4.6.4",
+   "minSizeBytes": 222519,
+   "gzipSizeBytes": 76706,
+   "installSizeBytes": 6910000,
+   "dependencyCount": 2,
+   "source": "bundlejs",
+   "fetchedAt": "2026-12-24T14:07:12.723Z"
+  }
+ ],
+ "packageAiContent": [
+  {
+   "id": 142,
+   "packageId": 153,
+   "whenToUse": "- Maintaining an existing React list that already uses react-beautiful-dnd and needs drag-based reordering.\n- Supporting keyboard and touch input for list movement in an existing integration, alongside mouse dragging.\n- Moving items between existing independent lists, with conditional rules for which items can be dragged or accepted.\n- Preserving custom drag handles, automatic scrolling, or screen-reader announcements in a codebase built around this library.",
+   "whenNotToUse": "- Starting a new drag-and-drop feature: the package is deprecated and its repository is archived, so choose a currently maintained React drag-and-drop library.\n- Implementing drag interactions outside React or for free-form canvas positioning: use a framework-independent pointer interaction approach suited to arbitrary surfaces.\n- Building nested list behavior that moves items from parent lists into child lists: use a tree-oriented drag-and-drop solution.",
+   "summary": "react-beautiful-dnd is a React library for adding drag-and-drop reordering to lists. It is deprecated on npm and its GitHub repository is archived, so it is suitable only for existing code that already depends on it, not new projects.\n\nIts list-focused API supports vertical and horizontal lists, moving items between lists, conditional dragging and dropping, and custom drag handles. It is designed to work with mouse, keyboard, and touch input, and includes screen-reader support and automatic scrolling during a drag.\n\nThe library also supports independent lists, virtual lists, and server-side rendering. Its scope is list interactions in React; tree support is provided through a separate package, and nested lists do not allow dragging items from a parent into a child.",
+   "versionWhenGenerated": "13.1.1",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:58:28.744Z"
+  },
+  {
+   "id": 45,
+   "packageId": 8,
+   "whenToUse": "- When UI behavior has distinct modes and event-dependent transitions, model those modes with a state machine and observe its actor through subscribe.\n- When a workflow coordinates multiple independent units of logic, represent each unit as an actor and compose them rather than centralizing every transition in one state object.\n- When asynchronous jobs or service processes need explicit lifecycle states, use statecharts to describe transitions and actions around those states.\n- When application behavior must be persisted, register spawned actor logic by name and use XState's snapshot persistence support to restore actor state.",
+   "whenNotToUse": "- If state consists mainly of independent values with no meaningful transition rules, use component state or a simple shared store instead of modeling it as a machine.\n- If the primary requirement is server-state fetching, caching, and request invalidation, use a data-fetching library designed around those concerns.\n- If a workflow is already expressed adequately as a straightforward sequence of function calls, ordinary functions and promises may be clearer than defining actors and state transitions.\n- If a project requires a visual editor as an in-process npm API, evaluate the editor separately; XState's machine and actor APIs are the runtime modeling layer.",
+   "summary": "XState models application and workflow logic as finite state machines, statecharts, and actors. It helps JavaScript and TypeScript developers make event-driven behavior explicit, including transitions, state-specific actions, and shared context.\n\nDefine machine logic with createMachine, then create a running actor with createActor. Actors receive events through send and expose state updates through subscribe; assign provides a way to update machine context during transitions. This pattern can represent UI behavior as well as backend workflows and background jobs.\n\nXState supports actor-based composition, including spawned actors, and documents persistence for saving and restoring snapshots. It can be used independently of a UI framework, while framework-specific integrations and visual editing tools are separate integration options.",
+   "versionWhenGenerated": "5.33.5",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:48:27.086Z"
+  },
+  {
+   "id": 41,
+   "packageId": 3,
+   "whenToUse": "- When setting up a Redux store, use configureStore to compose reducers, add middleware, and enable standard Redux integrations.\n- When defining Redux reducer logic, use createReducer or the package’s slice APIs to keep reducer setup in the Toolkit’s established patterns.\n- When centralizing endpoint-based data fetching and cache behavior in Redux, use RTK Query’s createApi entry point.\n- In React applications using React-Redux, use the RTK Query React entry point when generated endpoint hooks fit the component data flow.",
+   "whenNotToUse": "- If state is limited to component-local values, use React state and context rather than introducing Redux store structure.\n- If the application does not use Redux, choose a state-management approach designed for its existing framework and data flow instead of adopting Redux Toolkit solely for fetching.\n- If the primary requirement is reusable, encapsulated state modules or a prescribed application architecture, choose a tool that explicitly defines those boundaries; Redux Toolkit leaves those decisions to the application.\n- If data fetching must be handled outside Redux, use a dedicated fetching or caching approach rather than RTK Query’s Redux-integrated cache.",
+   "summary": "Redux Toolkit provides APIs for writing Redux state management with less manual store setup and reducer boilerplate. It is intended for JavaScript or TypeScript applications that use Redux, including React applications integrated through React-Redux.\n\nconfigureStore sets up a Redux store with reducer composition, middleware support, thunk middleware, and Redux DevTools integration. createReducer and related slice APIs support defining reducer logic, while RTK Query offers a separate set of entry points for endpoint-based data fetching and caching; its React entry point generates hooks for those endpoints.\n\nThe package focuses on common Redux setup and data-fetching patterns rather than prescribing application folders, reusable module boundaries, or entity relationships. It can be installed from npm for bundled applications, and includes a browser ESM build for use with an import map in no-bundler environments.",
+   "versionWhenGenerated": "2.17.0",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:51:39.515Z"
+  },
+  {
+   "id": 44,
+   "packageId": 6,
+   "whenToUse": "- When modeling application state as JavaScript objects with methods that update observable fields; `makeAutoObservable` can reduce explicit annotation work.\n- When React components should rerender based on the observable values they read; wrap those components with `observer` from the React integration package.\n- When derived computations or UI output should follow changes to the state they use, rather than relying on manually maintained dependency lists.\n- When state models need to remain independent of React so they can be tested or used by other parts of an application.",
+   "whenNotToUse": "- If state is local to a component and only a few components need it, React’s built-in state and context APIs may be a more direct fit.\n- If the application depends on an explicit, centralized event and reducer flow for state transitions, choose a state-management approach organized around that pattern.\n- If the target UI framework has a framework-specific reactive state model that the team intends to use exclusively, prefer that model over adding MobX and a separate integration layer.\n- If application data should be treated primarily as server-owned cache with request lifecycle and synchronization concerns, use a data-fetching and caching approach rather than MobX as the sole solution.",
+   "summary": "MobX is a JavaScript state-management library for tracking application data and updating dependent computations when that data changes. It suits developers who want state and derived behavior to stay connected without manually wiring every dependency.\n\nThe API centers on observable state, actions that update it, and computations that react to observed values. `makeAutoObservable` can make an object’s fields and methods observable by convention, while `observer` connects a React component to the observable values it reads. MobX can also manage state independently of a UI framework, which lets models be tested or reused outside React.\n\nMobX tracks dependencies at runtime, so React components wrapped with `observer` update in response to observable fields they use. React integration comes from the separate `mobx-react-lite` package; MobX itself provides the state-management primitives.",
+   "versionWhenGenerated": "7.1.8",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:52:58.526Z"
+  },
+  {
+   "id": 1,
+   "packageId": 7,
+   "whenToUse": "- When maintaining a React application that already uses Recoil atoms and selectors, keep state changes within its existing model.\n- When several components need to read and update the same state, use keyed atoms and access them through Recoil hooks under `RecoilRoot`.\n- When a component needs a value derived from shared state, define a selector based on the relevant atoms or other selectors.\n- When existing UI relies on asynchronous selectors and React Suspense, preserve that integration while maintaining the application.",
+   "whenNotToUse": "- For a new React project, choose an actively maintained state management approach rather than adopting Recoil, whose repository is archived.\n- If state is local to one component, use React's built-in state hooks instead of introducing atom definitions and a `RecoilRoot`.\n- If the application does not use React, choose a state management tool designed for its framework or runtime.\n- If shared state is already managed by another established application architecture, continue with that approach rather than adding Recoil alongside it.",
+   "summary": "Recoil is a state management library for React that organizes shared state into atoms and derived values into selectors. Its GitHub repository is archived, so it is suited to maintaining existing Recoil-based code rather than starting a new project.\n\nAn atom represents a piece of state identified by a unique string key. Components read and update atoms with hooks such as `useRecoilState`, within a `RecoilRoot` that provides Recoil state to the component tree.\n\nSelectors compute values from atoms or other selectors, keeping derived state connected to its inputs. Selectors can also be asynchronous and integrate with React Suspense, which is useful when a component's derived data depends on asynchronous work.",
+   "versionWhenGenerated": "0.7.7",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T23:45:04.663Z"
+  },
+  {
+   "id": 26,
+   "packageId": 2,
+   "whenToUse": "- When multiple parts of an application need to read and update the same state, use a Redux store as the shared source of truth.\n- When state transitions should be explicit and testable, dispatch actions and handle them with reducers.\n- When creating Redux logic, use Redux Toolkit's configureStore and createSlice to set up the store and organize reducers and actions.\n- When application state must be managed independently of its view layer, use Redux with React or another UI library.",
+   "whenNotToUse": "- If state is local to a single React component, use React's built-in state rather than introducing a shared Redux store.\n- If the main requirement is caching and synchronizing remote server data, use a data-fetching or server-state approach rather than treating Redux alone as the fetching layer.\n- If application state does not need centralized updates or subscriptions, use framework-native state and context mechanisms instead of Redux's store and action flow.",
+   "summary": "Redux is a JavaScript state container for applications that need a shared, predictable way to represent and update state. It gives application logic a central store and a consistent state-update flow that can be tested independently of the UI.\n\nThe Redux core exposes store operations such as reading state, dispatching actions, and subscribing to changes. Redux Toolkit is the recommended way to write Redux logic: its APIs include configureStore for store setup and createSlice for grouping reducer logic and generated actions. In reducers created with Redux Toolkit, draft-style updates are converted into immutable state updates.\n\nRedux can be used with React or other view libraries, and its core model also applies to client, server, and native JavaScript environments. React applications typically use React-Redux for connecting components to the store; Redux Toolkit is a separate package built around the Redux core.",
+   "versionWhenGenerated": "5.0.1",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:48:31.726Z"
+  },
+  {
+   "id": 34,
+   "packageId": 148,
+   "whenToUse": "- When building a ProseMirror editor and you need to track its document and current selection as a coordinated state.\n- When editor behavior should be managed through ProseMirror plugins, using the plugin state facilities provided by this package.\n- When integrating state updates with a ProseMirror document schema and the rest of the ProseMirror editing stack.\n- When implementing application logic that must inspect or update the current ProseMirror editor state.",
+   "whenNotToUse": "- If you need an editable browser interface rather than state management, use an editor-view layer that renders and handles user interaction.\n- If your application does not use ProseMirror documents or editing components, use a state model suited to its own data and UI framework.\n- If you only need application-wide values unrelated to rich-text editing, use the state-management facilities of your framework instead.\n- If you need a complete rich-text editor without assembling ProseMirror components, choose an editor product that bundles its editing interface and state integration.",
+   "summary": "prosemirror-state is the ProseMirror module for representing an editor’s current document, selection, and plugin-managed state. It gives applications a structured way to track editing state and apply changes within a ProseMirror editor, rather than managing those concerns as unrelated values.\n\nIts state model is designed to work with ProseMirror’s document schemas and editing components. Use it alongside the packages that provide the editor view and document model; this package manages state, not the editable interface itself. The project’s repositories moved from GitHub to its own code host, so the GitHub repository is archived while the package continues to be maintained. It is released under the MIT license.",
+   "versionWhenGenerated": "1.4.4",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:59:56.140Z"
+  },
+  {
+   "id": 46,
+   "packageId": 9,
+   "whenToUse": "- Share state between framework components and non-UI modules through common stores.\n- Keep independent values in atomic stores and update them through store APIs such as `get` and `set`.\n- Move reusable state transitions, such as adding an item to a collection, into store-related functions instead of component handlers.\n- Compose derived state from other stores when consumers need values calculated from shared application state.\n- Use a consistent state layer in codebases that include supported frameworks alongside vanilla JavaScript.",
+   "whenNotToUse": "- If state is local to a single React component, use React's built-in state hooks to avoid introducing shared stores.\n- If the application requires a state system tied to one framework's component lifecycle or conventions, choose that framework's native state approach.\n- If state must be managed through a server-side cache with request deduplication and freshness policies, use a data-fetching or cache-focused tool instead.\n- If the primary requirement is form validation, field registration, and submission handling, use a form-focused library rather than a general state manager.",
+   "summary": "Nano Stores is a state management library for sharing application state across React, Preact, Vue, Svelte, Solid, Lit, Angular, and vanilla JavaScript code. It provides atomic stores so components and other consumers can read or update focused pieces of state rather than keeping all state inside component trees.\n\nIts API centers on stores such as `atom`, which exposes operations to read and set a value; derived stores can express values based on other stores. This structure supports moving state logic out of components and composing state in small units. The package is intended for applications that want framework integrations while keeping store usage independent of a single UI framework.",
+   "versionWhenGenerated": "1.5.5",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:46:37.621Z"
+  },
+  {
+   "id": 152,
+   "packageId": 1,
+   "whenToUse": "- When React components need shared state and actions without a context-provider wrapper; create a store with `create` and consume it through its hook.\n- When components should subscribe to only part of a store, use selectors so unrelated state changes do not trigger their updates.\n- When an action performs asynchronous work, keep it in the store and call the state setter when its result is ready.\n- When non-React code must access or subscribe to shared state, create a vanilla store with `createStore` from `zustand/vanilla`.",
+   "whenNotToUse": "- If state is local to one component, React's built-in state hooks avoid introducing a shared store.\n- If the application requires a framework-specific server-state or data-fetching cache, use a tool designed for that concern rather than treating Zustand as the cache.\n- If state must be added through non-reactive store access in React Server Components, avoid that pattern; it can lead to unexpected behavior and privacy issues.\n- If the team requires a prescribed state architecture with standardized actions and conventions, choose a more opinionated state-management approach.",
+   "summary": "Zustand is a state-management library for React applications. It provides a shared store for state and actions, so components can read and update common data without wrapping the app in context providers.\n\nThe `create` API makes a store available as a hook; components can select individual state values and update when their selected result changes. Store actions can update state synchronously or asynchronously, and updates merge by default. Selectors that return new objects can use shallow comparison to avoid updates when their contents are unchanged.\n\nFor code outside React, `createStore` from `zustand/vanilla` creates a store that can be read, updated, and subscribed to without React components. Zustand also supports non-reactive store access, but adding state this way in React Server Components can cause unexpected behavior or privacy issues.",
+   "versionWhenGenerated": "5.1.1",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-25T09:58:21.999Z"
+  },
+  {
+   "id": 42,
+   "packageId": 4,
+   "whenToUse": "- When several React components need to share a value, define a primitive atom and use it from those components.\n- When a UI value should be computed from other state, create a derived atom with a read function rather than storing a duplicate value.\n- When an update must coordinate changes across atoms, use a writable derived atom with a write function.\n- When a component’s state depends on asynchronous work, use an async derived atom or an async write function that updates state when the work completes.",
+   "whenNotToUse": "- If state is local to one component and has no shared or derived behavior, React’s built-in useState is a more direct fit.\n- If the same state layer must serve non-React applications, choose a framework-independent state management approach.\n- If the application’s central requirement is a server-side data cache with request deduplication and revalidation, use a data-fetching or caching tool designed for that purpose.",
+   "summary": "Jotai is a state management library for React that models application state as atoms. It gives React components a way to read and update shared state without organizing it around string-keyed global stores.\n\nCreate primitive atoms with initial values such as numbers, strings, arrays, or objects, then use them in components in a pattern similar to React’s state hook. Derived atoms can read one or more existing atoms, including through asynchronous reads, while writable derived atoms define how updates should be applied.\n\nThe API supports separating state into focused units and composing computed values or actions from those units. Jotai is specifically aimed at React applications; its atoms and component integration are not a general-purpose state layer for non-React runtimes.",
+   "versionWhenGenerated": "3.1.1",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:44:20.571Z"
+  },
+  {
+   "id": 43,
+   "packageId": 5,
+   "whenToUse": "- When React components should read shared mutable state through `useSnapshot` and update only as accessed properties change.\n- When non-React code needs to mutate state or subscribe to changes, use Valtio's vanilla proxy and subscription APIs.\n- When a component or service should observe only a portion of state, use a partial subscription or the `subscribeKey` utility for a primitive property.\n- When state must hold a large or accessor-heavy object without tracking its internals, use `ref` for that object.",
+   "whenNotToUse": "- If state should be updated through explicit actions and immutable reducers, choose a reducer-based state management approach rather than direct proxy mutation.\n- If the application does not use React and needs only local component state, use the UI framework's built-in state facilities instead of adding a shared proxy store.\n- If React transition behavior for suspended content is central to the design, prefer an approach that does not rely on Valtio's documented transition limitation.\n- If consumers need to mutate values returned from `useSnapshot`, use the source proxy for writes; tracked snapshots are read-only, including in their TypeScript types.",
+   "summary": "Valtio is a proxy-based state management library for React and vanilla JavaScript. It lets application code mutate a shared state object with ordinary property assignments while tracking those changes for subscribers.\n\nCreate state with `proxy` from the vanilla API, then use `useSnapshot` in React components to read a tracked snapshot. Components re-render when accessed parts of that snapshot change; use the source proxy for updates and the snapshot for reads during rendering.\n\nThe vanilla API also supports subscriptions outside React and subscriptions to portions of state. `ref` can keep selected objects inside the state model without tracking their internals. React users should account for snapshots being deeply read-only in TypeScript, and for the documented limitations around using React transitions with suspended components.",
+   "versionWhenGenerated": "3.0.0-alpha.0",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-25T09:58:25.466Z"
+  },
+  {
+   "id": 132,
+   "packageId": 138,
+   "whenToUse": "- When building a React dashboard with line charts, use LineChart with Line components to map data fields to plotted series.\n- When users need chart context on hover, compose Tooltip with the chart and its data series.\n- When a chart needs labeled dimensions and visual structure, combine XAxis, CartesianGrid, and series components declaratively.\n- When chart rendering should use React components and SVG, use Recharts as the charting layer within the application UI.",
+   "whenNotToUse": "- If the application is not built with React, choose a charting library designed for its framework or runtime instead.\n- If you need a static image or a chart rendered outside a browser UI, use a server-side plotting or image-generation approach.\n- If the requirement is a fully custom visualization that does not fit composed chart components, use a lower-level SVG or canvas drawing approach.\n- If you only need to display a table of records without visual chart encodings, use a data-table component rather than a chart library.",
+   "summary": "Recharts is a React library for rendering charts from application data. It suits React developers who want chart elements to fit into a component-based UI rather than assemble SVG chart output themselves.\n\nCharts are composed declaratively: a chart component such as LineChart can contain independent components for axes, tooltips, grid lines, and data series. For example, XAxis can map a data field to the horizontal axis, while Line selects a field to plot; the chart also accepts dimensions and data. Recharts uses SVG and builds on D3, so it fits React applications that render charts in the browser as part of their interface.\n\nThe package is installed through npm and is intended to work with React; its react-is dependency should match the installed React version. Recharts also provides a UMD build, and the package describes Deno installation as similar to npm installation. Its component composition is a good fit for chart layouts that need React-managed axes, tooltips, grids, and series.",
+   "versionWhenGenerated": "3.11.3",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:57:45.008Z"
+  },
+  {
+   "id": 35,
+   "packageId": 152,
+   "whenToUse": "- When implementing draggable and droppable interactions in a React interface, such as moving items between containers.\n- When drag interactions should support pointer, mouse, touch, and keyboard input through sensors.\n- When keyboard bindings or sensor behavior need to be customized for a particular interaction.\n- When adding accessible drag-and-drop behavior with ARIA attributes, screen reader instructions, and live regions.\n- When building custom drag behavior that needs tailored collision detection or interaction styling and transitions.",
+   "whenNotToUse": "- If the interface is not built with React, choose a framework adapter or DOM-oriented approach that matches its runtime.\n- If you only need to make an interface sortable, use the project's dedicated sortable layer rather than treating @dnd-kit/core as the sortable API.\n- If the task is general DOM manipulation rather than drag-and-drop interaction, use the browser's DOM APIs or a focused UI utility.\n- If drag-and-drop should be provided as a complete hosted interface rather than integrated into a React application, use a standalone interaction service or component.",
+   "summary": "@dnd-kit/core is a React package for implementing drag-and-drop interactions in web interfaces. It provides the interaction layer for draggable and droppable elements, supporting patterns such as moving items between lists or arranging content in grids.\n\nIts input methods include pointer, mouse, touch, and keyboard sensors. The package also supports customization of sensor behavior and key bindings, and provides accessibility features such as ARIA attributes, screen reader instructions, and live regions.\n\nUse it as the React-facing core for drag-and-drop behavior; the broader dnd kit project separates framework-independent and DOM functionality into other packages. For sortable interfaces, the project provides a separate sortable layer, so that functionality should not be attributed to @dnd-kit/core itself.",
+   "versionWhenGenerated": "6.3.1",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:58:24.278Z"
+  },
+  {
+   "id": 133,
+   "packageId": 139,
+   "whenToUse": "- When displaying datasets as charts directly in a browser page, with each chart described by a type, data, and options configuration.\n- When a page already has an HTML canvas and you want JavaScript to render chart content into it.\n- When chart setup should live in a configuration object that can be supplied to the Chart class.\n- When adding chart visuals to a page that can also provide ARIA attributes or fallback text for screen-reader users.",
+   "whenNotToUse": "- When the output must be a static image for documents or email, use an image-generation or server-side rendering workflow instead of a browser canvas chart.\n- When charts must be rendered directly in a terminal or native mobile interface, choose a visualization approach designed for that runtime.\n- When the primary requirement is a screen-reader-readable data presentation, use an accessible HTML table or text summary as the main representation; canvas content alone is not visible to screen readers.\n- When the page needs diagram editing, maps, or general-purpose vector illustration rather than data charts, use a tool focused on that visual format.",
+   "summary": "Chart.js renders charts from JavaScript onto an HTML canvas, turning structured data into visual representations such as graphs. It fits browser applications that need charts embedded in a page rather than a separate charting service or image workflow.\n\nA chart is created by passing a configuration object containing a type, data, and options to the Chart class. The canvas integrates with ordinary HTML, but its drawn content is not exposed to screen readers, so provide accessible context with ARIA attributes or fallback content alongside the canvas.",
+   "versionWhenGenerated": "4.6.4",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:58:19.320Z"
+  }
+ ],
+ "categories": [
+  {
+   "id": 29,
+   "slug": "charts",
+   "name": "Charts",
+   "description": "Charting packages turn structured data into visual summaries that help users compare values, follow trends, and explore relationships. They provide chart types, rendering, and interaction behavior so applications can present data without building each visualization from low-level drawing operations.\n\nThe category spans declarative chart components, canvas rendering, and lower-level visualization primitives. Recharts and KendoReact Charts integrate chart configuration into React components, while Chart.js draws HTML5 charts with canvas; D3 and visx offer building blocks for custom data-driven visuals. ECharts and Highcharts provide broader charting frameworks, and JointJS focuses on diagramming rather than conventional charts.\n\nThe packages differ in how much control and structure they provide: D3 and visx suit custom visual encodings, while Recharts and KendoReact Charts expose charting through React-oriented APIs. ECharts emphasizes interactive browser visualizations, and Chart.js provides a direct canvas-based approach. Nivo is represented here by its core package, while JointJS extends the category toward diagrams and connected structures.",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T23:04:16.106Z",
+   "createdAt": "2026-02-07T14:12:45.088Z"
+  },
+  {
+   "id": 32,
+   "slug": "drag-drop",
+   "name": "Drag & Drop",
+   "description": "Drag-and-drop tools let developers add interactions for moving, sorting, and organizing items through direct manipulation. They handle input and interaction details so applications can support usable drag-and-drop behavior without implementing it from scratch.\n\nThe packages take different approaches: some provide React-focused building blocks, while others aim to support drag-and-drop across a broader range of application stacks. Accessibility and performance are key concerns, particularly for interfaces built around draggable lists and sortable content.\n\n@dnd-kit/core is a lightweight React library for performant, accessible drag-and-drop experiences. @atlaskit/pragmatic-drag-and-drop provides a core designed for fast interactions across tech stacks. react-beautiful-dnd focuses on accessible list interactions with React, but it is deprecated and should not be chosen for new projects.",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T23:49:22.719Z",
+   "createdAt": "2026-02-07T14:12:53.793Z"
+  },
+  {
+   "id": 31,
+   "slug": "rich-text-editor",
+   "name": "Rich Text Editor",
+   "description": "Rich text editors let applications create and modify structured documents while preserving formatting, links, and other content rather than treating text as a plain string. They provide the editing behavior and document model needed for tasks such as composing content, building editing interfaces, and responding to changes in a document.\n\nThese packages take different approaches to that work. ProseMirror State manages an editor’s state, while Tiptap Core is a headless editor that leaves interface choices to the application; Slate offers a framework designed for extensive customization. Lexical focuses on an extensible editing framework with attention to reliability, accessibility, and performance, while Quill provides a rich text editor.\n\nThe choice depends on how much control an application needs over its editing model and interface. Slate suits custom editor implementations, and Tiptap Core separates editing behavior from presentation; ProseMirror State is specifically concerned with maintaining editor state. Lexical and Quill offer distinct framework and editor approaches for applications that need rich text editing.",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T23:03:29.147Z",
+   "createdAt": "2026-02-07T14:12:50.864Z"
+  },
+  {
+   "id": 1,
+   "slug": "state-management",
+   "name": "State Management",
+   "description": "State management tools help applications coordinate changing data across components, so updates remain consistent as interfaces grow. They provide ways to represent state, update it, and subscribe to changes without making every component manage shared data independently.\n\nThese packages use distinct models: Redux centers on predictable state transitions, while Zustand offers a more direct store-based approach. Jotai builds React state from primitive units, Nanostores emphasizes small atomic stores across several UI frameworks, and Valtio uses proxies to make state changes observable. XState models behavior with finite state machines and statecharts; MobX makes state observable and tracks its use.\n\nRedux Toolkit is the official, opinionated toolset for efficient Redux development. Recoil also targets React with a state management library, but its repository is archived and it no longer receives updates, so it is not a suitable choice for new projects.",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T23:48:54.803Z",
+   "createdAt": "2026-02-07T14:11:22.113Z"
+  }
+ ],
+ "packageCategories": [
+  {
+   "packageId": 1,
+   "categoryId": 1,
+   "rank": null
+  },
+  {
+   "packageId": 2,
+   "categoryId": 1,
+   "rank": null
+  },
+  {
+   "packageId": 3,
+   "categoryId": 1,
+   "rank": null
+  },
+  {
+   "packageId": 4,
+   "categoryId": 1,
+   "rank": null
+  },
+  {
+   "packageId": 5,
+   "categoryId": 1,
+   "rank": null
+  },
+  {
+   "packageId": 6,
+   "categoryId": 1,
+   "rank": null
+  },
+  {
+   "packageId": 7,
+   "categoryId": 1,
+   "rank": null
+  },
+  {
+   "packageId": 8,
+   "categoryId": 1,
+   "rank": null
+  },
+  {
+   "packageId": 9,
+   "categoryId": 1,
+   "rank": null
+  },
+  {
+   "packageId": 138,
+   "categoryId": 29,
+   "rank": null
+  },
+  {
+   "packageId": 139,
+   "categoryId": 29,
+   "rank": null
+  },
+  {
+   "packageId": 148,
+   "categoryId": 31,
+   "rank": null
+  },
+  {
+   "packageId": 150,
+   "categoryId": 31,
+   "rank": null
+  },
+  {
+   "packageId": 152,
+   "categoryId": 32,
+   "rank": null
+  },
+  {
+   "packageId": 153,
+   "categoryId": 32,
+   "rank": null
+  }
+ ],
+ "comparisons": [
+  {
+   "id": 307,
+   "packageAId": 139,
+   "packageBId": 138,
+   "slug": "chart.js-vs-recharts",
+   "verdictText": "chart.js is a JavaScript charting library for applications that draw charts on an HTML canvas; its configuration-object API suits teams that want to define a chart’s type, data, and options together. recharts is designed for React applications, where charts are assembled from components such as LineChart, XAxis, Tooltip, and Line.\n\nThe key choice is between canvas rendering configured as a chart and a declarative React component tree. recharts makes chart parts explicit and composable in the UI; chart.js keeps the chart definition in one configuration object, which can fit projects that are not built around React. These approaches shape how chart changes integrate with the rest of an application.\n\nRendering also affects accessibility work: canvas content from chart.js is not visible to screen readers, so the surrounding page needs ARIA attributes or fallback content. recharts uses SVG, which is available to the browser as document elements; that difference may matter when choosing how chart output is exposed and styled.\n\nChoose chart.js when you need canvas charts and prefer a centralized configuration API, especially outside a React component model. Choose recharts when the application is built with React and you want chart elements represented as composable components, with SVG rendering integrated into that model.",
+   "comparisonData": {
+    "Rendering Model": {
+     "a": "Draws chart content on an HTML canvas",
+     "b": "Renders charts as SVG through React components"
+    },
+    "Framework Coupling": {
+     "a": "JavaScript charting API not defined around React",
+     "b": "React-oriented component library"
+    },
+    "Chart Definition API": {
+     "a": "A Chart instance receives one configuration object with chart type, data, and options",
+     "b": "Charts are composed from React components such as LineChart, XAxis, Tooltip, and Line"
+    },
+    "Accessibility Surface": {
+     "a": "Canvas is not visible to screen readers; the page must provide ARIA attributes or fallback content",
+     "b": "SVG chart output is represented as document elements"
+    }
+   },
+   "versionA": "4.6.4",
+   "versionB": "3.11.3",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:22:41.855Z",
+   "createdAt": "2026-02-07T18:28:29.847Z",
+   "updatedAt": "2026-12-24T22:22:41.855Z"
+  },
+  {
+   "id": 335,
+   "packageAId": 152,
+   "packageBId": 153,
+   "slug": "dnd-kit-core-vs-react-beautiful-dnd",
+   "verdictText": "@dnd-kit/core is a React drag-and-drop toolkit suited to teams building interactions that may extend beyond straightforward list reordering. react-beautiful-dnd focuses on accessible drag-and-drop for React lists, including movement between lists, combining items, and multi-drag; it is deprecated and its repository is archived, so it suits existing code rather than new projects.\n\nThe key difference is scope and extensibility. @dnd-kit/core is part of a layered toolkit whose core supports customizable sensors, collision detection, key bindings, and accessibility behavior; its wider project covers varied layouts and frameworks, but those other capabilities should not be attributed to this package alone. react-beautiful-dnd centers its API and built-in behavior on list interactions, with keyboard, touch, screen-reader, and auto-scroll support.\n\nBoth packages target React and provide keyboard-accessible dragging. The practical choice is therefore not simply whether an interaction is accessible: it is whether a new interface needs the customizable foundation of @dnd-kit/core or whether an existing list implementation depends on react-beautiful-dnd. For new work, choose @dnd-kit/core; retain react-beautiful-dnd only when maintaining code that already uses it.",
+   "comparisonData": {
+    "Extension Model": {
+     "a": "Supports custom sensors, collision detection, key bindings, and behavior",
+     "b": "Provides list-oriented interactions, including multi-drag, combining, and conditional dragging or dropping"
+    },
+    "Primary Use Case": {
+     "a": "React drag-and-drop foundation for customizable interactions across varied layouts and use cases",
+     "b": "React drag-and-drop focused on list reordering and movement between lists"
+    },
+    "Accessibility and Input": {
+     "a": "Includes pointer, mouse, touch, and keyboard sensors, plus customizable ARIA attributes and screen-reader instructions",
+     "b": "Supports mouse, touch, and keyboard input with screen-reader support and automatic scrolling"
+    }
+   },
+   "versionA": "6.3.1",
+   "versionB": "13.1.1",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-25T09:55:57.771Z",
+   "createdAt": "2026-02-07T18:28:38.448Z",
+   "updatedAt": "2026-12-25T09:55:57.771Z"
+  },
+  {
+   "id": 23,
+   "packageAId": 4,
+   "packageBId": 6,
+   "slug": "jotai-vs-mobx",
+   "verdictText": "jotai is a React-oriented state library for developers who want to compose state from small atoms and use those atoms directly in components. mobx suits developers who prefer observable JavaScript models whose changes are tracked and reflected in React through observer components.\n\nTheir main difference is how state and dependencies are expressed. jotai makes the graph explicit through atom definitions: primitive atoms hold values, while derived atoms read or write other atoms. mobx tracks property reads and updates at runtime, so models can use ordinary fields and methods without declaring each component’s dependencies separately.\n\nThat distinction shapes day-to-day work. With jotai, state composition is visible in atom definitions, including read-only, writable, and asynchronous derived atoms; this works well when you want state units that can be shared and combined. With mobx, makeAutoObservable can make an object’s fields and methods reactive, while observer connects React rendering to the properties it reads; this fits object-centered models and imperative update methods.\n\nChoose jotai when your application is React-focused and you want state organized as composable atoms, especially when derived or asynchronous state is central. Choose mobx when you want observable models that can live outside the UI and React components that react to the specific model properties they access.",
+   "comparisonData": {
+    "State Modeling": {
+     "a": "State is represented by primitive atoms and derived atoms that read or write other atoms.",
+     "b": "State is represented by observable objects with reactive fields and methods."
+    },
+    "React Integration": {
+     "a": "Components use atoms as state through Jotai’s React-facing API.",
+     "b": "The observer wrapper tracks observable properties used during component rendering."
+    },
+    "State Composition": {
+     "a": "Read-only, writable, and asynchronous derived atoms compose state and actions.",
+     "b": "Observable models combine fields and methods, with updates propagating to dependent computations."
+    },
+    "Dependency Tracking": {
+     "a": "Dependencies are expressed through atom reads in derived atom definitions.",
+     "b": "Property reads are tracked at runtime to connect observable state to computations and components."
+    }
+   },
+   "versionA": "3.1.1",
+   "versionB": "7.1.8",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:34:48.575Z",
+   "createdAt": "2026-02-07T18:27:07.226Z",
+   "updatedAt": "2026-12-24T22:34:48.575Z"
+  },
+  {
+   "id": 25,
+   "packageAId": 4,
+   "packageBId": 9,
+   "slug": "jotai-vs-nanostores",
+   "verdictText": "jotai is a React state library for teams that want state represented as atoms and composed into derived values. nanostores is a store library for applications spanning React, Preact, Vue, Svelte, Solid, Lit, Angular, React Native, or vanilla JavaScript, with framework-specific integrations available across those environments.\n\nThe key difference is where state logic lives and how it connects to the UI. jotai atoms are consumed in React components through hooks, while nanostores exposes stores with operations such as `get` and `set`, which can be used directly outside components. jotai also provides a `createStore` interface for reading, updating, and subscribing to atoms from code outside React, so that boundary is not exclusive to nanostores.\n\nBoth libraries support atomic state and derived values, but jotai’s atom model makes composition the central API: atoms can be read-only, writable, or asynchronous. nanostores emphasizes independently usable, tree-shakable stores and moving state logic into store modules; its sample API uses `atom`, `get`, and `set`. The choice is less about whether state can be shared and more about whether React-oriented atom composition or stores usable across frameworks better matches the application.\n\nChoose jotai for a React application where component hooks and derived or asynchronous atoms fit the state model. Choose nanostores when the same store logic needs to serve multiple UI frameworks or vanilla JavaScript, or when direct store access is a central part of the design; it also has documented TypeScript support. Both are MIT-licensed, and nanostores describes its stores as dependency-free.",
+   "comparisonData": {
+    "State Composition": {
+     "a": "Atoms compose into derived, writable, and asynchronous state",
+     "b": "Independent atomic stores support direct reads, updates, and derived stores"
+    },
+    "Framework Coupling": {
+     "a": "React-oriented atom state, consumed in components through hooks",
+     "b": "Stores designed for React, Preact, Vue, Svelte, Solid, Lit, Angular, React Native, and vanilla JavaScript"
+    },
+    "TypeScript Support": {
+     "a": "TypeScript application use is described, including derived atom patterns",
+     "b": "TypeScript support is explicitly called out"
+    },
+    "Access Outside Components": {
+     "a": "A `createStore` instance can read, update, and subscribe to atoms outside React",
+     "b": "Store modules expose operations such as `get` and `set` for direct use outside UI components"
+    }
+   },
+   "versionA": "3.1.1",
+   "versionB": "1.5.5",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-26T09:28:16.859Z",
+   "createdAt": "2026-02-07T18:27:07.756Z",
+   "updatedAt": "2026-12-26T09:28:16.859Z"
+  },
+  {
+   "id": 3,
+   "packageAId": 4,
+   "packageBId": 7,
+   "slug": "jotai-vs-recoil",
+   "verdictText": "jotai is a React state-management library for developers who want to compose state from small atoms and use it directly in components. recoil also manages shared React state, but its GitHub repository is archived, so it is suited to maintaining existing applications rather than choosing for a new one.\n\nTheir core models are related but expose different APIs. jotai creates atoms without string keys and reads or updates them through React hooks; derived atoms use read and optional write functions, including asynchronous functions. recoil assigns each atom a unique string key, places state under a RecoilRoot, and uses selectors to derive values from atoms or other selectors; asynchronous selectors can integrate with React Suspense.\n\nFor new code, jotai offers a direct path from local-looking state to derived shared state, with utilities and extensions available around its core. The archive status changes the practical choice for recoil: its atom-and-selector model may still fit an existing codebase, but its repository status makes it unsuitable to recommend for new projects.\n\nChoose jotai when starting or extending a React application and you want keyless atom definitions with composable derived state. Choose recoil only when working within an application that already depends on its RecoilRoot, keyed atoms, and selectors, where replacing its established state model is not the immediate goal.",
+   "comparisonData": {
+    "Derived State": {
+     "a": "Derived atoms use read functions and can add write behavior or asynchronous operations.",
+     "b": "Selectors derive values from atoms and other selectors, including asynchronous results usable with React Suspense."
+    },
+    "React Integration": {
+     "a": "Atoms are consumed in components through React hooks.",
+     "b": "Shared state is scoped under RecoilRoot and accessed with hooks such as useRecoilState."
+    },
+    "State Declaration": {
+     "a": "Atoms are defined without string keys and can hold primitive or structured values.",
+     "b": "Atoms represent shared state and require unique string keys."
+    }
+   },
+   "versionA": "3.1.1",
+   "versionB": "0.7.7",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T23:43:52.748Z",
+   "createdAt": "2026-02-07T18:27:01.986Z",
+   "updatedAt": "2026-12-24T23:43:52.748Z"
+  },
+  {
+   "id": 10,
+   "packageAId": 4,
+   "packageBId": 2,
+   "slug": "jotai-vs-redux",
+   "verdictText": "jotai is a state-management library for React developers who want to model state as atoms and use those atoms directly in components. redux is a JavaScript state container suited to applications that organize updates around a central store and reducer logic, including apps that use React or other view libraries.\n\nThe key difference is where state and updates are organized. jotai lets components read and write individual atoms, with derived atoms for values computed from other atoms; redux collects application state in a store and uses actions and reducers to describe updates. That makes jotai’s API feel close to component-level state, while redux gives teams a more centralized update model.\n\nTheir extension approaches also differ. jotai builds compositions from atoms and supports derived reads and writes, including asynchronous atom logic. redux’s core is commonly paired with Redux Toolkit, whose slice and store APIs structure reducers and actions; the broader Redux ecosystem provides additional ways to extend that model.\n\nChoose jotai when a React application benefits from independently declared state units and derived values that components can consume directly. Choose redux when a shared store, explicit action-and-reducer organization, or use with a non-React view layer fits the application’s architecture better.",
+   "comparisonData": {
+    "Extension Model": {
+     "a": "Composes state and behavior through atoms and utilities.",
+     "b": "Uses a store-centered ecosystem of addons, with Redux Toolkit providing recommended APIs for common Redux workflows."
+    },
+    "Framework Coupling": {
+     "a": "Designed for state management in React components.",
+     "b": "Core state container can be used with React or other view libraries."
+    },
+    "State Organization": {
+     "a": "State is declared as individual atoms that components can consume and compose.",
+     "b": "Application state is held in a store and updated through actions and reducers."
+    },
+    "Derived State and Updates": {
+     "a": "Derived atoms compute values from other atoms and can define writable or asynchronous behavior.",
+     "b": "Reducer logic handles state transitions in response to actions; Redux Toolkit slices group reducers with their action creators."
+    }
+   },
+   "versionA": "3.1.1",
+   "versionB": "5.0.1",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:31:00.291Z",
+   "createdAt": "2026-02-07T18:27:03.866Z",
+   "updatedAt": "2026-12-24T22:31:00.291Z"
+  },
+  {
+   "id": 16,
+   "packageAId": 3,
+   "packageBId": 4,
+   "slug": "jotai-vs-reduxjs-toolkit",
+   "verdictText": "@reduxjs/toolkit is a Redux state-management toolkit for applications that want a configured Redux store, reducer utilities, middleware, and an optional data-fetching layer. jotai is React-focused state management built around atoms, making it suited to component-driven applications that model state as independently composable values.\n\nThe central difference is how state is organized. @reduxjs/toolkit centers application state on a store and reducer logic, with configureStore supplying defaults such as thunk middleware and DevTools support; jotai defines atoms and derived atoms, which components can read or update without organizing state around a single reducer tree.\n\nTheir extension models also lead to different choices. @reduxjs/toolkit provides RTK Query as an optional set of entry points for data fetching and caching, alongside its store and reducer APIs. jotai builds composition through derived atoms, including asynchronous reads and writes, so state dependencies and computed values can be expressed directly as atoms.\n\nChoose @reduxjs/toolkit when an application already uses Redux conventions or benefits from an explicit central store, reducer-based updates, middleware, and RTK Query. Choose jotai when building a React application where state is naturally divided into atoms and derived values, and you want components to consume those units directly; its atom model can also serve as a simple alternative to local useState for shared state.",
+   "comparisonData": {
+    "Extension Model": {
+     "a": "Store middleware and reducer utilities structure extensions around Redux dispatch and state.",
+     "b": "Writable and derived atoms compose behavior through atom read and write functions."
+    },
+    "Framework Coupling": {
+     "a": "Core state toolkit is Redux-oriented and can be used beyond React; React integration is provided separately.",
+     "b": "State hooks and atom usage are designed for React components."
+    },
+    "State Organization": {
+     "a": "Central Redux store configured with configureStore and updated through reducers and slices.",
+     "b": "Independent atoms represent values, with derived atoms composing and computing state."
+    },
+    "Data Fetching Model": {
+     "a": "Optional RTK Query entry points provide an integrated data-fetching and caching layer.",
+     "b": "Asynchronous derived reads and writes let atom logic represent async state and actions."
+    }
+   },
+   "versionA": "2.17.0",
+   "versionB": "3.1.1",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:27:48.783Z",
+   "createdAt": "2026-02-07T18:27:05.438Z",
+   "updatedAt": "2026-12-24T22:27:48.783Z"
+  },
+  {
+   "id": 22,
+   "packageAId": 4,
+   "packageBId": 5,
+   "slug": "jotai-vs-valtio",
+   "verdictText": "jotai suits React applications that model state as independent atoms and derived values; valtio suits applications that prefer working with a mutable object-shaped state model. Both can connect state to React, but their core APIs lead to different ways of expressing updates and dependencies.\n\nWith jotai, components read and update atoms, while derived atoms express relationships between pieces of state. Its store also lets code outside React read, update, and subscribe to atoms, which is useful when state must be coordinated beyond component rendering. valtio instead wraps an object with proxy, lets code mutate that object, and uses useSnapshot to track the properties a component reads.\n\nThe choice is largely about how state relationships should be represented. jotai makes state units and computed dependencies explicit; valtio keeps updates close to ordinary object mutation and derives component re-rendering from snapshot property access. Valtio also offers subscriptions outside components and can subscribe to a portion of state, while jotai provides store-based access to atoms outside React.\n\nChoose jotai when atom-level composition and derived state are central, or when non-React code needs to work through an explicit atom store. Choose valtio when a shared mutable object is a better fit for the application model and React components should track the snapshot fields they use. Both are MIT-licensed state-management options with React integration.",
+   "comparisonData": {
+    "Update Style": {
+     "a": "Updates are expressed through atom setters or writable derived atoms",
+     "b": "Updates use ordinary object mutation through the proxy"
+    },
+    "State Modeling": {
+     "a": "Independent atoms, with derived atoms for computed or writable relationships",
+     "b": "Mutable object state wrapped in a proxy"
+    },
+    "React Integration": {
+     "a": "Components use atoms as state units and can consume derived atoms",
+     "b": "useSnapshot provides a tracked snapshot based on properties read during render"
+    },
+    "State Access Outside React": {
+     "a": "A createStore store can read, update, and subscribe to atoms",
+     "b": "Proxy state can be accessed and subscribed to outside components, including by portion"
+    }
+   },
+   "versionA": "3.1.1",
+   "versionB": "3.0.0-alpha.0",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-26T09:27:48.944Z",
+   "createdAt": "2026-02-07T18:27:07.003Z",
+   "updatedAt": "2026-12-26T09:27:48.944Z"
+  },
+  {
+   "id": 24,
+   "packageAId": 4,
+   "packageBId": 8,
+   "slug": "jotai-vs-xstate",
+   "verdictText": "jotai is a state-management library for React developers who want component-level state built from atoms. xstate is for JavaScript and TypeScript developers modeling application behavior as state machines and actors, including logic that runs outside a UI framework.\n\nThe central difference is the unit of design: jotai atoms hold values and can derive new values from other atoms, while xstate machines define states, events, transitions, and context. That makes jotai a natural fit for shared UI data and computed state; xstate is suited to workflows where the allowed transitions and event-driven behavior are important parts of the design.\n\nTheir APIs reflect those models. With jotai, components use atoms much like React state, and derived atoms can be read-only, writable, or asynchronous. With xstate, developers create machine logic, create an actor from it, then send events and subscribe to snapshots; actions such as assigning context can accompany transitions.\n\nChoose jotai when a React application needs composable state values that can be shared and derived across components. Choose xstate when behavior is better expressed as explicit states and event-triggered transitions, such as a multi-step workflow, or when actor-based orchestration should be usable beyond React. The choice is about whether the main problem is managing reactive values or specifying behavior over time.",
+   "comparisonData": {
+    "State Modeling": {
+     "a": "Atoms hold values; derived atoms read or write values based on other atoms",
+     "b": "Machines define states, transitions, events, and context"
+    },
+    "Primary Use Case": {
+     "a": "Composable state values for React components, including derived values",
+     "b": "State machines and actors for event-driven application logic and workflows"
+    },
+    "Integration Model": {
+     "a": "React-oriented API that lets components use atoms similarly to React state",
+     "b": "Framework-independent actor API; actors can be created, started, subscribed to, and sent events"
+    },
+    "Asynchronous Logic": {
+     "a": "Supports asynchronous derived atoms and asynchronous write functions",
+     "b": "Models behavior through machine transitions and actor orchestration"
+    }
+   },
+   "versionA": "3.1.1",
+   "versionB": "5.33.5",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:31:40.778Z",
+   "createdAt": "2026-02-07T18:27:07.529Z",
+   "updatedAt": "2026-12-24T22:31:40.778Z"
+  },
+  {
+   "id": 26,
+   "packageAId": 4,
+   "packageBId": 1,
+   "slug": "jotai-vs-zustand",
+   "verdictText": "jotai suits React applications where state is naturally split into independent values and derived computations. zustand suits applications that organize state around a shared store of values and actions, consumed through a hook.\n\nThe main distinction is how state is modeled: jotai declares atoms, then components and derived atoms read or write those units; zustand creates a store whose state and update actions are defined together. Both also expose a store that code outside React components can read, change, and subscribe to, so that capability alone does not decide between them.\n\njotai’s atom model makes dependencies between values explicit and supports derived and asynchronous reads or writes. zustand’s selectors let components subscribe to chosen slices of a store, while actions update state through the store’s setter; this is a direct fit when updates are best expressed as named operations on shared state.\n\nChoose jotai when you want independently composed state values and computed state expressed through atom dependencies. Choose zustand when you want a centralized state model with actions and selector-based component subscriptions, or when the same store needs to be accessed outside React components.",
+   "comparisonData": {
+    "Update Model": {
+     "a": "Writable derived atoms define updates with a write function; async writes can update state later.",
+     "b": "Store actions update state with the setter and can perform asynchronous work."
+    },
+    "State Modeling": {
+     "a": "Independent atoms represent values; derived atoms express computed dependencies.",
+     "b": "A created store groups state values with update actions."
+    },
+    "Access Outside React": {
+     "a": "The store can be read, changed, and subscribed to outside React components.",
+     "b": "The store can be read, changed, and subscribed to outside React components."
+    },
+    "Component Subscription": {
+     "a": "Components use atoms directly, including derived atoms for computed values.",
+     "b": "Components select store slices through the hook and update when selected state changes."
+    }
+   },
+   "versionA": "3.1.1",
+   "versionB": "5.1.1",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:32:13.359Z",
+   "createdAt": "2026-02-07T18:27:08.051Z",
+   "updatedAt": "2026-12-24T22:32:13.359Z"
+  },
+  {
+   "id": 32,
+   "packageAId": 6,
+   "packageBId": 9,
+   "slug": "mobx-vs-nanostores",
+   "verdictText": "mobx is a reactive state-management library suited to applications where state, derived values, and UI need to stay connected as the application evolves. nanostores suits applications that prefer small, independent stores and need to share state across frameworks such as React, Preact, Vue, Svelte, and vanilla JavaScript.\n\nThe core difference is how state changes are expressed and observed. mobx makes objects observable with APIs such as makeAutoObservable, then tracks which computations or observer-wrapped UI components read each field; nanostores uses explicit store operations such as atom, get, and set, so state is organized around individual stores rather than observable object graphs.\n\nThat distinction affects application structure: mobx can keep related state and methods together in a model, while nanostores encourages logic to live in store modules and lets consumers import the particular stores they use. Both offer TypeScript support, but their APIs expose different choices: MobX’s observable model and inferred dependencies versus nanostores’ explicit, atomic store boundaries.\n\nChoose mobx when a domain model with implicit dependency tracking fits the application, especially when React views should react to the specific observable fields they read. Choose nanostores when you want explicit store updates and shared state across multiple UI frameworks or non-UI code, with stores that can be imported independently.",
+   "comparisonData": {
+    "Reactivity Model": {
+     "a": "Tracks observable reads and updates dependent computations automatically",
+     "b": "Uses explicit atomic stores with get and set operations"
+    },
+    "State Organization": {
+     "a": "Observable objects can group application state with methods",
+     "b": "State and update logic can be organized in separate store modules"
+    },
+    "Framework Integration": {
+     "a": "Provides the MobX reactivity model; React components can use observer bindings",
+     "b": "Supports integration across React, Preact, Vue, Svelte, and vanilla JavaScript"
+    }
+   },
+   "versionA": "7.1.8",
+   "versionB": "1.5.5",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:37:20.349Z",
+   "createdAt": "2026-02-07T18:27:09.626Z",
+   "updatedAt": "2026-12-24T22:37:20.349Z"
+  },
+  {
+   "id": 5,
+   "packageAId": 6,
+   "packageBId": 7,
+   "slug": "mobx-vs-recoil",
+   "verdictText": "mobx is a reactive state-management library for applications that want observable models, including React applications. recoil is a React-specific state library built around atoms for shared state and selectors for derived state; its repository is archived, so it suits existing projects that already depend on it, not new projects.\n\nThe main difference is how state and dependencies are organized. mobx tracks reads and writes on observable objects, such as state created with makeAutoObservable, and updates dependent computations; recoil uses uniquely keyed atoms and selectors to make state units and derived relationships explicit. This makes mobx a fit for model-oriented state, while recoil gives React components a hook-based way to compose smaller state units.\n\nThe extension models reflect that distinction: mobx actions update observable state, while recoil selectors can derive values from atoms or other selectors and may be asynchronous, working with React Suspense. mobx can manage state outside the UI framework and connect it to React views through observer; recoil state is accessed in React components with hooks inside a RecoilRoot.\n\nChoose mobx for applications that need observable models shared across framework-independent logic and reactive views. Choose recoil only when maintaining an existing React codebase built around its atom-and-selector model; its archived status makes it unsuitable for a new project.",
+   "comparisonData": {
+    "Reactivity Model": {
+     "a": "Tracks observable reads and writes at runtime to update dependent computations.",
+     "b": "Connects React components to explicit atom and selector dependencies through hooks."
+    },
+    "Framework Coupling": {
+     "a": "State can be managed outside a UI framework, with observer bindings for React views.",
+     "b": "Designed for React, with components accessing state through hooks inside RecoilRoot."
+    },
+    "State Organization": {
+     "a": "Observable objects and methods represent application state and updates.",
+     "b": "Uniquely keyed atoms hold shared state; selectors derive values from atoms and other selectors."
+    },
+    "Derived and Asynchronous State": {
+     "a": "Tracked computations respond to observable dependencies.",
+     "b": "Selectors compute derived state and can be asynchronous, working with React Suspense."
+    }
+   },
+   "versionA": "7.1.8",
+   "versionB": "0.7.7",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-25T09:56:59.889Z",
+   "createdAt": "2026-02-07T18:27:02.533Z",
+   "updatedAt": "2026-12-25T09:56:59.889Z"
+  },
+  {
+   "id": 12,
+   "packageAId": 6,
+   "packageBId": 2,
+   "slug": "mobx-vs-redux",
+   "verdictText": "mobx is a JavaScript state-management library for developers who want observable application models and automatic propagation of changes into dependent computations. redux is a state container for applications that benefit from explicit state transitions and a centralized store, including applications using React or other view libraries.\n\nTheir central difference is how updates and dependencies are represented. With mobx, makeAutoObservable can make model properties reactive, and observer components track which properties they read; with redux, actions describe events, reducers calculate the next state, and the store exposes that state to subscribers. The former makes dependencies implicit at runtime, while the latter makes transitions explicit in application code.\n\nThat distinction affects how teams inspect and structure changes. mobx suits domain-style models where ordinary assignments and derived reactions are a natural fit; redux suits workflows where actions and reducer logic should provide a clear record of how state changes. For React, mobx’s observer integration is supplied by a separate binding package, while redux is commonly paired with its separately documented React integration; Redux Toolkit’s createSlice and configureStore provide the recommended approach for writing Redux logic.\n\nChoose mobx when you want reactive models with fine-grained tracking and minimal ceremony around updates. Choose redux when explicit action and reducer boundaries, centralized state, and Redux Toolkit’s structured conventions match how your team wants to reason about application changes.",
+   "comparisonData": {
+    "React Integration": {
+     "a": "React components use observer from a separate binding package to track observable reads.",
+     "b": "Redux can pair with React through its separate integration; Redux Toolkit supplies APIs such as createSlice and configureStore for Redux logic."
+    },
+    "State Organization": {
+     "a": "State can live in observable models outside the UI framework.",
+     "b": "Application state is exposed through a store, with reducers defining how it changes."
+    },
+    "Reactivity and Update Model": {
+     "a": "Observable properties are tracked as computations read them; assignments propagate changes to dependents.",
+     "b": "Actions represent events, reducers calculate state transitions, and store subscribers observe the resulting state."
+    }
+   },
+   "versionA": "7.1.8",
+   "versionB": "5.0.1",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:35:13.349Z",
+   "createdAt": "2026-02-07T18:27:04.383Z",
+   "updatedAt": "2026-12-24T22:35:13.349Z"
+  },
+  {
+   "id": 18,
+   "packageAId": 3,
+   "packageBId": 6,
+   "slug": "mobx-vs-reduxjs-toolkit",
+   "verdictText": "@reduxjs/toolkit is for applications that use Redux and want a structured way to configure a store, define reducer logic, and handle data fetching and caching. mobx suits applications that model state as observable JavaScript objects and want changes to flow automatically to the computations and UI that read them.\n\nTheir central difference is how state changes and dependencies are represented. @reduxjs/toolkit centers application updates on Redux actions and reducers, with configureStore providing defaults and createReducer supporting reducer definitions; mobx tracks observable reads and writes at runtime, so ordinary assignments can trigger dependent updates without an explicitly defined selector relationship.\n\nThe extension models reflect that distinction. @reduxjs/toolkit includes Redux middleware support and an optional RTK Query API for endpoint-based data fetching and caching. mobx instead builds around observable state, actions, computed values, and reactions, with observer connecting reactive reads to React components; its state can also sit outside the UI framework.\n\nFor a Redux-based application, especially one that benefits from a consistent store setup or integrated query caching, choose @reduxjs/toolkit. For an application where mutable domain objects and automatic dependency tracking fit the codebase better, choose mobx; its observer pattern is particularly direct when React views read observable model fields.",
+   "comparisonData": {
+    "Extension Model": {
+     "a": "Extends store behavior with Redux middleware and offers RTK Query through separate entry points.",
+     "b": "Composes observable models with actions, computed values, and reactions, independently of a UI framework."
+    },
+    "React Integration": {
+     "a": "Provides Redux state-management APIs; React bindings are handled outside this package.",
+     "b": "The observer API connects React components to the observable fields they read."
+    },
+    "State Update Model": {
+     "a": "Updates flow through Redux actions and reducer logic, with store configuration provided by configureStore.",
+     "b": "Observable properties can be changed through assignments, and MobX tracks dependent reads and propagates updates."
+    },
+    "Dependency Tracking": {
+     "a": "Application code defines reducer transitions; RTK Query can organize data fetching and caching around declared endpoints.",
+     "b": "Runtime observation records which computations and React components read observable state."
+    }
+   },
+   "versionA": "2.17.0",
+   "versionB": "7.1.8",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:25:11.381Z",
+   "createdAt": "2026-02-07T18:27:05.958Z",
+   "updatedAt": "2026-12-24T22:25:11.381Z"
+  },
+  {
+   "id": 27,
+   "packageAId": 6,
+   "packageBId": 5,
+   "slug": "mobx-vs-valtio",
+   "verdictText": "mobx is a reactive state-management library for JavaScript applications, suited to teams that want observable models and derived behavior that can be used independently of the UI. valtio is a proxy-based state library for React and vanilla JavaScript, suited to developers who prefer changing ordinary objects and reading tracked state in React components.\n\nTheir central difference is how they connect state changes to consumers. mobx makes state observable and tracks which computations use it; its makeAutoObservable API can turn an object and its methods into observable state and actions, while observer connects React rendering to observed values. valtio uses proxy to track writes to the source object, and useSnapshot gives React components a tracked snapshot that records property reads.\n\nFor React, both can limit updates to consumers of changed state, but the integration patterns differ: mobx wraps components with observer, whereas valtio components read from useSnapshot. valtio also exposes vanilla subscriptions, including subscriptions to parts of state; mobx’s model centers on observable values, actions, and derived computations. TypeScript users should note that valtio’s useSnapshot result is deeply read-only in its types, which can require adjustment in some use cases.\n\nChoose mobx when you want observable domain models, explicit actions, and a state layer that is decoupled from React. Choose valtio when direct mutation of proxy-wrapped objects and tracked snapshots fit your application, especially when you want to subscribe to state outside React as well as consume it in components.",
+   "comparisonData": {
+    "State API": {
+     "a": "makeAutoObservable can establish observables and actions on an object",
+     "b": "proxy wraps ordinary objects for direct mutation"
+    },
+    "Reactivity Model": {
+     "a": "Observable state and runtime-tracked computations connect changes to their consumers",
+     "b": "Proxy tracks source mutations, while tracked snapshots record property reads"
+    },
+    "React Integration": {
+     "a": "observer links component rendering to observable values",
+     "b": "useSnapshot supplies tracked state for component rendering"
+    },
+    "Subscriptions Outside React": {
+     "a": "Observable state and derived computations form the reactive model",
+     "b": "Vanilla subscriptions can observe state or a portion of it"
+    }
+   },
+   "versionA": "7.1.8",
+   "versionB": "3.0.0-alpha.0",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-25T09:57:44.654Z",
+   "createdAt": "2026-02-07T18:27:08.275Z",
+   "updatedAt": "2026-12-25T09:57:44.654Z"
+  },
+  {
+   "id": 31,
+   "packageAId": 6,
+   "packageBId": 8,
+   "slug": "mobx-vs-xstate",
+   "verdictText": "mobx suits applications whose state is ordinary JavaScript data that should update dependent computations and user interfaces as fields change. Its API centers on makeAutoObservable for creating observable state and observer for React components that read it.\n\nxstate suits application and workflow logic that benefits from explicit states, transitions, and event handling. Its createMachine, createActor, and assign APIs define machine logic, run actor instances, and update their context in response to events.\n\nThe central difference is how each makes behavior legible: mobx tracks which observable values computations use, while xstate makes permitted states and transitions part of the model. That favors mobx when state updates should flow naturally from mutable data; xstate is a better fit when transition rules, orchestration, or actor lifecycles are important to understand and test.\n\nBoth support TypeScript and can be used beyond a single UI framework; mobx describes state management separately from the UI, and xstate targets frontend and backend logic. Choose mobx for shared application data and reactive UI updates, such as a timer whose displayed value follows a changing field. Choose xstate for a toggle, workflow, or background process where events must trigger defined transitions and actor instances may need to be managed or restored.",
+   "comparisonData": {
+    "API Design": {
+     "a": "makeAutoObservable creates reactive models; observer connects React components to values they read",
+     "b": "createMachine defines logic; createActor runs it, and assign updates context"
+    },
+    "Primary Use Case": {
+     "a": "Reactive application state modeled as observable data and derived computations",
+     "b": "Stateful application and workflow logic modeled as machines and actors"
+    },
+    "Change Propagation": {
+     "a": "Tracks reads of observables to update dependent computations",
+     "b": "Processes sent events through defined transitions and actor behavior"
+    },
+    "State Representation": {
+     "a": "Observable JavaScript objects whose properties can be updated directly",
+     "b": "Machine states, transition definitions, and actor context"
+    },
+    "Framework Relationship": {
+     "a": "State management is decoupled from UI frameworks, with observer available for React integration",
+     "b": "Designed for frontend and backend logic, with framework-specific templates available"
+    }
+   },
+   "versionA": "7.1.8",
+   "versionB": "5.33.5",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:33:08.521Z",
+   "createdAt": "2026-02-07T18:27:09.329Z",
+   "updatedAt": "2026-12-24T22:33:08.521Z"
+  },
+  {
+   "id": 33,
+   "packageAId": 6,
+   "packageBId": 1,
+   "slug": "mobx-vs-zustand",
+   "verdictText": "mobx suits applications that need observable models and automatic propagation from state changes to dependent computations, including React interfaces. zustand suits React applications that want a hook-based store with explicit actions and selected state slices.\n\nThe key distinction is how dependencies are expressed. mobx tracks which observables are read and updates dependent computations, while zustand components subscribe through selectors and its default strict-equality check; this makes mobx a natural fit for interconnected reactive models, and zustand a direct fit for stores organized around component-selected slices.\n\nTheir APIs reflect those models. mobx uses makeAutoObservable to make model fields and methods observable and observer to connect React rendering; zustand uses create to define a store and set to update it, with immutable updates and state merging by default. zustand also supports asynchronous actions and access to store state outside components.\n\nChoose mobx when application state is naturally modeled as observable objects whose derived uses should be tracked automatically. Choose zustand when React components should consume a centralized store through hooks and selectors, and explicit update actions are a comfortable way to organize changes.",
+   "comparisonData": {
+    "Store Access": {
+     "a": "State models can be managed outside a UI framework.",
+     "b": "Store utilities allow reading or acting on state outside components."
+    },
+    "Reactivity Model": {
+     "a": "Tracks observable reads to propagate changes to dependent computations.",
+     "b": "Components subscribe to selected state through a hook and selector."
+    },
+    "React Integration": {
+     "a": "Uses observer to connect components to observable state.",
+     "b": "Provides a store hook for selecting state without a provider."
+    },
+    "State Update Model": {
+     "a": "Observable model fields can be changed through ordinary assignments in actions.",
+     "b": "Actions call set with immutable updates; updates merge state by default."
+    }
+   },
+   "versionA": "7.1.8",
+   "versionB": "5.1.1",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:32:33.609Z",
+   "createdAt": "2026-02-07T18:27:09.849Z",
+   "updatedAt": "2026-12-24T22:32:33.609Z"
+  },
+  {
+   "id": 7,
+   "packageAId": 9,
+   "packageBId": 7,
+   "slug": "nanostores-vs-recoil",
+   "verdictText": "nanostores is a state manager for applications using React, Preact, Vue, Svelte, Solid, Lit, Angular, or vanilla JavaScript. recoil is a React state-management library, but its GitHub repository is archived, so it is relevant chiefly to existing applications rather than new projects.\n\nThe central difference is how state is organized and consumed. nanostores exposes independent stores such as atoms, which components or other code can read and update directly; recoil models shared state as keyed atoms and derives values through selectors, consumed in React under a RecoilRoot. Recoil selectors can also be asynchronous and integrate with React Suspense, which suits applications already built around that React model.\n\nnanostores is a natural fit when state needs to be shared across frameworks or outside components, and its API supports moving state operations into store-level functions. It has TypeScript support. Recoil’s atom-and-selector graph offers a defined way to express derived and asynchronous state in React, but its archived status is an important constraint when choosing a dependency for a new application.\n\nChoose nanostores for a new project that needs framework flexibility or shared stores usable beyond React components. Choose recoil when maintaining a React codebase that already relies on its atoms, selectors, and RecoilRoot; the archived repository makes it unsuitable to recommend for new adoption.",
+   "comparisonData": {
+    "Framework Scope": {
+     "a": "Stores are usable with React, Preact, Vue, Svelte, Solid, Lit, Angular, and vanilla JavaScript",
+     "b": "State-management library for React"
+    },
+    "State Composition": {
+     "a": "Independent atomic stores can be read and updated directly, with store-level functions for operations",
+     "b": "Keyed atoms hold shared state; selectors derive values from atoms and other selectors"
+    },
+    "Asynchronous Derived State": {
+     "a": "Atomic-store model supports state composition across stores",
+     "b": "Selectors can be asynchronous and integrate with React Suspense"
+    }
+   },
+   "versionA": "1.5.5",
+   "versionB": "0.7.7",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T23:43:50.126Z",
+   "createdAt": "2026-02-07T18:27:03.030Z",
+   "updatedAt": "2026-12-24T23:43:50.126Z"
+  },
+  {
+   "id": 14,
+   "packageAId": 9,
+   "packageBId": 2,
+   "slug": "nanostores-vs-redux",
+   "verdictText": "nanostores is an atomic-store state manager for applications using React, Preact, Vue, Svelte, Solid, Lit, Angular, or plain JavaScript. redux is a general-purpose state container for JavaScript applications, suited to teams that want state updates organized around actions and reducers.\n\nThe main difference is how state is divided and updated. nanostores exposes small stores such as atoms, which components can read and update directly; redux centers application state in a store and typically uses Redux Toolkit’s slice, action, and reducer APIs to describe transitions. That makes nanostores a natural fit for localized, independently subscribed state, while redux gives application-wide updates a more explicit structure.\n\nTheir extension models differ as well: nanostores emphasizes composing atomic and derived stores, while redux has an ecosystem of addons around its core and Redux Toolkit provides its recommended way to build Redux logic. Redux Toolkit’s reducers can use draft-style mutation syntax while producing immutable state, which can make structured transitions easier to write. nanostores describes TypeScript support as a design goal; redux’s documented setup includes TypeScript-oriented application templates.\n\nChoose nanostores when you want small stores shared across components in a multi-framework or vanilla JavaScript app, and prefer direct store operations. Choose redux when state transitions benefit from named actions and reducers, or when your application is organized around Redux Toolkit’s established store and addon model.",
+   "comparisonData": {
+    "Update Model": {
+     "a": "Components can update an atom directly, such as through its set operation",
+     "b": "Redux Toolkit reducers define transitions dispatched through generated actions"
+    },
+    "Extension Model": {
+     "a": "Composes atomic and derived stores",
+     "b": "Core supports an addon ecosystem, with Redux Toolkit as the recommended approach for Redux logic"
+    },
+    "Framework Coverage": {
+     "a": "Designed for React, Preact, Vue, Svelte, Solid, Lit, Angular, and vanilla JavaScript",
+     "b": "Core state container can be used with React or other view libraries"
+    },
+    "State Organization": {
+     "a": "Independent atomic and derived stores, with direct reads and updates",
+     "b": "A central store with state transitions commonly organized through slices, actions, and reducers"
+    }
+   },
+   "versionA": "1.5.5",
+   "versionB": "5.0.1",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:26:53.075Z",
+   "createdAt": "2026-02-07T18:27:04.906Z",
+   "updatedAt": "2026-12-24T22:26:53.075Z"
+  },
+  {
+   "id": 20,
+   "packageAId": 3,
+   "packageBId": 9,
+   "slug": "nanostores-vs-reduxjs-toolkit",
+   "verdictText": "@reduxjs/toolkit is a structured toolset for applications that use Redux, with APIs for store setup, reducer logic, and optional data fetching and caching. nanostores is an atomic-store state manager intended for React, Preact, Vue, Svelte, Solid, Lit, Angular, React Native, and vanilla JavaScript, making it suited to projects that want state stores across different UI environments.\n\nThe main distinction is how state logic is organized. @reduxjs/toolkit centers application state around a configured Redux store and reducers, with middleware as an extension point; nanostores centers it around independent atomic and derived stores that components or other code can consume directly. That makes @reduxjs/toolkit a natural fit when a team wants a consistent Redux architecture, while nanostores fits state that can be divided into focused stores.\n\nFor TypeScript, nanostores explicitly emphasizes TypeScript support, and its store APIs suit typed values and updates. @reduxjs/toolkit provides APIs for defining reducers and store configuration, and its query entry points can generate React hooks for endpoints. Its wider set of conventions can help keep complex Redux state and asynchronous behavior organized, while nanostores’ atomic model keeps local state operations direct.\n\nChoose @reduxjs/toolkit when an application already uses Redux or benefits from a centralized store, middleware, and an integrated approach to data fetching and caching. Choose nanostores when you want independently consumable stores shared across one of its supported UI frameworks or vanilla JavaScript, especially when state can be modeled as separate atoms rather than a single Redux store.",
+   "comparisonData": {
+    "Extension Model": {
+     "a": "Store configuration accepts middleware and includes a separate data-fetching and caching capability",
+     "b": "State behavior is composed through atomic and derived stores"
+    },
+    "Framework Support": {
+     "a": "Redux-oriented APIs, with React-specific query hooks available",
+     "b": "Stores can be used with React, Preact, Vue, Svelte, Solid, Lit, Angular, React Native, and vanilla JavaScript"
+    },
+    "State Organization": {
+     "a": "Configured Redux store with reducer-based state transitions",
+     "b": "Independent atomic and derived stores with direct access and updates"
+    },
+    "TypeScript Support": {
+     "a": "Reducer and store APIs support typed application state",
+     "b": "TypeScript support is explicitly emphasized for its store model"
+    }
+   },
+   "versionA": "2.17.0",
+   "versionB": "1.5.5",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:23:04.693Z",
+   "createdAt": "2026-02-07T18:27:06.479Z",
+   "updatedAt": "2026-12-24T22:23:04.693Z"
+  },
+  {
+   "id": 29,
+   "packageAId": 9,
+   "packageBId": 5,
+   "slug": "nanostores-vs-valtio",
+   "verdictText": "nanostores suits applications that want state split into explicit, atomic stores and need to share that state across React, Preact, Vue, Svelte, Solid, Lit, Angular, or vanilla JavaScript. valtio suits React and vanilla JavaScript applications whose state is naturally represented as an object that callers mutate directly.\n\nTheir central difference is the update model: nanostores exposes store operations such as atom’s set and get, while valtio wraps an object with proxy and observes mutations to it. In React, valtio’s useSnapshot tracks which snapshot properties a component reads; nanostores instead encourages moving state logic into individual stores, including derived stores.\n\nThe choice affects how teams organize updates. With nanostores, store boundaries make state units and derived relationships explicit; with valtio, nested object structure and direct mutation shape the state model, and useSnapshot’s tracked reads determine component updates. valtio also exposes vanilla proxy and subscription APIs for access outside React components.\n\nChoose nanostores when the same store-based state needs to serve several UI frameworks, or when atom-sized stores and derived state fit the application’s organization. Choose valtio when a mutable object model is a natural fit and React components benefit from tracking only the snapshot properties they read; its deeply read-only snapshot typing may require care in TypeScript code.",
+   "comparisonData": {
+    "Framework Reach": {
+     "a": "Integrations for React, Preact, Vue, Svelte, Solid, Lit, Angular, and vanilla JavaScript",
+     "b": "React hooks plus vanilla JavaScript proxy and subscription APIs"
+    },
+    "TypeScript Model": {
+     "a": "Good TypeScript support for its store APIs",
+     "b": "Snapshot values are deeply read-only, which can make some typings restrictive"
+    },
+    "State Update Model": {
+     "a": "Explicit atomic stores with get/set operations and derived stores",
+     "b": "Proxy-wrapped objects changed through direct mutation"
+    },
+    "Component Reactivity": {
+     "a": "Components consume stores, allowing state to be divided into atomic units",
+     "b": "useSnapshot tracks properties read during rendering to determine updates"
+    }
+   },
+   "versionA": "1.5.5",
+   "versionB": "3.0.0-alpha.0",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-25T09:56:42.311Z",
+   "createdAt": "2026-02-07T18:27:08.809Z",
+   "updatedAt": "2026-12-25T09:56:42.311Z"
+  },
+  {
+   "id": 34,
+   "packageAId": 9,
+   "packageBId": 8,
+   "slug": "nanostores-vs-xstate",
+   "verdictText": "nanostores is a state manager for applications that want small, independently updateable stores across React, Preact, Vue, Svelte, Solid, Lit, Angular, and vanilla JavaScript. xstate is for JavaScript and TypeScript applications that model behavior as state machines and actors, particularly when transitions and orchestration are central to the logic.\n\nThe key distinction is how state is represented and changed. nanostores centers on atomic and derived stores, with APIs such as `atom`, `get`, and `set` for direct value updates; xstate centers on machine logic and actor instances, with `createMachine`, `createActor`, and event-driven transitions. That makes nanostores a natural fit for shared application data, while xstate makes allowed states and transitions explicit.\n\nTheir extension models follow that distinction: nanostores composes stores and derived state, whereas xstate models behavior through machine states, events, context, and actors. xstate is useful when workflows, lifecycle transitions, or coordinated processes need to be represented explicitly; nanostores suits teams that want to keep state updates direct and distribute store usage across components.\n\nBoth describe TypeScript support, and both can be used beyond a single UI framework: nanostores lists integrations across several frontend frameworks and vanilla JavaScript, while xstate targets JavaScript and TypeScript applications across frontend and backend logic. Choose nanostores for framework-spanning reactive state and straightforward shared values; choose xstate when event-driven transitions and actor-based orchestration are part of the problem you need to solve.",
+   "comparisonData": {
+    "Primary Use Case": {
+     "a": "Shared reactive application values organized as atomic and derived stores",
+     "b": "Explicit state-machine behavior and actor-based orchestration"
+    },
+    "Composition Model": {
+     "a": "Compose independent stores and derived state",
+     "b": "Represent behavior with states, events, context, and actors"
+    },
+    "State Update Model": {
+     "a": "Direct store reads and writes through APIs such as get and set",
+     "b": "Events drive machine transitions and update actor state"
+    },
+    "Framework and Runtime Scope": {
+     "a": "Framework integrations for multiple frontend frameworks plus vanilla JavaScript",
+     "b": "JavaScript and TypeScript application logic for frontend and backend"
+    }
+   },
+   "versionA": "1.5.5",
+   "versionB": "5.33.5",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:30:20.121Z",
+   "createdAt": "2026-02-07T18:27:10.151Z",
+   "updatedAt": "2026-12-24T22:30:20.121Z"
+  },
+  {
+   "id": 36,
+   "packageAId": 9,
+   "packageBId": 1,
+   "slug": "nanostores-vs-zustand",
+   "verdictText": "nanostores provides shared state through small, independent stores and supports React, Preact, Vue, Svelte, Solid, Lit, Angular, and vanilla JavaScript. zustand is centered on a React hook API, with a separate vanilla store interface for code that does not run inside React.\n\nThe key choice is how state is organized and consumed. nanostores favors atomic stores, such as an atom holding a user list, which components and other code can access directly; zustand commonly groups state and actions in a store created with create, then components select the state they need through its hook.\n\nTheir extension models follow those patterns: nanostores offers atomic and derived stores, while zustand supports middleware such as persist to save and restore state. zustand's createStore from zustand/vanilla lets non-React code use a store too, which is useful when a React interface shares state with other application code. Both support TypeScript; nanostores describes its TypeScript support as strong.\n\nChoose nanostores when state must be shared across different UI frameworks or plain JavaScript, or when independent atomic stores fit the domain. Choose zustand for a React-centered application with hook-based access and colocated actions; use its vanilla store when non-React code needs access, and persist when state should be restored after reloads.",
+   "comparisonData": {
+    "Extension Model": {
+     "a": "Builds state from atomic and derived stores",
+     "b": "Middleware includes persist for saving and restoring store state"
+    },
+    "Framework Coupling": {
+     "a": "Supports React, Preact, Vue, Svelte, Solid, Lit, Angular, and vanilla JavaScript",
+     "b": "React hook API, with a vanilla store option for non-React consumers"
+    },
+    "State Organization": {
+     "a": "Independent atomic stores, with derived stores for computed state",
+     "b": "A store groups state and actions, with selectors for component access"
+    }
+   },
+   "versionA": "1.5.5",
+   "versionB": "5.1.1",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-26T09:28:03.941Z",
+   "createdAt": "2026-02-07T18:27:10.677Z",
+   "updatedAt": "2026-12-26T09:28:03.941Z"
+  },
+  {
+   "id": 330,
+   "packageAId": 148,
+   "packageBId": 150,
+   "slug": "prosemirror-state-vs-quill",
+   "verdictText": "prosemirror-state provides the state-management layer for editors built on ProseMirror, tracking the document, selection, and plugins. It suits developers assembling a structured editor around ProseMirror’s state and transaction model. quill is a rich-text editor intended to be instantiated on a page element, making it a fit for teams seeking an editor component rather than a state layer.\n\nThe key difference is scope: prosemirror-state manages editor state and plugins, while quill supplies the editor interface and its editing behavior. With prosemirror-state, developers integrate state into a broader editor architecture; with quill, the starting point is creating a Quill editor instance and configuring it for the application.\n\nThe GitHub repository for prosemirror-state is archived because the ProseMirror project moved its repositories to its own code host; the package remains maintained there. That repository status should not be read as a reason to avoid the package. The licenses also differ: prosemirror-state uses MIT, while quill uses BSD-3-Clause, so check which terms fit your project.\n\nChoose prosemirror-state when building or extending a ProseMirror editor and you need direct control over document state, selection, and managed plugins. Choose quill when you want to instantiate a rich-text editor directly in a page and work with its editor-level API. The choice is primarily between a state component for a larger editor system and an editor package that provides the editing surface.",
+   "comparisonData": {
+    "Primary Use Case": {
+     "a": "Manages document, selection, and plugin state for ProseMirror editors",
+     "b": "Provides a rich-text editor instantiated on a page element"
+    },
+    "Integration Model": {
+     "a": "Used as a state layer within a ProseMirror editor architecture",
+     "b": "Created as an editor instance for an application interface"
+    },
+    "Extension Architecture": {
+     "a": "Manages editor plugins alongside document and selection state",
+     "b": "Offers an editor-level API designed for extensibility"
+    }
+   },
+   "versionA": "1.4.4",
+   "versionB": "2.0.3",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T23:39:06.967Z",
+   "createdAt": "2026-02-07T18:28:36.903Z",
+   "updatedAt": "2026-12-24T23:39:06.967Z"
+  },
+  {
+   "id": 1,
+   "packageAId": 7,
+   "packageBId": 2,
+   "slug": "recoil-vs-redux",
+   "verdictText": "recoil is a React state-management library organized around atoms for shared state and selectors for derived state. Its GitHub repository is archived, so recoil is relevant to maintaining existing applications, not as a choice for new projects. redux is a JavaScript state container for applications using React or other view libraries.\n\nTheir central difference is how state is organized and updated. recoil exposes individual atoms through hooks inside a RecoilRoot, while selectors derive values from atoms or other selectors and can suspend while resolving asynchronous results. redux organizes application state in a store and applies updates through reducers and actions; Redux Toolkit provides the recommended approach to defining that logic.\n\nIn React code, recoil’s atom-and-selector model lets components access specific shared values and derived state. redux’s store-and-reducer model groups state transitions around a central store, which can also be subscribed to directly, and is not tied to React as its view layer.\n\nChoose redux for a new application that needs a state container and a centralized reducer workflow. Choose recoil only when maintaining a codebase that already relies on its atoms, selectors, and React integration.",
+   "comparisonData": {
+    "React Integration": {
+     "a": "Components access atoms with hooks within a RecoilRoot",
+     "b": "Can be paired with React while also supporting other view libraries"
+    },
+    "State Organization": {
+     "a": "Shared state is divided into keyed atoms, with selectors for derived values",
+     "b": "Application state is held in a store and updated through reducers and actions"
+    },
+    "Derived and Asynchronous State": {
+     "a": "Selectors derive state and can suspend while resolving asynchronous results",
+     "b": "State updates are organized around store reducers and actions"
+    }
+   },
+   "versionA": "0.7.7",
+   "versionB": "5.0.1",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T23:41:00.582Z",
+   "createdAt": "2026-02-07T18:27:01.511Z",
+   "updatedAt": "2026-12-24T23:41:00.582Z"
+  },
+  {
+   "id": 2,
+   "packageAId": 3,
+   "packageBId": 7,
+   "slug": "recoil-vs-reduxjs-toolkit",
+   "verdictText": "@reduxjs/toolkit provides APIs for configuring Redux stores, defining reducers, and optionally handling data fetching and caching; it suits applications that want Redux’s centralized store and middleware model. recoil is a React state-management library built around atoms for shared state and selectors for derived state, and its repository is archived, so it is suitable only for existing projects that already depend on it, not new projects.\n\nThe core design difference is how state is organized and consumed. With @reduxjs/toolkit, application state is managed through a Redux store and reducer logic, with store configuration and middleware supported directly; recoil exposes individual state units that React components can read and update through hooks within a RecoilRoot. Selectors in recoil can derive values from other state and can be asynchronous, integrating with React Suspense.\n\nFor a new Redux-based application, @reduxjs/toolkit is the practical choice when centralized state, middleware, or its optional data-fetching and caching APIs fit the application. Choose recoil only when maintaining an existing codebase that already uses its atom-and-selector model; its archived status makes it unsuitable as the basis for a new project.",
+   "comparisonData": {
+    "Derived State": {
+     "a": "Reducer-oriented state model; includes utilities for Redux logic",
+     "b": "Selectors derive values from atoms or other selectors, including asynchronously"
+    },
+    "Extension Model": {
+     "a": "Store configuration supports supplied middleware, with thunk included by default; RTK Query provides optional fetching and caching",
+     "b": "Atom and selector graph organizes shared and derived state"
+    },
+    "React Integration": {
+     "a": "Redux state management toolkit; React components typically access Redux through the surrounding React integration",
+     "b": "React-focused hooks consume state within a RecoilRoot"
+    },
+    "State Organization": {
+     "a": "Central Redux store managed through configured reducers",
+     "b": "Shared state divided into uniquely keyed atoms"
+    },
+    "Project Suitability": {
+     "a": "Suitable for new Redux applications",
+     "b": "Archived repository; suited to maintaining existing Recoil-dependent applications"
+    }
+   },
+   "versionA": "2.17.0",
+   "versionB": "0.7.7",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T23:43:39.486Z",
+   "createdAt": "2026-02-07T18:27:01.762Z",
+   "updatedAt": "2026-12-24T23:43:39.486Z"
+  },
+  {
+   "id": 4,
+   "packageAId": 7,
+   "packageBId": 5,
+   "slug": "recoil-vs-valtio",
+   "verdictText": "recoil divides shared React state into keyed atoms and selectors. Components access atoms through hooks inside a RecoilRoot, while selectors derive values from atoms or other selectors; asynchronous selectors can integrate with React Suspense. Its GitHub repository is archived, so recoil is appropriate for maintaining existing applications rather than choosing for a new project.\n\nvaltio centers state on a proxy created with proxy. Code can mutate that state like a JavaScript object, while React components use useSnapshot to read tracked snapshots and subscribe to changes in the properties they access. Valtio also supports state access and subscriptions outside React, making its state model usable in vanilla JavaScript as well.\n\nThe central choice is between recoil’s explicit graph of atoms and derived selectors and valtio’s mutable object with proxy-based change tracking. Recoil’s structure makes shared state boundaries and computed values explicit; valtio’s object-oriented API can fit naturally when application logic already reads and writes ordinary objects. Valtio’s TypeScript snapshots are deeply read-only, which may require type adjustments when stricter snapshot types do not fit a use case.\n\nFor an existing React application built around RecoilRoot, atoms, and selectors, recoil may be the practical maintenance choice despite its archived repository. For a new project needing mutable shared state across React and non-React code, valtio is the more suitable option among these two; its documentation also cautions that some snapshot usage patterns require care and that its Suspense integration has a useTransition limitation.",
+   "comparisonData": {
+    "State Model": {
+     "a": "Shared state is split into uniquely keyed atoms, with selectors for derived values.",
+     "b": "State is a mutable object wrapped in a proxy, with changes tracked through snapshots."
+    },
+    "Project Suitability": {
+     "a": "Archived repository; best suited to maintaining applications that already depend on recoil.",
+     "b": "Suitable for projects adopting proxy-based state, including React and vanilla JavaScript use."
+    },
+    "Framework Integration": {
+     "a": "React-centered access through RecoilRoot and hooks such as useRecoilState.",
+     "b": "React components use useSnapshot, while state access and subscriptions also work outside components."
+    },
+    "Derived and Asynchronous State": {
+     "a": "Selectors derive from atoms and other selectors, and can be asynchronous with React Suspense.",
+     "b": "Components can use tracked snapshots; the documented React 19 use-hook integration supports suspended reads, with a useTransition limitation."
+    }
+   },
+   "versionA": "0.7.7",
+   "versionB": "3.0.0-alpha.0",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-25T09:56:48.129Z",
+   "createdAt": "2026-02-07T18:27:02.297Z",
+   "updatedAt": "2026-12-25T09:56:48.129Z"
+  },
+  {
+   "id": 6,
+   "packageAId": 7,
+   "packageBId": 8,
+   "slug": "recoil-vs-xstate",
+   "verdictText": "recoil is a React state library for shared values and derived data, organized as atoms and selectors accessed through hooks within RecoilRoot. Its repository is archived, so recoil is suited to maintaining an existing application rather than starting a new one. xstate models application and workflow behavior as state machines and actors, fitting logic built around explicit states, events, and coordinated processes.\n\nThe main difference is how each describes change. recoil lets components read and update atoms, while selectors derive values from atoms or other selectors and can handle asynchronous results with React Suspense. xstate defines event-driven transitions in machines; actors are instances that hold machine state, receive events, and can be composed for orchestration.\n\nThe architecture also affects where application logic sits: recoil exposes state through React hooks, whereas xstate machines and actors can model frontend or backend behavior independently of a component tree. xstate supports JavaScript and TypeScript, and its actor-oriented model is useful when workflows or interactions need explicit transitions and coordination.\n\nChoose recoil when an existing React codebase already depends on its atom-and-selector model. For new work, choose xstate when event-driven transitions, workflow behavior, or actor orchestration are central; its machine model can also represent UI behavior, but it is not a drop-in replacement for recoil’s React hooks.",
+   "comparisonData": {
+    "Primary Use Case": {
+     "a": "Shared and derived React state organized as atoms and selectors",
+     "b": "Application and workflow logic modeled as state machines and actors"
+    },
+    "React Integration": {
+     "a": "Components read and write state with hooks under RecoilRoot",
+     "b": "Machines and actors model logic for JavaScript and TypeScript applications, including React applications"
+    },
+    "Asynchronous State": {
+     "a": "Selectors support asynchronous derivation that integrates with React Suspense",
+     "b": "Events and actors coordinate stateful application and workflow behavior"
+    },
+    "State Representation": {
+     "a": "Keyed atoms hold state; selectors derive values from atoms and other selectors",
+     "b": "Machines define states and event-driven transitions; actors hold machine instances"
+    }
+   },
+   "versionA": "0.7.7",
+   "versionB": "5.33.5",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T23:44:01.635Z",
+   "createdAt": "2026-02-07T18:27:02.806Z",
+   "updatedAt": "2026-12-24T23:44:01.635Z"
+  },
+  {
+   "id": 8,
+   "packageAId": 7,
+   "packageBId": 1,
+   "slug": "recoil-vs-zustand",
+   "verdictText": "recoil is a React state-management library organized around atoms and selectors; it suits existing applications that already use its model. Its GitHub repository is archived, so it is appropriate for maintaining code that depends on recoil, not as a recommendation for new projects.\n\nzustand manages React state through a store created with `create`, which returns a hook for reading state and invoking actions. Its store can hold values and functions, while components select state slices; updates are made through `set`, including from asynchronous actions.\n\nThe central design difference is how state and derived values are modeled. recoil gives each atom a unique key and builds derived or asynchronous values with selectors, consumed within a `RecoilRoot`; zustand groups state and actions in a store and exposes selected values through its hook without a provider. Recoil selectors can integrate asynchronous reads with React Suspense, whereas zustand's documented approach permits asynchronous actions to call `set` when ready.\n\nFor a new React application, choose zustand for a direct store-and-hook model with state updates usable outside components. Keep recoil when an existing codebase relies on atom and selector boundaries or Suspense-based derived state; its archived status makes adopting it afresh a poor fit.",
+   "comparisonData": {
+    "React Integration": {
+     "a": "Components consume atom and selector state inside a RecoilRoot.",
+     "b": "Components use the store hook without a provider."
+    },
+    "Asynchronous State": {
+     "a": "Selectors can be asynchronous and integrate with React Suspense.",
+     "b": "Actions can perform asynchronous work and call set when results are ready."
+    },
+    "Project Suitability": {
+     "a": "Archived repository; suited to maintaining existing recoil-dependent applications.",
+     "b": "Can be considered for new applications using a store-and-hook approach."
+    },
+    "State and Derived-Value Model": {
+     "a": "Shared state is split into uniquely keyed atoms; selectors derive values from atoms and other selectors.",
+     "b": "A store holds state and actions together; hook selectors let components read chosen state slices."
+    }
+   },
+   "versionA": "0.7.7",
+   "versionB": "5.1.1",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T23:41:40.517Z",
+   "createdAt": "2026-02-07T18:27:03.334Z",
+   "updatedAt": "2026-12-24T23:41:40.517Z"
+  },
+  {
+   "id": 9,
+   "packageAId": 3,
+   "packageBId": 2,
+   "slug": "redux-vs-reduxjs-toolkit",
+   "verdictText": "@reduxjs/toolkit is a higher-level package for building Redux applications, suited to teams that want store setup, reducer authoring, and common Redux workflows in a consolidated API. redux is the core state container, suited to developers who want to assemble Redux behavior directly or work with the core APIs alone.\n\nThe key distinction is abstraction level: @reduxjs/toolkit builds on Redux and provides APIs such as configureStore and createSlice, while redux supplies the underlying store and reducer/action model. Redux Toolkit’s defaults include thunk middleware and DevTools integration, and its reducer utilities support concise update logic while preserving immutable state. Choosing redux directly means taking responsibility for the surrounding setup and conventions.\n\nFor data fetching, @reduxjs/toolkit offers RTK Query through separate package entry points, with endpoint definitions and an optional React-specific entry point that generates hooks. redux focuses on core state management; its extension model is based on composing middleware and adding ecosystem extensions around the core.\n\nChoose @reduxjs/toolkit for a new Redux application when you want guided defaults, less setup, and optional integrated data-fetching and caching. Choose redux when you specifically need the core store APIs, are building a custom Redux setup, or want to work directly with the foundational layer beneath Redux Toolkit.",
+   "comparisonData": {
+    "API Design": {
+     "a": "configureStore and createSlice provide defaults and reduce repetitive Redux setup",
+     "b": "Core APIs center on creating a store and supplying reducers and actions"
+    },
+    "Data Fetching": {
+     "a": "Includes optional RTK Query endpoints and a React entry point with generated hooks",
+     "b": "Provides the core state container, with extensions composed around it"
+    },
+    "Extension Model": {
+     "a": "Combines built-in utilities with configurable middleware and separate API entry points",
+     "b": "Core store can be extended through middleware and ecosystem add-ons"
+    },
+    "Primary Use Case": {
+     "a": "Higher-level Redux application development with store, reducer, and data-fetching utilities",
+     "b": "Core Redux store and state-container APIs"
+    }
+   },
+   "versionA": "2.17.0",
+   "versionB": "5.0.1",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:22:23.799Z",
+   "createdAt": "2026-02-07T18:27:03.558Z",
+   "updatedAt": "2026-12-24T22:22:23.799Z"
+  },
+  {
+   "id": 11,
+   "packageAId": 2,
+   "packageBId": 5,
+   "slug": "redux-vs-valtio",
+   "verdictText": "redux is a state container for applications that need explicit state transitions and a centralized store; valtio suits developers who want to work with mutable-looking JavaScript objects, especially in React. redux’s core API can be used independently of a view library, while valtio provides a vanilla state API and a React hook for reading tracked snapshots.\n\nThe main difference is how updates are expressed and observed. In redux, reducers describe state changes in response to actions; its recommended Redux Toolkit approach uses createSlice to define reducers and actions, then configureStore to create a store. In valtio, proxy wraps an object that code can mutate directly, and useSnapshot tracks which properties a React component reads so updates can be scoped to those reads.\n\nThose models imply different ways to organize application logic. redux makes actions and reducer boundaries explicit, which can suit teams that want state changes represented as a deliberate transition flow. valtio keeps updates close to ordinary object operations and offers subscriptions outside React as well as React-specific snapshot tracking, which can suit state shared between components and other parts of an application.\n\nFor a new React application where you want the Redux Toolkit patterns and a structured action-and-reducer model, choose redux. Choose valtio when direct mutation of proxy-backed state and property-level tracking in React fit your code better; its TypeScript snapshot types are deeply read-only, which may require adjustment in some use cases.",
+   "comparisonData": {
+    "React Integration": {
+     "a": "The core store is independent of a view library; React integration is separate from the redux core.",
+     "b": "useSnapshot provides React components with tracked snapshots and rerenders based on accessed properties."
+    },
+    "Store Observation": {
+     "a": "A store subscription observes changes to the centralized store.",
+     "b": "Subscriptions can observe state outside components or focus on a portion of state."
+    },
+    "State Update Model": {
+     "a": "State changes are described by reducers responding to actions, with Redux Toolkit createSlice generating the associated action APIs.",
+     "b": "State is a proxy-backed object that callers update through direct mutation."
+    }
+   },
+   "versionA": "5.0.1",
+   "versionB": "3.0.0-alpha.0",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-25T09:57:11.458Z",
+   "createdAt": "2026-02-07T18:27:04.094Z",
+   "updatedAt": "2026-12-25T09:57:11.458Z"
+  },
+  {
+   "id": 13,
+   "packageAId": 2,
+   "packageBId": 8,
+   "slug": "redux-vs-xstate",
+   "verdictText": "redux is a state container for applications that need a centralized state tree updated through actions and reducers. It suits teams that want application state managed with a consistent update model; its recommended Redux Toolkit approach offers APIs such as createSlice and configureStore for defining reducers and setting up the store.\n\nxstate models application behavior as state machines and actors, making it a fit for workflows with explicit states, transitions, and concurrent or coordinated logic. Its createMachine, createActor, and assign APIs define behavior, create running actor instances, and update machine context.\n\nThe key distinction is what the state model makes explicit: redux centers on state updates, while xstate centers on transitions between states and the actors that handle events. That makes redux a natural choice for shared app data with reducer-driven updates; xstate is suited to flows where permitted transitions, lifecycle, and orchestration are central to correctness.\n\nBoth support JavaScript and TypeScript, and neither is tied to a single view framework. Choose redux when you want a shared state container and the Redux Toolkit workflow; choose xstate when you need to describe and run a workflow as a state machine, or coordinate logic through actors.",
+   "comparisonData": {
+    "State Model": {
+     "a": "A store holds state and reducers define updates in response to actions",
+     "b": "Machine states and event transitions define behavior; context holds associated data"
+    },
+    "Core API Design": {
+     "a": "Redux Toolkit's createSlice defines reducers and action creators; configureStore sets up the store",
+     "b": "createMachine defines logic, createActor runs an instance, and assign updates context"
+    },
+    "Primary Use Case": {
+     "a": "Centralized application state updated through actions and reducers",
+     "b": "Application and workflow behavior modeled as state machines and actors"
+    },
+    "Logic Coordination": {
+     "a": "Reducer-driven updates organize changes to shared application state",
+     "b": "Actor instances provide a model for coordinating event-driven application and workflow logic"
+    }
+   },
+   "versionA": "5.0.1",
+   "versionB": "5.33.5",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:38:54.582Z",
+   "createdAt": "2026-02-07T18:27:04.605Z",
+   "updatedAt": "2026-12-24T22:38:54.582Z"
+  },
+  {
+   "id": 15,
+   "packageAId": 2,
+   "packageBId": 1,
+   "slug": "redux-vs-zustand",
+   "verdictText": "redux is a framework-independent state container for JavaScript applications, suited to teams that want centralized state and explicit action-driven updates across client, server, or native environments. zustand is designed around React hooks, with a separate vanilla store option for code that needs state outside React components.\n\nThe main difference is how application logic is organized and consumed. redux centers on a store, reducers, and dispatched actions; its recommended Redux Toolkit APIs, including createSlice and configureStore, reduce the work of defining that structure. zustand’s create API defines state and actions together, and components select state through the resulting hook without a provider.\n\nBoth support immutable updates and asynchronous actions, but their defaults shape day-to-day use differently. redux’s reducer-and-action model makes state transitions explicit and fits applications that benefit from a consistent shared convention. zustand permits direct action functions and lets components subscribe to selected state, which suits React apps seeking a more hook-oriented store; selectors and shallow comparison can help control re-renders.\n\nChoose redux when you need its explicit reducer workflow or want one state-container model across different JavaScript runtimes. Choose zustand for a React-centered app where hook-based access and a store usable outside components are a better fit. In either case, consider how the team wants state changes organized and observed.",
+   "comparisonData": {
+    "Framework Coupling": {
+     "a": "Core state container works with React or other view libraries and across client, server, and native environments",
+     "b": "React hook API for components, with createStore from zustand/vanilla for framework-independent store access"
+    },
+    "State Update Model": {
+     "a": "Reducer logic produces state transitions, with Redux Toolkit supporting draft-style updates",
+     "b": "set updates state immutably and merges partial state by default"
+    },
+    "Component Subscription": {
+     "a": "Store subscribers can observe state changes; React component integration is available through a separate binding",
+     "b": "Components consume the store through its hook and can select state slices to limit updates"
+    },
+    "State and Action Organization": {
+     "a": "Reducers handle dispatched actions; Redux Toolkit createSlice groups reducer logic and generates actions",
+     "b": "create defines state and action functions together, with updates performed through set"
+    }
+   },
+   "versionA": "5.0.1",
+   "versionB": "5.1.1",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-25T09:57:32.731Z",
+   "createdAt": "2026-02-07T18:27:05.133Z",
+   "updatedAt": "2026-12-25T09:57:32.731Z"
+  },
+  {
+   "id": 17,
+   "packageAId": 3,
+   "packageBId": 5,
+   "slug": "reduxjs-toolkit-vs-valtio",
+   "verdictText": "@reduxjs/toolkit is a structured Redux toolkit for applications that want centralized state, explicit store setup, and established Redux patterns. valtio is an object-proxy state library for developers who prefer changing JavaScript objects directly and using those objects from React or vanilla JavaScript.\n\nThe core difference is how updates are expressed and observed. Redux Toolkit centers state changes on reducers and actions: configureStore sets up the store, while createSlice can define reducer logic and its associated actions. Valtio exposes mutable proxies through proxy; React components read tracked snapshots with useSnapshot, so updates follow the properties a component accesses.\n\nTheir extension models also suit different application shapes. Redux Toolkit includes middleware support and RTK Query as an optional API for data fetching and caching, which fits applications that benefit from a shared Redux store and explicit conventions. Valtio offers subscriptions outside React, including subscriptions to portions of state, and utilities such as subscribeKey; this suits state that is shared across components or vanilla code without requiring every update to pass through reducer logic.\n\nBoth have TypeScript support, but their APIs create different typing tradeoffs: Redux Toolkit provides typed store and slice patterns, while Valtio's tracked snapshots are deeply read-only in TypeScript and can be stricter than some usage requires. Choose @reduxjs/toolkit for Redux-based applications that need a conventional store, middleware, or integrated query caching; choose valtio when direct object mutation and property-level tracking better match the way the application manages state.",
+   "comparisonData": {
+    "Extension Model": {
+     "a": "Store middleware and optional RTK Query support shared Redux workflows and data fetching.",
+     "b": "Subscriptions can observe state outside React, including selected portions of state."
+    },
+    "React Integration": {
+     "a": "Redux state is accessed through the Redux store pattern; toolkit APIs organize store logic.",
+     "b": "useSnapshot tracks properties read during render to determine component updates."
+    },
+    "State Update Model": {
+     "a": "Actions and reducer logic organize changes through a configured Redux store and slices.",
+     "b": "Mutable proxies accept direct object-style changes; React reads tracked snapshots."
+    },
+    "TypeScript Tradeoffs": {
+     "a": "Typed store and slice patterns provide structure for Redux state and reducer logic.",
+     "b": "Tracked snapshots are deeply read-only, which can make some TypeScript use cases stricter."
+    }
+   },
+   "versionA": "2.17.0",
+   "versionB": "3.0.0-alpha.0",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-25T09:57:35.175Z",
+   "createdAt": "2026-02-07T18:27:05.660Z",
+   "updatedAt": "2026-12-25T09:57:35.175Z"
+  },
+  {
+   "id": 19,
+   "packageAId": 3,
+   "packageBId": 8,
+   "slug": "reduxjs-toolkit-vs-xstate",
+   "verdictText": "@reduxjs/toolkit provides Redux store configuration, reducer utilities, and optional data-fetching and caching APIs for JavaScript and TypeScript applications. It suits teams building around shared store state and Redux’s reducer-based organization; xstate models application and workflow behavior with state machines and actors, fitting logic that benefits from explicit states and transitions.\n\nTheir core difference is the representation of behavior. @reduxjs/toolkit updates store state through reducers and can add middleware to the store, while xstate defines event-triggered transitions and runs machine logic through actors. That distinction matters when choosing between coordinating shared application data and describing a process whose permitted states and transitions are important.\n\nThe APIs follow those models: @reduxjs/toolkit includes configureStore and createReducer, with RTK Query available through separate entry points for endpoint-based fetching and caching. xstate centers on createMachine and createActor, with assign for updating machine context; actors can also be spawned at runtime for orchestration.\n\nChoose @reduxjs/toolkit when an application uses Redux-style shared state or needs its integrated store and query capabilities. Choose xstate when workflows, interactive behavior, or coordinated processes are easier to express as explicit transitions and actor lifecycles.",
+   "comparisonData": {
+    "API Design": {
+     "a": "Store and reducer APIs, with RTK Query in separate entry points",
+     "b": "Machine definition, actor creation, and context assignment APIs"
+    },
+    "State Model": {
+     "a": "Store state changed through reducers",
+     "b": "Explicit states, event-triggered transitions, and actor context"
+    },
+    "Data Fetching": {
+     "a": "RTK Query supplies endpoint-based fetching and caching capabilities",
+     "b": "State machines and actors model application and workflow behavior"
+    },
+    "Runtime Logic": {
+     "a": "Configurable store with middleware support and Redux Thunk included by default",
+     "b": "Actors run machine logic, receive events, and can be spawned at runtime"
+    },
+    "Primary Use Case": {
+     "a": "Shared Redux store state, reducer logic, and optional data fetching and caching",
+     "b": "State-machine-based application behavior and actor orchestration"
+    }
+   },
+   "versionA": "2.17.0",
+   "versionB": "5.33.5",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T23:44:01.367Z",
+   "createdAt": "2026-02-07T18:27:06.180Z",
+   "updatedAt": "2026-12-24T23:44:01.367Z"
+  },
+  {
+   "id": 21,
+   "packageAId": 3,
+   "packageBId": 1,
+   "slug": "reduxjs-toolkit-vs-zustand",
+   "verdictText": "@reduxjs/toolkit is for applications that use Redux and want structured store configuration, reducer and action helpers, and an integrated option for data fetching and caching. zustand is for React applications that want a hook-centered store with state and actions defined together, without requiring a provider in components.\n\nThe key difference is how each package organizes state updates. @reduxjs/toolkit centers on Redux stores and slices, with APIs such as configureStore and createReducer; zustand creates a store through create, exposes it as a hook, and lets components select state directly. zustand’s default strict-equality checks make narrow selections straightforward, while useShallow supports selecting several values as one shallow-compared result.\n\nTheir extension models also differ: @reduxjs/toolkit provides Redux-oriented middleware configuration and RTK Query as an optional data-fetching and caching API. zustand keeps asynchronous actions in the store’s functions and supports reading or updating store state outside React components. Both support TypeScript; @reduxjs/toolkit is especially suited to teams that want Redux conventions and a defined store structure, while zustand suits teams preferring a smaller hook-based API.\n\nChoose @reduxjs/toolkit when an application already uses Redux, benefits from its store and reducer conventions, or wants RTK Query integrated with that state architecture. Choose zustand when building React state around directly selected hook values and colocated actions is a better fit; its store can also be accessed outside components, though its documentation cautions against adding state this way in React Server Components.",
+   "comparisonData": {
+    "Data Fetching": {
+     "a": "Includes RTK Query as an optional API for data fetching and caching",
+     "b": "Async actions can update state through set when results are ready"
+    },
+    "State Selection": {
+     "a": "Uses Redux state and reducer patterns to manage application updates",
+     "b": "Hook selectors use strict equality by default, with useShallow for grouped selections"
+    },
+    "React Consumption": {
+     "a": "Redux state is used through Redux-oriented store and reducer patterns",
+     "b": "Components select store state through a hook without requiring provider wrappers"
+    },
+    "State Organization": {
+     "a": "Redux store configured with configureStore and state logic organized through reducer and slice APIs",
+     "b": "Store created with create as a hook, commonly colocating state and action functions"
+    }
+   },
+   "versionA": "2.17.0",
+   "versionB": "5.1.1",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-24T22:30:16.918Z",
+   "createdAt": "2026-02-07T18:27:06.701Z",
+   "updatedAt": "2026-12-24T22:30:16.918Z"
+  },
+  {
+   "id": 28,
+   "packageAId": 5,
+   "packageBId": 8,
+   "slug": "valtio-vs-xstate",
+   "verdictText": "valtio suits applications that want shared state as ordinary JavaScript objects, with mutations tracked through proxies and React components observing selected fields through useSnapshot. xstate suits application and workflow logic modeled as state machines and actors, where events drive transitions and actor subscriptions expose current state.\n\nThe key distinction is how behavior is represented: valtio starts with mutable data and tracks writes and reads, while xstate describes valid states, transitions, and actor interactions explicitly. That makes valtio’s API direct for UI state such as counters or editable objects; xstate’s structure is useful when actions, lifecycle stages, or concurrent units of work need defined behavior.\n\nTheir extension models follow that split. valtio provides vanilla proxy state, subscriptions, and utilities such as subscribeKey and ref, with React integration through useSnapshot. xstate builds around machine and actor logic, including context updates with assign and actor creation with createActor; its state-machine approach can make event-driven workflows easier to inspect and test as explicit transitions.\n\nChoose valtio when your state is naturally an object that components mutate and read, especially when React rendering should respond to accessed fields. Choose xstate when the central problem is coordinating event-driven flows, representing allowed transitions, or running independently subscribed actors; it is also suited to application logic shared across frontend and backend JavaScript or TypeScript code. TypeScript is relevant to both, though valtio notes that useSnapshot’s deeply readonly typing can require loosening in some use cases.",
+   "comparisonData": {
+    "Primary Use Case": {
+     "a": "Mutable shared object state with proxy-based change tracking",
+     "b": "Event-driven application and workflow logic modeled as state machines and actors"
+    },
+    "Integration Model": {
+     "a": "Vanilla state core with React-specific useSnapshot integration",
+     "b": "JavaScript and TypeScript application logic usable across frontend and backend runtimes"
+    },
+    "State Representation": {
+     "a": "JavaScript objects wrapped by proxy and read through snapshots",
+     "b": "Machine states, transitions, events, context, and actor instances"
+    },
+    "Observation and Updates": {
+     "a": "Mutate the source object; React useSnapshot tracks accessed fields, with subscriptions available outside components",
+     "b": "Send events to actors and subscribe to their state snapshots"
+    }
+   },
+   "versionA": "3.0.0-alpha.0",
+   "versionB": "5.33.5",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-25T09:57:28.876Z",
+   "createdAt": "2026-02-07T18:27:08.588Z",
+   "updatedAt": "2026-12-25T09:57:28.876Z"
+  },
+  {
+   "id": 30,
+   "packageAId": 5,
+   "packageBId": 1,
+   "slug": "valtio-vs-zustand",
+   "verdictText": "valtio suits React applications and vanilla code where state is naturally modeled as mutable objects and components should track the fields they read. Its `proxy` API observes mutations, while React components use `useSnapshot` to read tracked snapshots; subscriptions can also be used outside React.\n\nzustand suits developers who want a centralized store organized around actions and consumed through a React hook. Updates use `set` and are immutable, with selectors choosing what a component reads; `createStore` from `zustand/vanilla` also makes the store usable outside React.\n\nThe core choice is how state changes are expressed: valtio lets application code mutate a proxy as an ordinary object, whereas zustand makes updates explicit through store actions. Both can limit React updates based on what a component selects or reads, but valtio’s tracking follows property access and zustand’s default selector comparison uses strict equality.\n\nChoose valtio when mutable object-shaped state and read-based tracking fit the codebase, especially when state is shared with non-React code. Choose zustand when you prefer explicit action-based updates, selector-driven hooks, and a store that can be created independently of React; its vanilla store also suits non-React consumers. valtio documents a TypeScript caveat: `useSnapshot` is deeply read-only, which may require loosening types in some use cases.",
+   "comparisonData": {
+    "React Read Model": {
+     "a": "`useSnapshot` tracks accessed properties and can limit re-renders to changes in those properties.",
+     "b": "Components select state through the store hook; selector outputs use strict equality by default."
+    },
+    "State Update Model": {
+     "a": "Mutate proxy-wrapped objects directly; valtio tracks the resulting changes.",
+     "b": "Update state through `set` in actions, with immutable state updates."
+    },
+    "Non-React Store Access": {
+     "a": "Supports access and subscriptions outside components, including subscriptions to part of the state.",
+     "b": "`createStore` from `zustand/vanilla` creates a store usable by code outside React."
+    }
+   },
+   "versionA": "3.0.0-alpha.0",
+   "versionB": "5.1.1",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-25T09:57:35.876Z",
+   "createdAt": "2026-02-07T18:27:09.106Z",
+   "updatedAt": "2026-12-25T09:57:35.876Z"
+  },
+  {
+   "id": 35,
+   "packageAId": 8,
+   "packageBId": 1,
+   "slug": "xstate-vs-zustand",
+   "verdictText": "xstate models application behavior as state machines and actors, making it suitable for workflows with explicit states, transitions, and coordinated long-running logic. zustand provides a store consumed through React hooks, fitting shared UI state and actions that components can update directly.\n\nThe central difference is how behavior is represented: xstate declares transitions in machine logic and runs instances as actors, while zustand keeps state and update functions together in a store. xstate’s `createMachine`, `createActor`, and `assign` APIs make transitions and context updates explicit; zustand’s `create` API defines a hook-backed store whose actions update state with `set`.\n\nThat distinction matters when state flow itself needs to be inspected or persisted: xstate supports actor snapshots and restoring registered spawned actor logic. zustand supports state access outside React through `createStore` from `zustand/vanilla`, and its `persist` middleware can save and restore a store; it is also designed for React components to select state and re-render when selected values change.\n\nChoose xstate for multi-step processes, workflow coordination, or behavior where explicit state transitions and actors clarify the logic. Choose zustand for a React application’s shared state and action-based updates, or when a lightweight store should also be usable outside React; its persistence middleware is a direct fit when stored state needs saving and restoration.",
+   "comparisonData": {
+    "Primary Use Case": {
+     "a": "Explicit state machines, statecharts, actors, and workflow orchestration",
+     "b": "Shared application state in a hook-backed store, especially for React"
+    },
+    "Framework Integration": {
+     "a": "JavaScript and TypeScript state logic that can serve frontend or backend applications",
+     "b": "React components consume selected store state through a hook; vanilla stores are available outside React"
+    },
+    "State and Transition Model": {
+     "a": "Machine states, events, transitions, and context updates defined as machine logic",
+     "b": "Store state updated by actions using set, with state shape chosen by the application"
+    },
+    "Persistence and Runtime Access": {
+     "a": "Actor snapshots can be saved and restored when spawned actor logic is registered",
+     "b": "persist middleware saves and restores store state; createStore supports non-React access"
+    }
+   },
+   "versionA": "5.33.5",
+   "versionB": "5.1.1",
+   "aiModel": "openai/gpt-6-luna",
+   "generatedAt": "2026-12-26T09:28:08.865Z",
+   "createdAt": "2026-02-07T18:27:10.374Z",
+   "updatedAt": "2026-12-26T09:28:08.865Z"
+  }
+ ],
+ "weeklyDownloads": [
+  {
+   "packageId": 1,
+   "total": 98472104
+  },
+  {
+   "packageId": 2,
+   "total": 65874712
+  },
+  {
+   "packageId": 3,
+   "total": 52299095
+  },
+  {
+   "packageId": 4,
+   "total": 10550798
+  },
+  {
+   "packageId": 5,
+   "total": 2825649
+  },
+  {
+   "packageId": 6,
+   "total": 3764971
+  },
+  {
+   "packageId": 7,
+   "total": 464406
+  },
+  {
+   "packageId": 8,
+   "total": 7804254
+  },
+  {
+   "packageId": 9,
+   "total": 23419622
+  },
+  {
+   "packageId": 138,
+   "total": 68354519
+  },
+  {
+   "packageId": 139,
+   "total": 16087980
+  },
+  {
+   "packageId": 148,
+   "total": 44775864
+  },
+  {
+   "packageId": 150,
+   "total": 6812160
+  },
+  {
+   "packageId": 152,
+   "total": 44396643
+  },
+  {
+   "packageId": 153,
+   "total": 2030623
+  }
+ ],
+ "monthlyDownloads": [
+  {
+   "id": 1961,
+   "packageId": 152,
+   "month": "2025-12-01",
+   "downloads": 24264527
+  },
+  {
+   "id": 11,
+   "packageId": 1,
+   "month": "2025-12-01",
+   "downloads": 58947842
+  },
+  {
+   "id": 115,
+   "packageId": 9,
+   "month": "2025-12-01",
+   "downloads": 3472507
+  },
+  {
+   "id": 37,
+   "packageId": 3,
+   "month": "2025-12-01",
+   "downloads": 32372985
+  },
+  {
+   "id": 102,
+   "packageId": 8,
+   "month": "2025-12-01",
+   "downloads": 10722336
+  },
+  {
+   "id": 1935,
+   "packageId": 150,
+   "month": "2025-12-01",
+   "downloads": 10628359
+  },
+  {
+   "id": 63,
+   "packageId": 5,
+   "month": "2025-12-01",
+   "downloads": 4307013
+  },
+  {
+   "id": 1974,
+   "packageId": 153,
+   "month": "2025-12-01",
+   "downloads": 7501016
+  },
+  {
+   "id": 1779,
+   "packageId": 138,
+   "month": "2025-12-01",
+   "downloads": 40112409
+  },
+  {
+   "id": 1792,
+   "packageId": 139,
+   "month": "2025-12-01",
+   "downloads": 23272513
+  },
+  {
+   "id": 76,
+   "packageId": 6,
+   "month": "2025-12-01",
+   "downloads": 9111561
+  },
+  {
+   "id": 50,
+   "packageId": 4,
+   "month": "2025-12-01",
+   "downloads": 9516811
+  },
+  {
+   "id": 24,
+   "packageId": 2,
+   "month": "2025-12-01",
+   "downloads": 68921166
+  },
+  {
+   "id": 1909,
+   "packageId": 148,
+   "month": "2025-12-01",
+   "downloads": 15403060
+  },
+  {
+   "id": 89,
+   "packageId": 7,
+   "month": "2025-12-01",
+   "downloads": 1952777
+  },
+  {
+   "id": 1910,
+   "packageId": 148,
+   "month": "2026-01-01",
+   "downloads": 19700006
+  },
+  {
+   "id": 64,
+   "packageId": 5,
+   "month": "2026-01-01",
+   "downloads": 4410064
+  },
+  {
+   "id": 1975,
+   "packageId": 153,
+   "month": "2026-01-01",
+   "downloads": 7918041
+  },
+  {
+   "id": 25,
+   "packageId": 2,
+   "month": "2026-01-01",
+   "downloads": 76229076
+  },
+  {
+   "id": 38,
+   "packageId": 3,
+   "month": "2026-01-01",
+   "downloads": 37067452
+  },
+  {
+   "id": 1936,
+   "packageId": 150,
+   "month": "2026-01-01",
+   "downloads": 11576487
+  },
+  {
+   "id": 77,
+   "packageId": 6,
+   "month": "2026-01-01",
+   "downloads": 10209349
+  },
+  {
+   "id": 1962,
+   "packageId": 152,
+   "month": "2026-01-01",
+   "downloads": 29931449
+  },
+  {
+   "id": 12,
+   "packageId": 1,
+   "month": "2026-01-01",
+   "downloads": 72549558
+  },
+  {
+   "id": 1793,
+   "packageId": 139,
+   "month": "2026-01-01",
+   "downloads": 25943634
+  },
+  {
+   "id": 51,
+   "packageId": 4,
+   "month": "2026-01-01",
+   "downloads": 10253992
+  },
+  {
+   "id": 116,
+   "packageId": 9,
+   "month": "2026-01-01",
+   "downloads": 4625335
+  },
+  {
+   "id": 103,
+   "packageId": 8,
+   "month": "2026-01-01",
+   "downloads": 12371445
+  },
+  {
+   "id": 1780,
+   "packageId": 138,
+   "month": "2026-01-01",
+   "downloads": 48017859
+  },
+  {
+   "id": 90,
+   "packageId": 7,
+   "month": "2026-01-01",
+   "downloads": 1889910
+  },
+  {
+   "id": 1976,
+   "packageId": 153,
+   "month": "2026-02-01",
+   "downloads": 8432133
+  },
+  {
+   "id": 65,
+   "packageId": 5,
+   "month": "2026-02-01",
+   "downloads": 4543450
+  },
+  {
+   "id": 78,
+   "packageId": 6,
+   "month": "2026-02-01",
+   "downloads": 11426912
+  },
+  {
+   "id": 52,
+   "packageId": 4,
+   "month": "2026-02-01",
+   "downloads": 11193910
+  },
+  {
+   "id": 1911,
+   "packageId": 148,
+   "month": "2026-02-01",
+   "downloads": 23481514
+  },
+  {
+   "id": 1794,
+   "packageId": 139,
+   "month": "2026-02-01",
+   "downloads": 27890543
+  },
+  {
+   "id": 39,
+   "packageId": 3,
+   "month": "2026-02-01",
+   "downloads": 44342712
+  },
+  {
+   "id": 26,
+   "packageId": 2,
+   "month": "2026-02-01",
+   "downloads": 87409138
+  },
+  {
+   "id": 117,
+   "packageId": 9,
+   "month": "2026-02-01",
+   "downloads": 5882748
+  },
+  {
+   "id": 13,
+   "packageId": 1,
+   "month": "2026-02-01",
+   "downloads": 86880555
+  },
+  {
+   "id": 1781,
+   "packageId": 138,
+   "month": "2026-02-01",
+   "downloads": 57963227
+  },
+  {
+   "id": 1937,
+   "packageId": 150,
+   "month": "2026-02-01",
+   "downloads": 11745405
+  },
+  {
+   "id": 104,
+   "packageId": 8,
+   "month": "2026-02-01",
+   "downloads": 14003323
+  },
+  {
+   "id": 91,
+   "packageId": 7,
+   "month": "2026-02-01",
+   "downloads": 1803557
+  },
+  {
+   "id": 1963,
+   "packageId": 152,
+   "month": "2026-02-01",
+   "downloads": 33725177
+  },
+  {
+   "id": 90630,
+   "packageId": 9,
+   "month": "2026-03-01",
+   "downloads": 9172832
+  },
+  {
+   "id": 89837,
+   "packageId": 152,
+   "month": "2026-03-01",
+   "downloads": 47484791
+  },
+  {
+   "id": 91566,
+   "packageId": 1,
+   "month": "2026-03-01",
+   "downloads": 123045083
+  },
+  {
+   "id": 91969,
+   "packageId": 8,
+   "month": "2026-03-01",
+   "downloads": 18268971
+  },
+  {
+   "id": 89850,
+   "packageId": 5,
+   "month": "2026-03-01",
+   "downloads": 5660964
+  },
+  {
+   "id": 91943,
+   "packageId": 6,
+   "month": "2026-03-01",
+   "downloads": 14164572
+  },
+  {
+   "id": 89993,
+   "packageId": 4,
+   "month": "2026-03-01",
+   "downloads": 14544464
+  },
+  {
+   "id": 91306,
+   "packageId": 139,
+   "month": "2026-03-01",
+   "downloads": 36155221
+  },
+  {
+   "id": 91293,
+   "packageId": 138,
+   "month": "2026-03-01",
+   "downloads": 107901624
+  },
+  {
+   "id": 91228,
+   "packageId": 150,
+   "month": "2026-03-01",
+   "downloads": 14282262
+  },
+  {
+   "id": 90071,
+   "packageId": 148,
+   "month": "2026-03-01",
+   "downloads": 35816762
+  },
+  {
+   "id": 90032,
+   "packageId": 2,
+   "month": "2026-03-01",
+   "downloads": 123773240
+  },
+  {
+   "id": 91878,
+   "packageId": 3,
+   "month": "2026-03-01",
+   "downloads": 69630967
+  },
+  {
+   "id": 89551,
+   "packageId": 7,
+   "month": "2026-03-01",
+   "downloads": 2120099
+  },
+  {
+   "id": 91748,
+   "packageId": 153,
+   "month": "2026-03-01",
+   "downloads": 10311547
+  },
+  {
+   "id": 187138,
+   "packageId": 138,
+   "month": "2026-04-01",
+   "downloads": 185635426
+  },
+  {
+   "id": 187723,
+   "packageId": 3,
+   "month": "2026-04-01",
+   "downloads": 79614784
+  },
+  {
+   "id": 187645,
+   "packageId": 153,
+   "month": "2026-04-01",
+   "downloads": 10051522
+  },
+  {
+   "id": 187424,
+   "packageId": 1,
+   "month": "2026-04-01",
+   "downloads": 134248476
+  },
+  {
+   "id": 187970,
+   "packageId": 8,
+   "month": "2026-04-01",
+   "downloads": 18723256
+  },
+  {
+   "id": 185929,
+   "packageId": 5,
+   "month": "2026-04-01",
+   "downloads": 5827305
+  },
+  {
+   "id": 185773,
+   "packageId": 152,
+   "month": "2026-04-01",
+   "downloads": 55934667
+  },
+  {
+   "id": 185942,
+   "packageId": 4,
+   "month": "2026-04-01",
+   "downloads": 16413371
+  },
+  {
+   "id": 185877,
+   "packageId": 2,
+   "month": "2026-04-01",
+   "downloads": 132249835
+  },
+  {
+   "id": 186475,
+   "packageId": 9,
+   "month": "2026-04-01",
+   "downloads": 11283249
+  },
+  {
+   "id": 187879,
+   "packageId": 6,
+   "month": "2026-04-01",
+   "downloads": 14304989
+  },
+  {
+   "id": 185734,
+   "packageId": 148,
+   "month": "2026-04-01",
+   "downloads": 42072248
+  },
+  {
+   "id": 187216,
+   "packageId": 139,
+   "month": "2026-04-01",
+   "downloads": 42946427
+  },
+  {
+   "id": 187268,
+   "packageId": 150,
+   "month": "2026-04-01",
+   "downloads": 14688028
+  },
+  {
+   "id": 185656,
+   "packageId": 7,
+   "month": "2026-04-01",
+   "downloads": 2016542
+  },
+  {
+   "id": 283090,
+   "packageId": 139,
+   "month": "2026-05-01",
+   "downloads": 49964305
+  },
+  {
+   "id": 282440,
+   "packageId": 9,
+   "month": "2026-05-01",
+   "downloads": 15913504
+  },
+  {
+   "id": 283311,
+   "packageId": 138,
+   "month": "2026-05-01",
+   "downloads": 210218582
+  },
+  {
+   "id": 283896,
+   "packageId": 8,
+   "month": "2026-05-01",
+   "downloads": 20924575
+  },
+  {
+   "id": 283831,
+   "packageId": 5,
+   "month": "2026-05-01",
+   "downloads": 7177728
+  },
+  {
+   "id": 283675,
+   "packageId": 3,
+   "month": "2026-05-01",
+   "downloads": 83182146
+  },
+  {
+   "id": 281959,
+   "packageId": 148,
+   "month": "2026-05-01",
+   "downloads": 48855621
+  },
+  {
+   "id": 281855,
+   "packageId": 152,
+   "month": "2026-05-01",
+   "downloads": 67601341
+  },
+  {
+   "id": 283259,
+   "packageId": 150,
+   "month": "2026-05-01",
+   "downloads": 14990649
+  },
+  {
+   "id": 283740,
+   "packageId": 153,
+   "month": "2026-05-01",
+   "downloads": 9819291
+  },
+  {
+   "id": 283558,
+   "packageId": 1,
+   "month": "2026-05-01",
+   "downloads": 155142058
+  },
+  {
+   "id": 283922,
+   "packageId": 6,
+   "month": "2026-05-01",
+   "downloads": 16655704
+  },
+  {
+   "id": 281790,
+   "packageId": 2,
+   "month": "2026-05-01",
+   "downloads": 137055088
+  },
+  {
+   "id": 281881,
+   "packageId": 4,
+   "month": "2026-05-01",
+   "downloads": 18749899
+  },
+  {
+   "id": 281569,
+   "packageId": 7,
+   "month": "2026-05-01",
+   "downloads": 2064860
+  },
+  {
+   "id": 379958,
+   "packageId": 4,
+   "month": "2026-06-01",
+   "downloads": 22624262
+  },
+  {
+   "id": 380283,
+   "packageId": 1,
+   "month": "2026-06-01",
+   "downloads": 180234261
+  },
+  {
+   "id": 380322,
+   "packageId": 3,
+   "month": "2026-06-01",
+   "downloads": 95588834
+  },
+  {
+   "id": 382142,
+   "packageId": 152,
+   "month": "2026-06-01",
+   "downloads": 79029858
+  },
+  {
+   "id": 382363,
+   "packageId": 150,
+   "month": "2026-06-01",
+   "downloads": 16857031
+  },
+  {
+   "id": 380348,
+   "packageId": 5,
+   "month": "2026-06-01",
+   "downloads": 7601394
+  },
+  {
+   "id": 380179,
+   "packageId": 9,
+   "month": "2026-06-01",
+   "downloads": 20919210
+  },
+  {
+   "id": 380374,
+   "packageId": 6,
+   "month": "2026-06-01",
+   "downloads": 17964907
+  },
+  {
+   "id": 380192,
+   "packageId": 2,
+   "month": "2026-06-01",
+   "downloads": 154245053
+  },
+  {
+   "id": 382233,
+   "packageId": 139,
+   "month": "2026-06-01",
+   "downloads": 56790187
+  },
+  {
+   "id": 382272,
+   "packageId": 138,
+   "month": "2026-06-01",
+   "downloads": 225360331
+  },
+  {
+   "id": 382155,
+   "packageId": 153,
+   "month": "2026-06-01",
+   "downloads": 9700504
+  },
+  {
+   "id": 382337,
+   "packageId": 148,
+   "month": "2026-06-01",
+   "downloads": 56863700
+  },
+  {
+   "id": 380205,
+   "packageId": 8,
+   "month": "2026-06-01",
+   "downloads": 19929492
+  },
+  {
+   "id": 379880,
+   "packageId": 7,
+   "month": "2026-06-01",
+   "downloads": 2014907
+  },
+  {
+   "id": 558964,
+   "packageId": 4,
+   "month": "2026-07-01",
+   "downloads": 24328269
+  },
+  {
+   "id": 559408,
+   "packageId": 2,
+   "month": "2026-07-01",
+   "downloads": 172112184
+  },
+  {
+   "id": 559360,
+   "packageId": 9,
+   "month": "2026-07-01",
+   "downloads": 28951814
+  },
+  {
+   "id": 560164,
+   "packageId": 5,
+   "month": "2026-07-01",
+   "downloads": 8245935
+  },
+  {
+   "id": 560020,
+   "packageId": 3,
+   "month": "2026-07-01",
+   "downloads": 110106867
+  },
+  {
+   "id": 560944,
+   "packageId": 139,
+   "month": "2026-07-01",
+   "downloads": 60140914
+  },
+  {
+   "id": 560956,
+   "packageId": 152,
+   "month": "2026-07-01",
+   "downloads": 92829498
+  },
+  {
+   "id": 561136,
+   "packageId": 148,
+   "month": "2026-07-01",
+   "downloads": 68478307
+  },
+  {
+   "id": 559420,
+   "packageId": 8,
+   "month": "2026-07-01",
+   "downloads": 22112122
+  },
+  {
+   "id": 561160,
+   "packageId": 150,
+   "month": "2026-07-01",
+   "downloads": 32951139
+  },
+  {
+   "id": 560824,
+   "packageId": 138,
+   "month": "2026-07-01",
+   "downloads": 243786861
+  },
+  {
+   "id": 560968,
+   "packageId": 153,
+   "month": "2026-07-01",
+   "downloads": 9884806
+  },
+  {
+   "id": 559804,
+   "packageId": 1,
+   "month": "2026-07-01",
+   "downloads": 206972164
+  },
+  {
+   "id": 560152,
+   "packageId": 6,
+   "month": "2026-07-01",
+   "downloads": 16805245
+  },
+  {
+   "id": 558796,
+   "packageId": 7,
+   "month": "2026-07-01",
+   "downloads": 2090475
+  },
+  {
+   "id": 659596,
+   "packageId": 4,
+   "month": "2026-08-01",
+   "downloads": 25162767
+  },
+  {
+   "id": 659848,
+   "packageId": 9,
+   "month": "2026-08-01",
+   "downloads": 33466407
+  },
+  {
+   "id": 660124,
+   "packageId": 8,
+   "month": "2026-08-01",
+   "downloads": 22955993
+  },
+  {
+   "id": 660784,
+   "packageId": 6,
+   "month": "2026-08-01",
+   "downloads": 16527824
+  },
+  {
+   "id": 661492,
+   "packageId": 139,
+   "month": "2026-08-01",
+   "downloads": 54881443
+  },
+  {
+   "id": 661420,
+   "packageId": 138,
+   "month": "2026-08-01",
+   "downloads": 250304571
+  },
+  {
+   "id": 661540,
+   "packageId": 152,
+   "month": "2026-08-01",
+   "downloads": 102825445
+  },
+  {
+   "id": 660676,
+   "packageId": 3,
+   "month": "2026-08-01",
+   "downloads": 119146897
+  },
+  {
+   "id": 660796,
+   "packageId": 5,
+   "month": "2026-08-01",
+   "downloads": 8403511
+  },
+  {
+   "id": 660508,
+   "packageId": 1,
+   "month": "2026-08-01",
+   "downloads": 228143086
+  },
+  {
+   "id": 661804,
+   "packageId": 150,
+   "month": "2026-08-01",
+   "downloads": 38685564
+  },
+  {
+   "id": 660052,
+   "packageId": 2,
+   "month": "2026-08-01",
+   "downloads": 181280484
+  },
+  {
+   "id": 661780,
+   "packageId": 148,
+   "month": "2026-08-01",
+   "downloads": 78461536
+  },
+  {
+   "id": 661612,
+   "packageId": 153,
+   "month": "2026-08-01",
+   "downloads": 9628458
+  },
+  {
+   "id": 659500,
+   "packageId": 7,
+   "month": "2026-08-01",
+   "downloads": 2037642
+  },
+  {
+   "id": 743464,
+   "packageId": 4,
+   "month": "2026-09-01",
+   "downloads": 29467791
+  },
+  {
+   "id": 743728,
+   "packageId": 9,
+   "month": "2026-09-01",
+   "downloads": 45001736
+  },
+  {
+   "id": 743956,
+   "packageId": 2,
+   "month": "2026-09-01",
+   "downloads": 214582080
+  },
+  {
+   "id": 743992,
+   "packageId": 8,
+   "month": "2026-09-01",
+   "downloads": 25406773
+  },
+  {
+   "id": 744388,
+   "packageId": 1,
+   "month": "2026-09-01",
+   "downloads": 270324553
+  },
+  {
+   "id": 745372,
+   "packageId": 139,
+   "month": "2026-09-01",
+   "downloads": 61869076
+  },
+  {
+   "id": 744676,
+   "packageId": 5,
+   "month": "2026-09-01",
+   "downloads": 9736090
+  },
+  {
+   "id": 745300,
+   "packageId": 138,
+   "month": "2026-09-01",
+   "downloads": 273796333
+  },
+  {
+   "id": 745420,
+   "packageId": 152,
+   "month": "2026-09-01",
+   "downloads": 124185176
+  },
+  {
+   "id": 745660,
+   "packageId": 148,
+   "month": "2026-09-01",
+   "downloads": 97170042
+  },
+  {
+   "id": 744664,
+   "packageId": 6,
+   "month": "2026-09-01",
+   "downloads": 18812005
+  },
+  {
+   "id": 745492,
+   "packageId": 153,
+   "month": "2026-09-01",
+   "downloads": 10856338
+  },
+  {
+   "id": 745684,
+   "packageId": 150,
+   "month": "2026-09-01",
+   "downloads": 35388668
+  },
+  {
+   "id": 744544,
+   "packageId": 3,
+   "month": "2026-09-01",
+   "downloads": 146522064
+  },
+  {
+   "id": 743236,
+   "packageId": 7,
+   "month": "2026-09-01",
+   "downloads": 2187702
+  },
+  {
+   "id": 874492,
+   "packageId": 3,
+   "month": "2026-10-01",
+   "downloads": 188542935
+  },
+  {
+   "id": 874336,
+   "packageId": 1,
+   "month": "2026-10-01",
+   "downloads": 354951785
+  },
+  {
+   "id": 874600,
+   "packageId": 6,
+   "month": "2026-10-01",
+   "downloads": 20814477
+  },
+  {
+   "id": 874636,
+   "packageId": 5,
+   "month": "2026-10-01",
+   "downloads": 12623381
+  },
+  {
+   "id": 873496,
+   "packageId": 4,
+   "month": "2026-10-01",
+   "downloads": 38163781
+  },
+  {
+   "id": 873952,
+   "packageId": 2,
+   "month": "2026-10-01",
+   "downloads": 261684640
+  },
+  {
+   "id": 873988,
+   "packageId": 8,
+   "month": "2026-10-01",
+   "downloads": 30138267
+  },
+  {
+   "id": 875332,
+   "packageId": 138,
+   "month": "2026-10-01",
+   "downloads": 297391893
+  },
+  {
+   "id": 875500,
+   "packageId": 153,
+   "month": "2026-10-01",
+   "downloads": 11296846
+  },
+  {
+   "id": 875680,
+   "packageId": 148,
+   "month": "2026-10-01",
+   "downloads": 139829255
+  },
+  {
+   "id": 875704,
+   "packageId": 150,
+   "month": "2026-10-01",
+   "downloads": 36211211
+  },
+  {
+   "id": 875404,
+   "packageId": 139,
+   "month": "2026-10-01",
+   "downloads": 71421016
+  },
+  {
+   "id": 875416,
+   "packageId": 152,
+   "month": "2026-10-01",
+   "downloads": 164507364
+  },
+  {
+   "id": 873832,
+   "packageId": 9,
+   "month": "2026-10-01",
+   "downloads": 73054416
+  },
+  {
+   "id": 873244,
+   "packageId": 7,
+   "month": "2026-10-01",
+   "downloads": 2524686
+  },
+  {
+   "id": 965008,
+   "packageId": 4,
+   "month": "2026-11-01",
+   "downloads": 42841782
+  },
+  {
+   "id": 964828,
+   "packageId": 7,
+   "month": "2026-11-01",
+   "downloads": 2448789
+  },
+  {
+   "id": 965584,
+   "packageId": 2,
+   "month": "2026-11-01",
+   "downloads": 280384766
+  },
+  {
+   "id": 966112,
+   "packageId": 3,
+   "month": "2026-11-01",
+   "downloads": 210767336
+  },
+  {
+   "id": 966292,
+   "packageId": 5,
+   "month": "2026-11-01",
+   "downloads": 13206293
+  },
+  {
+   "id": 965944,
+   "packageId": 1,
+   "month": "2026-11-01",
+   "downloads": 393535082
+  },
+  {
+   "id": 966940,
+   "packageId": 138,
+   "month": "2026-11-01",
+   "downloads": 282873573
+  },
+  {
+   "id": 967084,
+   "packageId": 153,
+   "month": "2026-11-01",
+   "downloads": 10824334
+  },
+  {
+   "id": 965392,
+   "packageId": 9,
+   "month": "2026-11-01",
+   "downloads": 87226700
+  },
+  {
+   "id": 965644,
+   "packageId": 8,
+   "month": "2026-11-01",
+   "downloads": 35931500
+  },
+  {
+   "id": 966256,
+   "packageId": 6,
+   "month": "2026-11-01",
+   "downloads": 19131171
+  },
+  {
+   "id": 967024,
+   "packageId": 139,
+   "month": "2026-11-01",
+   "downloads": 72457529
+  },
+  {
+   "id": 967108,
+   "packageId": 152,
+   "month": "2026-11-01",
+   "downloads": 182038542
+  },
+  {
+   "id": 967288,
+   "packageId": 148,
+   "month": "2026-11-01",
+   "downloads": 165545168
+  },
+  {
+   "id": 967312,
+   "packageId": 150,
+   "month": "2026-11-01",
+   "downloads": 34907597
+  }
+ ]
+}

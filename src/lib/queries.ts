@@ -1,8 +1,6 @@
-import { eq, asc, sql } from "drizzle-orm";
+import { getBuildData, once } from "./build-data";
 import { extractCriteria } from "./comparison-criteria";
-import { db, warmupDb } from "./db";
-import { monthlyDownloadsWindow, packageCategoryOrder, weeklyDownloadsWindow } from "./downloads";
-import * as s from "./schema";
+import type * as s from "./schema";
 import { getPackageStatus } from "./status";
 import type {
   PackageWithStats,
@@ -31,92 +29,67 @@ interface EnrichmentMaps {
   weeklyDownloads: Map<number, number>;
 }
 
-function once<T>(fn: () => Promise<T>): () => Promise<T> {
-  let promise: Promise<T> | undefined;
-  return () => {
-    if (!promise) {
-      promise = warmupDb()
-        .then(fn)
-        .catch((err) => {
-          promise = undefined;
-          throw err;
-        });
-    }
-    return promise;
-  };
-}
-
 const getCachedEnrichments = once(async (): Promise<EnrichmentMaps> => {
-  const [githubRows, bundleRows, aiRows, catRows, weeklyRows] = await Promise.all([
-    db.select().from(s.githubStats),
-    db.select().from(s.bundleStats),
-    db.select().from(s.packageAiContent),
-    db
-      .select({
-        packageId: s.packageCategories.packageId,
-        slug: s.categories.slug,
-        name: s.categories.name,
-      })
-      .from(s.packageCategories)
-      .innerJoin(s.categories, eq(s.packageCategories.categoryId, s.categories.id))
-      .orderBy(packageCategoryOrder),
-    db
-      .select({
-        packageId: s.dailyDownloads.packageId,
-        total: sql`cast(sum(${s.dailyDownloads.downloads}) as bigint)`.mapWith(Number),
-      })
-      .from(s.dailyDownloads)
-      .where(weeklyDownloadsWindow)
-      .groupBy(s.dailyDownloads.packageId),
-  ]);
+  const data = await getBuildData();
 
   const github = new Map<number, GithubRow>();
-  for (const row of githubRows) {
+  for (const row of data.githubStats) {
     if (row.packageId != null) github.set(row.packageId, row);
   }
 
   const bundle = new Map<number, BundleRow>();
-  for (const row of bundleRows) {
+  for (const row of data.bundleStats) {
     if (row.packageId != null) bundle.set(row.packageId, row);
   }
 
   const ai = new Map<number, AiRow>();
-  for (const row of aiRows) {
+  for (const row of data.packageAiContent) {
     if (row.packageId != null) ai.set(row.packageId, row);
   }
 
   const categories = new Map<number, { slug: string; name: string }[]>();
-  for (const row of catRows) {
-    const list = categories.get(row.packageId) ?? [];
-    list.push({ slug: row.slug, name: row.name });
-    categories.set(row.packageId, list);
+  const categoryById = new Map(data.categories.map((category) => [category.id, category]));
+  for (const { packageId, categoryId } of data.packageCategories) {
+    const category = categoryById.get(categoryId);
+    if (!category) continue;
+    const list = categories.get(packageId) ?? [];
+    list.push({ slug: category.slug, name: category.name });
+    categories.set(packageId, list);
   }
 
   const weeklyDownloads = new Map<number, number>();
-  for (const row of weeklyRows) {
+  for (const row of data.weeklyDownloads) {
     if (row.packageId != null) weeklyDownloads.set(row.packageId, row.total);
   }
 
   return { github, bundle, ai, categories, weeklyDownloads };
 });
 
-const getCachedPackages = once(() => db.select().from(s.packages).orderBy(asc(s.packages.name)));
-const getCachedComparisons = once(() =>
-  db.select().from(s.comparisons).orderBy(asc(s.comparisons.slug))
-);
-const getCachedPkgCats = once(() =>
-  db.select().from(s.packageCategories).orderBy(asc(s.packageCategories.rank))
-);
+const getCachedPackages = async () => (await getBuildData()).packages;
+const getCachedComparisons = async () => (await getBuildData()).comparisons;
+const getCachedPkgCats = async () => (await getBuildData()).packageCategories;
 const getCachedCategories = once(async () => {
-  const [allCats, allPkgCats] = await Promise.all([
-    db.select().from(s.categories).orderBy(asc(s.categories.slug)),
-    getCachedPkgCats(),
-  ]);
-  const usedCategoryIds = new Set(allPkgCats.map((pc) => pc.categoryId));
-  return allCats.filter((cat) => usedCategoryIds.has(cat.id));
+  const { categories, packageCategories } = await getBuildData();
+  const usedCategoryIds = new Set(packageCategories.map((pc) => pc.categoryId));
+  return categories.filter((cat) => usedCategoryIds.has(cat.id));
 });
 
-export const getCachedMonthlyDownloads = once(() => getMonthlyDownloads());
+export const getCachedMonthlyDownloads = once(async () => {
+  const { monthlyDownloads } = await getBuildData();
+
+  const result = new Map<number, MonthlyDownloadPoint[]>();
+  for (const row of monthlyDownloads) {
+    if (row.packageId == null) continue;
+    const list = result.get(row.packageId) ?? [];
+    list.push({
+      month: row.month,
+      downloads: row.downloads,
+    });
+    result.set(row.packageId, list);
+  }
+
+  return result;
+});
 
 export const getCachedFooterCategories = once(async () => {
   const [allCats, allPkgCats] = await Promise.all([getCachedCategories(), getCachedPkgCats()]);
@@ -451,26 +424,4 @@ export async function getSearchIndexData(): Promise<SearchIndexItem[]> {
   }
 
   return items;
-}
-
-async function getMonthlyDownloads(): Promise<Map<number, MonthlyDownloadPoint[]>> {
-  await warmupDb();
-  const rows = await db
-    .select()
-    .from(s.monthlyDownloads)
-    .where(monthlyDownloadsWindow)
-    .orderBy(asc(s.monthlyDownloads.month));
-
-  const result = new Map<number, MonthlyDownloadPoint[]>();
-  for (const row of rows) {
-    if (row.packageId == null) continue;
-    const list = result.get(row.packageId) ?? [];
-    list.push({
-      month: row.month,
-      downloads: row.downloads,
-    });
-    result.set(row.packageId, list);
-  }
-
-  return result;
 }

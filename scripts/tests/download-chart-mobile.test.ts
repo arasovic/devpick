@@ -4,9 +4,9 @@ import { act, createElement } from "react";
 import { assertSame, blur, fire, focus, mount, press } from "./dom";
 import DownloadChart, { rankSeriesAt } from "../../src/components/DownloadChart.tsx";
 
-const queries = readFileSync("src/lib/queries.ts", "utf8");
+const buildData = readFileSync("src/lib/build-data.ts", "utf8");
 
-assert.match(queries, /\.where\(monthlyDownloadsWindow\)/);
+assert.match(buildData, /\.where\(monthlyDownloadsWindow\)/);
 
 const ranked = rankSeriesAt(
   [

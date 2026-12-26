@@ -13,8 +13,6 @@ const entrypoints = [
     indirectDbAccess: "await ensureComparisonPairs(db)",
   },
   { file: "scripts/audit-comparisons.ts" },
-  { file: "scripts/generate-og.ts", indirectDbAccess: "await fetchOgData()" },
-  { file: "scripts/generate-sitemap-dates.ts" },
   { file: "scripts/seed.ts" },
   { file: "scripts/discover-packages.ts" },
 ];
@@ -40,20 +38,12 @@ for (const { file, entrypoint, indirectDbAccess } of entrypoints) {
   assert.ok(warmupCall < firstDbAccess, `${file}: warmup must precede first DB access`);
 }
 
-const dbSource = readFileSync("scripts/lib/db.ts", "utf8");
-assert.match(dbSource, /export const sql = neon/);
+assert.match(readFileSync("src/lib/db.ts", "utf8"), /export const sql = neon/);
 
-const queriesSource = readFileSync("src/lib/queries.ts", "utf8");
-const onceStart = queriesSource.indexOf("function once<T>");
-const onceEnd = queriesSource.indexOf("const getCachedEnrichments", onceStart);
-const onceBody = queriesSource.slice(onceStart, onceEnd);
-assert.ok(onceBody.indexOf("warmupDb()") >= 0);
-assert.ok(onceBody.indexOf("warmupDb()") < onceBody.indexOf(".then(fn)"));
-
-const monthlyStart = queriesSource.indexOf("async function getMonthlyDownloads");
-const monthlyBody = queriesSource.slice(monthlyStart);
-assert.ok(monthlyBody.indexOf("await warmupDb()") >= 0);
-assert.ok(monthlyBody.indexOf("await warmupDb()") < monthlyBody.indexOf("await db"));
+const buildData = readFileSync("src/lib/build-data.ts", "utf8");
+const readDatabase = buildData.slice(buildData.indexOf("async function readDatabase()"));
+assert.ok(readDatabase.indexOf("await warmupDb()") >= 0);
+assert.ok(readDatabase.indexOf("await warmupDb()") < readDatabase.search(/\bdb\s*\./));
 
 let queryCalls = 0;
 let releaseQuery: (() => void) | undefined;

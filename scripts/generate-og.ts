@@ -2,10 +2,7 @@ import "dotenv/config";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { sql } from "drizzle-orm";
-import { db, warmupDb } from "./lib/db";
-import { packageCategoryOrder, weeklyDownloadsWindow } from "../src/lib/downloads";
-import * as s from "../src/lib/schema";
+import { getBuildData } from "../src/lib/build-data";
 import { renderOgImage } from "../src/lib/og";
 import {
   comparisonOg,
@@ -109,68 +106,25 @@ function buildPackageStats(
 }
 
 async function fetchOgData() {
-  const [packages, githubRows, bundleRows, weeklyRows, comparisons, cats, pkgCats] =
-    await Promise.all([
-      db
-        .select({
-          id: s.packages.id,
-          name: s.packages.name,
-          description: s.packages.description,
-          latestVersion: s.packages.latestVersion,
-        })
-        .from(s.packages),
-      db
-        .select({
-          packageId: s.githubStats.packageId,
-          stars: s.githubStats.stars,
-          forks: s.githubStats.forks,
-        })
-        .from(s.githubStats),
-      db
-        .select({ packageId: s.bundleStats.packageId, gzipSizeBytes: s.bundleStats.gzipSizeBytes })
-        .from(s.bundleStats),
-      db
-        .select({
-          packageId: s.dailyDownloads.packageId,
-          total: sql`cast(sum(${s.dailyDownloads.downloads}) as bigint)`.mapWith(Number),
-        })
-        .from(s.dailyDownloads)
-        .where(weeklyDownloadsWindow)
-        .groupBy(s.dailyDownloads.packageId),
-      db
-        .select({
-          id: s.comparisons.id,
-          slug: s.comparisons.slug,
-          packageAId: s.comparisons.packageAId,
-          packageBId: s.comparisons.packageBId,
-        })
-        .from(s.comparisons),
-      db
-        .select({
-          id: s.categories.id,
-          slug: s.categories.slug,
-          name: s.categories.name,
-          description: s.categories.description,
-        })
-        .from(s.categories),
-      db
-        .select({
-          packageId: s.packageCategories.packageId,
-          categoryId: s.packageCategories.categoryId,
-        })
-        .from(s.packageCategories)
-        .orderBy(packageCategoryOrder),
-    ]);
+  const {
+    packages,
+    githubStats,
+    bundleStats,
+    weeklyDownloads,
+    comparisons,
+    categories: cats,
+    packageCategories: pkgCats,
+  } = await getBuildData();
 
   const pkgMap = new Map(packages.map((p) => [p.id, p]));
   const github = new Map(
-    githubRows.filter((r) => r.packageId != null).map((r) => [r.packageId!, r])
+    githubStats.filter((r) => r.packageId != null).map((r) => [r.packageId!, r])
   );
   const bundle = new Map(
-    bundleRows.filter((r) => r.packageId != null).map((r) => [r.packageId!, r])
+    bundleStats.filter((r) => r.packageId != null).map((r) => [r.packageId!, r])
   );
   const weekly = new Map(
-    weeklyRows.filter((r) => r.packageId != null).map((r) => [r.packageId!, r.total])
+    weeklyDownloads.filter((r) => r.packageId != null).map((r) => [r.packageId!, r.total])
   );
 
   const catPkgIds = new Map<number, number[]>();
@@ -238,8 +192,7 @@ async function main() {
     console.log();
   }
 
-  console.log("Fetching data from database...");
-  await warmupDb();
+  console.log("Fetching data...");
   const data = await fetchOgData();
   console.log(
     `  ${data.packages.length} packages, ${data.comparisons.length} comparisons, ${data.cats.length} categories`
