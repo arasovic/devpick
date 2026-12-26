@@ -187,6 +187,16 @@ export const tests: TestDefinition[] = [
     tags: ["data", "ci"],
   },
   {
+    name: "package-repository",
+    file: "scripts/tests/package-repository.test.ts",
+    tags: ["data"],
+  },
+  {
+    name: "github-stars-guard",
+    file: "scripts/tests/github-stars-guard.test.ts",
+    tags: ["data", "safety"],
+  },
+  {
     name: "comparison-redirect",
     file: "scripts/tests/comparison-redirect.test.ts",
     tags: ["seo", "functions"],

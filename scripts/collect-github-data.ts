@@ -1,8 +1,9 @@
 import { db, warmupDb } from "./lib/db";
 import { parseNamesFilter } from "./lib/cli-args";
 import { packages, githubStats } from "../src/lib/schema";
-import { and, isNotNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { delay, fetchWithRetry, githubHeaders } from "./lib/api";
+import { saveGithubStats } from "./lib/collect/github-stats";
 import { parseGitHubRepository } from "./lib/external-schemas";
 import { emitWarningAnnotation } from "./lib/step-summary";
 
@@ -19,8 +20,15 @@ async function main() {
   const namesFilter = parseNamesFilter(process.argv.slice(2));
   await warmupDb();
   const allRows = await db
-    .select()
+    .select({
+      id: packages.id,
+      name: packages.name,
+      githubOwner: packages.githubOwner,
+      githubRepo: packages.githubRepo,
+      stars: githubStats.stars,
+    })
     .from(packages)
+    .leftJoin(githubStats, eq(githubStats.packageId, packages.id))
     .where(and(isNotNull(packages.githubOwner), isNotNull(packages.githubRepo)));
   const githubPackages = namesFilter ? allRows.filter((p) => namesFilter.has(p.name)) : allRows;
   if (namesFilter) {
@@ -58,33 +66,14 @@ async function main() {
 
       const data = parseGitHubRepository(await res.json());
 
-      await db
-        .insert(githubStats)
-        .values({
-          packageId: pkg.id,
-          stars: data.stars,
-          forks: data.forks,
-          openIssues: data.openIssues,
-          subscribers: data.subscribers,
-          lastPush: data.lastPush,
-          language: data.language,
-          topics: data.topics,
-          archived: data.archived,
-        })
-        .onConflictDoUpdate({
-          target: githubStats.packageId,
-          set: {
-            stars: sql`excluded.stars`,
-            forks: sql`excluded.forks`,
-            openIssues: sql`excluded.open_issues`,
-            subscribers: sql`excluded.subscribers`,
-            lastPush: sql`excluded.last_push`,
-            language: sql`excluded.language`,
-            topics: sql`excluded.topics`,
-            archived: sql`excluded.archived`,
-            fetchedAt: sql`now()`,
-          },
-        });
+      if (!(await saveGithubStats(db, pkg, data))) {
+        errors++;
+        console.error(
+          `  [${success + errors}/${githubPackages.length}] ${pkg.name} ✗ (stars dropped)`
+        );
+        await delay(100);
+        continue;
+      }
 
       success++;
       console.log(
