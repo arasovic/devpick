@@ -7,7 +7,7 @@ devpick compares npm packages side by side with nightly data from npm and GitHub
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/comparison-dark.png">
-  <img src="docs/images/comparison-light.png" alt="The devpick page that compares react and vue, with weekly downloads, GitHub stars, bundle size and version for each package.">
+  <img src="docs/images/comparison-light.png" alt="The devpick page that compares axios and ky, with weekly downloads, GitHub stars, bundle size and version for each package.">
 </picture>
 
 ## How it works
@@ -46,7 +46,7 @@ The site uses Astro, React islands, Tailwind CSS and Drizzle ORM. The code is Ty
 
 - **Problem:** A model can return broken output, old numbers or claims that the source does not support.
 - **Choice:** The page shows numbers from the database, and a check rejects texts that state download counts, sizes or versions. A rejected text gets another try. If it still fails, it is not stored. The check covers form and numbers, not facts. A prompt or model changes only after a test on fixed samples, and every run has a cost limit.
-- **Result:** In the nightly run of 2026-12-26 the check rejected 7 of 29 new texts on the first try. All 29 passed in the end, for $0.02 of a $1.50 limit. A blind review also showed no gain from more model reasoning: 13 of 34 texts had a fault with it and 11 of 34 without it, so it stays off.
+- **Result:** In the nightly run of 2026-12-26 the check rejected 7 of 29 new texts on the first try. All 29 passed in the end, for $0.02 of a $1.50 limit. A blind review showed no gain from more model reasoning, so it stays off.
 - **Code:** [`ai-content-shape.ts`](scripts/lib/ai/ai-content-shape.ts), [`openai.ts`](scripts/lib/ai/openai.ts), [review of 2026-12-24](docs/research/source-rule-and-effort-bakeoff-2026-12-24.md)
 
 ### 3. A script list that is kept by hand
@@ -60,11 +60,11 @@ The site uses Astro, React islands, Tailwind CSS and Drizzle ORM. The code is Ty
 
 - **Problem:** An AI agent that reads an HTML page gets mostly markup.
 - **Choice:** Every content page also exists as Markdown at the same address. The MCP server gives the same data through five tools.
-- **Result:** The comparison of react and vue is 47 kB as HTML and 4 kB as Markdown.
+- **Result:** The comparison of axios and ky is 49 kB as HTML and 4 kB as Markdown.
 - **Code:** [`functions/_middleware.ts`](functions/_middleware.ts), [`src/lib/markdown/`](src/lib/markdown), [`workers/mcp/`](workers/mcp)
 
 ```bash
-curl -H "Accept: text/markdown" https://dp.arasmehmet.com/react-vs-vue
+curl -H "Accept: text/markdown" https://dp.arasmehmet.com/axios-vs-ky
 ```
 
 ### 5. A sample build that needs no database
