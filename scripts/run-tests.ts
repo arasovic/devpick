@@ -125,6 +125,11 @@ export const tests: TestDefinition[] = [
     tags: ["agent", "ui", "mcp"],
   },
   {
+    name: "time-ago",
+    file: "scripts/tests/time-ago.test.ts",
+    tags: ["ui"],
+  },
+  {
     name: "tooling-warning-contracts",
     file: "scripts/tests/tooling-warning-contracts.test.ts",
     tags: ["tooling", "typescript"],
