@@ -16,8 +16,8 @@ A GitHub Actions job runs every night. It collects data for about 240 packages, 
 
 ```mermaid
 flowchart LR
-  sources["npm, GitHub and<br/>bundle size APIs"] --> job
-  model["AI model through<br/>OpenRouter"] --> job
+  sources["npm, GitHub and bundle size APIs"] --> job
+  model["AI model through OpenRouter"] --> job
 
   subgraph job["Nightly job on GitHub Actions"]
     direction TB
@@ -27,8 +27,8 @@ flowchart LR
   end
 
   job <--> db[("Neon<br/>PostgreSQL")]
-  job --> pages["Cloudflare Pages:<br/>HTML and Markdown"]
-  db --> worker["MCP Worker:<br/>five read-only tools"]
+  job --> pages["Cloudflare Pages: HTML and Markdown"]
+  db --> worker["MCP Worker: five read-only tools"]
 ```
 
 The site uses Astro, React islands, Tailwind CSS and Drizzle ORM. The code is TypeScript.
@@ -53,7 +53,7 @@ The site uses Astro, React islands, Tailwind CSS and Drizzle ORM. The code is Ty
 
 - **Problem:** Astro puts small inline scripts into the pages. A security policy that allows all inline scripts also allows an injected one.
 - **Choice:** The Content Security Policy lists the hash of each known inline script. A person reads a script before its hash goes into the list. The list is never generated from the build output.
-- **Result:** Four hashes cover all of the about 930 pages. The build stops when a page has an unknown inline script, and a test proves it.
+- **Result:** Four hashes cover every page. The build stops when a page has an unknown inline script, and a test proves it.
 - **Code:** [`security-headers.ts`](functions/lib/security-headers.ts), [`verify-inline-scripts.ts`](scripts/verify-inline-scripts.ts), [`csp-inline-scripts.test.ts`](scripts/tests/csp-inline-scripts.test.ts)
 
 ### 4. The same content for people and for agents
