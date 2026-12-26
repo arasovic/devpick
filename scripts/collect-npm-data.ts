@@ -2,13 +2,7 @@ import { db, warmupDb } from "./lib/db";
 import { parseNamesFilter } from "./lib/cli-args";
 import { packages, dailyDownloads, monthlyDownloads } from "../src/lib/schema";
 import { eq, sql } from "drizzle-orm";
-import {
-  createRequestThrottle,
-  delay,
-  encodePackageName,
-  parseGithubUrl,
-  fetchWithRetry,
-} from "./lib/api";
+import { createRequestThrottle, delay, encodePackageName, fetchWithRetry } from "./lib/api";
 import {
   aggregateCompleteMonthlyDownloads,
   assessDownloadCoverage,
@@ -31,6 +25,7 @@ import {
 } from "./lib/external-schemas";
 import { emitWarningAnnotation } from "./lib/step-summary";
 import { fetchPackageDates, publishDatesFailureClass } from "./lib/collect/npm-package-dates";
+import { resolvePackageRepository } from "./lib/collect/package-repository";
 
 const NPM_DOWNLOAD_REQUEST_INTERVAL_MS = 3000;
 const NPM_DOWNLOAD_ATTEMPTS = 5;
@@ -140,10 +135,6 @@ async function main() {
       let fetchedDates = false;
 
       if (registry) {
-        const repoUrl = registry.repositoryUrl;
-
-        const github = parseGithubUrl(repoUrl);
-
         if (pkg.latestVersion && pkg.latestVersion !== registry.version) {
           console.log(`  Version change: ${pkg.name} ${pkg.latestVersion} → ${registry.version}`);
           versionChanges++;
@@ -156,15 +147,7 @@ async function main() {
             latestVersion: registry.version ?? null,
             license: registry.license,
             homepage: registry.homepage ?? null,
-            repositoryUrl: github
-              ? `https://github.com/${github.owner}/${github.repo}`
-              : (repoUrl
-                  ?.replace(/^git\+/, "")
-                  .replace(/\.git(#.*)?$/, "")
-                  .replace(/^git:\/\//, "https://") ?? null),
-            repositoryDirectory: registry.repositoryDirectory,
-            githubOwner: github?.owner ?? null,
-            githubRepo: github?.repo ?? null,
+            ...resolvePackageRepository(pkg.name, registry),
             unpackedSize: registry.unpackedSize,
             dependencyCount: registry.dependencyCount,
             registryKeywords: registry.keywords ?? null,
