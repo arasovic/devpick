@@ -75,7 +75,7 @@ const sourceLeakPattern = new RegExp(
   [
     String.raw`(?<!-)\b(?:supplied|provided|available|given|listed|reported|stated)\s+(?:(?:package|project|API|npm|registry|gzip|size)\s+)*(?:details|figures?|measurements?|metadata|descriptions?|documentation|excerpts?|facts|topics|snapshot)\b`,
     String.raw`(?<!-)\b(?:supplied|listed|reported|stated)\s+(?:focus|scope|purpose|evidence|comparison)\b`,
-    String.raw`(?<!-)\bsupplied\s+(?:API(?!\s+key)|packages|size|version|license|status|topic|gzip|downloads?|(?:[\w@/.-]+\s+)?material)\b`,
+    String.raw`(?<!-)\bsupplied\s+(?:API(?!\s+key)|packages|size|version|license|status|topic|gzip|downloads?|(?:[\w@/.-]+\s+)?(?:material|requirements?))\b`,
     String.raw`(?<!-)\b(?:supplied|provided)\s+(?:[\w@/.-]+\s+)?(?:examples?|usage)\b(?!\s+(?:apps?|code|pages?|projects?)\b)`,
     String.raw`\bstated\b(?!\s+(?:as|explicitly|otherwise)\b)`,
     String.raw`\b(?:in|from|by|on|beyond|with|per)\s+(?:the\s+)?(?:supplied|provided|available|given)\s+(?:package\s+)?information\b`,
