@@ -69,7 +69,13 @@
       "tier": "tier1",
       "context": "react-hook-form manages a form with the `useForm` hook. It keeps field values in its own store and connects native inputs with `register`, so typing does not re-render the whole form. Controlled components of a UI library connect through `Controller`. Validation uses rules such as `required` and `min`, custom functions, or a schema through the separate `@hookform/resolvers` package. By default it validates on submit, and the `mode` option changes this. It also has `useFieldArray` for dynamic lists, TypeScript definitions and React Native support."
     },
-    "framer-motion": { "tier": "tier1" },
+    "framer-motion": {
+      "tier": "tier1",
+      "context": "framer-motion is an animation library for React. Code imports it by its own name: `import { motion } from \"framer-motion\"`. The import path `motion/react` belongs to the separate `motion` package."
+    },
+    "motion": {
+      "context": "motion is an animation library for JavaScript and React. Its Vue version is a separate package, `motion-v`."
+    },
     "socket.io": { "tier": "tier1" },
     "@lemonsqueezy/lemonsqueezy.js": {
       "tier": "tier1",
