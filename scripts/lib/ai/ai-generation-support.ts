@@ -26,7 +26,7 @@ export interface GenerationArgs {
   only: Set<string>;
 }
 
-const GENERATION_FLAGS = new Set(["--", "--dry-run", "--force-regenerate", "--yes", "--legacy"]);
+const GENERATION_FLAGS = new Set(["--", "--dry-run", "--force-regenerate", "--yes"]);
 const ONLY_VALUES = new Set(["comparisons", "packages", "categories"]);
 
 export function assertKnownGenerationArgs(args: string[]): void {

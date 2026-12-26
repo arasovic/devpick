@@ -126,7 +126,6 @@ export const comparisons = pgTable(
     versionA: varchar("version_a", { length: 100 }),
     versionB: varchar("version_b", { length: 100 }),
     aiModel: varchar("ai_model", { length: 100 }),
-    groundingFingerprint: varchar("grounding_fingerprint", { length: 64 }),
     generatedAt: timestamp("generated_at"),
     createdAt: timestamp("created_at").defaultNow(),
     updatedAt: timestamp("updated_at").defaultNow(),
@@ -144,58 +143,8 @@ export const packageAiContent = pgTable("package_ai_content", {
   summary: text("summary"),
   versionWhenGenerated: varchar("version_when_generated", { length: 100 }),
   aiModel: varchar("ai_model", { length: 100 }),
-  groundingFingerprint: varchar("grounding_fingerprint", { length: 64 }),
-  groundedFacts: jsonb("grounded_facts"),
   generatedAt: timestamp("generated_at"),
 });
-
-export const packageGrounding = pgTable(
-  "package_grounding",
-  {
-    id: serial("id").primaryKey(),
-    packageId: integer("package_id")
-      .references(() => packages.id)
-      .unique()
-      .notNull(),
-    packageVersion: varchar("package_version", { length: 100 }).notNull(),
-    sourceKind: varchar("source_kind", { length: 20 }).notNull(),
-    sourceUrl: varchar("source_url", { length: 1000 }),
-    sourceText: text("source_text").notNull(),
-    sourceHash: varchar("source_hash", { length: 64 }).notNull(),
-    fetchedAt: timestamp("fetched_at").defaultNow().notNull(),
-  },
-  (table) => [
-    check(
-      "package_grounding_source_kind_check",
-      sql`${table.sourceKind} in ('npm_readme', 'github_readme')`
-    ),
-  ]
-);
-
-export const packageFacts = pgTable(
-  "package_facts",
-  {
-    id: serial("id").primaryKey(),
-    packageId: integer("package_id")
-      .references(() => packages.id)
-      .unique()
-      .notNull(),
-    packageVersion: varchar("package_version", { length: 100 }).notNull(),
-    groundingFingerprint: varchar("grounding_fingerprint", { length: 64 }).notNull(),
-    sourceHash: varchar("source_hash", { length: 64 }).notNull(),
-    spanAlgorithmVersion: varchar("span_algorithm_version", { length: 50 }).notNull(),
-    factSchemaVersion: varchar("fact_schema_version", { length: 50 }).notNull(),
-    extractionModel: varchar("extraction_model", { length: 200 }).notNull(),
-    extractionPromptVersion: varchar("extraction_prompt_version", { length: 50 }).notNull(),
-    verificationModel: varchar("verification_model", { length: 200 }).notNull(),
-    verificationPromptVersion: varchar("verification_prompt_version", { length: 50 }).notNull(),
-    facts: jsonb("facts").notNull(),
-    verifiedAt: timestamp("verified_at").notNull(),
-    createdAt: timestamp("created_at").defaultNow(),
-    updatedAt: timestamp("updated_at").defaultNow(),
-  },
-  (table) => [index("idx_package_facts_package_version").on(table.packageVersion)]
-);
 
 export const categories = pgTable("categories", {
   id: serial("id").primaryKey(),
@@ -203,7 +152,6 @@ export const categories = pgTable("categories", {
   name: varchar("name", { length: 255 }).notNull(),
   description: text("description"),
   aiModel: varchar("ai_model", { length: 100 }),
-  groundingFingerprint: varchar("grounding_fingerprint", { length: 64 }),
   generatedAt: timestamp("generated_at"),
   createdAt: timestamp("created_at").defaultNow(),
 });

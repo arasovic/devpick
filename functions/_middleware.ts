@@ -9,7 +9,7 @@ interface MiddlewareContext {
 export const onRequest = async (context: MiddlewareContext): Promise<Response> => {
   const markdownResponse = await getMarkdownResponse(context.request);
   const response = markdownResponse ?? (await getDownstreamResponse(context));
-  const securedResponse = await applySecurityHeaders(context.request, response);
+  const securedResponse = applySecurityHeaders(context.request, response);
   return markdownResponse ? securedResponse : withAcceptVary(context.request, securedResponse);
 };
 

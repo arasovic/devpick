@@ -44,6 +44,7 @@
     "audit:comparisons": "tsx scripts/audit-comparisons.ts",
     "audit:comparisons:fix": "tsx scripts/audit-comparisons.ts --fix",
     "verify:markdown": "tsx scripts/verify-markdown-build.ts",
+    "verify:inline-scripts": "tsx scripts/verify-inline-scripts.ts",
     "test": "tsx scripts/run-tests.ts",
     "test:list": "tsx scripts/run-tests.ts --list",
     "test:ci": "tsx scripts/run-tests.ts --ci",
@@ -52,7 +53,7 @@
     "format:fix": "prettier --write .",
     "clean": "rm -rf dist/ .og-cache/ public/og/",
     "typecheck": "astro sync && tsc --noEmit && tsc --noEmit -p functions/tsconfig.json && pnpm --filter @devpick/mcp typecheck",
-    "build": "pnpm generate:agent-skills && pnpm generate:og && pnpm generate:sitemap-dates && astro build",
+    "build": "pnpm generate:agent-skills && pnpm generate:og && pnpm generate:sitemap-dates && astro build && pnpm verify:inline-scripts",
     "deploy:site": "wrangler pages deploy dist --project-name=devpick --branch=main --commit-dirty=true",
     "deploy:mcp": "pnpm --filter @devpick/mcp run deploy",
     "deploy:all": "pnpm deploy:site && pnpm deploy:mcp"

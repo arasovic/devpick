@@ -55,8 +55,8 @@ export const tests: TestDefinition[] = [
     tags: ["ai", "safety"],
   },
   {
-    name: "grounded-generation-contracts",
-    file: "scripts/tests/grounded-generation-contracts.test.ts",
+    name: "ai-generation-contracts",
+    file: "scripts/tests/ai-generation-contracts.test.ts",
     tags: ["ai", "data", "security"],
   },
   {
@@ -525,7 +525,7 @@ function printHelp() {
       "  pnpm test",
       "  pnpm test -- --tag security",
       "  pnpm test -- --name csp",
-      "  pnpm test -- --name ai-bakeoff --manual -- --yes --mode=legacy --max-cost=0.05",
+      "  pnpm test -- --name ai-bakeoff --manual -- --yes --mode=generation --max-cost=0.05",
       "",
     ].join("\n")
   );

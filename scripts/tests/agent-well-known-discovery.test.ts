@@ -48,7 +48,7 @@ for (const expected of [
 }
 assert.doesNotMatch(staticHeaders, /oauth-authorization-server|oauth-protected-resource/);
 
-const htmlResponse = await applySecurityHeaders(
+const htmlResponse = applySecurityHeaders(
   new Request("https://dp.arasmehmet.com/"),
   new Response("<html></html>", { headers: { "content-type": "text/html; charset=utf-8" } })
 );
@@ -65,7 +65,7 @@ assert.equal(link.includes('rel="api-catalog"; type="application/linkset+json"')
 assert.equal(link.includes("oauth-authorization-server"), false);
 assert.equal(link.includes("oauth-protected-resource"), false);
 
-const apiCatalogResponse = await applySecurityHeaders(
+const apiCatalogResponse = applySecurityHeaders(
   new Request("https://dp.arasmehmet.com/.well-known/api-catalog"),
   new Response(JSON.stringify(apiCatalog), { headers: { "content-type": "text/plain" } })
 );

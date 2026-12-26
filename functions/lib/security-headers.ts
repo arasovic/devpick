@@ -15,7 +15,27 @@ const agentReadinessLinks = [
   '</.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"',
 ] as const;
 
-const inlineScriptPattern = /<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+export const inlineScriptHashes = {
+  astroIsland: "sha256-U7a72oKuFFz8D7GUHLA1NZ0ciymHmDOc9T9aVDg2rWU=",
+  astroClientIdle: "sha256-BF0290pkb3jxQsE7z00xR8Imp8X34FLC88L0lkMnrGw=",
+  astroClientLoad: "sha256-QzWFZi+FLIx23tnm9SBU4aEgx4x8DsuASP07mfqol/c=",
+  webMcpProvider: "sha256-I0BiNsDZrW6mr+sZRQBNjHMK4Xg9FqIAcQnzGBrvdBA=",
+} as const;
+
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  `script-src 'self' ${Object.values(inlineScriptHashes)
+    .map((hash) => `'${hash}'`)
+    .join(" ")}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self' https://dp-mcp.arasmehmet.com",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const nullBodyStatuses = new Set([204, 205, 304]);
 const agentSkillMarkdownPaths = new Set([
   "/.well-known/agent-skills/search-packages/SKILL.md",
@@ -25,62 +45,18 @@ const agentSkillMarkdownPaths = new Set([
   "/.well-known/agent-skills/get-package-details/SKILL.md",
 ]);
 
-export async function buildScriptHashesForHtml(html: string): Promise<string[]> {
-  const hashes = new Set<string>();
-
-  for (const match of html.matchAll(inlineScriptPattern)) {
-    hashes.add(await sha256(match[1] ?? ""));
-  }
-
-  return [...hashes].sort();
-}
-
-export async function buildContentSecurityPolicy(html: string): Promise<string> {
-  const hashes = await buildScriptHashesForHtml(html);
-  const scriptSrc = ["'self'", ...hashes.map((hash) => `'${hash}'`)].join(" ");
-
-  return [
-    "default-src 'self'",
-    `script-src ${scriptSrc}`,
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
-    "font-src 'self'",
-    "connect-src 'self' https://dp-mcp.arasmehmet.com",
-    "base-uri 'self'",
-    "object-src 'none'",
-    "frame-ancestors 'none'",
-  ].join("; ");
-}
-
-export async function applySecurityHeaders(
-  request: Request,
-  response: Response
-): Promise<Response> {
+export function applySecurityHeaders(request: Request, response: Response): Response {
   const headers = new Headers(response.headers);
   applyBaseSecurityHeaders(headers);
   applyRouteHeaders(request, headers);
   applyAgentReadinessHeaders(headers);
 
-  if (nullBodyStatuses.has(response.status)) {
-    return new Response(null, {
-      status: response.status,
-      statusText: response.statusText,
-      headers,
-    });
+  const hasBody = !nullBodyStatuses.has(response.status);
+  if (hasBody && isHtmlResponse(headers)) {
+    headers.set("Content-Security-Policy", contentSecurityPolicy);
   }
 
-  if (!isHtmlResponse(headers)) {
-    return new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers,
-    });
-  }
-
-  const html = await response.text();
-  headers.set("Content-Security-Policy", await buildContentSecurityPolicy(html));
-
-  return new Response(html, {
+  return new Response(hasBody ? response.body : null, {
     status: response.status,
     statusText: response.statusText,
     headers,
@@ -133,17 +109,4 @@ function applyAgentReadinessHeaders(headers: Headers): void {
 
 function isHtmlResponse(headers: Headers): boolean {
   return headers.get("content-type")?.toLowerCase().includes("text/html") ?? false;
-}
-
-async function sha256(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return `sha256-${base64(digest)}`;
-}
-
-function base64(buffer: ArrayBuffer): string {
-  let binary = "";
-  for (const byte of new Uint8Array(buffer)) {
-    binary += String.fromCharCode(byte);
-  }
-  return btoa(binary);
 }
