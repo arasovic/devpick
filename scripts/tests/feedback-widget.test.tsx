@@ -37,7 +37,7 @@ assert.match(
 );
 assert.match(comparisonClosedHtml, /Add a correction/);
 assert.match(comparisonClosedHtml, /ANONYMOUS/);
-assert.match(comparisonClosedHtml, /No email\. No account\. No tracking after submit\./);
+assert.match(comparisonClosedHtml, /No email\. No account\.</);
 assert.match(comparisonClosedHtml, /HOW WE RESPOND/);
 assert.match(
   comparisonClosedHtml,
