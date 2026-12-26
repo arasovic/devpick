@@ -90,6 +90,8 @@ Single source of truth: `<Base contentWidth="X">` prop. Page-type → width:
 - Package route slugs may end in file-like suffixes such as `.js`; middleware asset bypass rules must not skip `/pkg/*` pages solely because the pathname has an extension.
 - `Accept: text/markdown` negotiation must compare q-values against explicit HTML and wildcard fallback preferences. Serve Markdown only when `text/markdown` is acceptable and not lower priority than `text/html`, `application/xhtml+xml`, `text/*`, or `*/*`.
 - Handle missing data gracefully — never show empty pages
+- All build queries live in `src/lib/build-data.ts`. With `SAMPLE_DATA=<file>` it reads that JSON file and never imports the database module. Only `build:sample`, `dev:sample` and tests set it; `pnpm build` and the nightly must not.
+- After a change to a table in `buildTables`, run `pnpm generate:sample-data`; a test compares the columns. The script leaves `quill` without GitHub, bundle and AI rows on purpose.
 - Client-side search with Fuse.js (no server-side search)
 - All comparison slugs alphabetically ordered (redux-vs-zustand, not zustand-vs-redux)
 - `scripts/lib` is grouped by domain: `ai/`, `collect/`, `discovery/`. A module used by more than one domain and owned by none stays at the root. `discovery/` may import from `ai/`; no other import crosses domains.
@@ -127,7 +129,7 @@ Single source of truth: `<Base contentWidth="X">` prop. Page-type → width:
 
 ## Deploy Rules
 
-- Run `pnpm deploy:site` for Cloudflare Pages deploys. It must run from the repo root and deploys `dist` to the `main` branch with `--commit-dirty=true`.
+- Run `pnpm deploy:site` for Cloudflare Pages deploys. It first runs `verify:catalog` (at least 90% of the catalog has a page) and `verify:markdown`. It must run from the repo root and deploys `dist` to the `main` branch with `--commit-dirty=true`.
 - Run `pnpm deploy:mcp` for the MCP Worker deploy. It delegates to `workers/mcp` and deploys `devpick-mcp` to the Worker custom domain `dp-mcp.arasmehmet.com`.
 - A host under arasmehmet.com must be a single label (e.g. `dp-mcp`); free Universal SSL does not cover two-level hosts like `mcp.dp.arasmehmet.com`.
 - Run `pnpm deploy:all` only when both the Pages site and MCP Worker changed; it runs site deploy first, then MCP deploy.

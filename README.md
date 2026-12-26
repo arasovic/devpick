@@ -33,7 +33,7 @@ Local development and smoke commands for the Worker are in [`workers/mcp/README.
 
 | Workflow               | Trigger                                                                | Job                                                                                                                |
 | ---------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `ci.yml`               | Pull requests to `main`                                                | `pnpm test:ci`, `pnpm lint`, `pnpm format`, and `pnpm typecheck`                                                   |
+| `ci.yml`               | Pull requests to `main`                                                | `pnpm test:ci`, `pnpm lint`, `pnpm format`, `pnpm typecheck`, and a checked sample build                           |
 | `nightly-update.yml`   | Daily 03:00 UTC, manual dispatch on `main`, closed weekly-discovery PR | Collect npm, GitHub, and bundle data, generate AI content, audit, build, deploy to Cloudflare Pages, ping IndexNow |
 | `weekly-discovery.yml` | Monday 06:00 UTC, manual dispatch                                      | Discover and AI-evaluate candidate packages, then open a review PR on `automation/weekly-discovery`                |
 | `weekly-backup.yml`    | Sunday 02:00 UTC, manual dispatch                                      | `pg_dump` the database and upload it to Google Drive                                                               |
@@ -44,11 +44,23 @@ The weekly discovery flow and its review rules are documented in [`docs/auto-gro
 
 - Node.js 22 (see `.node-version`)
 - pnpm 10.6.5 (the `packageManager` field in `package.json`; `corepack enable` picks it up)
-- A Neon PostgreSQL database
+- A Neon PostgreSQL database, only for the full catalog
 - An OpenRouter API key, only if you generate AI content
 - A GitHub token, for GitHub data collection
 
 ## Setup
+
+The site runs without a database or any key. `data/sample-data.json` holds 15 packages and 39 comparisons:
+
+```bash
+pnpm install
+pnpm dev:sample      # Astro dev server with the sample data
+pnpm build:sample    # full build with the sample data
+```
+
+Social images appear in the dev server after the first build.
+
+### Full catalog
 
 ```bash
 pnpm install
@@ -66,9 +78,9 @@ Fill in `.env`:
 | `MAX_AUTO_APPROVE`        | Maximum packages the weekly evaluation may approve (default `3`).                      |
 | `PUBLIC_UMAMI_WEBSITE_ID` | Optional Umami website ID. The tracker is injected only in production builds when set. |
 
-### Database bootstrap
+#### Database bootstrap
 
-The build reads everything from the database, so it needs a populated Neon database. On an empty database:
+`pnpm build` reads everything from the database, so it needs a populated Neon database. On an empty database:
 
 ```bash
 pnpm db:migrate      # apply drizzle/migrations
@@ -84,6 +96,7 @@ pnpm generate:ai     # AI content via OpenRouter; shows a cost estimate and asks
 ```bash
 pnpm dev             # Astro dev server
 pnpm build           # agent skills, OG images, sitemap dates, astro build, inline script check
+pnpm generate:sample-data  # rewrite data/sample-data.json from the database
 pnpm lint            # astro check
 pnpm typecheck       # site, Pages Functions, and MCP Worker
 pnpm format          # prettier --check .
@@ -120,7 +133,7 @@ pnpm deploy:mcp      # MCP Worker: deploys workers/mcp
 pnpm deploy:all      # both, site first
 ```
 
-Run `pnpm deploy:site` from the repository root after `pnpm build`.
+Run `pnpm deploy:site` from the repository root after `pnpm build`. It stops before the upload when fewer than 90% of the catalog packages have a page in `dist/` or a Markdown variant is missing, so a sample build cannot go live.
 
 ## License
 

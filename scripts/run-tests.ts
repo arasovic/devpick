@@ -197,6 +197,11 @@ export const tests: TestDefinition[] = [
     tags: ["data"],
   },
   {
+    name: "catalog-pages",
+    file: "scripts/tests/catalog-pages.test.ts",
+    tags: ["deploy"],
+  },
+  {
     name: "ci-db-warmup",
     file: "scripts/tests/ci-db-warmup.test.ts",
     tags: ["ci", "data"],
