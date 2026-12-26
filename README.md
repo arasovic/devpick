@@ -15,23 +15,20 @@ devpick compares npm packages side by side with nightly data from npm and GitHub
 A GitHub Actions job runs every night. It collects data for about 240 packages, writes the AI texts that are new or out of date, builds the whole site and deploys it. The MCP server is a separate Worker that reads the same database.
 
 ```mermaid
-flowchart TB
-  sources["npm, GitHub and bundle size APIs"]
-  model["AI model through OpenRouter"]
-  db[("Neon PostgreSQL")]
+flowchart LR
+  sources["npm, GitHub and<br/>bundle size APIs"] --> job
+  model["AI model through<br/>OpenRouter"] --> job
 
-  subgraph nightly["Nightly job on GitHub Actions"]
-    direction LR
-    collect["1. Collect data"] --> texts["2. Write and check AI texts"] --> build["3. Build static pages"] --> verify["4. Check and deploy"]
+  subgraph job["Nightly job on GitHub Actions"]
+    direction TB
+    collect["1. Collect data"] --> texts["2. Write and check AI texts"]
+    texts --> build["3. Build static pages"]
+    build --> deploy["4. Check and deploy"]
   end
 
-  sources --> collect
-  model --> texts
-  collect --> db
-  texts <--> db
-  db --> build
-  verify --> pages["Cloudflare Pages<br/>HTML and Markdown"]
-  db --> worker["MCP Worker<br/>five read-only tools"]
+  job <--> db[("Neon<br/>PostgreSQL")]
+  job --> pages["Cloudflare Pages:<br/>HTML and Markdown"]
+  db --> worker["MCP Worker:<br/>five read-only tools"]
 ```
 
 The site uses Astro, React islands, Tailwind CSS and Drizzle ORM. The code is TypeScript.
