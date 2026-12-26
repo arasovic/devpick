@@ -59,7 +59,7 @@ includes("src/pages/about.astro", [
   'pageSlug="about"',
   'pageType="general"',
   'defaultType="suggestion"',
-  "Anonymous feedback submissions are stored in Neon and may be forwarded to a private Telegram chat for review. Do not include personal information in feedback messages.",
+  "Feedback is stored in Neon with the page address and a keyed hash of your IP address, which limits repeated messages. The message and the page address may be forwarded to a private Telegram chat for review. Do not include personal information in searches or feedback.",
 ]);
 
 for (const path of [

@@ -471,9 +471,15 @@ globalThis.fetch = originalFetch;
 }
 
 {
+  let capturedUrl = "";
+  let capturedForwardedFor: string | null = null;
   let capturedBody = "";
   globalThis.fetch = (async (input) => {
-    if (input instanceof Request) capturedBody = await input.text();
+    if (input instanceof Request) {
+      capturedUrl = input.url;
+      capturedForwardedFor = input.headers.get("x-forwarded-for");
+      capturedBody = await input.text();
+    }
     return new Response("ok", {
       status: 202,
       headers: { "set-cookie": "hidden=1" },
@@ -488,6 +494,7 @@ globalThis.fetch = originalFetch;
         "user-agent":
           "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/125 Safari/537.36",
         "content-type": "application/json",
+        "cf-connecting-ip": "203.0.113.7",
       },
       body,
     }),
@@ -497,6 +504,8 @@ globalThis.fetch = originalFetch;
 
   assert.equal(response.status, 202);
   assert.equal(response.headers.get("set-cookie"), null);
+  assert.equal(capturedUrl, "https://gateway.umami.is/api/send");
+  assert.equal(capturedForwardedFor, "203.0.113.7");
   assert.equal(capturedBody, body);
   globalThis.fetch = originalFetch;
 }

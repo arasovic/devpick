@@ -151,7 +151,7 @@ export default function FeedbackWidget({
           ANONYMOUS
         </p>
         <p className="type-mono text-[11.5px] leading-5 text-mute dark:text-mute-dark">
-          No email. No account. No tracking after submit.
+          No email. No account.
         </p>
       </div>
       <div>

@@ -76,7 +76,9 @@ Fill in `.env`:
 | `OPENROUTER_API_KEY`      | OpenRouter key for AI generation, discovery classification, and candidate evaluation.  |
 | `AI_BUDGET_LIMIT`         | Dollar cap for one content-generation run (default `1.50`).                            |
 | `MAX_AUTO_APPROVE`        | Maximum packages the weekly evaluation may approve (default `3`).                      |
-| `PUBLIC_UMAMI_WEBSITE_ID` | Optional Umami website ID. The tracker is injected only in production builds when set. |
+| `PUBLIC_UMAMI_WEBSITE_ID` | Optional Umami website ID, public. The build adds the tracker only when the ID is set. |
+
+The nightly build reads `PUBLIC_UMAMI_WEBSITE_ID` from the GitHub Actions variable of the same name.
 
 #### Database bootstrap
 

@@ -24,6 +24,13 @@ const nightly = readFileSync(".github/workflows/nightly-update.yml", "utf8");
 const envExample = readFileSync(".env.example", "utf8");
 assert.match(nightly, /AI_BUDGET_LIMIT: "1\.50"/);
 assert.match(envExample, /^AI_BUDGET_LIMIT=1\.50$/m);
+assert.match(
+  nightly.slice(
+    nightly.indexOf("- name: Build site"),
+    nightly.indexOf("- name: Verify Markdown output")
+  ),
+  /PUBLIC_UMAMI_WEBSITE_ID: \$\{\{ vars\.PUBLIC_UMAMI_WEBSITE_ID \}\}/
+);
 
 assert.equal(parseBudgetLimit(undefined), 1.5);
 assert.equal(parseBudgetLimit("1.50"), 1.5);

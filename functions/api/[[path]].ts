@@ -2,7 +2,8 @@ import { handleFeedbackRequest, type Env } from "../lib/feedback";
 import { getAnalyticsForwardingDecision } from "../lib/analytics-filter";
 import { readBoundedBody } from "../lib/bounded-body";
 
-const UPSTREAM_HOST = "https://cloud.umami.is";
+const UMAMI_SCRIPT_URL = "https://cloud.umami.is/script.js";
+const UMAMI_SEND_URL = "https://gateway.umami.is/api/send";
 const MAX_ANALYTICS_BODY_BYTES = 16 * 1024;
 
 interface RouteContext {
@@ -19,18 +20,17 @@ export const onRequest = async ({ request, params, env }: RouteContext): Promise
     return handleFeedbackRequest(request, env);
   }
 
-  let upstreamPath: string | null = null;
+  let upstreamUrl: string | null = null;
   if (path === "script.js" && request.method === "GET") {
-    upstreamPath = "/script.js";
+    upstreamUrl = UMAMI_SCRIPT_URL;
   } else if (path === "send" && request.method === "POST") {
-    upstreamPath = "/api/send";
+    upstreamUrl = UMAMI_SEND_URL;
   }
 
-  if (!upstreamPath) {
+  if (!upstreamUrl) {
     return new Response("Not Found", { status: 404 });
   }
 
-  const upstreamUrl = `${UPSTREAM_HOST}${upstreamPath}`;
   const headers = new Headers();
   const ua = request.headers.get("user-agent");
   if (ua) headers.set("user-agent", ua);
@@ -48,7 +48,7 @@ export const onRequest = async ({ request, params, env }: RouteContext): Promise
     body = await boundedBody.text();
   }
 
-  if (upstreamPath === "/api/send" && body !== undefined) {
+  if (upstreamUrl === UMAMI_SEND_URL && body !== undefined) {
     const decision = getAnalyticsForwardingDecision(request, body);
     if (!decision.forward) {
       return new Response(null, {

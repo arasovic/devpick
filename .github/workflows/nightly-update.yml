@@ -182,6 +182,7 @@ jobs:
         run: pnpm build
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PUBLIC_UMAMI_WEBSITE_ID: ${{ vars.PUBLIC_UMAMI_WEBSITE_ID }}
 
       - name: Verify Markdown output
         if: ${{ github.event_name != 'pull_request' || steps.promotion.outputs.promote == 'true' }}
