@@ -94,7 +94,7 @@ Single source of truth: `<Base contentWidth="X">` prop. Page-type → width:
 - After a change to a table in `buildTables`, run `pnpm generate:sample-data`; a test compares the columns. The script leaves `quill` without GitHub, bundle and AI rows on purpose.
 - Client-side search with Fuse.js (no server-side search)
 - All comparison slugs alphabetically ordered (redux-vs-zustand, not zustand-vs-redux)
-- The npm registry names the repository of a package; when that is a side repository, add the main one to `REPOSITORY_OVERRIDES` in `scripts/lib/collect/package-repository.ts`, and check this first when `collect:github` warns `GitHub stars dropped` (a package with more than 1,000 stars would lose more than half of them, so its stored values stay).
+- The npm registry names the repository of a package; when that is a side repository, add the main one to `REPOSITORY_OVERRIDES` in `scripts/lib/collect/package-repository.ts`, and check this first when `collect:github` warns `GitHub stars dropped` (a package with more than 1,000 stars would lose more than half of them, so its stored values stay). A listed package also loses its npm homepage when that points to the side repository.
 - `scripts/lib` is grouped by domain: `ai/`, `collect/`, `discovery/`. A module used by more than one domain and owned by none stays at the root. `discovery/` may import from `ai/`; no other import crosses domains.
 - Workflow scripts must be portable across macOS/BSD and Linux. Avoid GNU-only CLI flags such as `grep -P`; prefer Node for structured extraction, and do not hardcode generated chunk filenames like `sitemap-0.xml`.
 

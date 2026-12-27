@@ -110,6 +110,7 @@ const sourceLeakPattern = new RegExp(
     String.raw`\b(?:capabilities|features)\s+(?:to\s+attribute\s+to|of\s+this\s+(?:npm\s+)?package)\b`,
     String.raw`(?:\b(?:the|its|their|other|additional)|['’]s)\s+(?:described|listed)\b`,
     String.raw`\b(?:package|project)\s+materials\b`,
+    String.raw`\b(?:the|this|your)\s+prompt\s+(?:also\s+)?(?:describes?|states?|says?|mentions?|specif(?:y|ies)|identif(?:y|ies)|indicates?|notes?)\b`,
     String.raw`\d[\d.,]*\s?(?:[KMB]|thousand|million|billion)?\+?\s+(?:(?:npm|GitHub)\s+)?(?:downloads|stars|forks|issues)\b`,
     String.raw`\b(?:weekly|monthly)\s+(?:npm\s+)?downloads?\b|\bGitHub\s+(?:stars|forks)\b|\bstars?,?\s+(?:and|or)\s+forks?\b|\bopen[\s-]issues?\b`,
   ].join("|"),
