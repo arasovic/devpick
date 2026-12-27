@@ -16,9 +16,9 @@ const agentReadinessLinks = [
 ] as const;
 
 export const inlineScriptHashes = {
-  astroIsland: "sha256-U7a72oKuFFz8D7GUHLA1NZ0ciymHmDOc9T9aVDg2rWU=",
-  astroClientIdle: "sha256-BF0290pkb3jxQsE7z00xR8Imp8X34FLC88L0lkMnrGw=",
-  astroClientLoad: "sha256-QzWFZi+FLIx23tnm9SBU4aEgx4x8DsuASP07mfqol/c=",
+  astroIsland: "sha256-xKBggZ2csD5Lp4tQr9izOLUTCZc1Nf4gged/rUHQ2+Y=",
+  astroClientIdle: "sha256-xIb/Pa7FUshAu4ihwjchYcQpyCI8eS8kt40GpOAYCz8=",
+  astroClientLoad: "sha256-1BvDVWLr3QCC20uHhUDi27eDFVJpk1uMQJGIWKUks2I=",
   webMcpProvider: "sha256-I0BiNsDZrW6mr+sZRQBNjHMK4Xg9FqIAcQnzGBrvdBA=",
 } as const;
 
