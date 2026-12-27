@@ -146,7 +146,6 @@ async function main() {
             description: registry.description ?? null,
             latestVersion: registry.version ?? null,
             license: registry.license,
-            homepage: registry.homepage ?? null,
             ...resolvePackageRepository(pkg.name, registry),
             unpackedSize: registry.unpackedSize,
             dependencyCount: registry.dependencyCount,

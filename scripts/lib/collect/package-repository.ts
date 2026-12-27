@@ -9,13 +9,24 @@ const REPOSITORY_OVERRIDES = new Map([
 
 export function resolvePackageRepository(
   name: string,
-  registry: { repositoryUrl: string | null; repositoryDirectory: string | null }
+  registry: {
+    homepage: string | null;
+    repositoryUrl: string | null;
+    repositoryDirectory: string | null;
+  }
 ) {
   const override = REPOSITORY_OVERRIDES.get(name);
   const repoUrl = override ?? registry.repositoryUrl;
   const github = parseGithubUrl(repoUrl);
+  const sideRepository = override ? parseGithubUrl(registry.repositoryUrl) : null;
+  const homepageRepository = parseGithubUrl(registry.homepage);
+  const homepageIsSideRepository =
+    sideRepository !== null &&
+    homepageRepository?.owner === sideRepository.owner &&
+    homepageRepository.repo === sideRepository.repo;
 
   return {
+    homepage: homepageIsSideRepository ? null : registry.homepage,
     repositoryUrl: github
       ? `https://github.com/${github.owner}/${github.repo}`
       : (repoUrl
