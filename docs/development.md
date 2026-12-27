@@ -1,6 +1,6 @@
 # Development
 
-How to set up, test and deploy devpick. The [README](../README.md) explains what the project does and why it is built this way.
+How to set up, test and deploy devpick. The [README](../README.md) explains what the project does.
 
 ## Prerequisites
 
