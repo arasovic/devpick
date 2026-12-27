@@ -4,7 +4,7 @@ How to set up, test and deploy devpick. The [README](../README.md) explains what
 
 ## Prerequisites
 
-- Node.js 22 (see `.node-version`)
+- Node.js 22, version 22.23.4 or newer (see `.node-version`)
 - pnpm 10.6.5 (the `packageManager` field in `package.json`; `corepack enable` picks it up)
 - A Neon PostgreSQL database, only for the full catalog
 - An OpenRouter API key, only if you generate AI content

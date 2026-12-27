@@ -60,7 +60,7 @@ The site uses Astro, React islands, Tailwind CSS and Drizzle ORM. The code is Ty
 
 - **Problem:** An AI agent that reads an HTML page gets mostly markup.
 - **Choice:** Every content page also exists as Markdown at the same address. The MCP server gives the same data through five tools.
-- **Result:** The comparison of axios and ky is 49 kB as HTML and 4 kB as Markdown.
+- **Result:** The comparison of axios and ky is 50 kB as HTML and 4 kB as Markdown.
 - **Code:** [`functions/_middleware.ts`](functions/_middleware.ts), [`src/lib/markdown/`](src/lib/markdown), [`workers/mcp/`](workers/mcp)
 
 ```bash
@@ -83,7 +83,7 @@ curl -H "Accept: text/markdown" https://dp.arasmehmet.com/axios-vs-ky
 
 ## Run it with sample data
 
-You need Node.js 22 and pnpm. You do not need a database or a key.
+You need Node.js 22 (22.23.4 or newer) and pnpm. You do not need a database or a key.
 
 ```bash
 pnpm install
