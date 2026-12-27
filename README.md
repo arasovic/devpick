@@ -33,46 +33,12 @@ flowchart LR
 
 The site uses Astro, React islands, Tailwind CSS and Drizzle ORM. The code is TypeScript.
 
-## Technical decisions
+- Pages are static. [`build-data.ts`](src/lib/build-data.ts) reads the database during the build, and a page view runs no query.
+- AI texts are checked before they are saved. [`ai-content-shape.ts`](scripts/lib/ai/ai-content-shape.ts) rejects broken output and texts that state download counts, sizes or versions, because those numbers change.
+- Inline scripts need an entry in [`security-headers.ts`](functions/lib/security-headers.ts). The build stops when it finds one that is not listed.
+- [`verify-catalog-pages.ts`](scripts/verify-catalog-pages.ts) stops a deploy when more than 10% of the packages have no page.
 
-### 1. Static pages, built again every night
-
-- **Problem:** The data changes once a day, but people open pages all the time. A database query for every view adds delay and one more thing that can fail.
-- **Choice:** Astro builds every page from the database once per night. A page view gets a file from Cloudflare Pages and runs no database query.
-- **Result:** The build step for about 930 pages takes less than a minute. The whole nightly job takes 11 to 16 minutes, and more than half of that is data collection. The deploy comes after all checks, so a failed check leaves the last good version online.
-- **Code:** [`nightly-update.yml`](.github/workflows/nightly-update.yml), [`src/lib/build-data.ts`](src/lib/build-data.ts)
-
-### 2. AI texts are checked before they are stored
-
-- **Problem:** A model can return broken output, old numbers or claims that the source does not support.
-- **Choice:** The page shows numbers from the database, and a check rejects texts that state download counts, sizes or versions. A rejected text gets another try. If it still fails, it is not stored. The check covers form and numbers, not facts. A prompt or model changes only after a test on fixed samples, and every run has a cost limit.
-- **Result:** In the nightly run of 2026-12-26 the check rejected 7 of 29 new texts on the first try. All 29 passed in the end, for $0.02 of a $1.50 limit. A blind review showed no gain from more model reasoning, so it stays off.
-- **Code:** [`ai-content-shape.ts`](scripts/lib/ai/ai-content-shape.ts), [`openai.ts`](scripts/lib/ai/openai.ts), [review of 2026-12-24](docs/research/source-rule-and-effort-bakeoff-2026-12-24.md)
-
-### 3. A script list that is kept by hand
-
-- **Problem:** Astro puts small inline scripts into the pages. A security policy that allows all inline scripts also allows an injected one.
-- **Choice:** The Content Security Policy lists the hash of each known inline script. A person reads a script before its hash goes into the list. The list is never generated from the build output.
-- **Result:** Four hashes cover every page. The build stops when a page has an unknown inline script, and a test proves it.
-- **Code:** [`security-headers.ts`](functions/lib/security-headers.ts), [`verify-inline-scripts.ts`](scripts/verify-inline-scripts.ts), [`csp-inline-scripts.test.ts`](scripts/tests/csp-inline-scripts.test.ts)
-
-### 4. The same content for people and for agents
-
-- **Problem:** An AI agent that reads an HTML page gets mostly markup.
-- **Choice:** Every content page also exists as Markdown at the same address. The MCP server gives the same data through five tools.
-- **Result:** The comparison of axios and ky is 50 kB as HTML and 4 kB as Markdown.
-- **Code:** [`functions/_middleware.ts`](functions/_middleware.ts), [`src/lib/markdown/`](src/lib/markdown), [`workers/mcp/`](workers/mcp)
-
-```bash
-curl -H "Accept: text/markdown" https://dp.arasmehmet.com/axios-vs-ky
-```
-
-### 5. A sample build that needs no database
-
-- **Problem:** A new contributor has no access to the database. A build with sample data must also never replace the live site.
-- **Choice:** One JSON file replaces the database. The pages and the build code stay the same. The deploy command first counts the package pages and stops when more than 10% of the catalog is missing.
-- **Result:** The sample build takes about 15 seconds and runs on every pull request. The deploy check refuses it, because it has 15 of about 240 packages.
-- **Code:** [`sample-data.json`](data/sample-data.json), [`verify-catalog-pages.ts`](scripts/verify-catalog-pages.ts), [`ci.yml`](.github/workflows/ci.yml)
+More about the architecture is in [`docs/development.md`](docs/development.md#architecture).
 
 ## Known limits
 
@@ -118,6 +84,14 @@ codex mcp add devpick --url https://dp-mcp.arasmehmet.com/mcp
 ```
 
 Commands for local work on the Worker are in [`workers/mcp/README.md`](workers/mcp/README.md).
+
+## Markdown pages
+
+Every content page is also available as Markdown at the same address.
+
+```bash
+curl -H "Accept: text/markdown" https://dp.arasmehmet.com/axios-vs-ky
+```
 
 ## License
 
