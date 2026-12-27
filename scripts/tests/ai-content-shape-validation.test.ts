@@ -168,11 +168,15 @@ for (const sentence of [
   "The v5 release changed the API.",
   "It follows v3 of the plugin API.",
   "alpha version 5 is current.",
+  "The prompt describes alpha as usable with React and Vue.",
+  "Your prompt also states that alpha is a library.",
 ]) {
   assert.equal(overviewWith(sentence).valid, false, sentence);
 }
 for (const sentence of [
   "The form validates the provided data before submit.",
+  "The prompt shows the current value.",
+  "The prompt lists the choices, and the user picks one.",
   "It reads from a data source through adapters.",
   "The tool covers metadata extraction for images.",
   "It fills the form with the provided data.",
