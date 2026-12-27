@@ -76,7 +76,7 @@ curl -H "Accept: text/markdown" https://dp.arasmehmet.com/axios-vs-ky
 
 ## Known limits
 
-- **AI texts can be wrong.** In the [last review](docs/research/source-rule-and-effort-bakeoff-2026-12-24.md) 11 of 34 texts had at least one fault. The most common one: a feature of both packages is described as a difference. The texts were written again after that review, but there is no newer count. Check the official docs before you choose a package.
+- **AI texts can be wrong.** No automatic check confirms their facts. Read the official docs before you choose a package.
 - **Data can be one day old.** The site changes only with the nightly job.
 - **Bundle sizes are estimates.** They come from Bundlephobia or bundlejs, or from a local esbuild run when both have no current answer.
 - **The catalog is small.** It has about 240 packages in 45 categories, and it compares only packages of the same category.
