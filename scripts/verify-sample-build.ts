@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { SITE_URL } from "../src/lib/url";
 
 const dist = "dist";
 const files = new Set(readdirSync(dist, { recursive: true, encoding: "utf8" }));
@@ -10,6 +11,7 @@ const visibleText = (page: string) =>
     .replace(/<(script|style)\b[\s\S]*?<\/\1>|<!--[\s\S]*?-->/g, " ")
     .replace(/<(?:"[^"]*"|[^>"])+>/g, " ");
 
+assert.ok(readPage("index.html").includes(`<link rel="canonical" href="${SITE_URL}/">`));
 assert.match(visibleText("pkg/react-beautiful-dnd.html"), /\bDEPRECATED\b/);
 assert.doesNotMatch(visibleText("pkg/prosemirror-state.html"), /\bDEPRECATED\b/);
 for (const page of ["pkg/quill.html", "prosemirror-state-vs-quill.html"]) {

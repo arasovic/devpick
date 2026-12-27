@@ -5,9 +5,10 @@ import { parseBudgetLimit } from "../lib/ai/openai";
 const packageJson = JSON.parse(readFileSync("package.json", "utf8")) as {
   engines?: { node?: string };
 };
-const pinnedNodeMajor = readFileSync(".node-version", "utf8").trim();
-assert.match(pinnedNodeMajor, /^\d+$/);
-assert.equal(packageJson.engines?.node, `${pinnedNodeMajor}.x`);
+const pinnedNode = readFileSync(".node-version", "utf8").trim();
+assert.match(pinnedNode, /^\d+\.\d+\.\d+$/);
+const [pinnedNodeMajor] = pinnedNode.split(".");
+assert.equal(packageJson.engines?.node, `>=22.23.4 <${Number(pinnedNodeMajor) + 1}`);
 
 for (const workflowFile of [
   ".github/workflows/ci.yml",

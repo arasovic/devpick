@@ -34,7 +34,7 @@ const widthClass =
       : contentWidth === "narrow"
         ? "max-w-[640px]"
         : "max-w-[720px]";
-const cleanPath = Astro.url.pathname.replace(/\.html$/, "");
+const cleanPath = Astro.url.pathname.replace(/^\/index\.html$/, "/").replace(/\.html$/, "");
 const showSearchCommandTrigger = cleanPath !== "/";
 const is404 = cleanPath === "/404";
 const canonical = is404 ? null : new URL(cleanPath, SITE_URL).toString();
