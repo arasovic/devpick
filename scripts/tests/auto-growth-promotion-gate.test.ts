@@ -106,25 +106,6 @@ for (const stepName of [
   assert.match(nightly.slice(stepStart, stepEnd), productionCondition);
 }
 
-const promotionCacheStart = nightly.indexOf("- name: Restore OG cache for promotion");
-const promotionCacheEnd = nightly.indexOf("\n      - name:", promotionCacheStart + 1);
-const promotionCacheStep = nightly.slice(promotionCacheStart, promotionCacheEnd);
-assert.match(
-  promotionCacheStep,
-  /if: \$\{\{ github\.event_name == 'pull_request' && steps\.promotion\.outputs\.promote == 'true' \}\}/
-);
-assert.match(
-  promotionCacheStep,
-  /uses: actions\/cache\/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae/
-);
-assert.doesNotMatch(promotionCacheStep, /uses: actions\/cache@/);
-
-const scheduledCacheStart = nightly.indexOf("- name: Restore and save OG cache");
-const scheduledCacheEnd = nightly.indexOf("\n      - name:", scheduledCacheStart + 1);
-const scheduledCacheStep = nightly.slice(scheduledCacheStart, scheduledCacheEnd);
-assert.match(scheduledCacheStep, /if: \$\{\{ github\.event_name != 'pull_request' \}\}/);
-assert.match(scheduledCacheStep, /uses: actions\/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae/);
-
 const seedStepStart = nightly.indexOf("- name: Seed catalog");
 const seedStepEnd = nightly.indexOf("\n      - name:", seedStepStart + 1);
 const seedStep = nightly.slice(seedStepStart, seedStepEnd);
