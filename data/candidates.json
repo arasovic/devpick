@@ -17,7 +17,7 @@
       "npmQuality": 100,
       "discoverySource": "npm_search",
       "repositoryUrl": "https://github.com/adobe/react-spectrum",
-      "decision": "approve"
+      "decision": "reject"
     },
     {
       "name": "@chakra-ui/toast",

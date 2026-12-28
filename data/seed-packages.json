@@ -388,7 +388,6 @@
       "slug": "toast-notification",
       "name": "Toast & Notification",
       "packages": [
-        "@react-aria/toast",
         "notistack",
         "react-hot-toast",
         "react-toastify",
