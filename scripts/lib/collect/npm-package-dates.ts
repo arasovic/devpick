@@ -133,10 +133,7 @@ export async function fetchPackageDates(
 
 export function publishDatesFailureClass(error: unknown): string {
   if (error instanceof Error) {
-    if (/^http_\d+$/u.test(error.message)) return error.message;
     if (error.message === "response_too_large") return "response_too_large";
-    if (error.message === "invalid_repository_directory") return error.message;
-    if (error.message === "insufficient_readme") return error.message;
     if (error instanceof SyntaxError) return "invalid_json";
     if (error.message.includes("schema invalid")) return "invalid_schema";
   }

@@ -1,6 +1,5 @@
 import "dotenv/config";
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { getBuildData } from "../src/lib/build-data";
 import { renderOgImage } from "../src/lib/og";
@@ -14,63 +13,12 @@ import {
 import { formatNumber, formatBytes, truncateAtSentence } from "../src/lib/format";
 
 const ROOT = process.cwd();
-const CACHE_DIR = join(ROOT, ".og-cache");
-const MANIFEST_PATH = join(CACHE_DIR, "manifest.json");
-const TEMPLATE_FILES = [join(ROOT, "src/lib/og-templates.tsx"), join(ROOT, "src/lib/og.ts")];
 
 const isDryRun = process.argv.includes("--dry-run");
-const isForce = process.argv.includes("--force");
-
-interface Manifest {
-  templateHash: string;
-  entries: Record<string, string>;
-}
 
 interface OgTask {
   path: string;
-  dataHash: string;
   render: () => Promise<Buffer>;
-}
-
-function sha256(input: string): string {
-  return createHash("sha256").update(input).digest("hex");
-}
-
-function computeTemplateHash(): string {
-  const combined = TEMPLATE_FILES.map((f) => readFileSync(f, "utf-8")).join("\n");
-  return sha256(combined);
-}
-
-function computeDataHash(templateVersion: string, props: Record<string, unknown>): string {
-  return sha256(JSON.stringify({ templateVersion, ...props })).slice(0, 16);
-}
-
-function loadManifest(): Manifest | null {
-  try {
-    if (!existsSync(MANIFEST_PATH)) return null;
-    return JSON.parse(readFileSync(MANIFEST_PATH, "utf-8"));
-  } catch {
-    return null;
-  }
-}
-
-function saveManifest(manifest: Manifest): void {
-  mkdirSync(CACHE_DIR, { recursive: true });
-  writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2));
-}
-
-function shouldRegenerate(
-  manifest: Manifest | null,
-  templateHash: string,
-  path: string,
-  dataHash: string
-): boolean {
-  if (isForce) return true;
-  if (!manifest) return true;
-  if (manifest.templateHash !== templateHash) return true;
-  if (manifest.entries[path] !== dataHash) return true;
-  if (!existsSync(join(ROOT, "public", path))) return true;
-  return false;
 }
 
 type StatEntry = { label: string; value: string };
@@ -173,24 +121,9 @@ function pickPackageCategory(pkgId: number, pkgCategories: Map<number, string[]>
 }
 
 async function main() {
-  console.log("OG Image Generator — Hash Cache");
-  console.log(
-    isDryRun
-      ? "Mode: dry-run (no rendering)"
-      : isForce
-        ? "Mode: force (ignore cache)"
-        : "Mode: normal (cache-aware)"
-  );
+  console.log("OG Image Generator");
+  console.log(isDryRun ? "Mode: dry-run (no rendering)" : "Mode: normal");
   console.log();
-
-  const templateHash = computeTemplateHash();
-  const manifest = loadManifest();
-  const newManifest: Manifest = { templateHash, entries: {} };
-
-  if (manifest && manifest.templateHash !== templateHash) {
-    console.log("Template files changed — full rebuild required");
-    console.log();
-  }
 
   console.log("Fetching data...");
   const data = await fetchOgData();
@@ -228,7 +161,6 @@ async function main() {
 
     tasks.push({
       path,
-      dataHash: computeDataHash(templateHash, props),
       render: () => renderOgImage(comparisonOg(props)),
     });
   }
@@ -250,7 +182,6 @@ async function main() {
 
     tasks.push({
       path,
-      dataHash: computeDataHash(templateHash, props),
       render: () => renderOgImage(packageOg(props)),
     });
   }
@@ -276,7 +207,6 @@ async function main() {
 
     tasks.push({
       path,
-      dataHash: computeDataHash(templateHash, props),
       render: () => renderOgImage(categoryOg(props)),
     });
   }
@@ -289,7 +219,6 @@ async function main() {
     };
     tasks.push({
       path: "og/default.png",
-      dataHash: computeDataHash(templateHash, props),
       render: () => renderOgImage(defaultOg(props)),
     });
   }
@@ -307,7 +236,6 @@ async function main() {
     };
     tasks.push({
       path: "og/comparisons.png",
-      dataHash: computeDataHash(templateHash, props),
       render: () => renderOgImage(staticPageOg(props)),
     });
   }
@@ -325,7 +253,6 @@ async function main() {
     };
     tasks.push({
       path: "og/packages.png",
-      dataHash: computeDataHash(templateHash, props),
       render: () => renderOgImage(staticPageOg(props)),
     });
   }
@@ -344,30 +271,17 @@ async function main() {
     };
     tasks.push({
       path: "og/about.png",
-      dataHash: computeDataHash(templateHash, props),
       render: () => renderOgImage(staticPageOg(props)),
     });
   }
 
-  let hits = 0;
-  let misses = 0;
   let errors = 0;
 
   for (let i = 0; i < tasks.length; i++) {
     const task = tasks[i];
-    const needsRegen = shouldRegenerate(manifest, templateHash, task.path, task.dataHash);
-
-    if (!needsRegen) {
-      newManifest.entries[task.path] = task.dataHash;
-      hits++;
-      if (isDryRun) process.stdout.write(`  [${i + 1}/${tasks.length}] ${task.path} ⚡cached\n`);
-      continue;
-    }
-
-    misses++;
 
     if (isDryRun) {
-      process.stdout.write(`  [${i + 1}/${tasks.length}] ${task.path} → miss\n`);
+      process.stdout.write(`  [${i + 1}/${tasks.length}] ${task.path}\n`);
       continue;
     }
 
@@ -376,7 +290,6 @@ async function main() {
       const fullPath = join(ROOT, "public", task.path);
       mkdirSync(dirname(fullPath), { recursive: true });
       writeFileSync(fullPath, new Uint8Array(png));
-      newManifest.entries[task.path] = task.dataHash;
       process.stdout.write(`  [${i + 1}/${tasks.length}] ${task.path} ✓\n`);
     } catch (err) {
       errors++;
@@ -386,14 +299,8 @@ async function main() {
     }
   }
 
-  if (!isDryRun) {
-    saveManifest(newManifest);
-  }
-
   console.log();
-  console.log(
-    `Done: ${tasks.length} total, ${hits} cached, ${misses} generated${errors > 0 ? `, ${errors} errors` : ""}`
-  );
+  console.log(`Done: ${tasks.length} total${errors > 0 ? `, ${errors} errors` : ""}`);
 
   if (errors > 0) process.exit(1);
 }
