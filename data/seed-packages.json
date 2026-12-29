@@ -388,10 +388,10 @@
       "slug": "toast-notification",
       "name": "Toast & Notification",
       "packages": [
-        "sonner",
+        "notistack",
         "react-hot-toast",
         "react-toastify",
-        "notistack"
+        "sonner"
       ]
     },
     {

@@ -1,46 +1,58 @@
 {
-  "generatedAt": "2026-12-21T14:00:11.100Z",
-  "batch": "eval:a7365298-3cac-4a76-9a7d-ba70f6d4e24f",
+  "generatedAt": "2026-12-28T15:20:10.908Z",
+  "batch": "eval:0421ba8e-27ea-4eb8-a266-d15eab896c16",
   "stats": {
-    "totalCandidates": 3,
+    "totalCandidates": 4,
     "existingPackages": 0,
     "projectedNewComparisons": 0
   },
   "candidates": [
     {
-      "name": "pagefind",
-      "description": "Implement search on any static website.",
-      "suggestedCategory": "search",
-      "weeklyDownloads": 4787508,
-      "stars": 5636,
+      "name": "@react-aria/toast",
+      "description": "Spectrum UI components in React",
+      "suggestedCategory": "toast-notification",
+      "weeklyDownloads": 1386634,
+      "stars": 16181,
       "npmPopularity": 100,
       "npmQuality": 100,
       "discoverySource": "npm_search",
-      "repositoryUrl": "https://github.com/Pagefind/pagefind",
-      "decision": "approve"
-    },
-    {
-      "name": "run",
-      "description": "Secure QuickJS-backed JavaScript runtime with host functions and continuations",
-      "suggestedCategory": "runtime",
-      "weeklyDownloads": 2738322,
-      "stars": 129,
-      "npmPopularity": 100,
-      "npmQuality": 100,
-      "discoverySource": "npm_search",
-      "repositoryUrl": "https://github.com/vercel-labs/run",
+      "repositoryUrl": "https://github.com/adobe/react-spectrum",
       "decision": "reject"
     },
     {
-      "name": "@dcl-regenesislabs/js-runtime",
-      "description": "JavaScript runtime definitions for Decentraland environments",
-      "suggestedCategory": "runtime",
-      "weeklyDownloads": 13807,
-      "stars": 1,
+      "name": "@chakra-ui/toast",
+      "description": "description",
+      "suggestedCategory": "toast-notification",
+      "weeklyDownloads": 347922,
+      "stars": 40843,
       "npmPopularity": 100,
       "npmQuality": 100,
       "discoverySource": "npm_search",
-      "repositoryUrl": "https://github.com/decentraland/dcl-one",
+      "repositoryUrl": "https://github.com/chakra-ui/chakra-ui",
+      "decision": "reject"
+    },
+    {
+      "name": "@react-stately/toast",
+      "description": "Spectrum UI components in React",
+      "suggestedCategory": "toast-notification",
+      "weeklyDownloads": 1471611,
+      "stars": 16181,
+      "npmPopularity": 100,
+      "npmQuality": 100,
+      "discoverySource": "npm_search",
+      "repositoryUrl": "https://github.com/adobe/react-spectrum",
+      "decision": "reject"
+    },
+    {
+      "name": "@neon/neon-js",
+      "description": "TypeScript SDK for Neon Auth and Data API - authentication and PostgreSQL querying",
+      "suggestedCategory": "serverless-db",
+      "weeklyDownloads": 26005,
+      "stars": 67,
+      "npmPopularity": 100,
+      "npmQuality": 100,
+      "discoverySource": "npm_search",
+      "repositoryUrl": "https://github.com/neondatabase/neon-pkgs",
       "decision": "reject"
     }
   ]
